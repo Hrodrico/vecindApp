@@ -1,10 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import placeholders from "@/generated/image-placeholders.json";
 import { sites } from "./index";
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 function luminance(hex: string) {
@@ -23,10 +21,19 @@ function contrast(a: string, b: string) {
 
 const duplicates = (values: string[]) => values.filter((v, i) => values.indexOf(v) !== i);
 
-describe.each(Object.entries(sites))("sitio %s", (_, { config, content }) => {
+describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
   describe("config", () => {
     it("tiene una URL absoluta sin / final", () => {
       expect(config.url).toMatch(/^https?:\/\/[^/]+(\/.*[^/])?$/);
+    });
+
+    it("usa una zona horaria IANA válida", () => {
+      expect(() => new Intl.DateTimeFormat("es", { timeZone: config.timeZone })).not.toThrow();
+    });
+
+    it("tiene un nombre corto que cabe en el header móvil", () => {
+      expect(config.shortName.trim()).not.toBe("");
+      expect(config.shortName.length).toBeLessThanOrEqual(20);
     });
 
     it("define todos los colores del tema en hex de 6 dígitos", () => {
@@ -37,7 +44,10 @@ describe.each(Object.entries(sites))("sitio %s", (_, { config, content }) => {
 
     it.each([
       ["foreground", "background"],
+      ["foreground", "surface"],
       ["muted", "background"],
+      ["muted", "surface"],
+      ["primary", "background"],
       ["primaryForeground", "primary"],
       ["accentForeground", "accent"],
       ["accentText", "background"],
@@ -54,97 +64,50 @@ describe.each(Object.entries(sites))("sitio %s", (_, { config, content }) => {
         if (logo?.startsWith("/")) expect(existsSync(join(process.cwd(), "public", logo)), logo).toBe(true);
       }
     });
+  });
 
-    it("no repite redes sociales", () => {
-      expect(duplicates(config.social.map((link) => link.network))).toEqual([]);
+  describe("estacionamientos", () => {
+    const { spots, rules } = config.parking;
+
+    it("no repite ids de estacionamientos", () => {
+      expect(duplicates(spots.map((spot) => spot.id))).toEqual([]);
+    });
+
+    it("usa reglas positivas y enteras", () => {
+      for (const value of [rules.maxHours, rules.maxActivePerUnit, rules.bookingWindowDays, rules.slotMinutes]) {
+        expect(Number.isInteger(value)).toBe(true);
+        expect(value).toBeGreaterThan(0);
+      }
+    });
+
+    it("usa bloques que dividen la hora y la duración máxima", () => {
+      expect(60 % rules.slotMinutes).toBe(0);
+      expect((rules.maxHours * 60) % rules.slotMinutes).toBe(0);
+    });
+
+    it.runIf(config.parking.passCard)("el aviso de la tarjeta tiene título y mensaje", () => {
+      expect(config.parking.passCard?.title.trim()).not.toBe("");
+      expect(config.parking.passCard?.message.trim()).not.toBe("");
+    });
+
+    it("deja al menos un estacionamiento para todos", () => {
+      expect(spots.some((spot) => !spot.accessible)).toBe(true);
     });
   });
 
-  describe("content", () => {
-    it("no repite slugs de trabajos ni ids de servicios y reseñas", () => {
-      expect(duplicates(content.projects.map((p) => p.slug))).toEqual([]);
-      expect(duplicates(content.services.map((s) => s.id))).toEqual([]);
-      expect(duplicates(content.reviews.map((r) => r.id))).toEqual([]);
+  describe("datos demo", () => {
+    it("no repite viviendas ni residentes", () => {
+      expect(duplicates(demo.units.map((unit) => unit.id))).toEqual([]);
+      expect(duplicates(demo.residents.map((resident) => resident.id))).toEqual([]);
     });
 
-    it("usa slugs aptos para URL", () => {
-      for (const project of content.projects) {
-        expect(project.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-      }
+    it("asigna cada residente a una vivienda existente", () => {
+      const ids = new Set(demo.units.map((unit) => unit.id));
+      for (const resident of demo.residents) expect(ids).toContain(resident.unitId);
     });
 
-    it("usa fechas ISO (YYYY-MM-DD)", () => {
-      const dates = [...content.projects, ...content.reviews].flatMap((item) => item.date ?? []);
-      for (const date of dates) {
-        expect(date).toMatch(ISO_DATE);
-        expect(Number.isNaN(Date.parse(date))).toBe(false);
-      }
-    });
-
-    it("califica las reseñas con enteros de 1 a 5", () => {
-      for (const review of content.reviews) {
-        expect(Number.isInteger(review.rating)).toBe(true);
-        expect(review.rating).toBeGreaterThanOrEqual(1);
-        expect(review.rating).toBeLessThanOrEqual(5);
-      }
-    });
-
-    it("enlaza reseñas solo a trabajos existentes", () => {
-      const slugs = new Set(content.projects.map((p) => p.slug));
-      for (const review of content.reviews) {
-        if (review.projectSlug) expect(slugs).toContain(review.projectSlug);
-      }
-    });
-
-    it("describe todas las imágenes con alt", () => {
-      const images = [
-        ...(content.hero.images ?? []),
-        content.about.image,
-        ...content.services.map((s) => s.image),
-        ...content.projects.flatMap((p) => [p.cover, ...p.gallery]),
-      ].filter((image) => image !== undefined);
-
-      for (const image of images) {
-        expect(image.alt.trim()).not.toBe("");
-      }
-    });
-
-    it("usa imágenes locales que existen en /public", () => {
-      const images = [
-        ...(content.hero.images ?? []),
-        content.about.image,
-        ...content.services.map((s) => s.image),
-        ...content.projects.flatMap((p) => [p.cover, ...p.gallery]),
-      ].filter((image) => image !== undefined);
-
-      for (const image of images.filter((i) => i.src.startsWith("/"))) {
-        expect(existsSync(join(process.cwd(), "public", image.src)), image.src).toBe(true);
-      }
-    });
-
-    it("tiene vista previa generada para cada imagen local", () => {
-      const images = [
-        ...(content.hero.images ?? []),
-        content.about.image,
-        ...content.services.map((s) => s.image),
-        ...content.projects.flatMap((p) => [p.cover, ...p.gallery]),
-      ].filter((image) => image !== undefined);
-
-      // Si falla: npm run images:placeholders (también corre antes de dev y build).
-      for (const image of images.filter((i) => i.src.startsWith("/"))) {
-        expect(placeholders, image.src).toHaveProperty([image.src]);
-      }
-    });
-
-    // Fotos de obras en /images/projects/<año>/<slug>/<foto>, para que la carpeta crezca ordenada.
-    it("guarda las fotos de cada trabajo en su carpeta <año>/<slug>", () => {
-      for (const project of content.projects) {
-        const year = project.date?.slice(0, 4) ?? "\\d{4}";
-        const folder = new RegExp(`^/images/projects/${year}/${project.slug}/[a-z0-9-]+\\.(webp|jpe?g|png|avif)$`);
-        for (const image of [project.cover, ...project.gallery].filter((i) => i !== undefined)) {
-          if (image.src.startsWith("/")) expect(image.src).toMatch(folder);
-        }
-      }
+    it("usa correos de un dominio reservado (no reales)", () => {
+      for (const resident of demo.residents) expect(resident.email).toMatch(/@[a-z0-9.-]+\.(invalid|test|example)$/);
     });
   });
 });

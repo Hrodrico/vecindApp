@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+import type { ParkingReservation } from "@/types/content";
+import type { ParkingRules, ParkingSpot } from "@/types/site";
+import {
+  availableSpots,
+  bookingDays,
+  currentForUnit,
+  durationOptions,
+  overlaps,
+  spotStatus,
+  startTimeOptions,
+  validateReservation,
+  type ReservationRequest,
+} from "./parking";
+
+// * Reglas propias del test (no las del condominio activo), para que no dependan de la config.
+const rules: ParkingRules = { maxHours: 8, maxActivePerUnit: 2, bookingWindowDays: 3, slotMinutes: 30 };
+const spots: ParkingSpot[] = [
+  { id: "1", label: "E1", accessible: true },
+  { id: "2", label: "E2" },
+  { id: "3", label: "E3" },
+];
+const TZ = "America/Santiago";
+const now = new Date("2026-12-01T15:10:00Z"); // 12:10 en Santiago (verano, UTC-3)
+const at = (iso: string) => new Date(iso);
+
+let counter = 0;
+function reservation(spotId: string, unitId: string, startsAt: string, endsAt: string, extra: Partial<ParkingReservation> = {}): ParkingReservation {
+  counter += 1;
+  return { id: `r${counter}`, spotId, unitId, residentId: "x", startsAt, endsAt, createdAt: now.toISOString(), ...extra };
+}
+
+function request(overrides: Partial<ReservationRequest> = {}): ReservationRequest {
+  return {
+    spotId: "2",
+    unitId: "casa-1",
+    startsAt: at("2026-12-01T16:00:00Z"),
+    endsAt: at("2026-12-01T18:00:00Z"),
+    acceptsAccessibleTerms: false,
+    ...overrides,
+  };
+}
+
+const validate = (req: ReservationRequest, reservations: ParkingReservation[] = []) =>
+  validateReservation(req, { now, spots, rules, reservations })?.code ?? null;
+
+describe("overlaps", () => {
+  it("detecta rangos que se cruzan", () => {
+    expect(overlaps(at("2026-12-01T10:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T11:00Z"), at("2026-12-01T13:00Z"))).toBe(true);
+  });
+
+  it("permite reservas seguidas (una termina cuando empieza la otra)", () => {
+    expect(overlaps(at("2026-12-01T10:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T13:00Z"))).toBe(false);
+  });
+});
+
+describe("validateReservation", () => {
+  it("acepta una reserva válida", () => {
+    expect(validate(request())).toBeNull();
+  });
+
+  it("rechaza un estacionamiento inexistente", () => {
+    expect(validate(request({ spotId: "99" }))).toBe("spot-not-found");
+  });
+
+  it("rechaza un término anterior o igual al inicio", () => {
+    expect(validate(request({ endsAt: at("2026-12-01T16:00:00Z") }))).toBe("invalid-range");
+  });
+
+  it("exige bloques de 30 minutos", () => {
+    expect(validate(request({ startsAt: at("2026-12-01T16:10:00Z") }))).toBe("not-aligned");
+  });
+
+  it("permite reservar el bloque en curso", () => {
+    expect(validate(request({ startsAt: at("2026-12-01T15:00:00Z") }))).toBeNull();
+  });
+
+  it("rechaza un bloque que ya terminó", () => {
+    expect(validate(request({ startsAt: at("2026-12-01T14:30:00Z") }))).toBe("in-past");
+  });
+
+  it("permite hasta 8 horas y rechaza más", () => {
+    expect(validate(request({ endsAt: at("2026-12-02T00:00:00Z") }))).toBeNull();
+    expect(validate(request({ endsAt: at("2026-12-02T00:30:00Z") }))).toBe("too-long");
+  });
+
+  it("rechaza reservas fuera de la ventana de días", () => {
+    expect(validate(request({ startsAt: at("2026-12-04T15:00:00Z"), endsAt: at("2026-12-04T16:00:00Z") }))).toBeNull();
+    expect(validate(request({ startsAt: at("2026-12-04T15:30:00Z"), endsAt: at("2026-12-04T16:00:00Z") }))).toBe("too-far");
+  });
+
+  it("exige aceptar mover el vehículo en un estacionamiento accesible", () => {
+    expect(validate(request({ spotId: "1" }))).toBe("accessible-terms");
+    expect(validate(request({ spotId: "1", acceptsAccessibleTerms: true }))).toBeNull();
+  });
+
+  it("rechaza un estacionamiento ocupado en ese horario", () => {
+    const taken = [reservation("2", "casa-9", "2026-12-01T17:00:00Z", "2026-12-01T19:00:00Z")];
+    expect(validate(request(), taken)).toBe("spot-taken");
+    expect(validate(request({ spotId: "3" }), taken)).toBeNull();
+  });
+
+  it("ignora reservas canceladas al ver si está ocupado", () => {
+    const cancelled = [reservation("2", "casa-9", "2026-12-01T17:00:00Z", "2026-12-01T19:00:00Z", { cancelledAt: now.toISOString() })];
+    expect(validate(request(), cancelled)).toBeNull();
+  });
+
+  it("limita las reservas vigentes por vivienda, no por persona", () => {
+    const own = [
+      reservation("3", "casa-1", "2026-12-01T20:00:00Z", "2026-12-01T21:00:00Z", { residentId: "a" }),
+      reservation("3", "casa-1", "2026-12-02T20:00:00Z", "2026-12-02T21:00:00Z", { residentId: "b" }),
+    ];
+    expect(validate(request(), own)).toBe("unit-limit");
+    expect(validate(request({ unitId: "casa-2" }), own)).toBeNull();
+  });
+
+  it("no cuenta reservas terminadas ni canceladas para el tope", () => {
+    const old = [
+      reservation("3", "casa-1", "2026-12-01T10:00:00Z", "2026-12-01T11:00:00Z"),
+      reservation("3", "casa-1", "2026-12-02T20:00:00Z", "2026-12-02T21:00:00Z", { cancelledAt: now.toISOString() }),
+    ];
+    expect(validate(request(), old)).toBeNull();
+  });
+});
+
+describe("currentForUnit", () => {
+  it("cuenta solo las reservas en curso o futuras de la vivienda", () => {
+    const list = [
+      reservation("2", "casa-1", "2026-12-01T15:00:00Z", "2026-12-01T16:00:00Z"),
+      reservation("2", "casa-1", "2026-12-01T10:00:00Z", "2026-12-01T11:00:00Z"),
+      reservation("2", "casa-2", "2026-12-01T18:00:00Z", "2026-12-01T19:00:00Z"),
+    ];
+    expect(currentForUnit(list, "casa-1", now)).toHaveLength(1);
+  });
+});
+
+describe("availableSpots", () => {
+  it("excluye los estacionamientos con reservas que se cruzan", () => {
+    const list = [reservation("1", "casa-1", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z")];
+    const free = availableSpots(spots, list, at("2026-12-01T16:30:00Z"), at("2026-12-01T18:00:00Z"));
+    expect(free.map((spot) => spot.id)).toEqual(["2", "3"]);
+  });
+});
+
+describe("spotStatus", () => {
+  it("marca ocupado con la reserva en curso", () => {
+    const current = reservation("2", "casa-1", "2026-12-01T15:00:00Z", "2026-12-01T16:00:00Z");
+    expect(spotStatus("2", [current], now)).toEqual({ state: "occupied", current });
+  });
+
+  it("marca libre con la próxima reserva", () => {
+    const later = reservation("2", "casa-1", "2026-12-01T19:00:00Z", "2026-12-01T20:00:00Z");
+    const sooner = reservation("2", "casa-2", "2026-12-01T17:00:00Z", "2026-12-01T18:00:00Z");
+    expect(spotStatus("2", [later, sooner], now)).toEqual({ state: "free", next: sooner });
+  });
+
+  it("marca libre sin próxima si no hay reservas", () => {
+    expect(spotStatus("2", [], now)).toEqual({ state: "free", next: undefined });
+  });
+});
+
+describe("opciones del formulario", () => {
+  it("ofrece horas de hoy desde el bloque en curso", () => {
+    const options = startTimeOptions("2026-12-01", now, rules, TZ);
+    expect(options[0]).toBe("12:00");
+    expect(options.at(-1)).toBe("23:30");
+  });
+
+  it("corta las horas al final de la ventana", () => {
+    const options = startTimeOptions("2026-12-04", now, rules, TZ);
+    expect(options.at(-1)).toBe("12:00");
+  });
+
+  it("ofrece hoy y los días de la ventana", () => {
+    expect(bookingDays(now, rules, TZ)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]);
+  });
+
+  it("ofrece duraciones de un bloque hasta el máximo", () => {
+    const options = durationOptions(rules);
+    expect(options[0]).toBe(30);
+    expect(options.at(-1)).toBe(480);
+    expect(options).toHaveLength(16);
+  });
+});

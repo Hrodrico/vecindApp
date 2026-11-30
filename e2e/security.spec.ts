@@ -19,7 +19,7 @@ test.describe("seguridad", () => {
       }
     });
     await page.goto("/");
-    await page.goto("/trabajos");
+    await page.goto("/estacionamientos");
     expect(violations).toEqual([]);
   });
 });

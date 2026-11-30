@@ -8,12 +8,12 @@ Guía para trabajar en este repositorio y en los proyectos clonados desde él.
 
 ## Qué es este repo
 
-`business-web-starter` es la **versión inicial** de sitios y apps para negocios (construcción, barbería, mecánica, fletes, e-commerce…). Cada cliente se crea con "Use this template" en un repo propio y evoluciona por separado: no hay sincronización automática con la base.
+**vecindApp**: app privada para los residentes de un condominio (primer cliente: Condominio Santa Herminia IV). Mobile-first, instalable como PWA y desplegada en Vercel. Nació del template `business-web-starter`, del que conserva el stack, el tema por config, los tests y el CI; el sitio público de negocio se eliminó.
 
-Antes de cambiar algo, identifica en cuál de los dos contextos estás:
-
-- **Base** (`business-web-starter`): solo cambios genéricos que sirvan a cualquier rubro. Nada específico de un cliente en componentes, `lib/` ni `types/`. Los negocios de `src/sites/` son demos para validar la base.
-- **Clon de cliente** (ej: `noua-construccion-web`): se puede extender libremente (login, base de datos, nuevas rutas), pero respetando la arquitectura de abajo para que el proyecto siga siendo mantenible.
+- **Varios condominios:** cada comunidad es una carpeta de `src/sites/<id>/` (`config.ts` + `demo.ts`) y se despliega con `SITE_ID=<id>`. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
+- **Por módulos:** cada módulo (estacionamientos hoy; muro, eventos y mantención después) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
+- **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`.
+- **Estado actual:** sin login ni base de datos. Corre en **modo demo** (ver Sesión). El plan es Supabase (Postgres + Auth con lista de correos habilitados + Storage).
 
 ## Stack y comandos
 
@@ -25,8 +25,8 @@ Next.js 16 (App Router, `cacheComponents` + `partialPrefetching`), React 19, Typ
 - **ESLint 10:** `npm install` muestra 3 avisos `ERESOLVE overriding peer dependency` porque `eslint-plugin-react`, `eslint-plugin-jsx-a11y` y `eslint-plugin-import` aún no declaran ESLint 10. Son esperados: sus reglas se verificaron y funcionan. Desaparecen cuando esos plugins actualicen su rango.
 
 ```bash
-npm run dev                      # sitio por defecto
-SITE_ID=barbershop npm run dev   # otro negocio de src/sites
+npm run dev                      # condominio por defecto, en modo demo
+SITE_ID=<id> npm run dev         # otro condominio de src/sites
 npm run lint
 npm test                         # unitarios (Vitest)
 npx vitest run src/lib/contact.test.ts   # un solo archivo (o: npx vitest run -t "nombre del test")
@@ -35,57 +35,71 @@ npm run test:e2e                 # E2E (Playwright): hace build + start en el pu
 npm run build                    # verificación obligatoria antes de cerrar una tarea
 ```
 
-Toda tarea termina con `npm run lint`, `npm test` y `npm run build` sin errores (y `npm run test:e2e` si toca rutas, layouts o páginas). En la base, ejecuta además `SITE_ID=barbershop npm run build` y `SITE_ID=barbershop npm run test:e2e` para confirmar que el cambio no depende de un negocio. La primera vez, `npx playwright install chromium`.
+Toda tarea termina con `npm run lint`, `npm test` y `npm run build` sin errores (y `npm run test:e2e` si toca rutas, layouts o páginas). Si hay más de un condominio en `src/sites/`, ejecuta también el build y los E2E con cada `SITE_ID`. La primera vez, `npx playwright install chromium`.
 
 ### Tests
 
-- **Unitarios junto al archivo:** `Rating.tsx` → `Rating.test.tsx` en la misma carpeta (Vitest + Testing Library, jsdom). Si se borra o copia un componente, su test va con él. Cubren `lib/`, componentes síncronos y el contenido.
+- **Unitarios junto al archivo:** `Rating.tsx` → `Rating.test.tsx` en la misma carpeta (Vitest + Testing Library, jsdom). Si se borra o copia un componente, su test va con él. Cubren `lib/` (las reglas de `lib/parking.ts` y las fechas de `lib/datetime.ts` sobre todo), componentes síncronos y la config.
 - **E2E en `e2e/`:** Playwright contra el build de producción, en móvil (Pixel 7) y escritorio. Los Server Components `async` (páginas que llaman a `lib/data.ts`) solo se prueban aquí: Vitest no los soporta.
 - **Sin depender de clases CSS:** verificar con roles, textos accesibles, `aria-*` o atributos `data-*`, nunca con clases de Tailwind; así un cambio visual no rompe tests.
-- **Agnósticos al negocio:** nunca escribir textos de un negocio en un test. Los E2E leen la config activa desde `e2e/site.ts` y `data.test.ts` deriva sus aserciones de `activeSite.content`; así pasan con cualquier `SITE_ID` y en cualquier clon.
-- **`src/sites/sites.test.ts`** valida el contenido de **todos** los negocios registrados (slugs únicos y aptos para URL, fechas ISO, ratings 1–5, reseñas enlazadas a trabajos existentes, `alt` no vacío, imágenes y logos locales que existen en `public/` y tienen vista previa generada, fotos de trabajos en `/images/projects/<año>/<slug>/`, colores hex y contraste WCAG AA de los pares texto/fondo en `theme` y `themeDark`). Es la red de seguridad al editar `config.ts`/`content.ts` de un cliente.
-- **CI:** `.github/workflows/ci.yml` (GitHub Actions) corre lint + unitarios una vez, build + E2E por cada negocio de la matriz `site` y un job final `CI completo` que falla si algún job anterior falló o se omitió. La protección de `main` está versionada en `.github/rulesets/main.json` (el template copia el archivo, no la regla: se importa en cada repo en GitHub → Settings → Rules → Rulesets → Import a ruleset) y exige solo `Lint y tests unitarios` y `CI completo`, nombres que no cambian con la matriz: no renombrar esos jobs. Al agregar o quitar un negocio en `src/sites/`, actualiza la matriz. Con `CI=true`, Playwright no compila: usa el build del paso previo. Vercel no corre tests.
-- Un trabajo inexistente (`/trabajos/<slug>`) responde 200 en la primera visita por el streaming de Cache Components; Next.js renderiza not-found e inyecta `noindex`. Es el comportamiento documentado; el E2E verifica eso y no el código HTTP.
+- **Agnósticos al condominio:** nunca escribir textos de una comunidad en un test. Los E2E leen la config activa desde `e2e/site.ts` y `data.test.ts` usa `activeSite`; así pasan con cualquier `SITE_ID`. Los tests de reglas usan reglas propias, no las de la config.
+- **E2E en modo demo:** `playwright.config.ts` y el CI levantan el build con `DEMO_MODE=true`. Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria, por eso cada proyecto usa su propia vivienda y estacionamiento.
+- **`src/sites/sites.test.ts`** valida **todos** los condominios registrados: URL, zona horaria IANA, colores hex y contraste WCAG AA de `theme` y `themeDark`, logos existentes, estacionamientos sin ids repetidos, reglas enteras y positivas, y datos demo coherentes (correos de dominio reservado). Es la red de seguridad al editar `config.ts` de una comunidad.
+- **CI:** `.github/workflows/ci.yml` (GitHub Actions) corre lint + unitarios una vez, build + E2E por cada condominio de la matriz `site` y un job final `CI completo` que falla si algún job anterior falló o se omitió. La protección de `main` está versionada en `.github/rulesets/main.json` (el template copia el archivo, no la regla: se importa en cada repo en GitHub → Settings → Rules → Rulesets → Import a ruleset) y exige solo `Lint y tests unitarios` y `CI completo`, nombres que no cambian con la matriz: no renombrar esos jobs. Al agregar o quitar un condominio en `src/sites/`, actualiza la matriz. Con `CI=true`, Playwright no compila: usa el build del paso previo. Vercel no corre tests.
 
 ## Arquitectura
 
 ```text
-src/app/            Rutas, layouts, metadatos. Único lugar que importa config y datos.
-  (site)/           Sitio público. Futuras áreas: (auth)/, (dashboard)/ con su layout.
+src/app/            Rutas, layouts, metadatos y Server Actions. Único lugar que importa config y datos.
+  (app)/            App de vecinos: layout con header + pestañas inferiores, inicio y módulos.
+    actions.ts      Server Actions (reservar, cancelar, módulos, perfil demo). Siempre validan sesión y permisos.
+    administracion/ Encender o apagar módulos (comité, administración y super administrador).
+    estacionamientos/  Página del módulo + view.ts (reservas → props de los componentes).
+  ingresar/         Futuro login. Hoy avisa que el acceso no está habilitado.
+  manifest.ts, icon.tsx, apple-icon.tsx   PWA instalable (ícono generado con los colores del tema).
 src/components/
-  layout/           Header, Footer, MobileMenu, Container
-  sections/         Bloques de página (Hero, Services, Projects, Reviews, Contact…)
-  ui/               Piezas pequeñas (ButtonLink, Media, Rating, SocialLinks, icons)
+  layout/           AppHeader, AppNavigation (pestañas en móvil / barra en escritorio), DemoProfileSwitcher, Container
+  parking/          SpotGrid, ReservationForm, ReservationList
+  admin/            ModuleToggleList
+  ui/               Piezas pequeñas (ButtonLink, Media, ImageGallery, ImageCarousel, ThemeToggle, icons)
+  brand/            AppIconImage (ícono para ImageResponse)
 src/lib/
-  data.ts           Capa de acceso a datos: única puerta al contenido
-  site.ts           Config del negocio activo
-  contact.ts, navigation.ts, theme.ts, format.ts
-src/sites/<id>/     config.ts (SiteConfig) + content.ts (SiteContent) por negocio
-src/types/          Contratos: site.ts (configuración), content.ts (contenido)
+  data.ts           Capa de acceso a datos: única puerta a viviendas, residentes y reservas
+  session.ts        Sesión del residente (hoy: modo demo con cookie) y `getNow()`
+  parking.ts        Reglas de reserva (funciones puras, sin I/O)
+  roles.ts          Perfiles y permisos (`can(role, permission)`)
+  datetime.ts       Fechas en la zona horaria del condominio
+  site.ts, navigation.ts, theme.ts, images.ts
+src/sites/<id>/     config.ts (SiteConfig) + demo.ts (viviendas y residentes ficticios)
+src/types/          Contratos: site.ts (configuración), content.ts (datos de la comunidad)
 ```
 
 ### Flujos que cruzan archivos
 
-- **Negocio activo:** `src/sites/index.ts` registra los negocios y resuelve `SITE_ID` (o `DEFAULT_SITE`) al cargar el módulo; un `SITE_ID` inexistente lanza error. `lib/site.ts` expone su `config` y `lib/data.ts` su `content`. Agregar un negocio = carpeta nueva + entrada en el objeto `sites`.
-- **Tema:** `config.theme` (y `config.themeDark`, si existe) → `themeToCssVars()` (`lib/theme.ts`) los aplica como variables `--brand-*` y `--brand-dark-*` en el `<html>` del layout raíz → `globals.css` elige la paleta activa en `--palette-*` (la oscura con la clase `.dark`) y la mapea a tokens de Tailwind (`--color-primary`, etc.) con `@theme inline`. Un color nuevo requiere tocar `ThemeColors`, `theme.ts`, los dos bloques `--palette-*` de `globals.css` y cada `config.ts`.
-- **Modo oscuro:** solo si el negocio define `themeDark`. El script `themeInitScript` (`next/script` con `beforeInteractive` en el layout raíz) pone `.dark` antes de pintar según la elección guardada en `localStorage` o la preferencia del sistema; `ThemeToggle` (sol/luna en el header) la cambia. Ajustes puntuales con la variante `dark:` y siempre con tokens (ej. `dark:bg-surface`).
-- **Vista previa de imágenes:** `scripts/generate-image-placeholders.mjs` (`predev`/`prebuild`, usa `sharp`) genera `src/generated/image-placeholders.json` desde `public/images`; `withPlaceholders()` (`lib/images.ts`) lo aplica al contenido en `lib/data.ts` como `blurDataURL`, y `Media` lo usa con `placeholder="blur"`. El JSON se versiona; regenerarlo al agregar fotos.
-- **Carrusel y galería:** `hero.images` con más de una imagen usa `ImageCarousel`; la galería de cada trabajo, `ImageGallery`; las reseñas, `CardCarousel` (páginas de 1, 4 o 6 tarjetas según el ancho; el home pide `getReviews({ latest })`). Comparten el gesto de `lib/swipe.ts` + `useSwipeTrack` y respetan `prefers-reduced-motion`.
-- **Reservas en línea (opcional):** `config.contact.booking` (agenda externa, ej: AgendaPro) convierte el CTA del header (visible también en móvil) y un botón de contacto en enlaces a `booking.url`. Con `embed`, `BookingDialog` (montado en `(site)/layout.tsx`) intercepta los clics a esa URL o a la de un profesional de `booking.professionals` y la abre en un `<dialog>` con iframe; sin JavaScript, o con Ctrl/⌘ + clic, se abre en otra pestaña. `next.config.ts` agrega el dominio de la agenda a `frame-src` de la CSP. Cualquier `href` externo (hero, contenido) que apunte a la agenda también abre el pop-up.
-- **Footer:** `branding.footer` elige el fondo: `"primary"` (por defecto, bloque de color de marca, para temas claros) o `"surface"` (neutro, para temas oscuros cuyo primary es el color de las acciones). Correo, teléfono y dirección son enlaces (`mailto:`, `tel:`, `mapUrl`).
-- **Movimiento:** estados `active:` en todo lo tocable (`TouchActiveStates` los habilita en iOS), borde del header según scroll (`.material-bar`), diálogos con fundido (`.modal-dialog`) y menú móvil animado que se cierra con Esc, al tocar fuera o al hacer scroll. Todo respeta `prefers-reduced-motion`.
+- **Condominio activo:** `src/sites/index.ts` registra las comunidades y resuelve `SITE_ID` (o `DEFAULT_SITE`); un `SITE_ID` inexistente lanza error. `lib/site.ts` expone su `config`.
+- **Sesión y modo demo:** `getSession()` (`lib/session.ts`) lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header) y devuelve residente y vivienda. En la app real ambos saldrán de la tabla de residentes según el correo que inició sesión. Sin `demoMode` (producción sin `DEMO_MODE=true`) redirige a `/ingresar`. Toda lectura de sesión va dentro de un `<Suspense>`; las páginas quedan como Partial Prerender (encabezado estático, datos del vecino en streaming). El login real reemplazará solo el cuerpo de `getSession()`.
+- **Estacionamientos:** reglas en `config.parking.rules` (máx. horas, reservas vigentes por **vivienda**, días de anticipación, bloques). `validateReservation()` (`lib/parking.ts`) es la única fuente de las reglas: el formulario la usa para ofrecer solo opciones válidas y `reserveParkingSpot()` (`lib/data.ts`) la vuelve a aplicar al guardar. Los estacionamientos `accessible` los puede tomar cualquiera, aceptando mover el vehículo. Cancelar una reserva futura la anula; una en curso se libera desde ahora. Si el condominio entrega tarjeta de estacionamiento a las visitas, `config.parking.passCard` (`enabled`, `title`, `message`) muestra el aviso de devolución sobre el formulario; sin `passCard` o con `enabled: false` no aparece.
+- **Módulos encendidos:** un módulo se usa solo si está en `config.modules` (contratado, lo cambia quien mantiene la app) **y** `getEnabledModules()` (`lib/data.ts`) lo da por encendido. La navegación, el inicio, cada página y cada Server Action consultan `getEnabledModules()`; apagar un módulo conserva sus datos. Tras cambiarlo se usa `revalidatePath("/", "layout")`, no `refresh()`, porque también cambia la navegación del layout.
+- **Permisos:** la UI oculta lo que el perfil no puede hacer, pero cada Server Action vuelve a llamar a `can()`. Un permiso nuevo se agrega en `Permission` y `grants` de `lib/roles.ts`.
+- **Horas:** el servidor corre en UTC. Las reservas se guardan en ISO UTC y se convierten con `zonedToUtc`/`localTime` usando `config.timeZone`. El formulario recibe `now` del servidor para que servidor y cliente calculen las mismas opciones.
+- **Formularios:** Server Action + `useActionState`. `ReservationForm` envía con `startTransition` para evitar el reinicio automático de React 19 (dejaba marcada una opción ya ocupada); sin JavaScript, `action` sigue funcionando. Tras mutar se llama a `refresh()`.
+- **Tema:** `config.theme`/`themeDark` → `themeToCssVars()` → variables `--brand-*` en `<html>` → `globals.css` → tokens de Tailwind. Un color nuevo requiere tocar `ThemeColors`, `theme.ts`, los dos bloques `--palette-*` de `globals.css` y cada `config.ts`.
+- **Modo oscuro:** solo si la comunidad define `themeDark`. `themeInitScript` aplica `.dark` antes de pintar y `ThemeToggle` lo cambia.
+- **PWA:** `manifest.ts` e íconos salen de la config. `viewportFit: "cover"` + `env(safe-area-inset-*)` en el header y las pestañas para el notch y el indicador de inicio del iPhone. La app es privada: `robots.ts` y la metadata piden `noindex`.
+- **Imágenes:** `scripts/generate-image-placeholders.mjs` genera `src/generated/image-placeholders.json` desde `public/images` (si existe) y `withPlaceholder()` lo aplica. `Media`, `ImageGallery` e `ImageCarousel` quedan para el módulo de muro.
 
 ### Reglas que no se rompen
 
-1. **Componentes agnósticos al negocio.** Los componentes reciben todo por props y nunca importan `@/lib/site`, `@/lib/data` ni `@/sites`. El cableado se hace en `src/app/`.
-2. **Contenido solo vía `src/lib/data.ts`.** Páginas y metadatos llaman a `getServices()`, `getProjects()`, `getReviews()`, etc. Para pasar a base de datos o CMS se reescribe el cuerpo de esas funciones manteniendo la firma (o se agregan nuevas), no se lee la base de datos desde componentes.
-3. **Una sola fuente por dato.** Identidad, contacto, colores, SEO, secciones activas y etiquetas viven en `config.ts`; textos e items en `content.ts`. No duplicar entre ambos ni escribir textos de negocio en componentes.
-4. **Vocabulario genérico en código, etiquetas en config.** En código: `projects`, `services`, `reviews`. Lo visible sale de `config.labels` ("Obras realizadas", "Nuestros cortes").
-5. **Colores por tokens.** Usa las clases del tema (`bg-primary`, `text-primary-foreground`, `bg-accent`, `bg-surface`, `text-muted`, `border-border`, `bg-background`, `text-foreground`). Nunca colores hex ni paletas de Tailwind fijas (`bg-gray-100`) en componentes; un tema oscuro (barbería) y uno claro (construcción) deben verse bien con el mismo componente.
-6. **Tipos primero.** Un campo nuevo se agrega en `src/types/` antes de usarlo; si es obligatorio, actualiza todos los negocios de `src/sites/`.
+1. **Componentes agnósticos al condominio.** Los componentes reciben todo por props y nunca importan `@/lib/site`, `@/lib/data` ni `@/sites`. El cableado se hace en `src/app/`.
+2. **Contenido solo vía `src/lib/data.ts`.** Páginas y Server Actions llaman a `getParkingReservations()`, `reserveParkingSpot()`, `getUnits()`, etc. Para pasar a la base de datos se reescribe el cuerpo de esas funciones manteniendo la firma (o se agregan nuevas), no se lee la base de datos desde componentes.
+3. **Una sola fuente por dato.** Identidad, colores, módulos activos, etiquetas y reglas viven en `config.ts`; las reglas de negocio, en `lib/parking.ts` (y equivalentes por módulo). No duplicar entre ambos ni escribir textos de negocio en componentes.
+4. **Vocabulario en inglés en código, etiquetas en config.** En código: `parking`, `units`, `residents`. Lo visible sale de `config.labels` o de textos en español en `src/app/`.
+5. **Colores por tokens.** Usa las clases del tema (`bg-primary`, `text-primary-foreground`, `bg-accent`, `bg-surface`, `text-muted`, `border-border`, `bg-background`, `text-foreground`). Nunca colores hex ni paletas de Tailwind fijas (`bg-gray-100`) en componentes; el mismo componente debe verse bien en modo claro y oscuro y con la paleta de cualquier condominio.
+6. **Tipos primero.** Un campo nuevo se agrega en `src/types/` antes de usarlo; si es obligatorio, actualiza todos los condominios de `src/sites/`.
 7. **Reutilizar antes de crear, solo código vigente.** Antes de crear un componente, util o icono, buscar en `components/ui/`, `components/sections/`, `components/ui/icons.tsx` y `lib/`. Reutilizar solo lo que está en uso por rutas activas y no es una versión antigua de algo que ya tiene reemplazo.
 8. **Estilos sin forzar.** Sin `!important` ni el modificador `!` de Tailwind: si una clase no aplica, resolverlo con el orden, la composición de props o la especificidad. No crear alias de tokens (`--mi-azul: var(--color-primary)`) ni clases con `@apply` para un solo componente; un estilo compartido solo se justifica si se repite en varios componentes y no existe ya como token o componente. Sin Sass/SCSS: Tailwind 4 no está pensado para preprocesadores; para CSS que no cabe en clases (keyframes, selectores complejos) usar un `.module.css` junto al componente con las `var(--…)` del tema.
-9. **Componente de referencia.** Para un componente nuevo, seguir el patrón de `components/sections/ProjectsSection.tsx` + `ProjectCard.tsx` y sus tests (props tipadas, tokens del tema, `Media`, test junto al archivo).
+9. **Componente de referencia.** Para un componente nuevo, seguir el patrón de `components/parking/ReservationList.tsx` + su test (props tipadas y ya formateadas, tokens del tema, Server Action recibida por props, test junto al archivo).
+10. **Las reglas se validan en el servidor.** La UI puede ofrecer solo opciones válidas, pero cada Server Action vuelve a validar sesión y reglas. Las reglas viven en funciones puras con tests.
 
 ## Next.js 16: particularidades de este proyecto
 
@@ -93,32 +107,27 @@ Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modul
 
 - **Cache Components está activo.** Las funciones de `lib/data.ts` usan `"use cache"`. Valores inestables (`new Date()`, `Math.random()`) en render requieren `"use cache"` + `cacheLife`, `await connection()` o un componente cliente (ver `getCurrentYear` en `src/app/(site)/layout.tsx`).
 - **No usar** `export const dynamic`, `revalidate`, `dynamicParams`, `fetchCache` ni `runtime`: no existen con Cache Components.
-- **Rutas dinámicas:** `generateStaticParams` debe devolver al menos un parámetro (ver el placeholder en `trabajos/[slug]/page.tsx`). `params` es una Promise: `const { slug } = await props.params`.
+- **Rutas dinámicas:** `generateStaticParams` debe devolver al menos un parámetro . `params` es una Promise: `const { slug } = await props.params`.
 - **Tipos de rutas globales:** `PageProps<"/ruta/[param]">` y `LayoutProps<"/">` no se importan; se generan con `next dev`, `next build` o `next typegen`.
-- **Datos por usuario (login):** leer `cookies()`/`headers()` fuera de los scopes con `"use cache"` y pasar los valores como argumento; envolver lo dinámico en `<Suspense>`. Revisar `02-guides/authentication-with-cache-components.md` en la doc local.
+- **Datos por usuario (sesión):** leer `cookies()`/`headers()` fuera de los scopes con `"use cache"` y pasar los valores como argumento; envolver lo dinámico en `<Suspense>`. Revisar `02-guides/authentication-with-cache-components.md` en la doc local.
 - **Server Components por defecto.** `"use client"` solo para interactividad (ej: `MobileMenu`), lo más abajo posible en el árbol.
 
-## Cómo escalar en un clon
+## Cómo crecer
 
 | Necesidad | Cómo hacerlo |
 | --- | --- |
-| Quitar demos | Borrar carpetas sobrantes de `src/sites/`, dejar un solo negocio en `src/sites/index.ts`, ajustar `DEFAULT_SITE` y dejar solo ese sitio en la matriz `site` de `.github/workflows/ci.yml`. Regenerar el grafo con `graphify update .` (o borrar `graphify-out/` si no se usa). Configurar en GitHub la protección de `main` (ver README → Integración continua). |
-| Nueva sección del home | Tipo en `types/content.ts` → contenido en `content.ts` → getter en `lib/data.ts` → componente en `components/sections/` (props, sin config) → clave en `SectionKey`, `sections` y `labels` → render condicional en `(site)/page.tsx` → navegación en `lib/navigation.ts`. |
-| Nueva página pública | `src/app/(site)/<ruta>/page.tsx` con `metadata` (title + `alternates.canonical`) y agregarla a `sitemap.ts`. |
-| Login / panel | Grupos `src/app/(auth)/` y `src/app/(dashboard)/` con layout propio; protección de rutas en `src/proxy.ts` (reemplaza a middleware en Next 16). El sitio público no debe depender de la sesión. |
-| Base de datos / CMS | Cliente en `src/lib/db.ts` (o similar), reescribir getters de `lib/data.ts`, `cacheTag` + `revalidateTag` al mutar. Los tipos de `types/content.ts` siguen siendo el contrato de la UI. |
-| Formularios | Server Actions con validación en servidor (ej: zod) y respuesta accesible; nunca confiar en validación solo del cliente. |
-| E-commerce / catálogo | Ruta `(site)/productos/` siguiendo el patrón de `trabajos/` (listado + `[slug]` + `generateStaticParams`). |
-| Imágenes remotas | Configurar `images.remotePatterns` en `next.config.ts` y agregar el dominio a `img-src` de la CSP. |
-| Recurso externo (script, iframe, API) | Agregar el dominio a la directiva de `contentSecurityPolicy` en `next.config.ts` (CSP estática, sin nonces, para no perder el prerender). |
-
-Si una mejora hecha en un clon es genérica (sirve a cualquier rubro), anótala para portarla manualmente a la base.
+| Otro condominio | Carpeta `src/sites/<id>/` con `config.ts` y `demo.ts`, entrada en `sites` de `src/sites/index.ts`, agregarlo a la matriz `site` del CI y desplegar con `SITE_ID=<id>`. |
+| Nuevo módulo (muro, eventos, mantención) | Tipos en `types/content.ts` → reglas puras en `lib/<modulo>.ts` con tests → funciones en `lib/data.ts` → componentes en `components/<modulo>/` → clave en `ModuleKey`, `modules` y `labels` → página en `(app)/<ruta>/` con `notFound()` si no está contratado y aviso si está apagado (`getEnabledModules()`) → descripción en `moduleDescriptions` de `(app)/administracion/page.tsx` → `moduleHrefs` e ícono en `lib/navigation.ts`. |
+| Login (Supabase Auth) | Formulario en `/ingresar` (código o enlace al correo); solo correos de la tabla de habilitados. Reescribir `getSession()`; proteger rutas en `src/proxy.ts`. Mantener el modo demo para tests y desarrollo. |
+| Base de datos (Supabase) | Reescribir el cuerpo de `lib/data.ts` manteniendo firmas. Reservas: restricción de exclusión (`tstzrange`, `&&`) por estacionamiento para impedir choques; RLS en todas las tablas; reglas operativas (las de `config.parking.rules`) en una tabla editable por la administración. |
+| Fotos (muro) | Supabase Storage, compresión a WebP en el cliente, `images.remotePatterns` y `img-src` en la CSP. |
+| Recurso externo (script, iframe, API) | Agregar el dominio a la directiva de `contentSecurityPolicy` en `next.config.ts`. |
 
 ## Variables de entorno y secretos
 
 - Documentar cada variable en `.env.example` (sí se versiona; `.env*` está ignorado salvo ese archivo).
 - Nunca commitear secretos. Variables expuestas al cliente solo con prefijo `NEXT_PUBLIC_` y solo si son públicas por naturaleza.
-- `SITE_ID` solo tiene sentido en la base; en un clon puede eliminarse.
+- `SITE_ID` elige el condominio. `DEMO_MODE=true` activa el modo demo en un build de producción (E2E, vistas previas); nunca en el sitio real.
 
 ## Calidad mínima
 
@@ -126,14 +135,15 @@ Si una mejora hecha en un clon es genérica (sirve a cualquier rubro), anótala 
 - **Responsive / mobile-first:** revisar en móvil antes que en escritorio.
 - **Imágenes:** siempre vía `next/image` (componente `Media`), con `sizes` correcto; `priority` solo en la imagen principal visible al cargar.
 - **SEO:** cada página con título propio y canonical; `site.url` con el dominio real antes de publicar.
-- **Contenido:** no publicar datos de ejemplo (`example.com`, `+56 9 0000 0000`, reseñas inventadas) como si fueran reales.
+- **Contenido:** los datos de `demo.ts` son ficticios (correos `.invalid`) y solo existen en modo demo; no publicarlos como reales.
+- **Privacidad:** es una app privada de vecinos: `noindex`, sin datos personales en URLs ni logs.
 
 ## Convenciones de código
 
 - TypeScript estricto, sin `any`. Tipos de dominio en `src/types/`, props tipadas con `type Props`.
 - Exports nombrados para componentes (`export function HeroSection`); `export default` solo donde Next.js lo exige (pages, layouts, robots, sitemap).
 - Alias `@/` para imports desde `src/`.
-- **Idioma:** el código va en inglés (identificadores, archivos, carpetas, ids de `src/sites/`). En español: lo que ve el cliente final (textos de UI, contenido, metadatos SEO, URL públicas como `/trabajos` y anclas como `#servicios`) y lo dirigido a desarrolladores (comentarios, mensajes de error, logs y documentación).
+- **Idioma:** el código va en inglés (identificadores, archivos, carpetas, ids de `src/sites/`). En español: lo que ve el cliente final (textos de UI, contenido, metadatos SEO, URL como `/estacionamientos` e `/ingresar`) y lo dirigido a desarrolladores (comentarios, mensajes de error, logs y documentación).
 - **Comentarios:** breves y solo cuando explican el porqué o el negocio detrás del código. No se comenta qué hace el código.
   - Siempre con la sintaxis de [Better Comments](https://marketplace.visualstudio.com/items?itemName=aaron-bond.better-comments): `// *` destacado, `// !` alerta, `// ?` duda, `// TODO` pendiente. En JSX: `{/* * … */}`; en CSS: `/* * … */`.
   - Si ocupa más de una línea va en bloque `/** … */`, con el tag en cada línea:
@@ -148,7 +158,7 @@ Si una mejora hecha en un clon es genérica (sirve a cualquier rubro), anótala 
 - Commits pequeños y descriptivos; no commitear sin que `npm run build` pase.
 - **Mensajes de commit con [Conventional Commits](https://www.conventionalcommits.org/es/):** `<type>(<scope opcional>): <qué se hizo>`. El `type` va en inglés y en minúscula; la descripción, en español, en presente o imperativo, sin punto final y en menos de 72 caracteres. Si hace falta más detalle, va en el cuerpo, separado por una línea en blanco.
   - Tipos: `feat` (funcionalidad nueva), `fix` (corrección), `style` (cambios visuales o de formato sin cambiar la lógica), `refactor`, `perf`, `test`, `docs`, `build` (dependencias, Next.js, Node), `ci` (GitHub Actions, rulesets) y `chore` (mantención, contenido, imágenes).
-  - Scope opcional: el área tocada, por ejemplo `header`, `footer`, `hero`, `trabajos`, `contenido`, `e2e`.
+  - Scope opcional: el área tocada, por ejemplo `header`, `navegacion`, `estacionamientos`, `pwa`, `datos`, `e2e`.
   - Ejemplos: `feat(tema): agrega modo oscuro con botón sol/luna`, `fix(galeria): bloquea el scroll de la página con el visor abierto`.
   - Un cambio que rompe compatibilidad lleva `!` tras el tipo (`feat!: …`) y un pie `BREAKING CHANGE: …`.
 

@@ -1,57 +1,124 @@
 import { activeSite } from "@/sites";
-import { withPlaceholders } from "@/lib/images";
-import type {
-  AboutContent,
-  HeroContent,
-  Project,
-  Review,
-  Service,
-} from "@/types/content";
+import { validateReservation, type ReservationError, type ReservationRequest } from "@/lib/parking";
+import type { ParkingReservation, Resident, Unit } from "@/types/content";
+import type { ModuleKey } from "@/types/site";
 
 /**
- * Capa de acceso a datos. Los componentes y páginas solo leen contenido a
- * través de estas funciones. Para conectar una base de datos o un CMS,
- * reescribe el cuerpo de cada función manteniendo su firma.
+ * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
+ *
+ * ! Hoy guarda todo en memoria (modo demo): se pierde al reiniciar el servidor y no se comparte
+ * ! entre instancias. Para producción, reescribir el cuerpo de estas funciones contra la base de
+ * ! datos manteniendo sus firmas; la UI y las reglas (lib/parking.ts) no cambian.
  */
 
-const content = withPlaceholders(activeSite.content);
+type Store = {
+  reservations: ParkingReservation[];
+  /** Módulos apagados desde la app. Lo que no aparece, sigue encendido. */
+  disabledModules: ModuleKey[];
+};
 
-export async function getHero(): Promise<HeroContent> {
-  "use cache";
-  return content.hero;
+// * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
+const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
+const store: Store = (globalStore.__vecindappStore ??= { reservations: [], disabledModules: [] });
+
+const { config, demo } = activeSite;
+
+export async function getUnits(): Promise<Unit[]> {
+  return demo.units;
 }
 
-export async function getAbout(): Promise<AboutContent> {
-  "use cache";
-  return content.about;
+export async function getUnit(id: string): Promise<Unit | undefined> {
+  return demo.units.find((unit) => unit.id === id);
 }
 
-export async function getServices(): Promise<Service[]> {
-  "use cache";
-  return content.services;
+/** Residente de una vivienda (en el modo demo hay uno por vivienda). */
+export async function getResidentByUnit(unitId: string): Promise<Resident | undefined> {
+  return demo.residents.find((resident) => resident.unitId === unitId);
 }
 
-export async function getProjects(options?: { featured?: boolean }): Promise<Project[]> {
-  "use cache";
-  const projects = content.projects.toSorted((a, b) =>
-    (b.date ?? "").localeCompare(a.date ?? ""),
-  );
-  return options?.featured ? projects.filter((p) => p.featured) : projects;
+export async function getDefaultResident(): Promise<Resident> {
+  return demo.residents[0];
 }
 
-export async function getProject(slug: string): Promise<Project | undefined> {
-  "use cache";
-  return content.projects.find((p) => p.slug === slug);
+/** Reservas que terminan después de `from` (en curso y futuras), sin las canceladas. */
+export async function getParkingReservations(options: { from: Date; unitId?: string }): Promise<ParkingReservation[]> {
+  return store.reservations
+    .filter(
+      (r) =>
+        !r.cancelledAt &&
+        new Date(r.endsAt) > options.from &&
+        (options.unitId === undefined || r.unitId === options.unitId),
+    )
+    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-/** `latest`: solo las N más recientes, de la más nueva a la más antigua (sin fecha al final). */
-export async function getReviews(options?: { projectSlug?: string; latest?: number }): Promise<Review[]> {
-  "use cache";
-  const reviews = options?.projectSlug
-    ? content.reviews.filter((r) => r.projectSlug === options.projectSlug)
-    : content.reviews;
-  if (options?.latest === undefined) return reviews;
-  return reviews
-    .toSorted((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
-    .slice(0, options.latest);
+export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
+
+/**
+ * Valida y guarda una reserva. Validar e insertar van juntos para que dos vecinos no tomen el
+ * mismo estacionamiento a la vez (en la base de datos lo asegurará una restricción de exclusión).
+ */
+export async function reserveParkingSpot(
+  request: ReservationRequest & { residentId: string },
+  now: Date,
+): Promise<ReserveResult> {
+  const error = validateReservation(request, {
+    now,
+    spots: config.parking.spots,
+    rules: config.parking.rules,
+    reservations: store.reservations,
+  });
+  if (error) return { ok: false, error };
+
+  const reservation: ParkingReservation = {
+    id: crypto.randomUUID(),
+    spotId: request.spotId,
+    unitId: request.unitId,
+    residentId: request.residentId,
+    startsAt: request.startsAt.toISOString(),
+    endsAt: request.endsAt.toISOString(),
+    createdAt: now.toISOString(),
+  };
+  store.reservations.push(reservation);
+  return { ok: true, reservation };
+}
+
+/**
+ * Cancela una reserva de la vivienda. Si aún no empieza se anula; si está en curso, se libera
+ * desde ahora (queda en el historial con su hora real de término). Devuelve false si no es suya.
+ */
+export async function cancelParkingReservation(id: string, unitId: string, now: Date): Promise<boolean> {
+  const reservation = store.reservations.find((r) => r.id === id);
+  if (!reservation || reservation.unitId !== unitId || reservation.cancelledAt) return false;
+  if (new Date(reservation.endsAt) <= now) return false;
+
+  if (new Date(reservation.startsAt) > now) reservation.cancelledAt = now.toISOString();
+  else reservation.endsAt = now.toISOString();
+  return true;
+}
+
+/**
+ * Módulos encendidos: los contratados en `config.modules` que nadie apagó desde la app.
+ * Apagar un módulo lo oculta y bloquea su uso, pero conserva sus datos (ej: reservas).
+ */
+export async function getEnabledModules(): Promise<Record<ModuleKey, boolean>> {
+  const keys = Object.keys(config.modules) as ModuleKey[];
+  return Object.fromEntries(
+    keys.map((key) => [key, config.modules[key] && !store.disabledModules.includes(key)]),
+  ) as Record<ModuleKey, boolean>;
+}
+
+/** Enciende o apaga un módulo contratado. Devuelve false si el condominio no lo tiene contratado. */
+export async function setModuleEnabled(key: ModuleKey, enabled: boolean): Promise<boolean> {
+  if (!config.modules[key]) return false;
+  store.disabledModules = enabled
+    ? store.disabledModules.filter((k) => k !== key)
+    : [...new Set([...store.disabledModules, key])];
+  return true;
+}
+
+/** Solo para tests: vacía el almacenamiento en memoria. */
+export function resetStoreForTests() {
+  store.reservations = [];
+  store.disabledModules = [];
 }

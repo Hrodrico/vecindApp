@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getEnabledModules, getParkingReservations, getUnits } from "@/lib/data";
+import { formatDuration } from "@/lib/datetime";
+import { ADMIN_HREF } from "@/lib/navigation";
+import { can } from "@/lib/roles";
+import { getNow, getSession } from "@/lib/session";
+import { Container } from "@/components/layout/Container";
+import { ReservationForm } from "@/components/parking/ReservationForm";
+import { ReservationList } from "@/components/parking/ReservationList";
+import { SpotGrid } from "@/components/parking/SpotGrid";
+import { Notice } from "@/components/ui/Notice";
+import { CardIcon } from "@/components/ui/icons";
+import { cancelReservationAction, reserveParkingAction } from "../actions";
+import { reservationListItems, spotGridItems } from "./view";
+
+export const metadata: Metadata = {
+  title: site.labels.parking,
+};
+
+export default function ParkingPage() {
+  if (!site.modules.parking) notFound();
+  const { rules } = site.parking;
+
+  return (
+    <Container className="space-y-8 py-6 lg:py-10">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.parking}</h1>
+        <p className="mt-1 text-muted">
+          Para visitas. Máximo {formatDuration(rules.maxHours * 60)} por reserva, {rules.maxActivePerUnit} reservas
+          vigentes por vivienda y hasta {rules.bookingWindowDays} {rules.bookingWindowDays === 1 ? "día" : "días"} de
+          anticipación.
+        </p>
+      </header>
+      <Suspense fallback={<ParkingSkeleton />}>
+        <ParkingContent />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function ParkingContent() {
+  const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  if (!modules.parking) {
+    return (
+      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+        Las reservas de estacionamientos están desactivadas por la administración.
+        {can(resident.role, "modules:manage") && (
+          <>
+            {" "}
+            <Link href={ADMIN_HREF} className="font-semibold text-primary underline">
+              Encenderlas en Administración
+            </Link>
+          </>
+        )}
+      </p>
+    );
+  }
+  const [reservations, units] = await Promise.all([getParkingReservations({ from: now }), getUnits()]);
+  const mine = reservations.filter((r) => r.unitId === unit.id);
+  const { spots, rules, passCard } = site.parking;
+
+  return (
+    <>
+      <section aria-labelledby="ahora" className="space-y-3">
+        <h2 id="ahora" className="text-lg font-semibold">
+          Ahora
+        </h2>
+        <SpotGrid items={spotGridItems(reservations, units, now)} />
+      </section>
+
+      <section aria-labelledby="reservar" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
+        <h2 id="reservar" className="text-lg font-semibold">
+          Reservar
+        </h2>
+        {passCard?.enabled && (
+          <Notice title={passCard.title} icon={<CardIcon className="h-5 w-5" />}>
+            {passCard.message}
+          </Notice>
+        )}
+        <ReservationForm
+          // * Al cambiar de vivienda (modo demo) el formulario parte de cero.
+          key={unit.id}
+          spots={spots}
+          rules={rules}
+          reservations={reservations.map(({ spotId, startsAt, endsAt }) => ({ spotId, startsAt, endsAt }))}
+          now={now.toISOString()}
+          locale={site.locale}
+          timeZone={site.timeZone}
+          action={reserveParkingAction}
+        />
+      </section>
+
+      <section aria-labelledby="mis-reservas" className="space-y-3">
+        <h2 id="mis-reservas" className="text-lg font-semibold">
+          Reservas de {unit.label}{" "}
+          <span className="font-normal text-muted">
+            ({mine.length} de {rules.maxActivePerUnit})
+          </span>
+        </h2>
+        <ReservationList
+          items={reservationListItems(mine, now)}
+          cancelAction={cancelReservationAction}
+          emptyText="Tu vivienda no tiene reservas vigentes."
+        />
+      </section>
+    </>
+  );
+}
+
+function ParkingSkeleton() {
+  return (
+    <div aria-hidden className="space-y-3">
+      <div className="h-6 w-24 rounded bg-surface" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {site.parking.spots.map((spot) => (
+          <div key={spot.id} className="h-[4.5rem] rounded-2xl bg-surface" />
+        ))}
+      </div>
+    </div>
+  );
+}

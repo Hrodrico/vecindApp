@@ -1,29 +1,39 @@
 import type { SiteConfig } from "@/types/site";
 
-export type NavItem = { label: string; href: string };
+/** Ícono de cada destino; el componente de navegación lo traduce a un SVG. */
+export type NavIcon = "home" | "parking" | "settings";
 
-/** Anclas del home. Se usan como id de cada sección. Son URL públicas, por eso van en español. */
-/** Id del hero del home (no es una sección activable ni aparece en la navegación). */
-export const heroId = "inicio";
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: NavIcon;
+};
 
-export const sectionIds = {
-  about: "nosotros",
-  services: "servicios",
-  projects: "trabajos",
-  reviews: "resenas",
-  contact: "contacto",
+/** URL pública de cada módulo (en español, la ve el vecino). */
+export const moduleHrefs = {
+  parking: "/estacionamientos",
 } as const;
 
-/** Navegación principal derivada de las secciones activas. */
-export function buildNavigation(config: SiteConfig): NavItem[] {
-  const items: NavItem[] = [];
-  const { sections, labels } = config;
+export const ADMIN_HREF = "/administracion";
 
-  if (sections.about) items.push({ label: labels.about, href: `/#${sectionIds.about}` });
-  if (sections.services) items.push({ label: labels.services, href: `/#${sectionIds.services}` });
-  if (sections.projects) items.push({ label: labels.projects, href: "/trabajos" });
-  if (sections.reviews) items.push({ label: labels.reviews, href: `/#${sectionIds.reviews}` });
-  if (sections.contact) items.push({ label: labels.contact, href: `/#${sectionIds.contact}` });
-
+/**
+ * Destinos de la navegación principal: el inicio, los módulos indicados en `modules` y, para
+ * quien puede administrar, la administración.
+ */
+export function buildNavigation(
+  config: Pick<SiteConfig, "modules" | "labels">,
+  options: { admin?: boolean } = {},
+): NavItem[] {
+  const items: NavItem[] = [{ href: "/", label: "Inicio", icon: "home" }];
+  if (config.modules.parking) {
+    items.push({ href: moduleHrefs.parking, label: config.labels.parking, icon: "parking" });
+  }
+  if (options.admin) items.push({ href: ADMIN_HREF, label: "Administración", icon: "settings" });
   return items;
+}
+
+/** Un destino está activo en su ruta y sus subrutas; el inicio, solo en "/". */
+export function isActiveHref(href: string, pathname: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
 }

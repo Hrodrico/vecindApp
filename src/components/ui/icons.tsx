@@ -1,5 +1,4 @@
 import type { SVGProps } from "react";
-import type { SocialNetwork } from "@/types/site";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -13,72 +12,42 @@ const base = {
   "aria-hidden": true,
 } as const;
 
-export const InstagramIcon = (props: IconProps) => (
+export const HomeIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <rect x="2" y="2" width="20" height="20" rx="5" />
-    <circle cx="12" cy="12" r="4" />
-    <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9.5V21h5v-6h4v6h5V9.5" />
   </svg>
 );
 
-export const FacebookIcon = (props: IconProps) => (
+export const ParkingIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
   </svg>
 );
 
-export const TiktokIcon = (props: IconProps) => (
+export const SettingsIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
-    <path d="M14 3c.5 2.8 2.4 4.6 5 5" />
+    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+    <circle cx="16" cy="6" r="2" />
+    <circle cx="10" cy="12" r="2" />
+    <circle cx="18" cy="18" r="2" />
   </svg>
 );
 
-export const YoutubeIcon = (props: IconProps) => (
+export const CardIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <rect x="2" y="5" width="20" height="14" rx="4" />
-    <path d="M10 9l5 3-5 3z" fill="currentColor" />
+    <rect x="2" y="5" width="20" height="14" rx="2" />
+    <path d="M2 10h20M6 15h4" />
   </svg>
 );
 
-export const LinkedinIcon = (props: IconProps) => (
+export const AccessibleIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
-    <rect x="2" y="9" width="4" height="12" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-);
-
-export const XIcon = (props: IconProps) => (
-  <svg {...base} {...props}>
-    <path d="M4 4l16 16M20 4L4 20" />
-  </svg>
-);
-
-export const WhatsappIcon = (props: IconProps) => (
-  <svg {...base} {...props}>
-    <path d="M3 21l1.7-4.6A9 9 0 1 1 7.6 19.3z" />
-    <path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.2 2 .9c-.3 1.1-1.2 1.8-2.3 1.8A6.2 6.2 0 0 1 8 9.3c0-1.1.7-2 1.8-2.3l.9 2z" />
-  </svg>
-);
-
-export const PhoneIcon = (props: IconProps) => (
-  <svg {...base} {...props}>
-    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
-  </svg>
-);
-
-export const MailIcon = (props: IconProps) => (
-  <svg {...base} {...props}>
-    <rect x="2" y="4" width="20" height="16" rx="2" />
-    <path d="M22 7l-10 6L2 7" />
-  </svg>
-);
-
-export const MapPinIcon = (props: IconProps) => (
-  <svg {...base} {...props}>
-    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
-    <circle cx="12" cy="10" r="3" />
+    <circle cx="11" cy="4" r="1.5" />
+    <path d="M11 7v6h5l2 5" />
+    <path d="M11 9.5H7" />
+    <path d="M8.5 11.5a5 5 0 1 0 6.8 6.2" />
   </svg>
 );
 
@@ -137,24 +106,6 @@ export const PlayIcon = (props: IconProps) => (
     <path d="M7 5l12 7-12 7z" />
   </svg>
 );
-
-export const socialIcons: Record<SocialNetwork, (props: IconProps) => React.JSX.Element> = {
-  instagram: InstagramIcon,
-  facebook: FacebookIcon,
-  tiktok: TiktokIcon,
-  youtube: YoutubeIcon,
-  linkedin: LinkedinIcon,
-  x: XIcon,
-};
-
-export const socialNames: Record<SocialNetwork, string> = {
-  instagram: "Instagram",
-  facebook: "Facebook",
-  tiktok: "TikTok",
-  youtube: "YouTube",
-  linkedin: "LinkedIn",
-  x: "X",
-};
 
 export const SunIcon = (props: IconProps) => (
   <svg {...base} {...props}>

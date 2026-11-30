@@ -1,0 +1,51 @@
+export type ReservationListItem = {
+  id: string;
+  spotLabel: string;
+  rangeLabel: string;
+  /** En curso: el botón la libera desde ahora en vez de cancelarla. */
+  ongoing: boolean;
+};
+
+type Props = {
+  items: ReservationListItem[];
+  /** Server Action que recibe el `id` de la reserva. Sin ella la lista es solo de lectura. */
+  cancelAction?: (formData: FormData) => Promise<void>;
+  emptyText: string;
+};
+
+/** Reservas vigentes de la vivienda, con la opción de cancelarlas o liberarlas. */
+export function ReservationList({ items, cancelAction, emptyText }: Props) {
+  if (items.length === 0) return <p className="text-sm text-muted">{emptyText}</p>;
+
+  return (
+    <ul className="divide-y divide-border rounded-2xl border border-border bg-background">
+      {items.map((item) => (
+        <li key={item.id} className="flex items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {item.spotLabel}
+              {item.ongoing && (
+                <span className="ml-2 rounded-full bg-primary px-2 py-0.5 align-middle text-xs font-semibold text-primary-foreground">
+                  En curso
+                </span>
+              )}
+            </p>
+            <p className="text-sm text-muted">{item.rangeLabel}</p>
+          </div>
+          {cancelAction && (
+            <form action={cancelAction}>
+              <input type="hidden" name="id" value={item.id} />
+              <button
+                type="submit"
+                aria-label={`${item.ongoing ? "Liberar" : "Cancelar"} ${item.spotLabel}, ${item.rangeLabel}`}
+                className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100"
+              >
+                {item.ongoing ? "Liberar" : "Cancelar"}
+              </button>
+            </form>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

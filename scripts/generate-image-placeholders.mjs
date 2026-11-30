@@ -1,5 +1,6 @@
 // Genera una vista previa mínima (difuminada por next/image) de cada foto de public/images.
 // Se ejecuta antes de `dev` y `build`; el resultado se versiona para que los tests lo lean.
+import { existsSync } from "node:fs";
 import { readdir, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import sharp from "sharp";
@@ -23,7 +24,8 @@ async function listImages(dir) {
   return nested.flat();
 }
 
-const files = (await listImages(imagesDir)).sort();
+// * Sin carpeta de imágenes (ej: una comunidad recién creada) el JSON queda vacío.
+const files = existsSync(imagesDir) ? (await listImages(imagesDir)).sort() : [];
 const placeholders = {};
 
 for (const file of files) {
