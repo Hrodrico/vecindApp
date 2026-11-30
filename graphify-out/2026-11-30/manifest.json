@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/components/ui/icons.tsx": {
-    "mtime": 1796071676.8580587,
-    "seen": 1796072050.577226,
-    "ast_hash": "bf843394818da7cfc8bd7f51725e848f",
+    "mtime": 1796072521.4755409,
+    "seen": 1796072758.684026,
+    "ast_hash": "df8c557a5d1d37178517637be53563c6",
     "semantic_hash": ""
   },
   "src/lib/data.test.ts": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "src/sites/sites.test.ts": {
-    "mtime": 1796062946.7323942,
-    "seen": 1796063173.346109,
-    "ast_hash": "096a90ac377d674f0d09b6bbc0678977",
+    "mtime": 1796072731.887102,
+    "seen": 1796072758.6840472,
+    "ast_hash": "97c7fb2f05e3c0a3c30942a14f0bdf76",
     "semantic_hash": ""
   },
   "src/types/content.ts": {
@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "src/types/site.ts": {
-    "mtime": 1796071630.9005897,
-    "seen": 1796072050.577251,
-    "ast_hash": "b96fb3c63965db685033ef62758bde0a",
+    "mtime": 1796072731.8870041,
+    "seen": 1796072758.684049,
+    "ast_hash": "e7600e120043d16a2693ba3c2852fb95",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -186,9 +186,9 @@
     "semantic_hash": "c98dbebb744eadc1acc4b9f58bfe0f42"
   },
   "CLAUDE.md": {
-    "mtime": 1796072018.9302812,
-    "seen": 1796072050.577257,
-    "ast_hash": "ce4bba0c0a15badc1b7b04b96ad84632",
+    "mtime": 1796072568.9218607,
+    "seen": 1796072758.684055,
+    "ast_hash": "570f75429560243594b36e0d65b100bb",
     "semantic_hash": ""
   },
   "README.md": {
@@ -252,8 +252,8 @@
     "semantic_hash": ""
   },
   "src/generated/image-placeholders.json": {
-    "mtime": 1796072036.8782172,
-    "seen": 1796072050.577227,
+    "mtime": 1796072742.8829746,
+    "seen": 1796072758.684026,
     "ast_hash": "8a80554c91d9fca8acb82f023de02f11",
     "semantic_hash": ""
   },
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "e2e/app.spec.ts": {
-    "mtime": 1796072047.5637252,
-    "seen": 1796072050.5771809,
-    "ast_hash": "59db378c3d9e9cf388ed6608c4a80329",
+    "mtime": 1796072533.762342,
+    "seen": 1796072758.683981,
+    "ast_hash": "dc0dac274335d23767658a7ac11edd1d",
     "semantic_hash": ""
   },
   "src/app/(app)/actions.ts": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/estacionamientos/page.tsx": {
-    "mtime": 1796071738.753305,
-    "seen": 1796072050.5771918,
-    "ast_hash": "e108e3694b7446f6b70c419daa71309e",
+    "mtime": 1796072533.7618132,
+    "seen": 1796072758.683991,
+    "ast_hash": "69ae74f43367b0d617619316bd6a7118",
     "semantic_hash": ""
   },
   "src/app/(app)/estacionamientos/view.ts": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "src/sites/santa-herminia/config.ts": {
-    "mtime": 1796071240.4666505,
-    "seen": 1796072050.577247,
-    "ast_hash": "a8c24a69fa83acaf40ebc6b8a2f48d88",
+    "mtime": 1796072731.8868692,
+    "seen": 1796072758.684045,
+    "ast_hash": "7f054e72fa2ff170a778e879c4e21787",
     "semantic_hash": ""
   },
   "src/sites/santa-herminia/demo.ts": {
@@ -519,6 +519,18 @@
     "mtime": 1796071630.9063396,
     "seen": 1796072050.577238,
     "ast_hash": "b542f5fec5ff30475185939ed16f14a1",
+    "semantic_hash": ""
+  },
+  "src/components/ui/Notice.test.tsx": {
+    "mtime": 1796072521.4835272,
+    "seen": 1796072758.684022,
+    "ast_hash": "471d09a80a639dae2e345a26821f5d8b",
+    "semantic_hash": ""
+  },
+  "src/components/ui/Notice.tsx": {
+    "mtime": 1796072533.7621055,
+    "seen": 1796072758.6840231,
+    "ast_hash": "f0112918a485b2520e8b880b7f5eccf9",
     "semantic_hash": ""
   },
   "package-lock.json": {

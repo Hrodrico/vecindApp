@@ -28,6 +28,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         shortName={site.shortName}
         logo={site.branding.logo}
         logoDark={site.themeDark ? site.branding.logoDark : undefined}
+        mark={site.branding.mark}
         navigation={<Navigation variant="bar" />}
         themeToggle={Boolean(site.themeDark)}
         actions={

@@ -17,7 +17,10 @@ export const config: SiteConfig = {
   locale: "es-CL",
   timeZone: "America/Santiago",
   contact: {},
-  branding: {},
+  branding: {
+    // * Árbol recortado de public/logos/Logo SH4.png.
+    mark: "/logos/santa-herminia-mark.png",
+  },
   // * Colores del logo: azul petróleo y crema.
   theme: {
     primary: "#0B4A58",
@@ -45,9 +48,11 @@ export const config: SiteConfig = {
   },
   modules: {
     parking: true,
+    community: true,
   },
   labels: {
     parking: "Estacionamientos",
+    community: "Comunidad",
   },
   parking: {
     spots,
@@ -57,11 +62,30 @@ export const config: SiteConfig = {
       bookingWindowDays: 1,
       slotMinutes: 60,
     },
-    passCard: {
-      enabled: true,
-      title: "Devolución de la tarjeta de estacionamiento",
-      message:
-        "Tu visita recibe una tarjeta en conserjería y debe devolverla al retirarse. Si no la devuelve, se cobrará a tu vivienda su valor de reposición.",
-    },
+    notices: [
+      {
+        id: "visitors-only",
+        enabled: true,
+        icon: "visitors",
+        title: "Solo para visitas",
+        message:
+          "Los estacionamientos son para tus visitas: los residentes no pueden usarlos. Estaciona solo en los espacios permitidos.",
+      },
+      {
+        id: "fine",
+        enabled: true,
+        icon: "fine",
+        title: "Multa de 1 UF",
+        message: "Exceder el tiempo reservado o no respetar estas normas conlleva una multa de 1 UF para tu vivienda.",
+      },
+      {
+        id: "pass-card",
+        enabled: true,
+        icon: "card",
+        title: "Devolución de la tarjeta",
+        message:
+          "Tu visita recibe una tarjeta en conserjería y debe devolverla al retirarse. Si no la devuelve, se cobrará a tu vivienda su valor de reposición.",
+      },
+    ],
   },
 };

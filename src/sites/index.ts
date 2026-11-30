@@ -1,4 +1,4 @@
-import type { Resident, Unit } from "@/types/content";
+import type { CommunityDirectory, Resident, Unit } from "@/types/content";
 import type { SiteConfig } from "@/types/site";
 import * as santaHerminia from "./santa-herminia/config";
 import * as santaHerminiaDemo from "./santa-herminia/demo";
@@ -9,6 +9,8 @@ export type Site = {
   demo: {
     units: Unit[];
     residents: Resident[];
+    /** Directorio ficticio. El real se lee de `private/<id>/directory.json` (ver lib/data.ts). */
+    directory: CommunityDirectory;
   };
 };
 
@@ -24,14 +26,15 @@ type SiteId = keyof typeof sites;
 
 const DEFAULT_SITE: SiteId = "santa-herminia";
 
-function resolveSite(): Site {
+function resolveSiteId(): SiteId {
   const id = process.env.SITE_ID ?? DEFAULT_SITE;
   if (!(id in sites)) {
     throw new Error(
       `SITE_ID "${id}" no existe. Opciones: ${Object.keys(sites).join(", ")}`,
     );
   }
-  return sites[id as SiteId];
+  return id as SiteId;
 }
 
-export const activeSite = resolveSite();
+export const activeSiteId = resolveSiteId();
+export const activeSite: Site = sites[activeSiteId];

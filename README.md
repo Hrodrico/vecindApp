@@ -11,6 +11,7 @@ App privada para los residentes de un condominio: estacionamientos de visitas ho
 | Base: navegación móvil, modo claro/oscuro, PWA | ✅ |
 | Estacionamientos de visitas | ✅ en modo demo (datos en memoria) |
 | Perfiles y administración: encender o apagar módulos | ✅ en modo demo |
+| Comunidad: contactos, cuenta del condominio, documentos | ✅ (datos reales solo en local, ver abajo) |
 | Login con correos habilitados (Supabase Auth) | Pendiente |
 | Base de datos (Supabase Postgres) | Pendiente |
 | Muro: noticias, fotos, me gusta, comentarios moderados | Pendiente |
@@ -43,6 +44,10 @@ npm test           # unitarios (Vitest)
 npm run test:e2e   # E2E (Playwright, móvil y escritorio) contra el build
 npm run build
 ```
+
+### Datos reales de la comunidad
+
+El repo es público: los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, la app muestra un directorio ficticio. En producción vendrán de Supabase.
 
 ### Modo demo
 

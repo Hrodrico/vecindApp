@@ -11,6 +11,8 @@ type Props = {
   logo?: string;
   /** Logo para modo oscuro; se alterna por CSS con la variante dark. */
   logoDark?: string;
+  /** Símbolo junto al nombre (PNG con transparencia); se tiñe con el color primario del tema. */
+  mark?: string;
   /** Navegación de escritorio (`AppNavigation` variante "bar"); depende del perfil del usuario. */
   navigation: ReactNode;
   themeToggle?: boolean;
@@ -18,7 +20,7 @@ type Props = {
   actions?: ReactNode;
 };
 
-export function AppHeader({ name, shortName, logo, logoDark, navigation, themeToggle = false, actions }: Props) {
+export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, themeToggle = false, actions }: Props) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       <Container className="flex h-14 items-center justify-between gap-4 lg:h-16">
@@ -40,6 +42,14 @@ export function AppHeader({ name, shortName, logo, logoDark, navigation, themeTo
             </>
           ) : (
             <>
+              {mark && (
+                // * Máscara: la forma sale del PNG y el color del tema, así se ve en modo claro y oscuro.
+                <span
+                  aria-hidden
+                  className="h-8 w-8 shrink-0 bg-primary"
+                  style={{ maskImage: `url(${mark})`, maskSize: "contain", maskRepeat: "no-repeat", maskPosition: "center" }}
+                />
+              )}
               <span className={`truncate ${shortName ? "hidden sm:inline" : ""}`}>{name}</span>
               {shortName && <span className="truncate sm:hidden">{shortName}</span>}
             </>

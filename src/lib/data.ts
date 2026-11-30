@@ -1,6 +1,8 @@
-import { activeSite } from "@/sites";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError, type ReservationRequest } from "@/lib/parking";
-import type { ParkingReservation, Resident, Unit } from "@/types/content";
+import type { CommunityDirectory, ParkingReservation, Resident, Unit } from "@/types/content";
 import type { ModuleKey } from "@/types/site";
 
 /**
@@ -115,6 +117,23 @@ export async function setModuleEnabled(key: ModuleKey, enabled: boolean): Promis
     ? store.disabledModules.filter((k) => k !== key)
     : [...new Set([...store.disabledModules, key])];
   return true;
+}
+
+/**
+ * Directorio de la comunidad: contactos, cuenta para pagos, enlaces e información útil.
+ *
+ * ! Los datos reales tienen nombres, teléfonos y la cuenta bancaria: no se versionan porque el
+ * ! repo es público. Se leen de `private/<SITE_ID>/directory.json` (ignorado por git) si existe;
+ * ! si no, se usa el directorio ficticio del modo demo.
+ * TODO: leerlo de Supabase (tablas con RLS, editables por comité y administración).
+ */
+export async function getCommunityDirectory(): Promise<CommunityDirectory> {
+  try {
+    const file = join(process.cwd(), "private", activeSiteId, "directory.json");
+    return JSON.parse(await readFile(file, "utf8")) as CommunityDirectory;
+  } catch {
+    return demo.directory;
+  }
 }
 
 /** Solo para tests: vacía el almacenamiento en memoria. */

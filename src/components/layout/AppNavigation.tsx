@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavIcon, NavItem } from "@/lib/navigation";
 import { isActiveHref } from "@/lib/navigation";
-import { HomeIcon, ParkingIcon, SettingsIcon } from "@/components/ui/icons";
+import { HomeIcon, ParkingIcon, SettingsIcon, UsersIcon } from "@/components/ui/icons";
 
 const icons: Record<NavIcon, typeof HomeIcon> = {
   home: HomeIcon,
   parking: ParkingIcon,
+  community: UsersIcon,
   settings: SettingsIcon,
 };
 
