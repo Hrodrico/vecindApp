@@ -1,0 +1,168 @@
+import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
+import type { ParkingReservation } from "@/types/content";
+import type { ParkingRules, ParkingSpot } from "@/types/site";
+
+/**
+ * Reglas de reserva de estacionamientos. Funciones puras: reciben las reservas y el "ahora"
+ * como argumentos, así sirven igual con el almacenamiento demo y con la base de datos.
+ */
+
+export type ReservationRequest = {
+  spotId: string;
+  unitId: string;
+  startsAt: Date;
+  endsAt: Date;
+  /** Aceptó mover el vehículo si llega una persona con discapacidad (solo estacionamientos accesibles). */
+  acceptsAccessibleTerms: boolean;
+};
+
+export type ReservationErrorCode =
+  | "spot-not-found"
+  | "invalid-range"
+  | "not-aligned"
+  | "in-past"
+  | "too-long"
+  | "too-far"
+  | "accessible-terms"
+  | "spot-taken"
+  | "unit-limit";
+
+export type ReservationError = { code: ReservationErrorCode; message: string };
+
+type Context = {
+  now: Date;
+  spots: ParkingSpot[];
+  rules: ParkingRules;
+  /** Reservas existentes (pueden incluir canceladas y terminadas: se filtran aquí). */
+  reservations: ParkingReservation[];
+};
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+/** Reserva que ocupa el estacionamiento en algún momento desde `now` (en curso o futura). */
+export function isCurrent(reservation: ParkingReservation, now: Date): boolean {
+  return !reservation.cancelledAt && new Date(reservation.endsAt) > now;
+}
+
+/** Dos rangos [inicio, fin) se cruzan. Terminar a las 18:00 y empezar a las 18:00 no choca. */
+export function overlaps(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): boolean {
+  return aStart < bEnd && bStart < aEnd;
+}
+
+/** Reservas vigentes de una vivienda: cuentan para el tope `maxActivePerUnit`. */
+export function currentForUnit(reservations: ParkingReservation[], unitId: string, now: Date) {
+  return reservations.filter((r) => r.unitId === unitId && isCurrent(r, now));
+}
+
+/** Estacionamientos que no tienen reservas en el rango pedido. */
+export function availableSpots(
+  spots: ParkingSpot[],
+  reservations: Pick<ParkingReservation, "spotId" | "startsAt" | "endsAt" | "cancelledAt">[],
+  start: Date,
+  end: Date,
+): ParkingSpot[] {
+  const taken = new Set(
+    reservations
+      .filter((r) => !r.cancelledAt && overlaps(start, end, new Date(r.startsAt), new Date(r.endsAt)))
+      .map((r) => r.spotId),
+  );
+  return spots.filter((spot) => !taken.has(spot.id));
+}
+
+export type SpotStatus =
+  | { state: "free"; next?: ParkingReservation }
+  | { state: "occupied"; current: ParkingReservation };
+
+/** Estado de un estacionamiento ahora: ocupado (con su reserva) o libre (con la próxima, si hay). */
+export function spotStatus(spotId: string, reservations: ParkingReservation[], now: Date): SpotStatus {
+  const upcoming = reservations
+    .filter((r) => r.spotId === spotId && isCurrent(r, now))
+    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const current = upcoming.find((r) => new Date(r.startsAt) <= now);
+  if (current) return { state: "occupied", current };
+  return { state: "free", next: upcoming[0] };
+}
+
+/** Valida una reserva contra las reglas del condominio. Devuelve el primer error o null. */
+export function validateReservation(request: ReservationRequest, context: Context): ReservationError | null {
+  const { now, spots, rules, reservations } = context;
+  const { startsAt, endsAt } = request;
+  const slot = rules.slotMinutes * MINUTE;
+
+  const spot = spots.find((s) => s.id === request.spotId);
+  if (!spot) return { code: "spot-not-found", message: "El estacionamiento no existe." };
+
+  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) {
+    return { code: "invalid-range", message: "La hora de término debe ser posterior a la de inicio." };
+  }
+
+  if (startsAt.getTime() % slot !== 0 || endsAt.getTime() % slot !== 0) {
+    return { code: "not-aligned", message: `Las reservas van en bloques de ${rules.slotMinutes} minutos.` };
+  }
+
+  // * Se puede reservar el bloque en curso (ej: a las 18:10, desde las 18:00).
+  if (startsAt.getTime() + slot <= now.getTime()) {
+    return { code: "in-past", message: "No se puede reservar en el pasado." };
+  }
+
+  if (endsAt.getTime() - startsAt.getTime() > rules.maxHours * 60 * MINUTE) {
+    return { code: "too-long", message: `Una reserva dura como máximo ${rules.maxHours} horas.` };
+  }
+
+  if (startsAt.getTime() > now.getTime() + rules.bookingWindowDays * DAY) {
+    return {
+      code: "too-far",
+      message: `Se puede reservar con hasta ${rules.bookingWindowDays} días de anticipación.`,
+    };
+  }
+
+  if (spot.accessible && !request.acceptsAccessibleTerms) {
+    return {
+      code: "accessible-terms",
+      message: "Debes aceptar mover el vehículo si llega una persona con discapacidad.",
+    };
+  }
+
+  if (availableSpots([spot], reservations, startsAt, endsAt).length === 0) {
+    return { code: "spot-taken", message: `${spot.label} ya está reservado en ese horario.` };
+  }
+
+  if (currentForUnit(reservations, request.unitId, now).length >= rules.maxActivePerUnit) {
+    return {
+      code: "unit-limit",
+      message: `Tu vivienda ya tiene ${rules.maxActivePerUnit} reservas vigentes, el máximo permitido.`,
+    };
+  }
+
+  return null;
+}
+
+/** Horas de inicio posibles ("HH:mm") de un día local: desde el bloque en curso y dentro de la ventana. */
+export function startTimeOptions(date: string, now: Date, rules: ParkingRules, timeZone: string): string[] {
+  const slot = rules.slotMinutes * MINUTE;
+  const limit = now.getTime() + rules.bookingWindowDays * DAY;
+  const options: string[] = [];
+  for (let minutes = 0; minutes < 24 * 60; minutes += rules.slotMinutes) {
+    const time = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    const at = zonedToUtc(date, time, timeZone);
+    if (!at || at.getTime() + slot <= now.getTime()) continue;
+    if (at.getTime() > limit) break;
+    options.push(time);
+  }
+  return options;
+}
+
+/** Días locales en que se puede reservar: hoy y los siguientes dentro de la ventana. */
+export function bookingDays(now: Date, rules: ParkingRules, timeZone: string): string[] {
+  const today = localDate(now, timeZone);
+  return Array.from({ length: rules.bookingWindowDays + 1 }, (_, i) => addDays(today, i)).filter(
+    (date) => startTimeOptions(date, now, rules, timeZone).length > 0,
+  );
+}
+
+/** Duraciones posibles en minutos: de un bloque hasta el máximo de horas. */
+export function durationOptions(rules: ParkingRules): number[] {
+  const count = (rules.maxHours * 60) / rules.slotMinutes;
+  return Array.from({ length: Math.floor(count) }, (_, i) => (i + 1) * rules.slotMinutes);
+}

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { activeSite } from "@/sites";
-import { withPlaceholder, withPlaceholders } from "./images";
+import { withPlaceholder } from "./images";
 
 // JSON simulado: el real depende de las fotos de cada negocio y en la base está vacío.
 const localSrc = "/images/projects/2026/ejemplo/foto.webp";
@@ -22,13 +21,5 @@ describe("withPlaceholder", () => {
   it("deja igual una imagen sin vista previa generada", () => {
     const image = { src: "https://example.com/foto.webp", alt: "Foto" };
     expect(withPlaceholder(image)).toEqual(image);
-  });
-});
-
-describe("withPlaceholders", () => {
-  it("no modifica el contenido original", () => {
-    const before = JSON.stringify(activeSite.content);
-    withPlaceholders(activeSite.content);
-    expect(JSON.stringify(activeSite.content)).toBe(before);
   });
 });

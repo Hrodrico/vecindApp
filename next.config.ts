@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 import { engines } from "./package.json";
-import { activeSite } from "./src/sites";
 
 // engine-strict solo frena npm install; esto frena dev, build y start con otra versión de Node.
 const requiredMajor = engines.node.split(".")[0];
@@ -16,11 +15,6 @@ if (currentMajor !== requiredMajor) {
 // vercel.live: barra de comentarios de Vercel en las vistas previas.
 // va.vercel-scripts.com: script de Vercel Analytics en desarrollo (en producción se sirve desde el propio dominio).
 const isDev = process.env.NODE_ENV === "development";
-// Agenda en línea embebida (contact.booking.embed): su dominio debe poder cargarse en el iframe.
-const booking = activeSite.config.contact.booking;
-const bookingOrigins = booking?.embed
-  ? [...new Set([booking.url, ...(booking.professionals ?? []).map((p) => p.url)].map((url) => new URL(url).origin))]
-  : [];
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://vercel.live`,
@@ -28,7 +22,7 @@ const contentSecurityPolicy = [
   "img-src 'self' blob: data: https://vercel.live https://vercel.com",
   "font-src 'self' https://vercel.live https://assets.vercel.com",
   "connect-src 'self' https://vercel.live wss://ws-us3.pusher.com",
-  ["frame-src https://vercel.live", ...bookingOrigins].join(" "),
+  "frame-src https://vercel.live",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

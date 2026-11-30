@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-type Variant = "primary" | "accent" | "outline" | "whatsapp";
+type Variant = "primary" | "accent" | "outline";
 
 type Props = {
   href: string;
@@ -15,7 +15,6 @@ const variants: Record<Variant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground",
   accent: "bg-accent text-accent-foreground hover:bg-primary-foreground hover:text-primary",
   outline: "border border-current hover:border-accent hover:bg-accent hover:text-primary-foreground",
-  whatsapp: "bg-whatsapp text-whatsapp-foreground hover:opacity-90",
 };
 
 export function ButtonLink({ href, children, variant = "primary", external, className = "" }: Props) {

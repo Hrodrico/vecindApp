@@ -1,4 +1,4 @@
 import { activeSite } from "@/sites";
 
-/** Configuración del negocio activo. Solo se importa desde src/app. */
+/** Configuración del condominio activo. Solo se importa desde src/app. */
 export const site = activeSite.config;

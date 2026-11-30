@@ -1,39 +1,33 @@
 import { describe, expect, it } from "vitest";
-import type { SiteConfig } from "@/types/site";
-import { buildNavigation, sectionIds } from "./navigation";
-
-const labels: SiteConfig["labels"] = {
-  about: "Nosotros",
-  services: "Servicios",
-  projects: "Trabajos",
-  reviews: "Reseñas",
-  contact: "Contacto",
-};
-
-function configWith(sections: SiteConfig["sections"]) {
-  return { sections, labels } as SiteConfig;
-}
+import { buildNavigation, isActiveHref } from "./navigation";
 
 describe("buildNavigation", () => {
-  it("incluye todas las secciones activas en orden", () => {
-    const navigation = buildNavigation(
-      configWith({ about: true, services: true, projects: true, reviews: true, contact: true }),
-    );
-
-    expect(navigation).toEqual([
-      { label: "Nosotros", href: `/#${sectionIds.about}` },
-      { label: "Servicios", href: `/#${sectionIds.services}` },
-      { label: "Trabajos", href: "/trabajos" },
-      { label: "Reseñas", href: `/#${sectionIds.reviews}` },
-      { label: "Contacto", href: `/#${sectionIds.contact}` },
-    ]);
+  it("incluye el inicio y los módulos activos con su etiqueta", () => {
+    const items = buildNavigation({ modules: { parking: true }, labels: { parking: "Parking visitas" } });
+    expect(items.map((item) => item.label)).toEqual(["Inicio", "Parking visitas"]);
   });
 
-  it("omite las secciones desactivadas", () => {
-    const navigation = buildNavigation(
-      configWith({ about: false, services: true, projects: false, reviews: false, contact: true }),
-    );
+  it("omite los módulos desactivados", () => {
+    const items = buildNavigation({ modules: { parking: false }, labels: { parking: "Parking" } });
+    expect(items.map((item) => item.href)).toEqual(["/"]);
+  });
 
-    expect(navigation.map((item) => item.label)).toEqual(["Servicios", "Contacto"]);
+  it("agrega la administración solo cuando se pide", () => {
+    const config = { modules: { parking: true }, labels: { parking: "Parking" } };
+    expect(buildNavigation(config).map((item) => item.href)).not.toContain("/administracion");
+    expect(buildNavigation(config, { admin: true }).at(-1)?.href).toBe("/administracion");
+  });
+});
+
+describe("isActiveHref", () => {
+  it("activa el inicio solo en /", () => {
+    expect(isActiveHref("/", "/")).toBe(true);
+    expect(isActiveHref("/", "/estacionamientos")).toBe(false);
+  });
+
+  it("activa un módulo en su ruta y subrutas", () => {
+    expect(isActiveHref("/estacionamientos", "/estacionamientos")).toBe(true);
+    expect(isActiveHref("/estacionamientos", "/estacionamientos/historial")).toBe(true);
+    expect(isActiveHref("/estacionamientos", "/estacionamientos-x")).toBe(false);
   });
 });

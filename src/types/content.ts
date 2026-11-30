@@ -1,6 +1,6 @@
 /**
- * Contenido comercial del sitio. Hoy se define en archivos TypeScript;
- * mañana puede venir de una base de datos o CMS sin cambiar estos tipos.
+ * Contratos de los datos de la comunidad. Hoy vienen de un almacenamiento en memoria (modo demo);
+ * mañana de la base de datos, sin cambiar estos tipos.
  */
 
 export type ImageAsset = {
@@ -11,74 +11,42 @@ export type ImageAsset = {
   blurDataURL?: string;
 };
 
-export type CallToAction = {
+/** Vivienda del condominio. Los límites (ej: reservas) se cuentan por vivienda, no por persona. */
+export type Unit = {
+  id: string;
+  /** Nombre visible, ej: "Casa 12". */
   label: string;
-  href: string;
 };
 
-export type HeroContent = {
-  eyebrow?: string;
-  title: string;
-  description: string;
-  /** Una imagen se muestra fija; varias, como carrusel (la primera es la que carga primero). */
-  images?: ImageAsset[];
-  primaryCta: CallToAction;
-  secondaryCta?: CallToAction;
-};
+/**
+ * Perfil de un usuario. De menor a mayor alcance:
+ * - resident: vecino.
+ * - committee: comité (super usuario) de la comunidad.
+ * - admin: administración del condominio.
+ * - superadmin: quien mantiene la app; ve y puede hacer todo.
+ * Qué puede hacer cada uno vive en lib/roles.ts.
+ */
+export type ResidentRole = "resident" | "committee" | "admin" | "superadmin";
 
-export type AboutContent = {
-  title: string;
-  paragraphs: string[];
-  highlights?: { value: string; label: string }[];
-  image?: ImageAsset;
-  /** "portrait" muestra la imagen completa en formato vertical (ej: un afiche); por defecto 4:3. */
-  imageOrientation?: "landscape" | "portrait";
-};
-
-export type Service = {
+export type Resident = {
   id: string;
-  title: string;
-  description: string;
-  /** Precio visible tal cual se escribe, ej: "$14.000" o "Desde $50.000". */
-  price?: string;
-  /** Duración visible, ej: "40 min" o "2 h". */
-  duration?: string;
-  image?: ImageAsset;
+  name: string;
+  email: string;
+  unitId: string;
+  role: ResidentRole;
 };
 
-export type Review = {
+export type ParkingReservation = {
   id: string;
-  author: string;
-  /** Ej: "Cliente residencial", "Cliente frecuente". */
-  role?: string;
-  /** 1 a 5. */
-  rating: number;
-  text: string;
-  /** ISO 8601, ej: "2026-03-15". */
-  date?: string;
-  /** Si la reseña corresponde a un trabajo, su slug. */
-  projectSlug?: string;
-};
-
-export type Project = {
-  slug: string;
-  title: string;
-  summary: string;
-  description: string[];
-  category?: string;
-  location?: string;
-  /** ISO 8601, ej: "2026-03-15". */
-  date?: string;
-  cover?: ImageAsset;
-  gallery: ImageAsset[];
-  /** Destacado en el home. */
-  featured?: boolean;
-};
-
-export type SiteContent = {
-  hero: HeroContent;
-  about: AboutContent;
-  services: Service[];
-  projects: Project[];
-  reviews: Review[];
+  spotId: string;
+  unitId: string;
+  /** Quién la hizo (puede haber varios residentes por vivienda). */
+  residentId: string;
+  /** ISO 8601 en UTC. */
+  startsAt: string;
+  /** ISO 8601 en UTC. */
+  endsAt: string;
+  createdAt: string;
+  /** Si se canceló antes de empezar. Una reserva en curso que se libera solo adelanta su `endsAt`. */
+  cancelledAt?: string;
 };

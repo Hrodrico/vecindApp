@@ -1,65 +1,90 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { activeSite } from "@/sites";
-import { getProject, getProjects, getReviews } from "./data";
+import {
+  cancelParkingReservation,
+  getEnabledModules,
+  getParkingReservations,
+  reserveParkingSpot,
+  resetStoreForTests,
+  setModuleEnabled,
+} from "./data";
 
-// Las aserciones se derivan del contenido activo para no escribir textos del negocio en el test.
-const { content } = activeSite;
+// * Datos del condominio activo: el test pasa con cualquier SITE_ID.
+const { spots } = activeSite.config.parking;
+const spot = spots.find((s) => !s.accessible) ?? spots[0];
+const [unitA, unitB] = activeSite.demo.units;
+const now = new Date("2026-12-01T15:10:00Z");
 
-describe("getProjects", () => {
-  it("devuelve todos los trabajos, del más reciente al más antiguo", async () => {
-    const projects = await getProjects();
-    const dates = projects.map((project) => project.date ?? "");
+function reserve(unitId: string, startsAt: string, endsAt: string) {
+  return reserveParkingSpot(
+    { spotId: spot.id, unitId, residentId: "r", startsAt: new Date(startsAt), endsAt: new Date(endsAt), acceptsAccessibleTerms: true },
+    now,
+  );
+}
 
-    expect(projects).toHaveLength(content.projects.length);
-    expect(dates).toEqual([...dates].sort().reverse());
+beforeEach(() => resetStoreForTests());
+
+describe("reserveParkingSpot", () => {
+  it("guarda una reserva válida y la devuelve en las vigentes", async () => {
+    const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    expect(result.ok).toBe(true);
+    expect(await getParkingReservations({ from: now })).toHaveLength(1);
   });
 
-  it("filtra los destacados", async () => {
-    const featured = await getProjects({ featured: true });
-
-    expect(featured.every((project) => project.featured)).toBe(true);
-    expect(featured).toHaveLength(content.projects.filter((project) => project.featured).length);
-  });
-
-  it("no modifica el orden del contenido original", async () => {
-    const original = content.projects.map((project) => project.slug);
-    await getProjects();
-
-    expect(content.projects.map((project) => project.slug)).toEqual(original);
+  it("no guarda una reserva que choca con otra", async () => {
+    await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    // * Misma hora de inicio: alineada con cualquier tamaño de bloque de la config.
+    const result = await reserve(unitB.id, "2026-12-01T16:00:00Z", "2026-12-01T18:00:00Z");
+    expect(result).toMatchObject({ ok: false, error: { code: "spot-taken" } });
+    expect(await getParkingReservations({ from: now })).toHaveLength(1);
   });
 });
 
-describe("getProject", () => {
-  it("encuentra un trabajo por slug", async () => {
-    for (const project of content.projects) {
-      expect(await getProject(project.slug)).toMatchObject(project);
-    }
-  });
-
-  it("devuelve undefined si el slug no existe", async () => {
-    expect(await getProject("slug-que-no-existe")).toBeUndefined();
+describe("getParkingReservations", () => {
+  it("filtra por vivienda", async () => {
+    await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    await reserve(unitB.id, "2026-12-01T18:00:00Z", "2026-12-01T19:00:00Z");
+    expect(await getParkingReservations({ from: now, unitId: unitB.id })).toHaveLength(1);
   });
 });
 
-describe("getReviews", () => {
-  it("devuelve todas las reseñas sin filtro", async () => {
-    expect(await getReviews()).toEqual(content.reviews);
+describe("cancelParkingReservation", () => {
+  it("anula una reserva futura de la propia vivienda", async () => {
+    const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    if (!result.ok) throw new Error("la reserva debía ser válida");
+    expect(await cancelParkingReservation(result.reservation.id, unitA.id, now)).toBe(true);
+    expect(await getParkingReservations({ from: now })).toHaveLength(0);
   });
 
-  it("con latest devuelve solo las N más recientes, de la más nueva a la más antigua", async () => {
-    const latest = Math.max(1, content.reviews.length - 1);
-    const reviews = await getReviews({ latest });
-    const dates = reviews.map((review) => review.date ?? "");
-    const newest = content.reviews.map((review) => review.date ?? "").sort().reverse();
-
-    expect(reviews).toHaveLength(Math.min(latest, content.reviews.length));
-    expect(dates).toEqual(newest.slice(0, reviews.length));
+  it("libera desde ahora una reserva en curso", async () => {
+    const result = await reserve(unitA.id, "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z");
+    if (!result.ok) throw new Error("la reserva debía ser válida");
+    await cancelParkingReservation(result.reservation.id, unitA.id, now);
+    expect(result.reservation.endsAt).toBe(now.toISOString());
   });
 
-  it("filtra por trabajo", async () => {
-    for (const project of content.projects) {
-      const reviews = await getReviews({ projectSlug: project.slug });
-      expect(reviews.every((review) => review.projectSlug === project.slug)).toBe(true);
-    }
+  it("no permite cancelar reservas de otra vivienda", async () => {
+    const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    if (!result.ok) throw new Error("la reserva debía ser válida");
+    expect(await cancelParkingReservation(result.reservation.id, unitB.id, now)).toBe(false);
+    expect(await getParkingReservations({ from: now })).toHaveLength(1);
+  });
+});
+
+describe("módulos", () => {
+  const { modules } = activeSite.config;
+
+  it("parten encendidos según los contratados en la config", async () => {
+    expect(await getEnabledModules()).toEqual(modules);
+  });
+
+  it.runIf(modules.parking)("se apagan y se vuelven a encender sin perder las reservas", async () => {
+    await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    expect(await setModuleEnabled("parking", false)).toBe(true);
+    expect((await getEnabledModules()).parking).toBe(false);
+
+    await setModuleEnabled("parking", true);
+    expect((await getEnabledModules()).parking).toBe(true);
+    expect(await getParkingReservations({ from: now })).toHaveLength(1);
   });
 });

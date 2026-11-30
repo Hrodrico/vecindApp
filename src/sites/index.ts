@@ -1,27 +1,28 @@
+import type { Resident, Unit } from "@/types/content";
 import type { SiteConfig } from "@/types/site";
-import type { SiteContent } from "@/types/content";
-import * as construction from "./construction/config";
-import * as constructionContent from "./construction/content";
-import * as barbershop from "./barbershop/config";
-import * as barbershopContent from "./barbershop/content";
+import * as santaHerminia from "./santa-herminia/config";
+import * as santaHerminiaDemo from "./santa-herminia/demo";
 
 export type Site = {
   config: SiteConfig;
-  content: SiteContent;
+  /** Viviendas y residentes ficticios para el modo demo (sin base de datos). */
+  demo: {
+    units: Unit[];
+    residents: Resident[];
+  };
 };
 
 /**
- * Sitios disponibles en la base. Al clonar para un cliente, deja solo su
- * carpeta, registra aquí ese único sitio y borra los demás.
+ * Condominios disponibles. Para llevar la app a otra comunidad, agrega su carpeta aquí
+ * (config.ts + demo.ts) y despliégala con SITE_ID=<id>.
  */
 export const sites = {
-  construction: { config: construction.config, content: constructionContent.content },
-  barbershop: { config: barbershop.config, content: barbershopContent.content },
+  "santa-herminia": { config: santaHerminia.config, demo: santaHerminiaDemo },
 } satisfies Record<string, Site>;
 
 type SiteId = keyof typeof sites;
 
-const DEFAULT_SITE: SiteId = "construction";
+const DEFAULT_SITE: SiteId = "santa-herminia";
 
 function resolveSite(): Site {
   const id = process.env.SITE_ID ?? DEFAULT_SITE;

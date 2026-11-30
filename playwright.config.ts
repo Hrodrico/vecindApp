@@ -25,5 +25,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // * Sin login aún: el modo demo deja entrar y elegir la vivienda con una cookie.
+    env: { DEMO_MODE: "true" },
   },
 });

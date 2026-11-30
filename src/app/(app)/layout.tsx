@@ -1,0 +1,80 @@
+import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getEnabledModules, getUnits } from "@/lib/data";
+import { buildNavigation } from "@/lib/navigation";
+import { can, roleLabels, roles } from "@/lib/roles";
+import { demoMode, getSession } from "@/lib/session";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { AppNavigation } from "@/components/layout/AppNavigation";
+import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
+import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
+import { setDemoProfileAction } from "./actions";
+
+type Variant = "tabs" | "bar";
+
+/** Layout de la app de vecinos: header arriba y, en móvil, pestañas fijas abajo. */
+export default function AppLayout({ children }: LayoutProps<"/">) {
+  return (
+    <>
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-background focus:px-4 focus:py-2"
+      >
+        Saltar al contenido
+      </a>
+      <TouchActiveStates />
+      <AppHeader
+        name={site.name}
+        shortName={site.shortName}
+        logo={site.branding.logo}
+        logoDark={site.themeDark ? site.branding.logoDark : undefined}
+        navigation={<Navigation variant="bar" />}
+        themeToggle={Boolean(site.themeDark)}
+        actions={
+          demoMode && (
+            // * Lee la cookie de la vivienda: va en su propio Suspense para no frenar el resto.
+            <Suspense fallback={<span className="h-9 w-24" />}>
+              <DemoSwitcher />
+            </Suspense>
+          )
+        }
+      />
+      {/* * pb: espacio para que la barra inferior no tape el final del contenido en móvil. */}
+      <main id="contenido" className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12">
+        {children}
+      </main>
+      <Navigation variant="tabs" />
+    </>
+  );
+}
+
+/**
+ * * La navegación depende del perfil y de los módulos encendidos, que se leen por petición.
+ * * Mientras llegan, se muestra la de la config (el caso habitual) para no dejar el hueco vacío.
+ */
+function Navigation({ variant }: { variant: Variant }) {
+  return (
+    <Suspense fallback={<AppNavigation items={buildNavigation(site)} variant={variant} />}>
+      <SessionNavigation variant={variant} />
+    </Suspense>
+  );
+}
+
+async function SessionNavigation({ variant }: { variant: Variant }) {
+  const [{ resident }, modules] = await Promise.all([getSession(), getEnabledModules()]);
+  const items = buildNavigation({ ...site, modules }, { admin: can(resident.role, "modules:manage") });
+  return <AppNavigation items={items} variant={variant} />;
+}
+
+async function DemoSwitcher() {
+  const [{ resident, unit }, units] = await Promise.all([getSession(), getUnits()]);
+  return (
+    <DemoProfileSwitcher
+      units={units.map(({ id, label }) => ({ value: id, label }))}
+      roles={roles.map((role) => ({ value: role, label: roleLabels[role] }))}
+      currentUnitId={unit.id}
+      currentRole={resident.role}
+      action={setDemoProfileAction}
+    />
+  );
+}

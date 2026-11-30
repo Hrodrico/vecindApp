@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getEnabledModules, getParkingReservations } from "@/lib/data";
+import { moduleHrefs } from "@/lib/navigation";
+import { spotStatus } from "@/lib/parking";
+import { getNow, getSession } from "@/lib/session";
+import { Container } from "@/components/layout/Container";
+import { ReservationList } from "@/components/parking/ReservationList";
+import { ChevronRightIcon, ParkingIcon } from "@/components/ui/icons";
+import { reservationListItems } from "./estacionamientos/view";
+
+export default function HomePage() {
+  return (
+    <Container className="space-y-6 py-6 lg:py-10">
+      <Suspense fallback={<HomeSkeleton />}>
+        <HomeContent />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function HomeContent() {
+  const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  const reservations = modules.parking ? await getParkingReservations({ from: now }) : [];
+  const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, reservations, now).state === "free").length;
+  const mine = reservations.filter((r) => r.unitId === unit.id);
+
+  return (
+    <>
+      <header>
+        <p className="text-sm font-semibold text-accent-text">{unit.label}</p>
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Hola, {resident.name.split(" ")[0]}</h1>
+        <p className="mt-1 text-muted">{site.tagline}</p>
+      </header>
+
+      {modules.parking && (
+        <section aria-labelledby="estacionamientos" className="space-y-3">
+          <Link
+            href={moduleHrefs.parking}
+            className="flex items-center gap-4 rounded-3xl bg-primary p-5 text-primary-foreground transition active:scale-[0.98] motion-reduce:active:scale-100"
+          >
+            <ParkingIcon className="h-10 w-10 shrink-0" />
+            <span className="flex-1">
+              <span id="estacionamientos" className="block text-lg font-semibold">
+                {site.labels.parking}
+              </span>
+              <span className="block text-sm opacity-90">
+                {freeNow} de {site.parking.spots.length} libres ahora · Reservar
+              </span>
+            </span>
+            <ChevronRightIcon className="h-6 w-6 shrink-0" />
+          </Link>
+
+          <h2 className="pt-2 font-semibold">Tus reservas</h2>
+          <ReservationList items={reservationListItems(mine, now)} emptyText="Tu vivienda no tiene reservas vigentes." />
+        </section>
+      )}
+    </>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div aria-hidden className="space-y-4">
+      <div className="h-4 w-20 rounded bg-surface" />
+      <div className="h-8 w-48 rounded bg-surface" />
+      <div className="h-24 rounded-3xl bg-surface" />
+    </div>
+  );
+}

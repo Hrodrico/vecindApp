@@ -35,10 +35,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # En un clon de cliente, deja solo su sitio (o elimina la matriz y SITE_ID).
-        site: [construction, barbershop]
+        # Un condominio por carpeta de src/sites.
+        site: [santa-herminia]
     env:
       SITE_ID: ${{ matrix.site }}
+      # Sin login aún: el build de los E2E usa el modo demo.
+      DEMO_MODE: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
