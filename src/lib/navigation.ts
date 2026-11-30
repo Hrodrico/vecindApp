@@ -1,7 +1,7 @@
-import type { SiteConfig } from "@/types/site";
+import type { ModuleKey, SiteConfig } from "@/types/site";
 
 /** Ícono de cada destino; el componente de navegación lo traduce a un SVG. */
-export type NavIcon = "home" | "parking" | "settings";
+export type NavIcon = "home" | "parking" | "community" | "settings";
 
 export type NavItem = {
   href: string;
@@ -10,9 +10,18 @@ export type NavItem = {
 };
 
 /** URL pública de cada módulo (en español, la ve el vecino). */
-export const moduleHrefs = {
+export const moduleHrefs: Record<ModuleKey, string> = {
   parking: "/estacionamientos",
-} as const;
+  community: "/comunidad",
+};
+
+const moduleIcons: Record<ModuleKey, NavIcon> = {
+  parking: "parking",
+  community: "community",
+};
+
+// * Orden de las pestañas: lo de uso diario primero.
+const moduleOrder: ModuleKey[] = ["parking", "community"];
 
 export const ADMIN_HREF = "/administracion";
 
@@ -25,8 +34,8 @@ export function buildNavigation(
   options: { admin?: boolean } = {},
 ): NavItem[] {
   const items: NavItem[] = [{ href: "/", label: "Inicio", icon: "home" }];
-  if (config.modules.parking) {
-    items.push({ href: moduleHrefs.parking, label: config.labels.parking, icon: "parking" });
+  for (const key of moduleOrder) {
+    if (config.modules[key]) items.push({ href: moduleHrefs[key], label: config.labels[key], icon: moduleIcons[key] });
   }
   if (options.admin) items.push({ href: ADMIN_HREF, label: "Administración", icon: "settings" });
   return items;

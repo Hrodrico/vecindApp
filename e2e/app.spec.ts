@@ -51,12 +51,12 @@ test.describe("app de vecinos", () => {
     await expect(cancel).toHaveCount(0);
   });
 
-  test("recuerda devolver la tarjeta de estacionamiento si el condominio la usa", async ({ page }) => {
-    const { passCard } = config.parking;
+  test("muestra las normas activas del estacionamiento antes de reservar", async ({ page }) => {
+    const notices = (config.parking.notices ?? []).filter((notice) => notice.enabled);
     await page.goto("/estacionamientos");
-    const notice = page.getByRole("complementary", { name: passCard?.title ?? "" });
-    if (passCard?.enabled) await expect(notice).toContainText(passCard.message);
-    else await expect(page.getByRole("complementary")).toHaveCount(0);
+    const region = page.getByRole("complementary", { name: "Antes de reservar" });
+    if (notices.length === 0) await expect(region).toHaveCount(0);
+    for (const notice of notices) await expect(region).toContainText(notice.message);
   });
 
   test("las pestañas inferiores solo se muestran en móvil", async ({ page }, testInfo) => {
@@ -71,6 +71,18 @@ test.describe("app de vecinos", () => {
       const viewport = page.viewportSize();
       expect(box && viewport && box.y > viewport.height / 2).toBe(true);
     }
+  });
+});
+
+test.describe("comunidad", () => {
+  test.skip(!config.modules.community, "El condominio no tiene el módulo de comunidad.");
+
+  test("muestra contactos que se pueden llamar o escribir", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: config.labels.community }).filter({ visible: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: config.labels.community })).toBeVisible();
+    const contacts = page.getByRole("region", { name: "Contactos" });
+    await expect(contacts.getByRole("link", { name: /^(Llamar|Escribir) a / }).first()).toBeVisible();
   });
 });
 

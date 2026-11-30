@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 /** Qué pasa al apagar cada módulo, para que quien lo apaga sepa el efecto. */
 const moduleDescriptions: Record<ModuleKey, string> = {
   parking: "Apagado, desaparece del menú y nadie puede reservar. Las reservas hechas se conservan.",
+  community: "Contactos del comité, la administración y conserjería, datos para pagos y documentos.",
 };
 
 export default function AdminPage() {

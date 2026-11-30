@@ -12,8 +12,9 @@ import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { SpotGrid } from "@/components/parking/SpotGrid";
-import { Notice } from "@/components/ui/Notice";
-import { CardIcon } from "@/components/ui/icons";
+import { NoticeList } from "@/components/ui/NoticeList";
+import { CarIcon, CardIcon, InfoIcon, MoneyIcon } from "@/components/ui/icons";
+import type { ParkingNoticeIcon } from "@/types/site";
 import { cancelReservationAction, reserveParkingAction } from "../actions";
 import { reservationListItems, spotGridItems } from "./view";
 
@@ -61,7 +62,7 @@ async function ParkingContent() {
   }
   const [reservations, units] = await Promise.all([getParkingReservations({ from: now }), getUnits()]);
   const mine = reservations.filter((r) => r.unitId === unit.id);
-  const { spots, rules, passCard } = site.parking;
+  const { spots, rules, notices = [] } = site.parking;
 
   return (
     <>
@@ -76,11 +77,15 @@ async function ParkingContent() {
         <h2 id="reservar" className="text-lg font-semibold">
           Reservar
         </h2>
-        {passCard?.enabled && (
-          <Notice title={passCard.title} icon={<CardIcon className="h-5 w-5" />}>
-            {passCard.message}
-          </Notice>
-        )}
+        <NoticeList
+          title="Antes de reservar"
+          items={notices
+            .filter((notice) => notice.enabled)
+            .map(({ id, title, message, icon }) => {
+              const Icon = noticeIcons[icon];
+              return { id, title, message, icon: <Icon className="h-5 w-5" /> };
+            })}
+        />
         <ReservationForm
           // * Al cambiar de vivienda (modo demo) el formulario parte de cero.
           key={unit.id}
@@ -110,6 +115,13 @@ async function ParkingContent() {
     </>
   );
 }
+
+const noticeIcons: Record<ParkingNoticeIcon, typeof CarIcon> = {
+  visitors: CarIcon,
+  fine: MoneyIcon,
+  card: CardIcon,
+  info: InfoIcon,
+};
 
 function ParkingSkeleton() {
   return (

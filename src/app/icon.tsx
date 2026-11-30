@@ -1,14 +1,15 @@
 import { ImageResponse } from "next/og";
 import { site } from "@/lib/site";
+import { publicFileAsDataUrl } from "@/lib/brand";
 import { AppIconImage, initialsOf } from "@/components/brand/AppIconImage";
 
-// TODO: reemplazar por el árbol del logo (public/logos) cuando esté el archivo en alta resolución.
 export const size = { width: 512, height: 512 };
 export const contentType = "image/png";
 
-export default function Icon() {
+export default async function Icon() {
   return new ImageResponse(
     <AppIconImage
+      markSrc={site.branding.mark && (await publicFileAsDataUrl(site.branding.mark))}
       initials={initialsOf(site.shortName)}
       background={site.theme.primary}
       foreground={site.theme.primaryForeground}

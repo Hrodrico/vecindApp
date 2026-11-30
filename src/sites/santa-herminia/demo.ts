@@ -1,4 +1,4 @@
-import type { Resident, Unit } from "@/types/content";
+import type { CommunityDirectory, Resident, Unit } from "@/types/content";
 
 /**
  * ! Datos ficticios solo para el modo demo (sin login ni base de datos). Las viviendas y
@@ -17,3 +17,45 @@ export const residents: Resident[] = units.map((unit, i) => ({
   // * En el modo demo el perfil se elige con el selector del header (cookie demo_role).
   role: "resident",
 }));
+
+/** Directorio ficticio: los datos reales no se versionan (el repo es público). */
+export const directory: CommunityDirectory = {
+  groups: [
+    {
+      id: "committee",
+      title: "Comité",
+      email: "comite@demo.invalid",
+      contacts: [
+        { name: "Vecina demo 1", role: "Presidenta", unitLabel: "Casa 1" },
+        { name: "Vecino demo 2", role: "Tesorero", unitLabel: "Casa 2" },
+        { name: "Vecino demo 3", role: "Secretario", unitLabel: "Casa 3" },
+      ],
+    },
+    {
+      id: "administration",
+      title: "Administración",
+      contacts: [{ name: "Administrador demo", phone: "+56 9 0000 0001", email: "administracion@demo.invalid" }],
+    },
+    {
+      id: "concierge",
+      title: "Conserjería",
+      phone: "+56 9 0000 0002",
+      contacts: [],
+    },
+  ],
+  bankAccount: {
+    holder: "Condominio demo",
+    taxId: "11.111.111-1",
+    bank: "Banco demo",
+    accountType: "Cuenta corriente",
+    accountNumber: "000-000-000",
+  },
+  links: [{ id: "rules", label: "Reglamento", url: "https://example.com/reglamento", description: "Documentos del condominio" }],
+  notes: [
+    {
+      id: "residence-certificate",
+      title: "Certificado de residencia",
+      text: "Solicítalo por correo a la administración, con copia al comité. Es gratuito.",
+    },
+  ],
+};

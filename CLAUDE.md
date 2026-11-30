@@ -11,7 +11,7 @@ Guía para trabajar en este repositorio y en los proyectos clonados desde él.
 **vecindApp**: app privada para los residentes de un condominio (primer cliente: Condominio Santa Herminia IV). Mobile-first, instalable como PWA y desplegada en Vercel. Nació del template `business-web-starter`, del que conserva el stack, el tema por config, los tests y el CI; el sitio público de negocio se eliminó.
 
 - **Varios condominios:** cada comunidad es una carpeta de `src/sites/<id>/` (`config.ts` + `demo.ts`) y se despliega con `SITE_ID=<id>`. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
-- **Por módulos:** cada módulo (estacionamientos hoy; muro, eventos y mantención después) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
+- **Por módulos:** cada módulo (estacionamientos y comunidad hoy; muro, eventos y mantención después) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
 - **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`.
 - **Estado actual:** sin login ni base de datos. Corre en **modo demo** (ver Sesión). El plan es Supabase (Postgres + Auth con lista de correos habilitados + Storage).
 
@@ -54,6 +54,7 @@ src/app/            Rutas, layouts, metadatos y Server Actions. Único lugar que
   (app)/            App de vecinos: layout con header + pestañas inferiores, inicio y módulos.
     actions.ts      Server Actions (reservar, cancelar, módulos, perfil demo). Siempre validan sesión y permisos.
     administracion/ Encender o apagar módulos (comité, administración y super administrador).
+    comunidad/      Directorio: contactos, cuenta del condominio, documentos e información útil.
     estacionamientos/  Página del módulo + view.ts (reservas → props de los componentes).
   ingresar/         Futuro login. Hoy avisa que el acceso no está habilitado.
   manifest.ts, icon.tsx, apple-icon.tsx   PWA instalable (ícono generado con los colores del tema).
@@ -61,6 +62,7 @@ src/components/
   layout/           AppHeader, AppNavigation (pestañas en móvil / barra en escritorio), DemoProfileSwitcher, Container
   parking/          SpotGrid, ReservationForm, ReservationList
   admin/            ModuleToggleList
+  community/        ContactGroupList, BankAccountCard, LinkList
   ui/               Piezas pequeñas (ButtonLink, Media, ImageGallery, ImageCarousel, ThemeToggle, icons)
   brand/            AppIconImage (ícono para ImageResponse)
 src/lib/
@@ -68,9 +70,12 @@ src/lib/
   session.ts        Sesión del residente (hoy: modo demo con cookie) y `getNow()`
   parking.ts        Reglas de reserva (funciones puras, sin I/O)
   roles.ts          Perfiles y permisos (`can(role, permission)`)
+  contact.ts        Enlaces tel: y WhatsApp desde un teléfono
+  brand.ts          Archivos de /public como data URL para los íconos
   datetime.ts       Fechas en la zona horaria del condominio
   site.ts, navigation.ts, theme.ts, images.ts
-src/sites/<id>/     config.ts (SiteConfig) + demo.ts (viviendas y residentes ficticios)
+src/sites/<id>/     config.ts (SiteConfig) + demo.ts (viviendas, residentes y directorio ficticios)
+private/<id>/       Datos reales que no van al repo público (ignorado por git): directory.json
 src/types/          Contratos: site.ts (configuración), content.ts (datos de la comunidad)
 ```
 
@@ -78,14 +83,15 @@ src/types/          Contratos: site.ts (configuración), content.ts (datos de la
 
 - **Condominio activo:** `src/sites/index.ts` registra las comunidades y resuelve `SITE_ID` (o `DEFAULT_SITE`); un `SITE_ID` inexistente lanza error. `lib/site.ts` expone su `config`.
 - **Sesión y modo demo:** `getSession()` (`lib/session.ts`) lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header) y devuelve residente y vivienda. En la app real ambos saldrán de la tabla de residentes según el correo que inició sesión. Sin `demoMode` (producción sin `DEMO_MODE=true`) redirige a `/ingresar`. Toda lectura de sesión va dentro de un `<Suspense>`; las páginas quedan como Partial Prerender (encabezado estático, datos del vecino en streaming). El login real reemplazará solo el cuerpo de `getSession()`.
-- **Estacionamientos:** reglas en `config.parking.rules` (máx. horas, reservas vigentes por **vivienda**, días de anticipación, bloques). `validateReservation()` (`lib/parking.ts`) es la única fuente de las reglas: el formulario la usa para ofrecer solo opciones válidas y `reserveParkingSpot()` (`lib/data.ts`) la vuelve a aplicar al guardar. Los estacionamientos `accessible` los puede tomar cualquiera, aceptando mover el vehículo. Cancelar una reserva futura la anula; una en curso se libera desde ahora. Si el condominio entrega tarjeta de estacionamiento a las visitas, `config.parking.passCard` (`enabled`, `title`, `message`) muestra el aviso de devolución sobre el formulario; sin `passCard` o con `enabled: false` no aparece.
+- **Estacionamientos:** reglas en `config.parking.rules` (máx. horas, reservas vigentes por **vivienda**, días de anticipación, bloques). `validateReservation()` (`lib/parking.ts`) es la única fuente de las reglas: el formulario la usa para ofrecer solo opciones válidas y `reserveParkingSpot()` (`lib/data.ts`) la vuelve a aplicar al guardar. Los estacionamientos `accessible` los puede tomar cualquiera, aceptando mover el vehículo. Cancelar una reserva futura la anula; una en curso se libera desde ahora. Las normas que el vecino debe leer antes de reservar (solo visitas, multas, tarjeta de estacionamiento) van en `config.parking.notices`; cada una tiene su `enabled` y se muestran juntas en "Antes de reservar".
 - **Módulos encendidos:** un módulo se usa solo si está en `config.modules` (contratado, lo cambia quien mantiene la app) **y** `getEnabledModules()` (`lib/data.ts`) lo da por encendido. La navegación, el inicio, cada página y cada Server Action consultan `getEnabledModules()`; apagar un módulo conserva sus datos. Tras cambiarlo se usa `revalidatePath("/", "layout")`, no `refresh()`, porque también cambia la navegación del layout.
 - **Permisos:** la UI oculta lo que el perfil no puede hacer, pero cada Server Action vuelve a llamar a `can()`. Un permiso nuevo se agrega en `Permission` y `grants` de `lib/roles.ts`.
+- **Datos privados de la comunidad:** el repo es **público**. Nombres, teléfonos, viviendas del comité y la cuenta bancaria nunca van en `config.ts` ni en `demo.ts`: `getCommunityDirectory()` lee `private/<SITE_ID>/directory.json` (ignorado por git) y, si no existe (CI, Vercel), usa el directorio ficticio de `demo.ts`. Pasarán a Supabase. `sites.test.ts` exige que el directorio demo use correos reservados, teléfonos `0000` y enlaces de `example.com`.
 - **Horas:** el servidor corre en UTC. Las reservas se guardan en ISO UTC y se convierten con `zonedToUtc`/`localTime` usando `config.timeZone`. El formulario recibe `now` del servidor para que servidor y cliente calculen las mismas opciones.
 - **Formularios:** Server Action + `useActionState`. `ReservationForm` envía con `startTransition` para evitar el reinicio automático de React 19 (dejaba marcada una opción ya ocupada); sin JavaScript, `action` sigue funcionando. Tras mutar se llama a `refresh()`.
 - **Tema:** `config.theme`/`themeDark` → `themeToCssVars()` → variables `--brand-*` en `<html>` → `globals.css` → tokens de Tailwind. Un color nuevo requiere tocar `ThemeColors`, `theme.ts`, los dos bloques `--palette-*` de `globals.css` y cada `config.ts`.
 - **Modo oscuro:** solo si la comunidad define `themeDark`. `themeInitScript` aplica `.dark` antes de pintar y `ThemeToggle` lo cambia.
-- **PWA:** `manifest.ts` e íconos salen de la config. `viewportFit: "cover"` + `env(safe-area-inset-*)` en el header y las pestañas para el notch y el indicador de inicio del iPhone. La app es privada: `robots.ts` y la metadata piden `noindex`.
+- **PWA:** `manifest.ts` e íconos salen de la config: con `branding.mark` (PNG blanco con transparencia) el ícono muestra el símbolo; sin él, las iniciales. El header usa el mismo símbolo teñido con `bg-primary` vía `mask-image`. `publicFileAsDataUrl()` usa `"use cache"` para que los íconos se generen en el build. `viewportFit: "cover"` + `env(safe-area-inset-*)` en el header y las pestañas para el notch y el indicador de inicio del iPhone. La app es privada: `robots.ts` y la metadata piden `noindex`.
 - **Imágenes:** `scripts/generate-image-placeholders.mjs` genera `src/generated/image-placeholders.json` desde `public/images` (si existe) y `withPlaceholder()` lo aplica. `Media`, `ImageGallery` e `ImageCarousel` quedan para el módulo de muro.
 
 ### Reglas que no se rompen

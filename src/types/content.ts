@@ -50,3 +50,58 @@ export type ParkingReservation = {
   /** Si se canceló antes de empezar. Una reserva en curso que se libera solo adelanta su `endsAt`. */
   cancelledAt?: string;
 };
+
+/** Persona de contacto de la comunidad (comité, administración, mayordomía). */
+export type Contact = {
+  name: string;
+  /** Cargo, ej: "Presidenta" o "Tesorero". */
+  role?: string;
+  /** Vivienda, si vive en el condominio (ej: "Casa 33"). */
+  unitLabel?: string;
+  /** Teléfono tal como se muestra, ej: "+56 9 1234 5678". */
+  phone?: string;
+  email?: string;
+};
+
+/** Grupo del directorio, ej: Comité, Administración, Conserjería. */
+export type ContactGroup = {
+  id: string;
+  title: string;
+  /** Contacto del grupo como tal (ej: correo del comité o teléfono de conserjería). */
+  email?: string;
+  phone?: string;
+  contacts: Contact[];
+};
+
+/** Cuenta para transferir gastos comunes y otros pagos a la comunidad. */
+export type BankAccount = {
+  holder: string;
+  /** RUT del titular. */
+  taxId: string;
+  bank: string;
+  accountType: string;
+  accountNumber: string;
+};
+
+/** Enlace a un documento o formulario externo (reglamento, censos, encuestas). */
+export type CommunityLink = {
+  id: string;
+  label: string;
+  url: string;
+  description?: string;
+};
+
+/** Información práctica, ej: cómo pedir un certificado de residencia. */
+export type CommunityNote = {
+  id: string;
+  title: string;
+  text: string;
+};
+
+/** Directorio de la comunidad: contactos, cuenta para pagos, enlaces e información útil. */
+export type CommunityDirectory = {
+  groups: ContactGroup[];
+  bankAccount?: BankAccount;
+  links: CommunityLink[];
+  notes: CommunityNote[];
+};

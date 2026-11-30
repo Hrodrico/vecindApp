@@ -1,6 +1,8 @@
 type Props = {
-  /** Iniciales a mostrar, ej: "SH". */
+  /** Iniciales a mostrar si no hay símbolo, ej: "SH". */
   initials: string;
+  /** Símbolo blanco con transparencia como data URL (ImageResponse no lee rutas de /public). */
+  markSrc?: string;
   background: string;
   foreground: string;
   /** Lado del ícono en px. */
@@ -11,7 +13,7 @@ type Props = {
  * Ícono de la app para ImageResponse (app/icon.tsx, app/apple-icon.tsx). Solo admite estilos
  * en línea: ImageResponse no procesa clases de Tailwind, por eso los colores llegan por props.
  */
-export function AppIconImage({ initials, background, foreground, size }: Props) {
+export function AppIconImage({ initials, markSrc, background, foreground, size }: Props) {
   return (
     <div
       style={{
@@ -27,7 +29,13 @@ export function AppIconImage({ initials, background, foreground, size }: Props) 
         letterSpacing: size * 0.02,
       }}
     >
-      {initials}
+      {markSrc ? (
+        // * <img> y no next/image: ImageResponse solo renderiza elementos HTML básicos.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={markSrc} alt="" width={size * 0.64} height={size * 0.64} />
+      ) : (
+        initials
+      )}
     </div>
   );
 }

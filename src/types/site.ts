@@ -22,7 +22,7 @@ export type ThemeColors = {
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
-export type ModuleKey = "parking";
+export type ModuleKey = "parking" | "community";
 
 export type ParkingSpot = {
   /** Identificador estable (ej: "1"); no cambiarlo si ya hay reservas. */
@@ -47,12 +47,20 @@ export type ParkingRules = {
   slotMinutes: number;
 };
 
-/** Aviso para condominios que entregan una tarjeta de estacionamiento a las visitas. */
-export type ParkingPassCard = {
-  /** Muestra el aviso. Apagarlo sin borrar el texto sirve si la tarjeta se suspende por un tiempo. */
+/** Ícono de un aviso; la página lo traduce a un SVG. */
+export type ParkingNoticeIcon = "visitors" | "fine" | "card" | "info";
+
+/**
+ * Norma que el vecino debe conocer antes de reservar (ej: solo visitas, multas, tarjeta de
+ * estacionamiento). Cada condominio define las suyas.
+ */
+export type ParkingNotice = {
+  /** Identificador estable, ej: "pass-card". */
+  id: string;
+  /** Muestra el aviso. Apagarlo sin borrar el texto sirve si la norma se suspende por un tiempo. */
   enabled: boolean;
+  icon: ParkingNoticeIcon;
   title: string;
-  /** Qué hacer con la tarjeta y qué pasa si no se devuelve. */
   message: string;
 };
 
@@ -82,6 +90,12 @@ export type SiteConfig = {
     logo?: string;
     /** Versión del logo para modo oscuro (ruta en /public). Sin valor, se usa `logo` en ambos modos. */
     logoDark?: string;
+    /**
+     * Símbolo de la comunidad (ruta en /public): PNG cuadrado, blanco sobre fondo transparente.
+     * Se usa en el ícono de la app y, teñido con el color primario, junto al nombre en el header.
+     * Sin valor, el ícono muestra las iniciales.
+     */
+    mark?: string;
   };
   theme: ThemeColors;
   /**
@@ -99,7 +113,7 @@ export type SiteConfig = {
   parking: {
     spots: ParkingSpot[];
     rules: ParkingRules;
-    /** Solo si el condominio usa tarjeta de estacionamiento para visitas. */
-    passCard?: ParkingPassCard;
+    /** Avisos sobre el formulario de reserva, en este orden. */
+    notices?: ParkingNotice[];
   };
 };

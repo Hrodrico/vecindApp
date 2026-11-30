@@ -60,7 +60,7 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
     });
 
     it("los logos configurados existen en public/", () => {
-      for (const logo of [config.branding.logo, config.branding.logoDark]) {
+      for (const logo of [config.branding.logo, config.branding.logoDark, config.branding.mark]) {
         if (logo?.startsWith("/")) expect(existsSync(join(process.cwd(), "public", logo)), logo).toBe(true);
       }
     });
@@ -85,9 +85,13 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect((rules.maxHours * 60) % rules.slotMinutes).toBe(0);
     });
 
-    it.runIf(config.parking.passCard)("el aviso de la tarjeta tiene título y mensaje", () => {
-      expect(config.parking.passCard?.title.trim()).not.toBe("");
-      expect(config.parking.passCard?.message.trim()).not.toBe("");
+    it("define avisos con id único, título y mensaje", () => {
+      const notices = config.parking.notices ?? [];
+      expect(duplicates(notices.map((notice) => notice.id))).toEqual([]);
+      for (const notice of notices) {
+        expect(notice.title.trim(), notice.id).not.toBe("");
+        expect(notice.message.trim(), notice.id).not.toBe("");
+      }
     });
 
     it("deja al menos un estacionamiento para todos", () => {
@@ -108,6 +112,15 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
 
     it("usa correos de un dominio reservado (no reales)", () => {
       for (const resident of demo.residents) expect(resident.email).toMatch(/@[a-z0-9.-]+\.(invalid|test|example)$/);
+    });
+
+    it("usa un directorio ficticio: correos reservados, teléfonos 0000 y enlaces de ejemplo", () => {
+      const { groups, links } = demo.directory;
+      expect(duplicates(groups.map((group) => group.id))).toEqual([]);
+      const people = groups.flatMap((group) => [group, ...group.contacts]);
+      for (const { email } of people) if (email) expect(email).toMatch(/@[a-z0-9.-]+\.(invalid|test|example)$/);
+      for (const { phone } of people) if (phone) expect(phone).toMatch(/0000/);
+      for (const link of links) expect(new URL(link.url).hostname).toMatch(/(^|\.)example\.(com|org|net)$/);
     });
   });
 });
