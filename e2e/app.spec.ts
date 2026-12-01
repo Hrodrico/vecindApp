@@ -36,15 +36,21 @@ test.describe("app de vecinos", () => {
     await useUnit(page, unit.id);
     await page.goto("/estacionamientos");
 
-    // * Mañana a las 10:00 por 1 hora: siempre dentro de la ventana y en el futuro.
+    /**
+     * * Mañana a la primera hora ofrecida, por 1 hora: siempre en el futuro y dentro de la ventana,
+     * * aunque la anticipación sea de solo 1 día (una hora fija queda fuera según cuándo corra el test).
+     */
     await page.getByLabel("Día").selectOption({ label: "Mañana" });
-    await page.getByLabel("Desde").selectOption("10:00");
+    const from = page.getByLabel("Desde");
+    const startTime = await from.locator("option").first().getAttribute("value");
+    if (!startTime) throw new Error("No hay horarios disponibles para mañana.");
+    await from.selectOption(startTime);
     await page.getByLabel("Duración").selectOption({ label: "1 h" });
     await page.getByRole("radio", { name: spot.label, exact: true }).check({ force: true });
     await page.getByRole("button", { name: "Reservar" }).click();
 
     await expect(page.getByRole("status")).toContainText(`Reservado: ${spot.label}`);
-    const cancel = page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}, Mañana, 10:00`) });
+    const cancel = page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}, Mañana, ${startTime}`) });
     await expect(cancel).toBeVisible();
 
     // * Privacidad: otro vecino no ve la grilla "Ahora" ni la casa o el nombre de quien reservó.
