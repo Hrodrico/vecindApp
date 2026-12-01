@@ -1,5 +1,6 @@
 import { activeSite } from "@/sites";
-import { validateReservation } from "@/lib/parking";
+import { overlaps, validateReservation } from "@/lib/parking";
+import { overstaySlots } from "@/lib/visitors";
 import type { ParkingReservation, Resident, UpcomingEvent, VisitorEntry, WallComment, WallPost, WallTag } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import type { DataStore } from "./types";
@@ -83,8 +84,12 @@ export const memoryStore: DataStore = {
     return current(options);
   },
 
+  // * Como parking_busy_slots(): también las visitas pasadas de plazo que siguen dentro.
   async getBusySlots(from) {
-    return current({ from }).map(({ spotId, startsAt, endsAt }) => ({ spotId, startsAt, endsAt }));
+    return [
+      ...current({ from }).map(({ spotId, startsAt, endsAt }) => ({ spotId, startsAt, endsAt })),
+      ...overstaySlots(store.visitorEntries, store.reservations, from),
+    ].toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
   },
 
   async reserveParkingSpot(request, now) {
@@ -149,7 +154,7 @@ export const memoryStore: DataStore = {
     );
   },
 
-  async createVisitorOccupancy({ unitId, spotId, personId, startsAt, endsAt }) {
+  async createVisitorOccupancy({ unitId, spotId, personId, startsAt, endsAt, countsTowardLimit }) {
     const taken = store.reservations.some(
       (r) => !r.cancelledAt && r.spotId === spotId && new Date(r.startsAt) < endsAt && startsAt < new Date(r.endsAt),
     );
@@ -163,6 +168,7 @@ export const memoryStore: DataStore = {
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
       createdAt: startsAt.toISOString(),
+      ...(countsTowardLimit ? {} : { countsTowardLimit: false }),
     });
     return { ok: true, reservationId: id };
   },
@@ -183,6 +189,20 @@ export const memoryStore: DataStore = {
       reservation && !reservation.cancelledAt && new Date(reservation.startsAt) <= now && new Date(reservation.endsAt) > now;
     if (ongoing) reservation.endsAt = now.toISOString();
     return { released: Boolean(ongoing) };
+  },
+
+  async extendVisitorStay(id, until, note, now) {
+    const entry = store.visitorEntries.find((e) => e.id === id);
+    const reservation = store.reservations.find((r) => r.id === entry?.reservationId);
+    if (!entry || entry.exitedAt || !reservation || reservation.cancelledAt || until <= now) return "not-found";
+    const start = new Date(reservation.startsAt);
+    const taken = store.reservations.some(
+      (r) => r.id !== reservation.id && !r.cancelledAt && r.spotId === reservation.spotId && overlaps(start, until, new Date(r.startsAt), new Date(r.endsAt)),
+    );
+    if (taken) return "taken";
+    reservation.endsAt = until.toISOString();
+    if (note) entry.notes = entry.notes ? `${entry.notes}\n${note}` : note;
+    return "ok";
   },
 
   async getWallTags() {

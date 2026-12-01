@@ -100,6 +100,11 @@ export const config: SiteConfig = {
       },
     ],
   },
+  // * Plazo de las visitas en estacionamientos de visitas: aviso 30 min antes y cuánto se puede extender.
+  visitors: {
+    warningMinutes: 30,
+    extendHourOptions: [1, 2, 4],
+  },
   // * Fotos del muro: se comprimen en el celular antes de subirlas y el servidor vuelve a validarlas.
   wall: {
     maxPhotosPerPost: 10,

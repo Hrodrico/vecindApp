@@ -21,6 +21,16 @@ export const visitorKindHints: Record<VisitorKind, string> = {
   contractor: "Maestro, técnico o empresa",
 };
 
+/**
+ * Si la ocupación de un estacionamiento de visitas sin reserva cuenta para el límite de reservas
+ * vigentes de la vivienda. Un servicio no: a veces deja el vehículo afuera de la casa y no debe
+ * quitarle cupos a la vivienda que tiene visitas.
+ */
+export const visitorKindCountsTowardLimit: Record<VisitorKind, boolean> = {
+  visit: true,
+  contractor: false,
+};
+
 export const visitorParkingLabels: Record<VisitorParking, string> = {
   visitor_spot: "Estacionamiento de visitas",
   unit_parking: "Estacionamiento de la vivienda",
@@ -36,6 +46,13 @@ const MAX_PHONE = 20;
 const MINUTE = 60_000;
 /** Una visita puede llegar hasta esta cantidad de minutos antes de que empiece su reserva. */
 export const EARLY_ARRIVAL_MINUTES = 60;
+/**
+ * ! Una visita pasada de plazo sigue ocupando su estacionamiento: se informa ocupado hasta esta
+ * ! cantidad de minutos desde ahora. Debe coincidir con parking_busy_slots() en la base.
+ */
+export const OVERSTAY_HOLD_MINUTES = 60;
+/** Largo máximo de la nota de conserjería al extender un plazo. */
+export const MAX_VISITOR_NOTE = 200;
 
 // * Campos sueltos: el formulario los valida al salir de cada uno.
 export function nameSchema(label: "nombre" | "apellido") {
@@ -185,6 +202,69 @@ export function visitorOccupancy(
     .filter((start) => start > now && start < fullEnd)
     .toSorted((a, b) => a.getTime() - b.getTime())[0];
   return { startsAt: now, endsAt: next ?? fullEnd, shortened: Boolean(next) };
+}
+
+export type StayStatus = "ok" | "soon" | "overdue";
+
+/**
+ * Plazo de una visita que sigue dentro y ocupa una reserva: vigente, por vencer (dentro de
+ * `warningMinutes`, para avisar a la vivienda) o vencido (conserjería decide con la administración
+ * si se extiende, se multa o se pide que se retire). null si no ocupa un estacionamiento de visitas.
+ */
+export function visitorStay(
+  entry: Pick<VisitorEntry, "exitedAt" | "spotId">,
+  reservation: Pick<ParkingReservation, "endsAt" | "cancelledAt"> | undefined,
+  now: Date,
+  warningMinutes: number,
+): { endsAt: Date; status: StayStatus } | null {
+  if (entry.exitedAt || !entry.spotId || !reservation || reservation.cancelledAt) return null;
+  const endsAt = new Date(reservation.endsAt);
+  const left = endsAt.getTime() - now.getTime();
+  return { endsAt, status: left <= 0 ? "overdue" : left <= warningMinutes * MINUTE ? "soon" : "ok" };
+}
+
+/**
+ * Estacionamientos que siguen ocupados por una visita pasada de plazo, como horarios ocupados
+ * (desde que venció hasta `OVERSTAY_HOLD_MINUTES` desde ahora). Lo mismo que agrega
+ * parking_busy_slots() en la base.
+ */
+export function overstaySlots(entries: VisitorEntry[], reservations: ParkingReservation[], now: Date): BusySlot[] {
+  const until = new Date(now.getTime() + OVERSTAY_HOLD_MINUTES * MINUTE).toISOString();
+  return entries.flatMap((entry) => {
+    const reservation = reservations.find((r) => r.id === entry.reservationId);
+    if (entry.exitedAt || !entry.spotId || !reservation || reservation.cancelledAt || new Date(reservation.endsAt) > now) return [];
+    return [{ spotId: entry.spotId, startsAt: reservation.endsAt, endsAt: until }];
+  });
+}
+
+/**
+ * Nuevo plazo al extender en `hours` la reserva que ocupa una visita: desde su plazo actual o desde
+ * ahora si ya venció, sin pasar la siguiente reserva de ese estacionamiento (`shortened`). null si
+ * otra reserva ya lo ocupa (la visita debe moverse o retirarse).
+ */
+export function extendedStay(
+  reservation: ParkingReservation,
+  reservations: ParkingReservation[],
+  hours: number,
+  now: Date,
+): { endsAt: Date; shortened: boolean } | null {
+  const currentEnd = new Date(reservation.endsAt);
+  const base = currentEnd > now ? currentEnd : now;
+  const wanted = new Date(base.getTime() + hours * 60 * MINUTE);
+  // * Todo lo que empiece entre el plazo actual y el nuevo choca (también lo que empezó mientras estaba vencido).
+  const next = reservations
+    .filter(
+      (r) =>
+        r.id !== reservation.id &&
+        !r.cancelledAt &&
+        r.spotId === reservation.spotId &&
+        new Date(r.endsAt) > currentEnd &&
+        new Date(r.startsAt) < wanted,
+    )
+    .map((r) => new Date(r.startsAt))
+    .toSorted((a, b) => a.getTime() - b.getTime())[0];
+  if (!next) return { endsAt: wanted, shortened: false };
+  return next > base ? { endsAt: next, shortened: true } : null;
 }
 
 /**

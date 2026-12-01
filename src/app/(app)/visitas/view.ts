@@ -1,22 +1,78 @@
 import { site } from "@/lib/site";
-import { formatMoment, localTime } from "@/lib/datetime";
+import { formatDuration, formatMoment, localTime } from "@/lib/datetime";
+import { currentForUnit } from "@/lib/parking";
 import { formatPlate } from "@/lib/plate";
 import { formatRut } from "@/lib/rut";
-import { EARLY_ARRIVAL_MINUTES, normalizeSearch, visitorKindLabels, visitorParkingLabels } from "@/lib/visitors";
+import {
+  EARLY_ARRIVAL_MINUTES,
+  normalizeSearch,
+  overstaySlots,
+  visitorKindLabels,
+  visitorParkingLabels,
+  visitorStay,
+  type StayStatus,
+} from "@/lib/visitors";
 import type { ParkingReservation, Unit, VisitorEntry } from "@/types/content";
 import type { SpotOption } from "@/components/visitors/VisitorEntryForm";
 import type { VisitorEntryItem } from "@/components/visitors/VisitorEntryList";
 
 const moment = (iso: string, now: Date) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
 
-/** Convierte los ingresos en lo que muestra la lista. `withRut`: solo para el personal. */
+const MINUTE = 60_000;
+const stayOrder: Record<StayStatus, number> = { overdue: 0, soon: 1, ok: 2 };
+
+/** Plazo de cada visita que sigue dentro y ocupa una reserva (por id de ingreso). */
+function stays(entries: VisitorEntry[], reservations: ParkingReservation[], now: Date) {
+  return new Map(
+    entries.flatMap((entry) => {
+      const stay = visitorStay(
+        entry,
+        reservations.find((r) => r.id === entry.reservationId),
+        now,
+        site.visitors.warningMinutes,
+      );
+      return stay ? [[entry.id, stay] as const] : [];
+    }),
+  );
+}
+
+/**
+ * Desde cuándo leer reservas para conocer el plazo de quienes siguen dentro: la reserva que ocupa
+ * una visita vencida ya terminó, así que se lee desde que entró la primera.
+ */
+export function reservationsFromFor(inside: VisitorEntry[], now: Date): Date {
+  return new Date(Math.min(now.getTime(), ...inside.map((entry) => new Date(entry.enteredAt).getTime())));
+}
+
+/** Cuántas visitas tienen el plazo vencido o por vencer, para el aviso del personal. */
+export function stayAlerts(inside: VisitorEntry[], reservations: ParkingReservation[], now: Date) {
+  const all = [...stays(inside, reservations, now).values()];
+  return {
+    overdue: all.filter((stay) => stay.status === "overdue").length,
+    soon: all.filter((stay) => stay.status === "soon").length,
+  };
+}
+
+/** Reservas vigentes de cada vivienda que cuentan para el límite (para advertir al registrar). */
+export function unitLoads(units: Unit[], reservations: ParkingReservation[], now: Date): Record<string, number> {
+  return Object.fromEntries(units.map((unit) => [unit.id, currentForUnit(reservations, unit.id, now).length]));
+}
+
+/**
+ * Convierte los ingresos en lo que muestra la lista. `withRut`: solo para el personal. Con
+ * `reservations`, agrega el plazo de cada visita y ordena primero las vencidas y las por vencer.
+ */
 export function visitorEntryItems(
   entries: VisitorEntry[],
   units: Unit[],
   now: Date,
-  options: { withRut: boolean },
+  options: { withRut: boolean; reservations?: ParkingReservation[] },
 ): VisitorEntryItem[] {
-  return entries.map((entry) => {
+  const stayOf = options.reservations ? stays(entries, options.reservations, now) : new Map<string, never>();
+  const sorted = entries.toSorted(
+    (a, b) => stayOrder[stayOf.get(a.id)?.status ?? "ok"] - stayOrder[stayOf.get(b.id)?.status ?? "ok"],
+  );
+  return sorted.map((entry) => {
     const spot = site.parking.spots.find((s) => s.id === entry.spotId);
     const where = spot?.label ?? visitorParkingLabels[entry.parking];
     const plate = entry.plate ? formatPlate(entry.plate) : undefined;
@@ -31,6 +87,8 @@ export function visitorEntryItems(
       enteredLabel: `Entró: ${moment(entry.enteredAt, now)}`,
       exitedLabel: entry.exitedAt ? `Salió: ${moment(entry.exitedAt, now)}` : undefined,
       rutLabel: options.withRut ? formatRut(entry.rut) : undefined,
+      stay: stayItem(stayOf.get(entry.id), now),
+      notes: options.withRut && entry.notes ? entry.notes.split("\n") : undefined,
       // * Patente y RUT con y sin separadores: se encuentran como sea que se escriban.
       searchText: options.withRut
         ? normalizeSearch([name, unitLabel, entry.plate ?? "", entry.rut.replace("-", ""), entry.rut].join(" "))
@@ -39,14 +97,26 @@ export function visitorEntryItems(
   });
 }
 
-const MINUTE = 60_000;
+function stayItem(stay: { endsAt: Date; status: StayStatus } | undefined, now: Date): VisitorEntryItem["stay"] {
+  if (!stay) return undefined;
+  const time = localTime(stay.endsAt, site.timeZone);
+  const minutes = Math.max(1, Math.round(Math.abs(stay.endsAt.getTime() - now.getTime()) / MINUTE));
+  const label = {
+    ok: `Plazo hasta las ${time}`,
+    soon: `Vence en ${formatDuration(minutes)} (${time}): avisa a la vivienda`,
+    overdue: `Plazo vencido hace ${formatDuration(minutes)} (${time}): avisa a la administración`,
+  }[stay.status];
+  return { status: stay.status, label };
+}
 
 /**
  * Estado de cada estacionamiento de visitas ahora, para el formulario de ingreso: qué viviendas lo
  * tienen reservado (en curso o por empezar) y, si está ocupado, hasta qué hora.
  */
-export function spotOptions(reservations: ParkingReservation[], now: Date): SpotOption[] {
+export function spotOptions(reservations: ParkingReservation[], now: Date, inside: VisitorEntry[]): SpotOption[] {
   const soon = now.getTime() + EARLY_ARRIVAL_MINUTES * MINUTE;
+  // * Una visita pasada de plazo sigue ocupando su estacionamiento hasta que se registre su salida.
+  const overstayed = new Set(overstaySlots(inside, reservations, now).map((slot) => slot.spotId));
   return site.parking.spots.map((spot) => {
     const active = reservations.filter((r) => !r.cancelledAt && r.spotId === spot.id && new Date(r.endsAt) > now);
     const current = active.find((r) => new Date(r.startsAt) <= now);
@@ -55,6 +125,7 @@ export function spotOptions(reservations: ParkingReservation[], now: Date): Spot
       label: spot.label,
       reservedFor: active.filter((r) => new Date(r.startsAt).getTime() <= soon).map((r) => r.unitId),
       busyUntil: current ? localTime(new Date(current.endsAt), site.timeZone) : undefined,
+      overstayed: overstayed.has(spot.id),
     };
   });
 }

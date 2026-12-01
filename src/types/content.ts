@@ -59,6 +59,11 @@ export type ParkingReservation = {
   createdAt: string;
   /** Si se canceló antes de empezar. Una reserva en curso que se libera solo adelanta su `endsAt`. */
   cancelledAt?: string;
+  /**
+   * false: no cuenta para el límite de reservas vigentes de la vivienda (la ocupación de un servicio
+   * que conserjería registra sin reserva). Sin valor, cuenta.
+   */
+  countsTowardLimit?: boolean;
 };
 
 /**
@@ -100,6 +105,8 @@ export type VisitorEntry = VisitorEntryInput & {
   /** ISO 8601 en UTC. */
   enteredAt: string;
   exitedAt?: string;
+  /** Notas de conserjería, una por línea (ej: "Mayordoma autoriza 2 h más"). */
+  notes?: string;
 };
 
 /** Autor de una publicación o comentario del muro: se muestra con su perfil y su vivienda. */

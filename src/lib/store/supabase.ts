@@ -16,10 +16,10 @@ const communityId = activeSiteId;
 
 type ReservationRow = Pick<
   Database["public"]["Tables"]["parking_reservations"]["Row"],
-  "id" | "spot_id" | "unit_id" | "person_id" | "starts_at" | "ends_at" | "created_at" | "cancelled_at"
+  "id" | "spot_id" | "unit_id" | "person_id" | "starts_at" | "ends_at" | "created_at" | "cancelled_at" | "counts_toward_limit"
 >;
 
-const RESERVATION_COLUMNS = "id, spot_id, unit_id, person_id, starts_at, ends_at, created_at, cancelled_at";
+const RESERVATION_COLUMNS = "id, spot_id, unit_id, person_id, starts_at, ends_at, created_at, cancelled_at, counts_toward_limit";
 
 // * Postgres devuelve "2026-12-01 16:00:00+00"; la app trabaja con ISO en UTC ("…Z").
 const iso = (value: string) => new Date(value).toISOString();
@@ -34,6 +34,7 @@ function toReservation(row: ReservationRow): ParkingReservation {
     endsAt: iso(row.ends_at),
     createdAt: iso(row.created_at),
     cancelledAt: row.cancelled_at ? iso(row.cancelled_at) : undefined,
+    ...(row.counts_toward_limit ? {} : { countsTowardLimit: false }),
   };
 }
 
@@ -52,10 +53,11 @@ type VisitorRow = Pick<
   | "reservation_id"
   | "entered_at"
   | "exited_at"
+  | "notes"
 >;
 
 const VISITOR_COLUMNS =
-  "id, unit_id, kind, first_name, last_name, rut, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at";
+  "id, unit_id, kind, first_name, last_name, rut, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes";
 
 function toVisitorEntry(row: VisitorRow): VisitorEntry {
   return {
@@ -72,6 +74,7 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
     reservationId: row.reservation_id ?? undefined,
     enteredAt: iso(row.entered_at),
     exitedAt: row.exited_at ? iso(row.exited_at) : undefined,
+    notes: row.notes ?? undefined,
   };
 }
 
@@ -316,7 +319,7 @@ export const supabaseStore: DataStore = {
     return data ? toVisitorEntry(data) : null;
   },
 
-  async createVisitorOccupancy({ unitId, spotId, personId, startsAt, endsAt }) {
+  async createVisitorOccupancy({ unitId, spotId, personId, startsAt, endsAt, countsTowardLimit }) {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("parking_reservations")
@@ -327,6 +330,7 @@ export const supabaseStore: DataStore = {
         spot_id: spotId,
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
+        counts_toward_limit: countsTowardLimit,
       })
       .select("id")
       .single();
@@ -365,6 +369,16 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase.rpc("register_visitor_exit", { p_id: id });
     if (error) fail("registrar la salida", error);
     return data === null ? null : { released: data };
+  },
+
+  // * La base verifica el perfil y usa su propio "ahora"; la restricción de exclusión evita el choque.
+  async extendVisitorStay(id, until, note) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("extend_visitor_stay", { p_id: id, p_until: until.toISOString(), p_note: note });
+    if (error?.code === "23P01") return "taken";
+    if (error?.code === "22023") return "not-found";
+    if (error) fail("extender el plazo de la visita", error);
+    return data ? "ok" : "not-found";
   },
 
   async getWallTags() {

@@ -15,6 +15,7 @@ import {
   registerVisitorEntry,
   registerVisitorExit,
   createVisitorOccupancy,
+  extendVisitorStay,
   findLastVisitor,
   staffCancelParkingReservation,
   addWallComment,
@@ -260,12 +261,65 @@ describe("visitas frecuentes y ocupación", () => {
   it("la ocupación de una visita cuenta como horario ocupado y no se cruza con otra", async () => {
     const startsAt = new Date("2026-12-01T15:10:00Z");
     const endsAt = new Date("2026-12-01T23:10:00Z");
-    const first = await createVisitorOccupancy({ unitId: unitA.id, spotId: spot.id, personId: "conserje", startsAt, endsAt });
+    const occupancy = { spotId: spot.id, personId: "conserje", startsAt, endsAt, countsTowardLimit: true };
+    const first = await createVisitorOccupancy({ ...occupancy, unitId: unitA.id });
     expect(first.ok).toBe(true);
     expect(await getBusySlots(now)).toHaveLength(1);
-    expect(await createVisitorOccupancy({ unitId: unitB.id, spotId: spot.id, personId: "conserje", startsAt, endsAt })).toEqual({
-      ok: false,
-      reason: "taken",
+    expect(await createVisitorOccupancy({ ...occupancy, unitId: unitB.id })).toEqual({ ok: false, reason: "taken" });
+  });
+
+  it("la ocupación de un servicio no cuenta para el límite de la vivienda", async () => {
+    const startsAt = new Date("2026-12-01T15:10:00Z");
+    const endsAt = new Date("2026-12-01T23:10:00Z");
+    await createVisitorOccupancy({ unitId: unitA.id, spotId: spot.id, personId: "conserje", startsAt, endsAt, countsTowardLimit: false });
+    const [reservation] = await getParkingReservations({ from: now, unitId: unitA.id });
+    expect(reservation.countsTowardLimit).toBe(false);
+  });
+});
+
+describe("plazo de una visita", () => {
+  const entered = new Date("2026-12-01T07:00:00Z");
+  const due = new Date("2026-12-01T15:00:00Z");
+  const visitor = { unitId: unitA.id, kind: "visit", firstName: "Juan", lastName: "Pérez", rut: "12345678-5", plate: "BBCC12" } as const;
+
+  async function overdueVisitor() {
+    const created = await createVisitorOccupancy({
+      unitId: unitA.id,
+      spotId: spot.id,
+      personId: "conserje",
+      startsAt: entered,
+      endsAt: due,
+      countsTowardLimit: true,
     });
+    if (!created.ok) throw new Error("no se creó la ocupación");
+    return registerVisitorEntry({ ...visitor, parking: "visitor_spot", spotId: spot.id, reservationId: created.reservationId }, entered);
+  }
+
+  it("pasado el plazo, el estacionamiento sigue ocupado mientras la visita no salga", async () => {
+    const entry = await overdueVisitor();
+    expect(await getBusySlots(now)).toEqual([{ spotId: spot.id, startsAt: due.toISOString(), endsAt: "2026-12-01T16:10:00.000Z" }]);
+    await registerVisitorExit(entry.id, now);
+    expect(await getBusySlots(now)).toEqual([]);
+  });
+
+  it("se extiende con una nota y no encima de otra reserva", async () => {
+    const entry = await overdueVisitor();
+    const until = new Date("2026-12-01T17:10:00Z");
+    expect(await extendVisitorStay(entry.id, until, "Mayordoma autoriza 2 h", now)).toBe("ok");
+    expect(await extendVisitorStay(entry.id, new Date("2026-12-01T18:10:00Z"), "Segunda", now)).toBe("ok");
+    const [inside] = await getVisitorEntries({ open: true });
+    expect(inside.notes).toBe("Mayordoma autoriza 2 h\nSegunda");
+
+    await createVisitorOccupancy({
+      unitId: unitB.id,
+      spotId: spot.id,
+      personId: "conserje",
+      startsAt: new Date("2026-12-01T19:00:00Z"),
+      endsAt: new Date("2026-12-01T20:00:00Z"),
+      countsTowardLimit: true,
+    });
+    expect(await extendVisitorStay(entry.id, new Date("2026-12-01T19:30:00Z"), undefined, now)).toBe("taken");
+    await registerVisitorExit(entry.id, now);
+    expect(await extendVisitorStay(entry.id, until, undefined, now)).toBe("not-found");
   });
 });

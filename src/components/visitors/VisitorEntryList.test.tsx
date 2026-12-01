@@ -66,4 +66,39 @@ describe("VisitorEntryList", () => {
     fireEvent.change(search, { target: { value: "nadie" } });
     expect(screen.getByText("Ninguna visita coincide con la búsqueda.")).toBeInTheDocument();
   });
+
+  it("muestra el plazo y las notas, y extiende con las horas y la nota elegidas", async () => {
+    const extendAction = vi.fn<(state: VisitorExitState, formData: FormData) => Promise<VisitorExitState>>(async () => ({
+      status: "success",
+      message: "Plazo extendido hasta las 20:10.",
+    }));
+    const overdue: VisitorEntryItem = {
+      ...items[0],
+      stay: { status: "overdue", label: "Plazo vencido hace 10 min (18:00): avisa a la administración" },
+      notes: ["Mayordoma autoriza 1 h"],
+    };
+    render(
+      <VisitorEntryList
+        items={[overdue, items[1]]}
+        emptyText=""
+        extendAction={extendAction}
+        extendOptions={[
+          { value: "1", label: "1 h" },
+          { value: "2", label: "2 h" },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/Plazo vencido hace 10 min/)).toHaveAttribute("data-stay", "overdue");
+    expect(screen.getByText("Nota: Mayordoma autoriza 1 h")).toBeInTheDocument();
+    // * Solo la visita con plazo ofrece extenderlo.
+    expect(screen.getAllByText("Extender plazo")).toHaveLength(1);
+
+    const form = screen.getByRole("form", { name: "Extender el plazo de Juan Pérez" });
+    fireEvent.change(screen.getByLabelText("Horas"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/Nota/), { target: { value: "Autoriza la administración" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Plazo extendido hasta las 20:10."));
+    const formData = extendAction.mock.calls[0][1];
+    expect(Object.fromEntries(formData)).toEqual({ id: "a", hours: "2", note: "Autoriza la administración" });
+  });
 });

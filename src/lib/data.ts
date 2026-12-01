@@ -119,6 +119,7 @@ export function createVisitorOccupancy(input: {
   personId: string;
   startsAt: Date;
   endsAt: Date;
+  countsTowardLimit: boolean;
 }): Promise<{ ok: true; reservationId: string } | { ok: false; reason: "taken" }> {
   return store.createVisitorOccupancy(input);
 }
@@ -126,6 +127,14 @@ export function createVisitorOccupancy(input: {
 /** Registra la salida y libera la reserva en curso que ocupaba. null si no existe o ya salió. */
 export function registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null> {
   return store.registerVisitorExit(id, now);
+}
+
+/**
+ * Extiende el plazo de una visita que sigue dentro (la reserva que ocupa termina en `until`).
+ * Quien llama valida el permiso `visitors:manage` y calcula `until` con `extendedStay()`.
+ */
+export function extendVisitorStay(id: string, until: Date, note: string | undefined, now: Date): Promise<"ok" | "taken" | "not-found"> {
+  return store.extendVisitorStay(id, until, note, now);
 }
 
 // * Muro. Quién puede publicar, moderar o comentar lo validan las Server Actions (lib/roles.ts) y,

@@ -164,8 +164,17 @@ test.describe("visitas: mejoras", () => {
     await page.goto("/estacionamientos/ocupacion");
     await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${otherUnit.label}` })).toContainText("En curso");
 
-    // * Al registrar la salida se libera.
+    // * Conserjería ve el plazo y lo extiende con una nota (ej: quién lo autorizó).
     await page.goto("/visitas");
+    const item = page.getByRole("listitem").filter({ hasText: `${visitor}Auto Prueba` });
+    await expect(item).toContainText("Plazo hasta las");
+    await item.getByText("Extender plazo").click();
+    await item.getByLabel("Nota").fill("Autoriza la administración");
+    await item.getByRole("button", { name: "Extender", exact: true }).click();
+    await expect(item.getByRole("status")).toContainText("Plazo extendido hasta las");
+    await expect(item).toContainText("Nota: Autoriza la administración");
+
+    // * Al registrar la salida se libera.
     await page.getByRole("button", { name: `Registrar salida de ${visitor}Auto Prueba` }).click();
     await expect(page.getByRole("status").filter({ hasText: "quedó libre" })).toBeVisible();
     await page.goto("/estacionamientos/ocupacion");
