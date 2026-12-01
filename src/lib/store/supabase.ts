@@ -290,7 +290,7 @@ export const supabaseStore: DataStore = {
     return !error && done === true ? toReservation(before) : null;
   },
 
-  async getVisitorEntries({ unitId, from, open }) {
+  async getVisitorEntries({ unitId, from, to, open, limit }) {
     const supabase = await createSupabaseClient();
     let query = supabase
       .from("visitor_entries")
@@ -299,10 +299,41 @@ export const supabaseStore: DataStore = {
       .order("entered_at", { ascending: false });
     if (unitId !== undefined) query = query.eq("unit_id", unitId);
     if (from) query = query.gte("entered_at", from.toISOString());
+    if (to) query = query.lt("entered_at", to.toISOString());
     if (open) query = query.is("exited_at", null);
+    if (limit) query = query.limit(limit);
     const { data, error } = await query;
     if (error) fail("leer las visitas", error);
     return data.map(toVisitorEntry);
+  },
+
+  async findLastVisitor({ plate, rut }) {
+    if (!plate && !rut) return null;
+    const supabase = await createSupabaseClient();
+    let query = supabase.from("visitor_entries").select(VISITOR_COLUMNS).eq("community_id", communityId);
+    query = plate ? query.eq("plate", plate) : query.eq("rut", rut ?? "");
+    const { data } = await query.order("entered_at", { ascending: false }).limit(1).maybeSingle();
+    return data ? toVisitorEntry(data) : null;
+  },
+
+  async createVisitorOccupancy({ unitId, spotId, personId, startsAt, endsAt }) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("parking_reservations")
+      .insert({
+        community_id: communityId,
+        unit_id: unitId,
+        person_id: personId,
+        spot_id: spotId,
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+      })
+      .select("id")
+      .single();
+    // ! 23P01: alguien reservó ese estacionamiento entre la consulta y el registro.
+    if (error?.code === "23P01") return { ok: false, reason: "taken" };
+    if (error) fail("registrar la ocupación del estacionamiento", error);
+    return { ok: true, reservationId: data.id };
   },
 
   // * La hora de entrada la pone la base (now()): no depende del reloj del servidor de la app.

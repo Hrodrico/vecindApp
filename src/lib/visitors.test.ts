@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { ParkingReservation } from "@/types/content";
+import type { BusySlot, ParkingReservation, VisitorEntry } from "@/types/content";
 import type { ParkingSpot } from "@/types/site";
-import { findReservationForVisitor, normalizePlate, parseVisitorEntry, type VisitorFormFields } from "./visitors";
+import {
+  findReservationForVisitor,
+  matchesVisitorQuery,
+  parseVisitorEntry,
+  plateSchema,
+  rutFromIdCardQr,
+  rutSchema,
+  visitorOccupancy,
+  type VisitorFormFields,
+} from "./visitors";
 
 // * Datos propios del test: no dependen de la config de ningún condominio.
 const spots: ParkingSpot[] = [
@@ -18,19 +27,21 @@ const fields: VisitorFormFields = {
   rut: "12.345.678-5",
   phone: "",
   plate: "ab-cd 12",
+  foreignPlate: "",
   parking: "visitor_spot",
   spotId: "2",
 };
 
-describe("normalizePlate", () => {
-  it("deja la patente en mayúsculas y sin separadores", () => {
-    expect(normalizePlate("ab-cd 12")).toBe("ABCD12");
-    expect(normalizePlate("bb.cc.10")).toBe("BBCC10");
+describe("campos sueltos (validación al escribir)", () => {
+  it("valida el RUT y lo deja normalizado", () => {
+    expect(rutSchema.safeParse("12.345.678-5")).toMatchObject({ success: true, data: "12345678-5" });
+    expect(rutSchema.safeParse("12.345.678-9").success).toBe(false);
   });
 
-  it("rechaza lo que no parece una patente", () => {
-    expect(normalizePlate("A1")).toBeNull();
-    expect(normalizePlate("ÑÑ1234")).toBeNull();
+  it("valida la patente chilena o, si se marca, la extranjera", () => {
+    expect(plateSchema(false).safeParse("bbcc-12")).toMatchObject({ success: true, data: "BBCC12" });
+    expect(plateSchema(false).safeParse("AB123CD").success).toBe(false);
+    expect(plateSchema(true).safeParse("AB123CD")).toMatchObject({ success: true, data: "AB123CD" });
   });
 });
 
@@ -62,18 +73,31 @@ describe("parseVisitorEntry", () => {
     expect(result).toMatchObject({ ok: true, input: { parking: "street", spotId: undefined } });
   });
 
+  it("acepta una patente extranjera si se marca", () => {
+    const result = parseVisitorEntry({ ...fields, plate: "AB 123 CD", foreignPlate: "on" }, context);
+    expect(result).toMatchObject({ ok: true, input: { plate: "AB123CD" } });
+  });
+
   it.each([
-    [{ unitId: "casa-9" }, "vivienda"],
-    [{ kind: "otro" }, "tipo"],
-    [{ firstName: " " }, "nombre"],
-    [{ rut: "12.345.678-9" }, "RUT"],
-    [{ parking: "techo" }, "vehículo"],
-    [{ plate: "" }, "patente"],
-    [{ spotId: "9" }, "estacionamiento"],
-  ])("rechaza un dato inválido (%o)", (change, word) => {
+    [{ unitId: "casa-9" }, "unitId", "vivienda"],
+    [{ kind: "otro" }, "kind", "tipo"],
+    [{ firstName: " " }, "firstName", "nombre"],
+    [{ lastName: "" }, "lastName", "apellido"],
+    [{ rut: "12.345.678-9" }, "rut", "RUT"],
+    [{ phone: "abc" }, "phone", "números"],
+    [{ parking: "techo" }, "parking", "vehículo"],
+    [{ plate: "" }, "plate", "patente"],
+    [{ spotId: "9" }, "spotId", "estacionamiento"],
+  ])("marca el campo inválido (%o)", (change, field, word) => {
     const result = parseVisitorEntry({ ...fields, ...change }, context);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain(word);
+    if (!result.ok) expect(result.fieldErrors[field as keyof VisitorFormFields]).toContain(word);
+  });
+
+  it("devuelve el error de cada campo inválido a la vez", () => {
+    const result = parseVisitorEntry({ ...fields, firstName: "", rut: "1-1" }, context);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(Object.keys(result.fieldErrors).sort()).toEqual(["firstName", "rut"]);
   });
 });
 
@@ -111,5 +135,64 @@ describe("findReservationForVisitor", () => {
       reservation("terminada", "2026-12-01T13:00:00Z", "2026-12-01T15:00:00Z"),
     ];
     expect(findReservationForVisitor(reservations, "casa-1", "2", now)).toBeUndefined();
+  });
+});
+
+describe("visitorOccupancy", () => {
+  const now = new Date("2026-12-01T15:10:00Z");
+  const slot = (spotId: string, startsAt: string, endsAt: string): BusySlot => ({ spotId, startsAt, endsAt });
+
+  it("ocupa el estacionamiento por el máximo de horas, sin preguntar cuánto se queda", () => {
+    expect(visitorOccupancy([], "2", now, 8)).toEqual({
+      startsAt: now,
+      endsAt: new Date("2026-12-01T23:10:00Z"),
+      shortened: false,
+    });
+  });
+
+  it("termina donde empieza la siguiente reserva de ese estacionamiento", () => {
+    const busy = [slot("2", "2026-12-01T18:00:00Z", "2026-12-01T19:00:00Z"), slot("1", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z")];
+    expect(visitorOccupancy(busy, "2", now, 8)).toMatchObject({ endsAt: new Date("2026-12-01T18:00:00Z"), shortened: true });
+  });
+
+  it("no ocupa un estacionamiento ya ocupado", () => {
+    expect(visitorOccupancy([slot("2", "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z")], "2", now, 8)).toBeNull();
+  });
+});
+
+describe("rutFromIdCardQr", () => {
+  it("lee el RUT del enlace del Registro Civil", () => {
+    expect(rutFromIdCardQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&type=CEDULA&serial=123&mrz=456")).toBe(
+      "12345678-5",
+    );
+  });
+
+  it("ignora un QR que no es de una cédula o con un RUT inválido", () => {
+    expect(rutFromIdCardQr("https://example.com/otro")).toBeNull();
+    expect(rutFromIdCardQr("hola")).toBeNull();
+    expect(rutFromIdCardQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-9")).toBeNull();
+  });
+});
+
+describe("matchesVisitorQuery", () => {
+  const entry: VisitorEntry = {
+    id: "e1",
+    unitId: "casa-1",
+    kind: "visit",
+    firstName: "Juan",
+    lastName: "Pérez",
+    rut: "12345678-5",
+    plate: "BBCC12",
+    parking: "street",
+    enteredAt: "2026-12-01T15:00:00Z",
+  };
+
+  it.each(["juan", "perez", "Juan Pérez", "bbcc-12", "12.345.678-5", "123456785", "casa 1", ""])("encuentra por %s", (query) => {
+    expect(matchesVisitorQuery(entry, "Casa 1", query)).toBe(true);
+  });
+
+  it("no encuentra lo que no coincide", () => {
+    expect(matchesVisitorQuery(entry, "Casa 1", "maria")).toBe(false);
+    expect(matchesVisitorQuery(entry, "Casa 1", "juan soto")).toBe(false);
   });
 });

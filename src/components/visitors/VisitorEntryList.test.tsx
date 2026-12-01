@@ -11,6 +11,7 @@ const items: VisitorEntryItem[] = [
     vehicleLabel: "ABCD12 · Estacionamiento 7",
     enteredLabel: "Entró hoy a las 10:15",
     rutLabel: "12.345.678-5",
+    searchText: "juan perez casa 2 abcd12 123456785 12345678-5",
   },
   {
     id: "b",
@@ -20,6 +21,7 @@ const items: VisitorEntryItem[] = [
     vehicleLabel: "Sin vehículo",
     enteredLabel: "Entró hoy a las 09:00",
     exitedLabel: "Salió a las 11:00",
+    searchText: "maria soto casa 3 111111111 11111111-1",
   },
 ];
 
@@ -49,5 +51,19 @@ describe("VisitorEntryList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Registrar salida de Juan Pérez" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Salida registrada."));
     expect(exitAction.mock.calls[0]?.[1].get("id")).toBe("a");
+  });
+
+  it("con buscador filtra por patente, nombre, RUT o vivienda, sin tildes ni separadores", () => {
+    render(<VisitorEntryList items={items} emptyText="" searchLabel="Buscar por patente, nombre, RUT o vivienda" />);
+    const search = screen.getByLabelText("Buscar por patente, nombre, RUT o vivienda");
+    fireEvent.change(search, { target: { value: "ABCD-12" } });
+    expect(screen.getByText("Juan Pérez · Casa 2")).toBeInTheDocument();
+    expect(screen.queryByText("María Soto · Casa 3")).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "maría" } });
+    expect(screen.getByText("María Soto · Casa 3")).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "nadie" } });
+    expect(screen.getByText("Ninguna visita coincide con la búsqueda.")).toBeInTheDocument();
   });
 });

@@ -19,6 +19,8 @@ export type ThemeColors = {
   /** Texto secundario. */
   muted: string;
   border: string;
+  /** Errores de formulario (borde y mensaje del campo inválido); 4.5:1 sobre background y surface. */
+  danger: string;
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
@@ -28,7 +30,7 @@ export type ModuleKey = "parking" | "wall" | "visitors" | "community";
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
  * (ver `featureParents` en lib/features.ts): si el módulo se apaga, se apagan con él.
  */
-export type FeatureKey = "communityDocuments" | "communityInfo";
+export type FeatureKey = "communityDocuments" | "communityInfo" | "visitorsIdScan";
 
 /** Todo lo que se puede encender o apagar desde Administración. */
 export type ToggleKey = ModuleKey | FeatureKey;

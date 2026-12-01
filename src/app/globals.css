@@ -19,6 +19,7 @@
   --brand-surface: #f3f4f6;
   --brand-muted: #6b7280;
   --brand-border: #e5e7eb;
+  --brand-danger: #b42318;
 }
 
 /*
@@ -36,6 +37,7 @@
   --palette-surface: var(--brand-surface);
   --palette-muted: var(--brand-muted);
   --palette-border: var(--brand-border);
+  --palette-danger: var(--brand-danger);
 }
 
 :root.dark {
@@ -49,6 +51,7 @@
   --palette-surface: var(--brand-dark-surface, var(--brand-surface));
   --palette-muted: var(--brand-dark-muted, var(--brand-muted));
   --palette-border: var(--brand-dark-border, var(--brand-border));
+  --palette-danger: var(--brand-dark-danger, var(--brand-danger));
 }
 
 /* "Aumentar contraste" del sistema: texto secundario como el principal y bordes marcados. */
@@ -72,6 +75,7 @@
   --color-surface: var(--palette-surface);
   --color-muted: var(--palette-muted);
   --color-border: var(--palette-border);
+  --color-danger: var(--palette-danger);
   --font-sans: var(--font-geist-sans);
 }
 

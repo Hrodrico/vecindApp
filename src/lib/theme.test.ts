@@ -13,6 +13,7 @@ const theme: ThemeColors = {
   surface: "#000007",
   muted: "#000008",
   border: "#000009",
+  danger: "#00000b",
 };
 
 describe("themeToCssVars", () => {
@@ -28,6 +29,7 @@ describe("themeToCssVars", () => {
       "--brand-surface": "#000007",
       "--brand-muted": "#000008",
       "--brand-border": "#000009",
+      "--brand-danger": "#00000b",
     });
   });
 
@@ -38,7 +40,7 @@ describe("themeToCssVars", () => {
     expect(vars["--brand-primary"]).toBe("#000001");
     expect(vars["--brand-dark-primary"]).toBe("#ffffff");
     expect(vars["--brand-dark-border"]).toBe("#fffffe");
-    expect(Object.keys(vars)).toHaveLength(20);
+    expect(Object.keys(vars)).toHaveLength(22);
     expect(Object.keys(themeToCssVars(theme)).some((key) => key.startsWith("--brand-dark-"))).toBe(false);
   });
 });

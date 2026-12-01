@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { VisitorEntryForm, type VisitorFormState } from "./VisitorEntryForm";
+import { VisitorEntryForm, type KnownVisitor, type VisitorFormState } from "./VisitorEntryForm";
+
+type Action = (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
+type Find = (query: { plate?: string; rut?: string }) => Promise<KnownVisitor | null>;
 
 const props = {
   units: [
@@ -8,50 +11,114 @@ const props = {
     { value: "u2", label: "Casa 2" },
   ],
   kinds: [
-    { value: "visit", label: "Visita" },
-    { value: "contractor", label: "Maestro o empresa" },
+    { value: "visit", label: "Visita", hint: "Familia o amigos" },
+    { value: "contractor", label: "Servicio", hint: "Maestro, técnico o empresa" },
   ],
   parkingOptions: [
     { value: "visitor_spot", label: "Estacionamiento de visitas" },
     { value: "street", label: "Afuera de la casa" },
     { value: "none", label: "Sin vehículo" },
   ],
-  spots: [{ value: "7", label: "Estacionamiento 7" }],
+  spots: [
+    { value: "7", label: "Estacionamiento 7", reservedFor: [] },
+    { value: "8", label: "Estacionamiento 8", reservedFor: ["u2"], busyUntil: "18:00" },
+  ],
+  idScan: false,
+  findAction: vi.fn<Find>(async () => null),
 };
-
-type Action = (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
 
 function fill() {
   fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
   fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Juan" } });
   fireEvent.change(screen.getByLabelText("Apellido"), { target: { value: "Pérez" } });
   fireEvent.change(screen.getByLabelText("RUT"), { target: { value: "12.345.678-5" } });
-  fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "abcd12" } });
+  fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "bbcc12" } });
   fireEvent.change(screen.getByLabelText("Estacionamiento que ocupa"), { target: { value: "7" } });
 }
 
 describe("VisitorEntryForm", () => {
-  it("pide el estacionamiento solo en el de visitas y la patente solo con vehículo", () => {
+  it("muestra el tipo con su explicación", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
-    expect(screen.getByLabelText("Estacionamiento que ocupa")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText("Afuera de la casa"));
-    expect(screen.queryByLabelText("Estacionamiento que ocupa")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Patente")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText("Sin vehículo"));
-    expect(screen.queryByLabelText("Patente")).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Servicio" })).toHaveAccessibleDescription("Maestro, técnico o empresa");
   });
 
-  it("envía los datos y muestra el resultado", async () => {
+  it("valida el RUT al salir del campo, lo marca en rojo y lo limpia al corregirlo", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} />);
+    const rut = screen.getByLabelText("RUT");
+    fireEvent.change(rut, { target: { value: "12.345.678-9" } });
+    expect(rut).not.toHaveAttribute("aria-invalid");
+    fireEvent.blur(rut);
+    expect(rut).toHaveAttribute("aria-invalid", "true");
+    expect(rut).toHaveAccessibleDescription(/El RUT no es válido/);
+
+    fireEvent.change(rut, { target: { value: "123456785" } });
+    expect(rut).not.toHaveAttribute("aria-invalid");
+    fireEvent.blur(rut);
+    expect(rut).toHaveValue("12.345.678-5");
+  });
+
+  it("valida la patente chilena, la escribe con guion y acepta una extranjera si se marca", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} />);
+    const plate = screen.getByLabelText("Patente");
+    fireEvent.change(plate, { target: { value: "AB123CD" } });
+    fireEvent.blur(plate);
+    expect(plate).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.click(screen.getByLabelText("Patente extranjera"));
+    expect(plate).not.toHaveAttribute("aria-invalid");
+
+    fireEvent.click(screen.getByLabelText("Patente extranjera"));
+    fireEvent.change(plate, { target: { value: "bbcc12" } });
+    fireEvent.blur(plate);
+    expect(plate).toHaveValue("BBCC-12");
+  });
+
+  it("no deja elegir un estacionamiento ocupado, salvo por la vivienda que lo reservó", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} />);
+    expect(screen.getByRole("option", { name: "Estacionamiento 7 · libre" })).toBeEnabled();
+    expect(screen.getByRole("option", { name: "Estacionamiento 8 · ocupado hasta 18:00" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    expect(screen.getByRole("option", { name: "Estacionamiento 8 · reservado por esta vivienda" })).toBeEnabled();
+  });
+
+  it("al enviar con errores marca los campos y no llama al servidor", () => {
+    const action = vi.fn<Action>();
+    render(<VisitorEntryForm {...props} action={action} />);
+    fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
+    expect(action).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Vivienda a la que va")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("RUT")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("completa los datos de una visita conocida por su RUT", async () => {
+    const findAction = vi.fn<Find>(async () => ({
+      kind: "contractor",
+      firstName: "María",
+      lastName: "Soto",
+      rut: "11.111.111-1",
+      phone: "+56 9 0000 0000",
+      plate: "AB-1234",
+      lastVisit: "Ayer",
+    }));
+    render(<VisitorEntryForm {...props} findAction={findAction} action={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("RUT"), { target: { value: "111111111" } });
+    fireEvent.blur(screen.getByLabelText("RUT"));
+
+    await waitFor(() => expect(screen.getByLabelText("Nombre")).toHaveValue("María"));
+    expect(findAction).toHaveBeenCalledWith({ rut: "11111111-1" });
+    expect(screen.getByLabelText("Patente")).toHaveValue("AB-1234");
+    expect(screen.getByRole("radio", { name: /Servicio/ })).toBeChecked();
+    expect(screen.getByText(/Visita conocida/)).toBeInTheDocument();
+  });
+
+  it("envía los datos y tras registrar queda listo para la siguiente visita", async () => {
     const action = vi.fn<Action>(async () => ({ status: "success", message: "Ingreso registrado: Juan Pérez a Casa 2.", entryId: "e1" }));
     render(<VisitorEntryForm {...props} action={action} />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Ingreso registrado: Juan Pérez a Casa 2."));
-    const formData = action.mock.calls[0]?.[1];
-    expect(Object.fromEntries(formData ?? [])).toMatchObject({
+    expect(Object.fromEntries(action.mock.calls[0]?.[1] ?? [])).toMatchObject({
       unitId: "u2",
       kind: "visit",
       firstName: "Juan",
@@ -60,17 +127,21 @@ describe("VisitorEntryForm", () => {
       parking: "visitor_spot",
       spotId: "7",
     });
-    // * Tras registrar, el formulario queda listo para la siguiente visita.
     expect(screen.getByLabelText("Nombre")).toHaveValue("");
   });
 
-  it("si hay un error conserva lo escrito", async () => {
-    const action = vi.fn<Action>(async () => ({ status: "error", message: "El RUT no es válido." }));
+  it("muestra en rojo los errores que devuelve el servidor y conserva lo escrito", async () => {
+    const action = vi.fn<Action>(async () => ({
+      status: "error",
+      message: "Revisa los campos marcados.",
+      fieldErrors: { spotId: "El Estacionamiento 7 está ocupado ahora. Elige otro." },
+    }));
     render(<VisitorEntryForm {...props} action={action} />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
 
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("El RUT no es válido."));
+    await waitFor(() => expect(screen.getByLabelText("Estacionamiento que ocupa")).toHaveAttribute("aria-invalid", "true"));
+    expect(screen.getByLabelText("Estacionamiento que ocupa")).toHaveAccessibleDescription(/está ocupado ahora/);
     expect(screen.getByLabelText("Nombre")).toHaveValue("Juan");
   });
 });

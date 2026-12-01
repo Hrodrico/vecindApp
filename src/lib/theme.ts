@@ -12,6 +12,7 @@ const roles = {
   surface: "surface",
   muted: "muted",
   border: "border",
+  danger: "danger",
 } as const satisfies Record<keyof ThemeColors, string>;
 
 /**
