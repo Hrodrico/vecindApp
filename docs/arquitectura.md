@@ -9,7 +9,7 @@ Guía para trabajar en este repositorio y en los proyectos clonados desde él.
 - **Varios condominios:** cada comunidad es una carpeta de `src/sites/<id>/` (`config.ts` + `demo.ts`) y se despliega con `SITE_ID=<id>`. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
 - **Por módulos:** cada módulo (estacionamientos y comunidad hoy; muro, eventos y mantención después) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
 - **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), conserjería (`concierge`, ve la ocupación en `/estacionamientos/ocupacion`), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`. Vecinos y comité siempre tienen vivienda; conserjería y administración no (`isStaff`), y el super administrador puede tenerla o no. Sin vivienda no se reserva: `getSession()` devuelve `unit: null` y la Server Action lo rechaza. **Dos vistas de estacionamientos:** el vecino reserva en `/estacionamientos` (normas, formulario y sus reservas; **nunca** ve quién reservó ni cuántas reservas tiene otra vivienda, para evitar conflictos: la disponibilidad se ve en el formulario, que solo recibe horarios ocupados); el personal (permiso `parking:view-all`) usa `/estacionamientos/ocupacion` ("Ocupación de estacionamientos": quién ocupa cada uno y reservas del día). La pestaña lleva a cada uno a la suya (`hrefs` de `buildNavigation`) y `/estacionamientos` redirige al personal sin vivienda; el super administrador con vivienda reserva y tiene un enlace a la ocupación.
-- **Estado actual:** sin login ni base de datos. Corre en **modo demo** (ver Sesión). El plan es Supabase (Postgres + Auth con lista de correos habilitados + Storage).
+- **Estado actual:** login con código al correo y datos en Supabase (Postgres + Auth con lista de correos habilitados), con **modo demo** en memoria para desarrollo, tests y la demo publicada (ver Sesión). Pendiente: Storage (fotos del muro) y el directorio de la comunidad en la base.
 
 ## Stack y comandos
 
@@ -29,10 +29,16 @@ npx vitest run src/lib/contact.test.ts   # un solo archivo (o: npx vitest run -t
 npm run test:watch
 npm run test:e2e                 # E2E (Playwright): hace build + start en el puerto 3100
 npm run build                    # verificación obligatoria antes de cerrar una tarea
-supabase start                   # Supabase local en Docker (aplica supabase/migrations)
+supabase start                   # Supabase local en Docker (aplica supabase/migrations y supabase/seed.sql)
+supabase db reset                # base local desde cero: migraciones + seed
 supabase test db                 # tests de la base de datos (pgTAP)
-supabase db push --remote        # aplica las migraciones al proyecto remoto
+supabase db push --remote        # aplica las migraciones al proyecto remoto (nunca el seed)
+npm run db:seed                  # regenera supabase/seed.sql desde los demo.ts
+npm run db:types                 # regenera src/types/database.ts desde la base local
+DEMO_MODE=false npm run dev      # app contra Supabase local (URL y publishable key de `supabase status`); los códigos llegan a Mailpit (http://127.0.0.1:54324)
 ```
+
+Si `supabase start` falla porque no existe la imagen de PostgREST, es la versión que la CLI copió del proyecto remoto en `supabase/.temp/rest-version`: borra ese archivo (es estado local) y la CLI usa la suya.
 
 Toda tarea termina con `npm run lint`, `npm test` y `npm run build` sin errores (y `npm run test:e2e` si toca rutas, layouts o páginas). Si hay más de un condominio en `src/sites/`, ejecuta también el build y los E2E con cada `SITE_ID`. La primera vez, `npx playwright install chromium`.
 
@@ -56,18 +62,24 @@ src/app/            Rutas, layouts, metadatos y Server Actions. Único lugar que
     comunidad/      Directorio: contactos, cuenta del condominio, documentos e información útil.
     estacionamientos/  Página del módulo + view.ts (reservas → props de los componentes).
       ocupacion/    Ocupación: reservas de todos los vecinos (permiso `parking:view-all`: conserjería, administración y super administrador).
-  ingresar/         Futuro login. Hoy avisa que el acceso no está habilitado.
+  ingresar/         Login: correo → código de 6 dígitos (loginAction). En modo demo solo enlaza a la app.
+src/proxy.ts        Renueva la sesión de Supabase en cada petición (no protege rutas: eso lo hace getSession()).
   manifest.ts, icon.tsx, apple-icon.tsx   PWA instalable (ícono generado con los colores del tema).
 src/components/
-  layout/           AppHeader, AppNavigation (pestañas en móvil / barra en escritorio), DemoProfileSwitcher, Container
+  layout/           AppHeader, AppNavigation (pestañas en móvil / barra en escritorio), DemoProfileSwitcher, AccountMenu, Container
+  auth/             LoginForm
   parking/          SpotGrid, ReservationForm, ReservationList, AllReservationsList
   admin/            ModuleToggleList
   community/        ContactGroupList, BankAccountCard, LinkList
   ui/               Piezas pequeñas (ButtonLink, Media, ImageGallery, ImageCarousel, ThemeToggle, icons)
   brand/            AppIconImage (ícono para ImageResponse)
 src/lib/
-  data.ts           Capa de acceso a datos: única puerta a viviendas, residentes y reservas
-  session.ts        Sesión del residente (hoy: modo demo con cookie) y `getNow()`
+  data.ts           Capa de acceso a datos: única puerta a viviendas, residentes y reservas; elige el almacenamiento
+  store/            memory.ts (modo demo y tests) y supabase.ts (con la sesión del usuario), ambos `DataStore` (types.ts)
+  supabase/         Cliente de servidor con las cookies de la sesión y lectura de las variables de entorno
+  session.ts        Sesión: persona, vivienda activa y sus viviendas (Supabase o modo demo) y `getNow()`
+  auth.ts           Pedir y verificar el código de ingreso, cerrar sesión (Supabase Auth)
+  demo-mode.ts      `demoMode`: cuándo se usa el modo demo
   parking.ts        Reglas de reserva (funciones puras, sin I/O)
   roles.ts          Perfiles y permisos (`can(role, permission)`)
   features.ts       Módulos y secciones encendidos (`resolveToggles`), con la dependencia sección → módulo
@@ -76,15 +88,18 @@ src/lib/
   datetime.ts       Fechas en la zona horaria del condominio
   site.ts, navigation.ts, theme.ts, images.ts
 src/sites/<id>/     config.ts (SiteConfig) + demo.ts (viviendas, residentes y directorio ficticios)
+src/sites/seed.ts   Genera supabase/seed.sql desde los demo.ts (seed.test.ts verifica que esté al día)
 private/<id>/       Datos reales que no van al repo público (ignorado por git): directory.json
-src/types/          Contratos: site.ts (configuración), content.ts (datos de la comunidad)
+src/types/          Contratos: site.ts (configuración), content.ts (datos de la comunidad), database.ts (generado de la base)
 ```
 
 ### Flujos que cruzan archivos
 
 - **Condominio activo:** `src/sites/index.ts` registra las comunidades y resuelve `SITE_ID` (o `DEFAULT_SITE`); un `SITE_ID` inexistente lanza error. `lib/site.ts` expone su `config`.
-- **Sesión y modo demo:** `getSession()` (`lib/session.ts`) lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header) y devuelve residente y vivienda (`null` para el personal: en demo se usa el usuario sin vivienda de ese perfil en `demo.ts`). En la app real ambos saldrán de la tabla de residentes según el correo que inició sesión. Sin `demoMode` (producción sin `DEMO_MODE=true`) redirige a `/ingresar`. Toda lectura de sesión va dentro de un `<Suspense>`; las páginas quedan como Partial Prerender (encabezado estático, datos del vecino en streaming). El login real reemplazará solo el cuerpo de `getSession()`.
-- **Estacionamientos:** reglas en `config.parking.rules` (máx. horas, reservas vigentes por **vivienda**, días de anticipación, bloques). `validateReservation()` (`lib/parking.ts`) es la única fuente de las reglas: el formulario la usa para ofrecer solo opciones válidas y `reserveParkingSpot()` (`lib/data.ts`) la vuelve a aplicar al guardar. Los estacionamientos `accessible` los puede tomar cualquiera, aceptando mover el vehículo. Cancelar una reserva futura la anula; una en curso se libera desde ahora. Las normas que el vecino debe leer antes de reservar (solo visitas, multas, tarjeta de estacionamiento) van en `config.parking.notices`; cada una tiene su `enabled` y se muestran juntas en "Antes de reservar".
+- **Sesión:** `getSession()` (`lib/session.ts`, una vez por petición con `cache` de React) devuelve la persona, la vivienda activa (`null` para el personal sin vivienda) y todas sus viviendas. Con Supabase sale de `getCurrentMember()`: la cuenta que inició sesión (`getClaims()`) y su fila en `people` con sus `unit_members`; sin sesión redirige a `/ingresar`. Quien tiene varias viviendas elige una en el menú de la cuenta (cookie `active_unit`, validada contra las suyas). Toda lectura de sesión va dentro de un `<Suspense>`; las páginas quedan como Partial Prerender (encabezado estático, datos del vecino en streaming).
+- **Modo demo:** `demoMode` (`lib/demo-mode.ts`) está activo en `npm run dev` y en los tests salvo con `DEMO_MODE=false`, y en producción solo con `DEMO_MODE=true`. `lib/data.ts` usa entonces el almacenamiento en memoria y `getSession()` lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header; para el personal se usa el usuario sin vivienda de ese perfil en `demo.ts`). El proxy no toca la sesión y `/ingresar` solo enlaza a la app.
+- **Login:** `/ingresar` pide el correo y luego el código de 6 dígitos (`lib/auth.ts`: `signInWithOtp` + `verifyOtp`, sin contraseñas). El Auth Hook rechaza correos que no están en `people` y su mensaje se muestra tal cual. El correo usa `supabase/templates/codigo-acceso.html`, que en el proyecto remoto se copia en Authentication → Emails ("Magic link or OTP" y "Confirm sign up", el asunto que indica la plantilla; el nombre del condominio sale de `community_name`, que `requestLoginCode()` guarda en la cuenta al crearla; editarlas exige configurar un SMTP propio). `src/proxy.ts` renueva el token en cada petición. **`createSupabaseClient()` llama a `connection()`**: sin eso, el prefetch parcial intenta la consulta por adelantado y supabase-js falla con `Date.now()`.
+- **Estacionamientos:** reglas en `config.parking.rules` (máx. horas, reservas vigentes por **vivienda**, días de anticipación, bloques). `validateReservation()` (`lib/parking.ts`) es la única fuente de las reglas: el formulario la usa para ofrecer solo opciones válidas y `reserveParkingSpot()` (`lib/data.ts`) la vuelve a aplicar al guardar (con Supabase, con las reservas de la vivienda más los horarios ocupados; si otro vecino gana la carrera, la restricción de exclusión responde `23P01` y se informa como estacionamiento tomado). **Privacidad:** el inicio y el formulario del vecino solo reciben `getBusySlots()` (horarios ocupados sin vivienda ni persona) y `getParkingReservations({ unitId })` de su vivienda; las reservas con quién las hizo solo se leen en la ocupación. Los estacionamientos `accessible` los puede tomar cualquiera, aceptando mover el vehículo. Cancelar una reserva futura la anula; una en curso se libera desde ahora. Las normas que el vecino debe leer antes de reservar (solo visitas, multas, tarjeta de estacionamiento) van en `config.parking.notices`; cada una tiene su `enabled` y se muestran juntas en "Antes de reservar".
 - **Módulos encendidos:** un módulo se usa solo si está en `config.modules` (contratado, lo cambia quien mantiene la app) **y** `getEnabledModules()` (`lib/data.ts`) lo da por encendido. La navegación, el inicio, cada página y cada Server Action consultan `getEnabledModules()`; apagar un módulo conserva sus datos. Tras cambiarlo se usa `revalidatePath("/", "layout")`, no `refresh()`, porque también cambia la navegación del layout.
 - **Secciones de un módulo:** partes que una comunidad puede no tener (hoy, en Comunidad: documentos e información útil) son `FeatureKey` con el mismo esquema: contratadas en `config.features` y encendidas con `getEnabledFeatures()`. Cada una depende de su módulo (`featureParents` en `lib/features.ts`): apagar el módulo las apaga y bloquea su interruptor, pero cada sección recuerda su propio estado. La regla vive solo en `resolveToggles()`; las Server Actions validan la clave con `isContractedToggle()`.
 - **Permisos:** la UI oculta lo que el perfil no puede hacer, pero cada Server Action vuelve a llamar a `can()`. Un permiso nuevo se agrega en `Permission` y `grants` de `lib/roles.ts`.
@@ -114,7 +129,7 @@ src/types/          Contratos: site.ts (configuración), content.ts (datos de la
 
 Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modules/next/dist/docs/` ante cualquier duda (ver AGENTS.md).
 
-- **Cache Components está activo.** Las funciones de `lib/data.ts` usan `"use cache"`. Valores inestables (`new Date()`, `Math.random()`) en render requieren `"use cache"` + `cacheLife`, `await connection()` o un componente cliente (ver `getCurrentYear` en `src/app/(site)/layout.tsx`).
+- **Cache Components está activo.** Las funciones de `lib/data.ts` no usan `"use cache"`: leen con la sesión de cada usuario (RLS), así que son siempre de la petición (`connection()` en el cliente de Supabase). Valores inestables (`new Date()`, `Math.random()`) en render requieren `"use cache"` + `cacheLife`, `await connection()` o un componente cliente.
 - **No usar** `export const dynamic`, `revalidate`, `dynamicParams`, `fetchCache` ni `runtime`: no existen con Cache Components.
 - **Rutas dinámicas:** `generateStaticParams` debe devolver al menos un parámetro . `params` es una Promise: `const { slug } = await props.params`.
 - **Tipos de rutas globales:** `PageProps<"/ruta/[param]">` y `LayoutProps<"/">` no se importan; se generan con `next dev`, `next build` o `next typegen`.
@@ -127,8 +142,7 @@ Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modul
 | --- | --- |
 | Otro condominio | Carpeta `src/sites/<id>/` con `config.ts` y `demo.ts`, entrada en `sites` de `src/sites/index.ts`, agregarlo a la matriz `site` del CI y desplegar con `SITE_ID=<id>`. |
 | Nuevo módulo (muro, eventos, mantención) | Tipos en `types/content.ts` → reglas puras en `lib/<modulo>.ts` con tests → funciones en `lib/data.ts` → componentes en `components/<modulo>/` → clave en `ModuleKey`, `modules` y `labels` → página en `(app)/<ruta>/` con `notFound()` si no está contratado y aviso si está apagado (`getEnabledModules()`) → descripción en `moduleDescriptions` de `(app)/administracion/page.tsx` → `moduleHrefs` e ícono en `lib/navigation.ts`. |
-| Login (Supabase Auth) | Formulario en `/ingresar` (código o enlace al correo); solo correos de la tabla de habilitados. Reescribir `getSession()`; proteger rutas en `src/proxy.ts`. Mantener el modo demo para tests y desarrollo. |
-| Base de datos (Supabase) | Reescribir el cuerpo de `lib/data.ts` manteniendo firmas. Reservas: restricción de exclusión (`tstzrange`, `&&`) por estacionamiento para impedir choques; RLS en todas las tablas; reglas operativas (las de `config.parking.rules`) en una tabla editable por la administración. |
+| Dato nuevo en la base | Migración en `supabase/migrations/` (con RLS y en el arreglo de auditoría) + test pgTAP → `npm run db:types` → método en `DataStore` (`lib/store/types.ts`) implementado en `memory.ts` y `supabase.ts` → función en `lib/data.ts`. Si el modo demo lo necesita, datos en `demo.ts` y `npm run db:seed`. |
 | Fotos (muro) | Supabase Storage, compresión a WebP en el cliente, `images.remotePatterns` y `img-src` en la CSP. |
 | Sección que alguna comunidad no tiene | Clave en `FeatureKey` → módulo padre en `featureParents` (`lib/features.ts`) → valor en `features` de cada `config.ts` → nombre y descripción en `features` de `(app)/administracion/page.tsx` → mostrarla solo si `getEnabledFeatures()` la da encendida. |
 | Recurso externo (script, iframe, API) | Agregar el dominio a la directiva de `contentSecurityPolicy` en `next.config.ts`. |
@@ -137,7 +151,8 @@ Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modul
 
 - Documentar cada variable en `.env.example` (sí se versiona; `.env*` está ignorado salvo ese archivo).
 - Nunca commitear secretos. Variables expuestas al cliente solo con prefijo `NEXT_PUBLIC_` y solo si son públicas por naturaleza.
-- `SITE_ID` elige el condominio. `DEMO_MODE=true` activa el modo demo en un build de producción (E2E, vistas previas); nunca en el sitio real.
+- `SITE_ID` elige el condominio. `DEMO_MODE=true` activa el modo demo en un build de producción (E2E, vistas previas, la demo publicada); `DEMO_MODE=false` lo apaga en `npm run dev` para probar contra Supabase local. Nunca activarlo en el sitio real.
+- `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: públicas por diseño (la privacidad la da RLS). La app nunca usa `SUPABASE_SECRET_KEY` para leer datos de vecinos: saltaría RLS.
 
 ## Calidad mínima
 

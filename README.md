@@ -13,8 +13,8 @@ App privada para los residentes de un condominio: estacionamientos de visitas y 
 | Ocupación de estacionamientos para conserjería y administración | ✅ en modo demo |
 | Perfiles y administración: encender o apagar módulos | ✅ en modo demo |
 | Comunidad: contactos, cuenta del condominio, documentos | ✅ (datos reales solo en local, ver abajo) |
-| Login con correos habilitados (Supabase Auth) | Pendiente |
-| Base de datos (Supabase Postgres) | En curso: esquema con privacidad y auditoría |
+| Login con código al correo, solo correos habilitados (Supabase Auth) | ✅ en código; falta configurarlo en el proyecto remoto |
+| Base de datos (Supabase Postgres): reservas, módulos, privacidad y auditoría | ✅ en código; faltan los datos reales |
 | Muro: noticias, fotos, me gusta, comentarios moderados | Pendiente |
 | Eventos | Pendiente |
 | Mantención y proyectos | Pendiente |
@@ -48,13 +48,25 @@ npm run test:e2e   # E2E (Playwright, móvil y escritorio) contra el build
 npm run build
 ```
 
+### Con Supabase local
+
+Requiere Docker y la [CLI de Supabase](https://supabase.com/docs/guides/local-development).
+
+```bash
+supabase start                    # base, Auth y API en Docker, con supabase/seed.sql (datos ficticios)
+supabase status                   # URL y publishable key para .env.local
+DEMO_MODE=false npm run dev       # la app contra la base local: entra con un correo del seed (ej: vecino1@demo.invalid)
+```
+
+El código de ingreso llega a Mailpit (http://127.0.0.1:54324). `npm run db:seed` regenera el seed desde los `demo.ts` y `npm run db:types` los tipos desde la base.
+
 ### Datos reales de la comunidad
 
 El repo es público: los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, la app muestra un directorio ficticio. En producción vendrán de Supabase.
 
 ### Modo demo
 
-Mientras no exista el login, la app entra directo y guarda las reservas **en memoria** (se pierden al reiniciar). En el header, el panel **Demo** cambia la vivienda y el perfil con que navegas, para probar los límites por vivienda y los permisos.
+Para desarrollar sin base de datos, la app entra sin login y guarda las reservas **en memoria** (se pierden al reiniciar). En el header, el panel **Demo** cambia la vivienda y el perfil con que navegas, para probar los límites por vivienda y los permisos.
 
 | Perfil | Quién es | Qué puede hacer hoy |
 | --- | --- | --- |
@@ -64,8 +76,8 @@ Mientras no exista el login, la app entra directo y guarda las reservas **en mem
 | Administración | Administración del condominio (sin vivienda) | Encender o apagar módulos + ver la ocupación de estacionamientos |
 | Super administrador | Quien mantiene la app (con o sin vivienda) | Todo |
 
-- En `npm run dev` está siempre activo.
-- En un build de producción solo con `DEMO_MODE=true` (E2E y vistas previas). Sin él, la app redirige a `/ingresar`.
+- En `npm run dev` y en los tests está activo, salvo con `DEMO_MODE=false`.
+- En un build de producción solo con `DEMO_MODE=true` (E2E, vistas previas y la demo publicada). Sin él, la app usa Supabase y pide ingresar.
 - **Nunca** activarlo en el sitio real de los vecinos.
 
 ## Otro condominio
