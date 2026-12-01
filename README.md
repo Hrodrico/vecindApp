@@ -1,6 +1,6 @@
 # vecindApp
 
-App privada para los residentes de un condominio: estacionamientos de visitas hoy y, módulo a módulo, muro de noticias, eventos y mantención. Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel**. Primer condominio: **Santa Herminia IV**.
+App privada para los residentes de un condominio: estacionamientos de visitas y directorio de la comunidad hoy y, módulo a módulo, muro de noticias, eventos y mantención. Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel** ([vecindapp-fawn.vercel.app](https://vecindapp-fawn.vercel.app)). Primer condominio: **Santa Herminia IV**.
 
 > Nació del template `business-web-starter` (Next.js 16 + Tailwind 4), del que conserva el tema por configuración, los tests y el CI.
 
@@ -10,10 +10,11 @@ App privada para los residentes de un condominio: estacionamientos de visitas ho
 | --- | --- |
 | Base: navegación móvil, modo claro/oscuro, PWA | ✅ |
 | Estacionamientos de visitas | ✅ en modo demo (datos en memoria) |
+| Ocupación de estacionamientos para conserjería y administración | ✅ en modo demo |
 | Perfiles y administración: encender o apagar módulos | ✅ en modo demo |
 | Comunidad: contactos, cuenta del condominio, documentos | ✅ (datos reales solo en local, ver abajo) |
 | Login con correos habilitados (Supabase Auth) | Pendiente |
-| Base de datos (Supabase Postgres) | Pendiente |
+| Base de datos (Supabase Postgres) | En curso: esquema con privacidad y auditoría |
 | Muro: noticias, fotos, me gusta, comentarios moderados | Pendiente |
 | Eventos | Pendiente |
 | Mantención y proyectos | Pendiente |
@@ -27,10 +28,12 @@ Se configuran por condominio en `src/sites/<id>/config.ts` → `parking`:
 | Estacionamientos | 13 (1 y 2 para personas con discapacidad) |
 | Duración máxima por reserva | 8 h |
 | Reservas vigentes por **vivienda** (no por persona) | 4 |
-| Anticipación máxima | 7 días |
-| Bloques | 30 min |
+| Anticipación máxima | 1 día |
+| Bloques | 1 h |
 
 Los estacionamientos para personas con discapacidad los puede reservar cualquiera si acepta mover su vehículo cuando llegue alguien que lo necesite.
+
+Antes de reservar, el vecino ve las normas de `parking.notices` (solo para visitas, multa, devolución de la tarjeta). Por privacidad, un vecino nunca ve quién reservó: solo los horarios ocupados. La ocupación completa la ve el personal en `/estacionamientos/ocupacion`.
 
 ## Desarrollo local
 
@@ -55,11 +58,11 @@ Mientras no exista el login, la app entra directo y guarda las reservas **en mem
 
 | Perfil | Quién es | Qué puede hacer hoy |
 | --- | --- | --- |
-| Vecino | Residente | Reservar y cancelar las reservas de su vivienda |
+| Vecino | Residente | Reservar y cancelar las reservas de su vivienda (sin ver las de otras) |
 | Comité | Super usuario de la comunidad | Lo del vecino + encender o apagar módulos en **Administración** |
 | Conserjería | Personal de conserjería (sin vivienda) | Ver la **Ocupación de estacionamientos**: quién ocupa cada uno y las reservas de hoy y próximas |
-| Administración | Administración del condominio | Lo del comité + ver todas las reservas |
-| Super administrador | Quien mantiene la app | Todo |
+| Administración | Administración del condominio (sin vivienda) | Encender o apagar módulos + ver la ocupación de estacionamientos |
+| Super administrador | Quien mantiene la app (con o sin vivienda) | Todo |
 
 - En `npm run dev` está siempre activo.
 - En un build de producción solo con `DEMO_MODE=true` (E2E y vistas previas). Sin él, la app redirige a `/ingresar`.
@@ -72,3 +75,9 @@ Mientras no exista el login, la app entra directo y guarda las reservas **en mem
 3. Despliega con `SITE_ID=<id>`.
 
 `src/sites/sites.test.ts` valida cada configuración (contraste de colores WCAG AA, zona horaria, reglas, etc.).
+
+## Despliegue (Vercel)
+
+- Producción se publica desde `main`; cada PR genera una vista previa. Vercel no corre tests: los corre el CI de GitHub Actions.
+- Variables de entorno (documentadas en `.env.example`): `SITE_ID` (por defecto `santa-herminia-iv`) y, mientras no exista el login, `DEMO_MODE=true` para poder entrar. Cambiar una variable requiere volver a desplegar, porque se lee al compilar.
+- La URL pública del condominio (`url` en su `config.ts`) debe coincidir con el dominio del proyecto en Vercel: se usa en la metadata y el canonical.
