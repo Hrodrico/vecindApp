@@ -1,7 +1,7 @@
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
-import type { ParkingReservation, Resident, Unit } from "@/types/content";
+import type { ParkingReservation, Resident, Unit, VisitorEntry } from "@/types/content";
 import type { Database } from "@/types/database";
 import type { DataStore } from "./types";
 
@@ -34,6 +34,44 @@ function toReservation(row: ReservationRow): ParkingReservation {
     endsAt: iso(row.ends_at),
     createdAt: iso(row.created_at),
     cancelledAt: row.cancelled_at ? iso(row.cancelled_at) : undefined,
+  };
+}
+
+type VisitorRow = Pick<
+  Database["public"]["Tables"]["visitor_entries"]["Row"],
+  | "id"
+  | "unit_id"
+  | "kind"
+  | "first_name"
+  | "last_name"
+  | "rut"
+  | "phone"
+  | "plate"
+  | "parking"
+  | "spot_id"
+  | "reservation_id"
+  | "entered_at"
+  | "exited_at"
+>;
+
+const VISITOR_COLUMNS =
+  "id, unit_id, kind, first_name, last_name, rut, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at";
+
+function toVisitorEntry(row: VisitorRow): VisitorEntry {
+  return {
+    id: row.id,
+    unitId: row.unit_id,
+    kind: row.kind,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    rut: row.rut,
+    phone: row.phone ?? undefined,
+    plate: row.plate ?? undefined,
+    parking: row.parking,
+    spotId: row.spot_id ?? undefined,
+    reservationId: row.reservation_id ?? undefined,
+    enteredAt: iso(row.entered_at),
+    exitedAt: row.exited_at ? iso(row.exited_at) : undefined,
   };
 }
 
@@ -182,6 +220,61 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("cancel_parking_reservation", { p_id: id });
     return !error && data === true;
+  },
+
+  // * La base verifica el perfil (conserjería, administración o super administrador) y usa su propio "ahora".
+  async staffCancelParkingReservation(id) {
+    const supabase = await createSupabaseClient();
+    const { data: before } = await supabase.from("parking_reservations").select(RESERVATION_COLUMNS).eq("id", id).maybeSingle();
+    if (!before) return null;
+    const { data: done, error } = await supabase.rpc("cancel_parking_reservation", { p_id: id });
+    return !error && done === true ? toReservation(before) : null;
+  },
+
+  async getVisitorEntries({ unitId, from, open }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("visitor_entries")
+      .select(VISITOR_COLUMNS)
+      .eq("community_id", communityId)
+      .order("entered_at", { ascending: false });
+    if (unitId !== undefined) query = query.eq("unit_id", unitId);
+    if (from) query = query.gte("entered_at", from.toISOString());
+    if (open) query = query.is("exited_at", null);
+    const { data, error } = await query;
+    if (error) fail("leer las visitas", error);
+    return data.map(toVisitorEntry);
+  },
+
+  // * La hora de entrada la pone la base (now()): no depende del reloj del servidor de la app.
+  async registerVisitorEntry(input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("visitor_entries")
+      .insert({
+        community_id: communityId,
+        unit_id: input.unitId,
+        kind: input.kind,
+        first_name: input.firstName,
+        last_name: input.lastName,
+        rut: input.rut,
+        phone: input.phone ?? null,
+        plate: input.plate ?? null,
+        parking: input.parking,
+        spot_id: input.spotId ?? null,
+        reservation_id: input.reservationId ?? null,
+      })
+      .select(VISITOR_COLUMNS)
+      .single();
+    if (error) fail("registrar el ingreso", error);
+    return toVisitorEntry(data);
+  },
+
+  async registerVisitorExit(id) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("register_visitor_exit", { p_id: id });
+    if (error) fail("registrar la salida", error);
+    return data === null ? null : { released: data };
   },
 
   async getDisabledToggles() {

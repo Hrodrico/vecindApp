@@ -4,12 +4,31 @@ import { cookies } from "next/headers";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { site } from "@/lib/site";
-import { cancelParkingReservation, getEnabledModules, getUnit, reserveParkingSpot, setToggleEnabled } from "@/lib/data";
+import {
+  cancelParkingReservation,
+  getEnabledModules,
+  getParkingReservations,
+  getResidents,
+  getUnit,
+  getUnits,
+  registerVisitorEntry,
+  registerVisitorExit,
+  reserveParkingSpot,
+  setToggleEnabled,
+  staffCancelParkingReservation,
+} from "@/lib/data";
+import { sendEmail } from "@/lib/email";
+import { moduleHrefs } from "@/lib/navigation";
+import { reservationCancelledByStaffEmail } from "@/lib/notifications";
+import { findReservationForVisitor, parseVisitorEntry } from "@/lib/visitors";
 import { isContractedToggle } from "@/lib/features";
 import { zonedToUtc, formatRange } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
-import { can, isRole } from "@/lib/roles";
+import { can, isRole, roleLabels } from "@/lib/roles";
 import type { ReservationFormState } from "@/components/parking/ReservationForm";
+import type { StaffReservationState } from "@/components/parking/AllReservationsList";
+import type { VisitorFormState } from "@/components/visitors/VisitorEntryForm";
+import type { VisitorExitState } from "@/components/visitors/VisitorEntryList";
 import { ACTIVE_UNIT_COOKIE, DEMO_ROLE_COOKIE, DEMO_UNIT_COOKIE, demoMode, getSession, LOGIN_PATH } from "@/lib/session";
 
 const MINUTE = 60_000;
@@ -61,6 +80,121 @@ export async function cancelReservationAction(formData: FormData): Promise<void>
   if (!unit) return;
   await cancelParkingReservation(String(formData.get("id") ?? ""), unit.id, new Date());
   refresh();
+}
+
+/**
+ * Conserjería o administración cancela (futura) o libera (en curso) la reserva de cualquier vivienda.
+ * Al cancelar una futura se avisa por correo a quien la hizo; liberar una en curso no avisa (la
+ * visita pudo irse antes de lo previsto).
+ */
+export async function staffReservationAction(
+  _prev: StaffReservationState,
+  formData: FormData,
+): Promise<StaffReservationState> {
+  const { resident } = await getSession();
+  if (!can(resident.role, "parking:cancel-any")) return { status: "error", message: "Tu perfil no puede cancelar reservas de otras viviendas." };
+  if (!(await getEnabledModules()).parking) {
+    return { status: "error", message: "Las reservas de estacionamientos están desactivadas por la administración." };
+  }
+  const now = new Date();
+  const before = await staffCancelParkingReservation(String(formData.get("id") ?? ""), now);
+  if (!before) return { status: "error", message: "La reserva ya no está vigente: puede que alguien la haya cancelado antes." };
+  refresh();
+
+  const spotLabel = site.parking.spots.find((spot) => spot.id === before.spotId)?.label ?? before.spotId;
+  const startsAt = new Date(before.startsAt);
+  if (startsAt <= now) return { status: "success", message: `Liberado: ${spotLabel} queda disponible desde ahora.` };
+
+  const rangeLabel = formatRange(startsAt, new Date(before.endsAt), now, site.locale, site.timeZone);
+  const owner = (await getResidents()).find((r) => r.id === before.residentId);
+  const ownerName = owner?.name ?? "quien reservó";
+  const sent = owner?.email
+    ? await sendEmail(
+        owner.email,
+        reservationCancelledByStaffEmail({
+          communityName: site.name,
+          residentName: owner.name,
+          spotLabel,
+          rangeLabel,
+          cancelledBy: roleLabels[resident.role],
+          reason: String(formData.get("reason") ?? "").slice(0, 300),
+          url: new URL(moduleHrefs.parking, site.url).toString(),
+        }),
+      )
+    : "skipped";
+  const cancelled = `Cancelada la reserva del ${spotLabel} (${rangeLabel}).`;
+  if (sent === "sent") return { status: "success", message: `${cancelled} Avisamos por correo a ${ownerName}.` };
+  return {
+    status: "success",
+    message: `${cancelled} ${demoMode ? "En el modo demo no se envían correos" : "No se pudo enviar el correo"}: avisa a ${ownerName} por otro medio.`,
+  };
+}
+
+/** Conserjería registra el ingreso de una visita. Si ocupa un estacionamiento reservado, lo vincula. */
+export async function registerVisitorAction(_prev: VisitorFormState, formData: FormData): Promise<VisitorFormState> {
+  const { resident } = await getSession();
+  if (!can(resident.role, "visitors:manage")) return { status: "error", message: "Tu perfil no puede registrar visitas." };
+  if (!(await getEnabledModules()).visitors) {
+    return { status: "error", message: "El registro de visitas está desactivado por la administración." };
+  }
+  const field = (name: string) => String(formData.get(name) ?? "");
+  const units = await getUnits();
+  const parsed = parseVisitorEntry(
+    {
+      unitId: field("unitId"),
+      kind: field("kind"),
+      firstName: field("firstName"),
+      lastName: field("lastName"),
+      rut: field("rut"),
+      phone: field("phone"),
+      plate: field("plate"),
+      parking: field("parking"),
+      spotId: field("spotId"),
+    },
+    { unitIds: units.map((unit) => unit.id), spots: site.parking.spots },
+  );
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+
+  const { input } = parsed;
+  const now = new Date();
+  const unitLabel = units.find((unit) => unit.id === input.unitId)?.label ?? input.unitId;
+  let reservationId: string | undefined;
+  let note = "";
+  if (input.spotId) {
+    const spotLabel = site.parking.spots.find((spot) => spot.id === input.spotId)?.label ?? input.spotId;
+    const reservations = await getParkingReservations({ from: now, unitId: input.unitId });
+    const reservation = findReservationForVisitor(reservations, input.unitId, input.spotId, now);
+    reservationId = reservation?.id;
+    note = reservation
+      ? ` Ocupa el ${spotLabel} con la reserva de ${formatRange(new Date(reservation.startsAt), new Date(reservation.endsAt), now, site.locale, site.timeZone)}; se libera al registrar su salida.`
+      : ` Ojo: ${unitLabel} no tiene una reserva del ${spotLabel} para ahora.`;
+  }
+
+  let entryId: string;
+  try {
+    entryId = (await registerVisitorEntry({ ...input, reservationId }, now)).id;
+  } catch {
+    return { status: "error", message: "No se pudo registrar el ingreso. Inténtalo de nuevo." };
+  }
+  refresh();
+  return {
+    status: "success",
+    message: `Ingreso registrado: ${input.firstName} ${input.lastName} a ${unitLabel}.${note}`,
+    entryId,
+  };
+}
+
+/** Registra la salida de una visita y libera la reserva en curso que ocupaba. */
+export async function registerVisitorExitAction(_prev: VisitorExitState, formData: FormData): Promise<VisitorExitState> {
+  const { resident } = await getSession();
+  if (!can(resident.role, "visitors:manage")) return { status: "error", message: "Tu perfil no puede registrar salidas." };
+  const result = await registerVisitorExit(String(formData.get("id") ?? ""), new Date());
+  if (!result) return { status: "error", message: "Esa visita ya tenía su salida registrada." };
+  refresh();
+  return {
+    status: "success",
+    message: result.released ? "Salida registrada. El estacionamiento que ocupaba quedó libre." : "Salida registrada.",
+  };
 }
 
 /** Enciende o apaga un módulo o una sección. Solo comité, administración y super administrador. */

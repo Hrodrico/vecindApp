@@ -48,6 +48,7 @@ export const config: SiteConfig = {
   },
   modules: {
     parking: true,
+    visitors: true,
     community: true,
   },
   features: {
@@ -56,6 +57,7 @@ export const config: SiteConfig = {
   },
   labels: {
     parking: "Estacionamientos",
+    visitors: "Visitas",
     community: "Comunidad",
   },
   parking: {

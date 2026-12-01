@@ -62,6 +62,41 @@ export type ParkingReservation = {
  */
 export type BusySlot = Pick<ParkingReservation, "spotId" | "startsAt" | "endsAt">;
 
+/** Visita particular o maestro/empresa (construcción, aire acondicionado, mudanza). */
+export type VisitorKind = "visit" | "contractor";
+
+/** Dónde deja el vehículo: estacionamiento de visitas, el de la vivienda, afuera o sin vehículo. */
+export type VisitorParking = "visitor_spot" | "unit_parking" | "street" | "none";
+
+/** Lo que conserjería anota al registrar un ingreso. */
+export type VisitorEntryInput = {
+  unitId: string;
+  kind: VisitorKind;
+  firstName: string;
+  lastName: string;
+  /** Sin puntos y con guion, ej: "12345678-5" (ver `normalizeRut`). */
+  rut: string;
+  phone?: string;
+  /** Sin espacios ni guiones, en mayúsculas. Falta solo si viene sin vehículo. */
+  plate?: string;
+  parking: VisitorParking;
+  /** Solo con `parking: "visitor_spot"`. */
+  spotId?: string;
+};
+
+/**
+ * Ingreso de una visita al condominio. Datos de personas externas: los ve el personal y la vivienda
+ * a la que vienen, y se borran pasado el plazo de retención (12 meses por defecto).
+ */
+export type VisitorEntry = VisitorEntryInput & {
+  id: string;
+  /** Reserva que ocupa: se libera al registrar la salida si está en curso. */
+  reservationId?: string;
+  /** ISO 8601 en UTC. */
+  enteredAt: string;
+  exitedAt?: string;
+};
+
 /** Persona que inició sesión y las viviendas a las que pertenece (puede tener varias o ninguna). */
 export type Member = { resident: Resident; units: Unit[] };
 
