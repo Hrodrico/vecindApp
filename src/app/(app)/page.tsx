@@ -1,7 +1,8 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBusySlots, getEnabledModules, getParkingReservations, getVisitorEntries } from "@/lib/data";
+import { getBusySlots, getEnabledModules, getParkingReservations, getUpcomingEvents, getVisitorEntries } from "@/lib/data";
 import { moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { spotStatus } from "@/lib/parking";
 import { can, roleLabels } from "@/lib/roles";
@@ -9,6 +10,10 @@ import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { BadgeIcon, ChevronRightIcon, ParkingIcon } from "@/components/ui/icons";
+import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
+import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
+import { dismissUpcomingEventAction } from "./muro/actions";
+import { upcomingEventItem } from "./muro/view";
 import { reservationListItems } from "./estacionamientos/view";
 
 export default function HomePage() {
@@ -30,6 +35,11 @@ async function HomeContent() {
   // * Conserjería ve en el inicio cuántas visitas siguen dentro, para registrar sus salidas.
   const inside =
     modules.visitors && can(resident.role, "visitors:manage") ? (await getVisitorEntries({ open: true })).length : undefined;
+  // * Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado.
+  const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
+  const events = modules.wall
+    ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter((event) => !dismissed.includes(event.id))
+    : [];
   const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
 
   return (
@@ -39,6 +49,10 @@ async function HomeContent() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Hola, {resident.name.split(" ")[0]}</h1>
         <p className="mt-1 text-muted">{site.tagline}</p>
       </header>
+
+      {events.map((event) => (
+        <UpcomingEventCard key={event.id} event={upcomingEventItem(event, now)} dismissAction={dismissUpcomingEventAction} />
+      ))}
 
       {modules.parking && (
         <section aria-labelledby="estacionamientos" className="space-y-3">

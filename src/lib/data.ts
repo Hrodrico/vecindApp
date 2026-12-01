@@ -12,13 +12,17 @@ import type {
   ParkingReservation,
   Resident,
   Unit,
+  UpcomingEvent,
   VisitorEntry,
   VisitorEntryInput,
+  WallPost,
+  WallTag,
 } from "@/types/content";
+import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
-import type { ReserveResult, VisitorEntryQuery } from "./store/types";
+import type { NewWallPhoto, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter } from "./store/types";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
@@ -28,7 +32,7 @@ import type { ReserveResult, VisitorEntryQuery } from "./store/types";
  */
 const store = demoMode ? memoryStore : supabaseStore;
 
-export type { ReserveResult, VisitorEntryQuery };
+export type { NewWallPhoto, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter };
 
 export function getUnits(): Promise<Unit[]> {
   return store.getUnits();
@@ -103,6 +107,90 @@ export function registerVisitorEntry(
 /** Registra la salida y libera la reserva en curso que ocupaba. null si no existe o ya salió. */
 export function registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null> {
   return store.registerVisitorExit(id, now);
+}
+
+// * Muro. Quién puede publicar, moderar o comentar lo validan las Server Actions (lib/roles.ts) y,
+// * con Supabase, la base lo vuelve a validar con RLS y toma el autor de la sesión.
+
+export function getWallTags(): Promise<WallTag[]> {
+  return store.getWallTags();
+}
+
+export function createWallTag(name: string): Promise<void> {
+  return store.createWallTag(name);
+}
+
+export function updateWallTag(id: string, changes: { name?: string; active?: boolean }): Promise<void> {
+  return store.updateWallTag(id, changes);
+}
+
+export function deleteWallTag(id: string): Promise<void> {
+  return store.deleteWallTag(id);
+}
+
+export function getWallTagUsage(): Promise<Record<string, number>> {
+  return store.getWallTagUsage();
+}
+
+/** Una página del muro y el total de publicaciones (para el paginador). */
+export function getWallPosts(options: WallPostQuery): Promise<{ posts: WallPost[]; total: number }> {
+  return store.getWallPosts(options);
+}
+
+export function getWallPost(postId: string, viewerId: string): Promise<WallPost | null> {
+  return store.getWallPost(postId, viewerId);
+}
+
+export function createWallPost(input: PostInput, writer: WallWriter): Promise<string> {
+  return store.createWallPost(input, writer);
+}
+
+export function addWallPhoto(postId: string, photo: NewWallPhoto): Promise<void> {
+  return store.addWallPhoto(postId, photo);
+}
+
+export function publishWallPost(postId: string): Promise<void> {
+  return store.publishWallPost(postId);
+}
+
+export function getWallPostAuthorId(postId: string): Promise<string | null> {
+  return store.getWallPostAuthorId(postId);
+}
+
+export function getWallCommentAuthorId(commentId: string): Promise<string | null> {
+  return store.getWallCommentAuthorId(commentId);
+}
+
+export function deleteWallPost(postId: string): Promise<void> {
+  return store.deleteWallPost(postId);
+}
+
+export function getWallPhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null> {
+  return store.getWallPhoto(photoId);
+}
+
+export function setWallLike(postId: string, personId: string, liked: boolean): Promise<void> {
+  return store.setWallLike(postId, personId, liked);
+}
+
+export function addWallComment(postId: string, body: string, writer: WallWriter): Promise<void> {
+  return store.addWallComment(postId, body, writer);
+}
+
+export function deleteWallComment(commentId: string): Promise<void> {
+  return store.deleteWallComment(commentId);
+}
+
+export function getUpcomingEvents(): Promise<UpcomingEvent[]> {
+  return store.getUpcomingEvents();
+}
+
+export function createUpcomingEvent(input: UpcomingEventInput): Promise<void> {
+  return store.createUpcomingEvent(input);
+}
+
+export function deleteUpcomingEvent(id: string): Promise<void> {
+  return store.deleteUpcomingEvent(id);
 }
 
 /**

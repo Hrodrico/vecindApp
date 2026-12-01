@@ -79,6 +79,27 @@ export const BadgeIcon = (props: IconProps) => (
   </svg>
 );
 
+// * Tablero con fotos: el muro de la comunidad.
+export const WallIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="9" cy="9" r="2" />
+    <path d="m21 15-3.5-3.5L8 21" />
+  </svg>
+);
+
+export const HeartIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.6Z" />
+  </svg>
+);
+
+export const CommentIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+  </svg>
+);
+
 export const PhoneIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" />

@@ -9,6 +9,11 @@ export type ImageAsset = {
   alt: string;
   /** Vista previa mínima (data URL) que se muestra difuminada mientras carga la foto. */
   blurDataURL?: string;
+  /**
+   * Servir tal cual, sin el optimizador de Next: para fotos privadas (muro) que se leen con la sesión
+   * del usuario y ya vienen comprimidas.
+   */
+  unoptimized?: boolean;
 };
 
 /** Vivienda del condominio. Los límites (ej: reservas) se cuentan por vivienda, no por persona. */
@@ -27,7 +32,7 @@ export type Unit = {
  * - superadmin: quien mantiene la app; ve y puede hacer todo.
  * Qué puede hacer cada uno vive en lib/roles.ts.
  */
-export type ResidentRole = "resident" | "committee" | "concierge" | "admin" | "superadmin";
+export type ResidentRole = "resident" | "committee" | "events" | "concierge" | "admin" | "superadmin";
 
 export type Resident = {
   id: string;
@@ -95,6 +100,54 @@ export type VisitorEntry = VisitorEntryInput & {
   /** ISO 8601 en UTC. */
   enteredAt: string;
   exitedAt?: string;
+};
+
+/** Autor de una publicación o comentario del muro: se muestra con su perfil y su vivienda. */
+export type WallAuthor = {
+  id: string;
+  name: string;
+  role: ResidentRole;
+  unitLabel?: string;
+};
+
+/** Etiqueta del muro (Navidad, Fiestas Patrias, Avisos…), definida por el comité. */
+export type WallTag = { id: string; name: string; active: boolean };
+
+export type WallPhoto = { id: string; width: number; height: number };
+
+export type WallComment = {
+  id: string;
+  postId: string;
+  author: WallAuthor;
+  body: string;
+  /** ISO 8601 en UTC. */
+  createdAt: string;
+};
+
+export type WallPost = {
+  id: string;
+  author: WallAuthor;
+  title: string;
+  body: string;
+  tagId?: string;
+  /** ISO 8601 en UTC. Sin valor: borrador (se están subiendo sus fotos). */
+  publishedAt?: string;
+  photos: WallPhoto[];
+  likeCount: number;
+  likedByMe: boolean;
+  comments: WallComment[];
+};
+
+/** Aviso del próximo evento en el inicio. Solo informativo: la inscripción se hace fuera de la app. */
+export type UpcomingEvent = {
+  id: string;
+  title: string;
+  /** ISO 8601 en UTC. */
+  startsAt: string;
+  location?: string;
+  /** Formulario o grupo de WhatsApp del evento (https). */
+  linkUrl?: string;
+  note?: string;
 };
 
 /** Persona que inició sesión y las viviendas a las que pertenece (puede tener varias o ninguna). */

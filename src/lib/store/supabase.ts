@@ -1,7 +1,7 @@
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
-import type { ParkingReservation, Resident, Unit, VisitorEntry } from "@/types/content";
+import type { ParkingReservation, Resident, Unit, VisitorEntry, WallAuthor, WallComment, WallPost } from "@/types/content";
 import type { Database } from "@/types/database";
 import type { DataStore } from "./types";
 
@@ -73,6 +73,65 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
     enteredAt: iso(row.entered_at),
     exitedAt: row.exited_at ? iso(row.exited_at) : undefined,
   };
+}
+
+const WALL_BUCKET = "wall";
+const extensions = { "image/webp": "webp", "image/jpeg": "jpg" } as const;
+
+type AuthorRow = {
+  author_id: string | null;
+  author_name: string;
+  author_role: Database["public"]["Enums"]["app_role"];
+  author_unit_label: string | null;
+};
+
+const toAuthor = (row: AuthorRow): WallAuthor => ({
+  id: row.author_id ?? "",
+  name: row.author_name,
+  role: row.author_role,
+  unitLabel: row.author_unit_label ?? undefined,
+});
+
+const POST_COLUMNS =
+  "id, author_id, author_name, author_role, author_unit_label, title, body, tag_id, published_at, " +
+  "wall_photos(id, width, height, sort_order), " +
+  "wall_comments(id, post_id, author_id, author_name, author_role, author_unit_label, body, created_at)";
+
+type PostRow = AuthorRow & {
+  id: string;
+  title: string;
+  body: string;
+  tag_id: string | null;
+  published_at: string;
+  wall_photos: { id: string; width: number; height: number; sort_order: number }[];
+  wall_comments: (AuthorRow & { id: string; post_id: string; body: string; created_at: string })[];
+};
+
+/** Agrega a las publicaciones sus me gusta (cuántos y si le gustan a quien mira). */
+async function withLikes(
+  supabase: Awaited<ReturnType<typeof createSupabaseClient>>,
+  posts: PostRow[],
+  viewerId: string,
+): Promise<WallPost[]> {
+  const ids = posts.map((post) => post.id);
+  const { data: likes, error } = ids.length
+    ? await supabase.from("wall_likes").select("post_id, person_id").in("post_id", ids)
+    : { data: [], error: null };
+  if (error) fail("leer los me gusta", error);
+  return posts.map((post) => ({
+    id: post.id,
+    author: toAuthor(post),
+    title: post.title,
+    body: post.body,
+    tagId: post.tag_id ?? undefined,
+    publishedAt: iso(post.published_at),
+    photos: post.wall_photos.toSorted((a, b) => a.sort_order - b.sort_order).map(({ id, width, height }) => ({ id, width, height })),
+    likeCount: likes.filter((like) => like.post_id === post.id).length,
+    likedByMe: likes.some((like) => like.post_id === post.id && like.person_id === viewerId),
+    comments: post.wall_comments
+      .map((c): WallComment => ({ id: c.id, postId: c.post_id, author: toAuthor(c), body: c.body, createdAt: iso(c.created_at) }))
+      .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  }));
 }
 
 const byLabel = (a: Unit, b: Unit) => a.label.localeCompare(b.label, config.locale, { numeric: true });
@@ -275,6 +334,215 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase.rpc("register_visitor_exit", { p_id: id });
     if (error) fail("registrar la salida", error);
     return data === null ? null : { released: data };
+  },
+
+  async getWallTags() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("wall_tags").select("id, name, active").eq("community_id", communityId);
+    if (error) fail("leer las etiquetas", error);
+    return data.toSorted((a, b) => a.name.localeCompare(b.name, config.locale));
+  },
+
+  async createWallTag(name) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("wall_tags").insert({ community_id: communityId, name });
+    if (error) fail("crear la etiqueta", error);
+  },
+
+  async updateWallTag(id, changes) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("wall_tags").update(changes).eq("id", id);
+    if (error) fail("cambiar la etiqueta", error);
+  },
+
+  // * Las publicaciones que la usaban quedan sin etiqueta (on delete set null en la base).
+  async deleteWallTag(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("wall_tags").delete().eq("id", id);
+    if (error) fail("eliminar la etiqueta", error);
+  },
+
+  async getWallTagUsage() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("wall_posts").select("tag_id").eq("community_id", communityId).not("tag_id", "is", null);
+    if (error) fail("contar las publicaciones por etiqueta", error);
+    const usage: Record<string, number> = {};
+    for (const { tag_id } of data) if (tag_id) usage[tag_id] = (usage[tag_id] ?? 0) + 1;
+    return usage;
+  },
+
+  async getWallPosts({ tagId, offset, limit, viewerId }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("wall_posts")
+      .select(POST_COLUMNS, { count: "exact" })
+      .eq("community_id", communityId)
+      .not("published_at", "is", null)
+      .order("published_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (tagId) query = query.eq("tag_id", tagId);
+    const { data, error, count } = await query.overrideTypes<PostRow[], { merge: false }>();
+    if (error) fail("leer el muro", error);
+    return { posts: await withLikes(supabase, data, viewerId), total: count ?? data.length };
+  },
+
+  async getWallPost(postId, viewerId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("wall_posts")
+      .select(POST_COLUMNS)
+      .eq("id", postId)
+      .not("published_at", "is", null)
+      .overrideTypes<PostRow[], { merge: false }>();
+    // * Un id que no es uuid da error: se trata como "no existe".
+    if (error || data.length === 0) return null;
+    const [post] = await withLikes(supabase, data, viewerId);
+    return post;
+  },
+
+  // * El autor lo completa la base con la sesión (set_wall_author): estos valores se reemplazan.
+  async createWallPost(input, writer) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("wall_posts")
+      .insert({
+        community_id: communityId,
+        title: input.title,
+        body: input.body,
+        tag_id: input.tagId ?? null,
+        author_unit_id: writer.unitId ?? null,
+        author_name: writer.author.name,
+        author_role: writer.author.role,
+      })
+      .select("id")
+      .single();
+    if (error) fail("crear la publicación", error);
+    return data.id;
+  },
+
+  async addWallPhoto(postId, photo) {
+    const supabase = await createSupabaseClient();
+    const path = `${communityId}/${postId}/${crypto.randomUUID()}.${extensions[photo.type]}`;
+    const { error: uploadError } = await supabase.storage
+      .from(WALL_BUCKET)
+      .upload(path, photo.bytes, { contentType: photo.type, upsert: false });
+    if (uploadError) fail("subir la foto", uploadError);
+    const { error } = await supabase.from("wall_photos").insert({
+      community_id: communityId,
+      post_id: postId,
+      storage_path: path,
+      width: photo.width,
+      height: photo.height,
+      sort_order: photo.sortOrder,
+    });
+    if (error) {
+      // * Sin su fila, la foto quedaría huérfana en el bucket.
+      await supabase.storage.from(WALL_BUCKET).remove([path]);
+      fail("guardar la foto", error);
+    }
+  },
+
+  async publishWallPost(postId) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("wall_posts").update({ published_at: new Date().toISOString() }).eq("id", postId);
+    if (error) fail("publicar", error);
+  },
+
+  async getWallPostAuthorId(postId) {
+    const supabase = await createSupabaseClient();
+    const { data } = await supabase.from("wall_posts").select("author_id").eq("id", postId).maybeSingle();
+    return data ? (data.author_id ?? "") : null;
+  },
+
+  async getWallCommentAuthorId(commentId) {
+    const supabase = await createSupabaseClient();
+    const { data } = await supabase.from("wall_comments").select("author_id").eq("id", commentId).maybeSingle();
+    return data ? (data.author_id ?? "") : null;
+  },
+
+  async deleteWallPost(postId) {
+    const supabase = await createSupabaseClient();
+    const { data: photos } = await supabase.from("wall_photos").select("storage_path").eq("post_id", postId);
+    // * Primero los archivos: al borrar la publicación, sus filas de fotos se van en cascada.
+    if (photos?.length) await supabase.storage.from(WALL_BUCKET).remove(photos.map((p) => p.storage_path));
+    const { error } = await supabase.from("wall_posts").delete().eq("id", postId);
+    if (error) fail("borrar la publicación", error);
+  },
+
+  async getWallPhoto(photoId) {
+    const supabase = await createSupabaseClient();
+    const { data: photo } = await supabase.from("wall_photos").select("storage_path").eq("id", photoId).maybeSingle();
+    if (!photo) return null;
+    const { data: file } = await supabase.storage.from(WALL_BUCKET).download(photo.storage_path);
+    if (!file) return null;
+    return { bytes: new Uint8Array(await file.arrayBuffer()), type: photo.storage_path.endsWith(".jpg") ? "image/jpeg" : "image/webp" };
+  },
+
+  async setWallLike(postId, personId, liked) {
+    const supabase = await createSupabaseClient();
+    const { error } = liked
+      ? await supabase.from("wall_likes").upsert(
+          { community_id: communityId, post_id: postId, person_id: personId },
+          { onConflict: "post_id,person_id", ignoreDuplicates: true },
+        )
+      : await supabase.from("wall_likes").delete().eq("post_id", postId).eq("person_id", personId);
+    if (error) fail("guardar el me gusta", error);
+  },
+
+  async addWallComment(postId, body, writer) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("wall_comments").insert({
+      community_id: communityId,
+      post_id: postId,
+      body,
+      author_unit_id: writer.unitId ?? null,
+      author_name: writer.author.name,
+      author_role: writer.author.role,
+    });
+    if (error) fail("guardar el comentario", error);
+  },
+
+  async deleteWallComment(commentId) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("wall_comments").delete().eq("id", commentId);
+    if (error) fail("borrar el comentario", error);
+  },
+
+  async getUpcomingEvents() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("upcoming_events")
+      .select("id, title, starts_at, location, link_url, note")
+      .eq("community_id", communityId)
+      .order("starts_at");
+    if (error) fail("leer los próximos eventos", error);
+    return data.map((event) => ({
+      id: event.id,
+      title: event.title,
+      startsAt: iso(event.starts_at),
+      location: event.location ?? undefined,
+      linkUrl: event.link_url ?? undefined,
+      note: event.note ?? undefined,
+    }));
+  },
+
+  async createUpcomingEvent(input) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("upcoming_events").insert({
+      community_id: communityId,
+      title: input.title,
+      starts_at: input.startsAt,
+      location: input.location ?? null,
+      link_url: input.linkUrl ?? null,
+      note: input.note ?? null,
+    });
+    if (error) fail("guardar el evento", error);
+  },
+
+  async deleteUpcomingEvent(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("upcoming_events").delete().eq("id", id);
+    if (error) fail("borrar el evento", error);
   },
 
   async getDisabledToggles() {

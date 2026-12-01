@@ -1,0 +1,70 @@
+import { CalendarIcon } from "@/components/ui/icons";
+
+export type UpcomingEventItem = {
+  id: string;
+  title: string;
+  /** Ej: "sáb 20 dic, 19:00". */
+  whenLabel: string;
+  location?: string;
+  linkUrl?: string;
+  note?: string;
+};
+
+type Props = {
+  event: UpcomingEventItem;
+  /**
+   * Con `dismissAction` (inicio del vecino): botón para ocultarlo. Con `deleteAction` (gestión del
+   * muro): botón para quitarlo para todos. Ambas reciben `id`.
+   */
+  dismissAction?: (formData: FormData) => Promise<void>;
+  deleteAction?: (formData: FormData) => Promise<void>;
+};
+
+/** Aviso de un evento próximo. Solo informativo: la inscripción va por su enlace. */
+export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props) {
+  const titleId = `evento-${event.id}`;
+  return (
+    <section aria-labelledby={titleId} className="flex gap-4 rounded-3xl border border-accent bg-accent/20 p-5">
+      <CalendarIcon className="h-10 w-10 shrink-0 text-accent-text" />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="text-sm font-semibold text-accent-text">Próximo evento</p>
+        <h2 id={titleId} className="text-lg font-semibold">
+          {event.title}
+        </h2>
+        <p className="text-sm">
+          {event.whenLabel}
+          {event.location && ` · ${event.location}`}
+        </p>
+        {event.note && <p className="text-sm text-muted">{event.note}</p>}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {event.linkUrl && (
+            <a
+              href={event.linkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            >
+              Inscribirse o más información
+            </a>
+          )}
+          {dismissAction && (
+            <form action={dismissAction}>
+              <input type="hidden" name="id" value={event.id} />
+              <button type="submit" aria-label={`Ocultar el aviso de ${event.title}`} className="min-h-11 px-3 text-sm font-semibold text-muted underline">
+                Ocultar
+              </button>
+            </form>
+          )}
+          {deleteAction && (
+            <form action={deleteAction}>
+              <input type="hidden" name="id" value={event.id} />
+              <button type="submit" aria-label={`Quitar el aviso de ${event.title} para todos`} className="min-h-11 px-3 text-sm font-semibold text-muted underline">
+                Quitar para todos
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

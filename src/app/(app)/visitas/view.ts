@@ -1,16 +1,11 @@
 import { site } from "@/lib/site";
-import { dayLabel, localDate, localTime } from "@/lib/datetime";
+import { formatMoment } from "@/lib/datetime";
 import { formatRut } from "@/lib/rut";
 import { visitorKindLabels, visitorParkingLabels } from "@/lib/visitors";
 import type { Unit, VisitorEntry } from "@/types/content";
 import type { VisitorEntryItem } from "@/components/visitors/VisitorEntryList";
 
-/** "Hoy, 10:15" o "lun 1 dic, 09:00", en la zona horaria del condominio. */
-function moment(iso: string, now: Date): string {
-  const date = new Date(iso);
-  const day = dayLabel(localDate(date, site.timeZone), localDate(now, site.timeZone), site.locale);
-  return `${day}, ${localTime(date, site.timeZone)}`;
-}
+const moment = (iso: string, now: Date) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
 
 /** Convierte los ingresos en lo que muestra la lista. `withRut`: solo para el personal. */
 export function visitorEntryItems(

@@ -48,6 +48,7 @@ export const config: SiteConfig = {
   },
   modules: {
     parking: true,
+    wall: true,
     visitors: true,
     community: true,
   },
@@ -57,6 +58,7 @@ export const config: SiteConfig = {
   },
   labels: {
     parking: "Estacionamientos",
+    wall: "Muro",
     visitors: "Visitas",
     community: "Comunidad",
   },
@@ -93,5 +95,15 @@ export const config: SiteConfig = {
           "Tu visita recibe una tarjeta en conserjería y debe devolverla al retirarse. Si no la devuelve, se cobrará a tu vivienda su valor de reposición.",
       },
     ],
+  },
+  // * Fotos del muro: se comprimen en el celular antes de subirlas y el servidor vuelve a validarlas.
+  wall: {
+    maxPhotosPerPost: 10,
+    maxPhotoDimension: 1600,
+    maxPhotoBytes: 500_000,
+    photoQuality: 0.8,
+    // * 2 filas de 3 en escritorio; una columna en celular.
+    postsPerPage: 6,
+    excerptLength: 120,
   },
 };

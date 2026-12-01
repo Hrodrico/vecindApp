@@ -46,6 +46,12 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   cacheComponents: true,
+  experimental: {
+    serverActions: {
+      // * Las fotos del muro llegan de a una y ya comprimidas; el tope del bucket es 2 MB (config.wall.maxPhotoBytes ≤ 2 MB).
+      bodySizeLimit: "3mb",
+    },
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

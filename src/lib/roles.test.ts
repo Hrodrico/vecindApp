@@ -16,6 +16,8 @@ describe("can parking:view-all", () => {
     expect(roles.filter((role) => can(role, "parking:view-all"))).toEqual(["concierge", "admin", "superadmin"]);
     expect(roles.filter((role) => can(role, "parking:cancel-any"))).toEqual(["concierge", "admin", "superadmin"]);
     expect(roles.filter((role) => can(role, "visitors:manage"))).toEqual(["concierge", "admin", "superadmin"]);
+    expect(roles.filter((role) => can(role, "wall:publish"))).toEqual(["committee", "events", "admin", "superadmin"]);
+    expect(roles.filter((role) => can(role, "wall:moderate"))).toEqual(["committee", "admin", "superadmin"]);
   });
 
   it("conserjería no administra módulos", () => {
@@ -32,8 +34,8 @@ describe("isRole", () => {
 });
 
 describe("vivienda por perfil", () => {
-  it("vecinos y comité tienen vivienda; conserjería y administración no", () => {
-    expect(roles.filter(requiresUnit)).toEqual(["resident", "committee"]);
+  it("vecinos, comité y encargado de eventos tienen vivienda; conserjería y administración no", () => {
+    expect(roles.filter(requiresUnit)).toEqual(["resident", "committee", "events"]);
     expect(roles.filter(isStaff)).toEqual(["concierge", "admin"]);
   });
 

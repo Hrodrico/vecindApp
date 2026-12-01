@@ -81,6 +81,17 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       }
     });
 
+    it("limita las fotos del muro dentro del tope del bucket (2 MB)", () => {
+      const { maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, photoQuality, postsPerPage, excerptLength } = config.wall;
+      for (const value of [maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, postsPerPage, excerptLength]) {
+        expect(Number.isInteger(value)).toBe(true);
+        expect(value).toBeGreaterThan(0);
+      }
+      expect(maxPhotoBytes).toBeLessThanOrEqual(2_097_152);
+      expect(photoQuality).toBeGreaterThan(0);
+      expect(photoQuality).toBeLessThanOrEqual(1);
+    });
+
     it("usa bloques que dividen la hora y la duración máxima", () => {
       expect(60 % rules.slotMinutes).toBe(0);
       expect((rules.maxHours * 60) % rules.slotMinutes).toBe(0);

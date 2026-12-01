@@ -1,0 +1,72 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { WallRules } from "@/types/site";
+import { WallComposer } from "./WallComposer";
+import type { FormState } from "./types";
+
+// * jsdom no tiene canvas: la compresión se prueba aparte (lib/image-compress.test.ts).
+vi.mock("@/lib/image-compress", () => ({
+  compressPhoto: vi.fn(async () => ({ blob: new Blob(["webp"], { type: "image/webp" }), width: 800, height: 600 })),
+}));
+
+const rules: WallRules = { maxPhotosPerPost: 2, maxPhotoDimension: 1600, maxPhotoBytes: 500_000, photoQuality: 0.8, postsPerPage: 6, excerptLength: 120 };
+const photo = (name: string) => new File(["x"], name, { type: "image/jpeg" });
+
+function setup(overrides: Partial<Parameters<typeof WallComposer>[0]> = {}) {
+  const props = {
+    tags: [{ value: "t1", label: "Navidad" }],
+    rules,
+    maxTitle: 120,
+    maxBody: 4000,
+    startAction: vi.fn(async (): Promise<FormState & { postId?: string }> => ({ status: "success", message: "", postId: "p1" })),
+    uploadAction: vi.fn(async (): Promise<FormState> => ({ status: "success", message: "" })),
+    publishAction: vi.fn(async (): Promise<FormState> => ({ status: "success", message: "Publicado en el muro." })),
+    discardAction: vi.fn(async () => {}),
+    ...overrides,
+  };
+  render(<WallComposer {...props} />);
+  return props;
+}
+
+beforeEach(() => {
+  URL.createObjectURL = vi.fn(() => `blob:${Math.random()}`);
+  URL.revokeObjectURL = vi.fn();
+});
+
+describe("WallComposer", () => {
+  it("no deja elegir más fotos que el máximo", () => {
+    setup();
+    fireEvent.change(screen.getByLabelText("Agregar fotos"), { target: { files: [photo("a.jpg"), photo("b.jpg"), photo("c.jpg")] } });
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(screen.getByRole("alert")).toHaveTextContent("hasta 2 fotos");
+    expect(screen.queryByLabelText("Agregar fotos")).not.toBeInTheDocument();
+  });
+
+  it("crea el borrador, sube cada foto comprimida y publica", async () => {
+    const props = setup();
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Adornos" } });
+    fireEvent.change(screen.getByLabelText(/Etiqueta/), { target: { value: "t1" } });
+    fireEvent.change(screen.getByLabelText("Agregar fotos"), { target: { files: [photo("a.jpg"), photo("b.jpg")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Publicado en el muro."));
+    expect(props.startAction).toHaveBeenCalledWith({ title: "Adornos", body: "", tagId: "t1", photoCount: 2 });
+    expect(props.uploadAction).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(props.uploadAction).mock.calls[1]?.[0].get("sortOrder")).toBe("1");
+    expect(props.publishAction).toHaveBeenCalledWith("p1");
+    expect(screen.getByLabelText("Título")).toHaveValue("");
+  });
+
+  it("si una foto falla, descarta el borrador y avisa", async () => {
+    const props = setup({
+      uploadAction: vi.fn(async (): Promise<FormState> => ({ status: "error", message: "La foto pesa más de 500 KB." })),
+    });
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Adornos" } });
+    fireEvent.change(screen.getByLabelText("Agregar fotos"), { target: { files: [photo("a.jpg")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("La foto pesa más de 500 KB."));
+    expect(props.discardAction).toHaveBeenCalledWith("p1");
+    expect(props.publishAction).not.toHaveBeenCalled();
+  });
+});
