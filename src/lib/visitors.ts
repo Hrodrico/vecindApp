@@ -1,15 +1,24 @@
+import { z } from "zod";
+import { overlaps } from "@/lib/parking";
+import { normalizePlate } from "@/lib/plate";
 import { normalizeRut } from "@/lib/rut";
-import type { ParkingReservation, VisitorEntryInput, VisitorKind, VisitorParking } from "@/types/content";
+import type { BusySlot, ParkingReservation, VisitorEntry, VisitorEntryInput, VisitorKind, VisitorParking } from "@/types/content";
 import type { ParkingSpot } from "@/types/site";
 
 /**
- * Reglas del registro de visitas. Funciones puras: sirven igual con el modo demo y con la base de
- * datos, y el servidor las aplica antes de guardar.
+ * Reglas del registro de visitas. El esquema (zod) es el mismo en el navegador (validar cada campo
+ * al escribir o al salir de él) y en el servidor (validar el formulario completo antes de guardar).
  */
 
 export const visitorKindLabels: Record<VisitorKind, string> = {
   visit: "Visita",
-  contractor: "Maestro o empresa",
+  contractor: "Servicio",
+};
+
+/** Ejemplos bajo cada tipo, para que se entienda sin explicarlo. */
+export const visitorKindHints: Record<VisitorKind, string> = {
+  visit: "Familia o amigos",
+  contractor: "Maestro, técnico o empresa",
 };
 
 export const visitorParkingLabels: Record<VisitorParking, string> = {
@@ -23,15 +32,47 @@ export const visitorKinds = Object.keys(visitorKindLabels) as VisitorKind[];
 export const visitorParkingOptions = Object.keys(visitorParkingLabels) as VisitorParking[];
 
 const MAX_NAME = 60;
+const MAX_PHONE = 20;
 const MINUTE = 60_000;
 /** Una visita puede llegar hasta esta cantidad de minutos antes de que empiece su reserva. */
 export const EARLY_ARRIVAL_MINUTES = 60;
 
-/** "ab-cd 12" → "ABCD12". null si no parece una patente (4 a 8 letras y números). */
-export function normalizePlate(value: string): string | null {
-  const plate = value.replace(/[\s.-]/g, "").toUpperCase();
-  return /^[A-Z0-9]{4,8}$/.test(plate) ? plate : null;
+// * Campos sueltos: el formulario los valida al salir de cada uno.
+export function nameSchema(label: "nombre" | "apellido") {
+  return z.string().trim().min(1, `Escribe el ${label}.`).max(MAX_NAME, `Como máximo ${MAX_NAME} caracteres.`);
 }
+
+export const rutSchema = z.string().transform((value, ctx) => {
+  const rut = normalizeRut(value);
+  if (!rut) {
+    ctx.addIssue({ code: "custom", message: "El RUT no es válido. Revisa el número y el dígito verificador." });
+    return z.NEVER;
+  }
+  return rut;
+});
+
+export function plateSchema(foreign: boolean) {
+  return z.string().transform((value, ctx) => {
+    const plate = normalizePlate(value, { foreign });
+    if (!plate) {
+      ctx.addIssue({
+        code: "custom",
+        message: foreign
+          ? "Escribe la patente (4 a 8 letras y números)."
+          : "La patente no es válida: AAAA-00 o AA-0000 (motos: AAA-00 o AA-000). Si es extranjera, márcalo.",
+      });
+      return z.NEVER;
+    }
+    return plate;
+  });
+}
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .max(MAX_PHONE, `Como máximo ${MAX_PHONE} caracteres.`)
+  .refine((value) => value === "" || /^\+?[\d\s()-]{6,}$/.test(value), "Escribe solo números (ej: +56 9 1234 5678).")
+  .transform((value) => value || undefined);
 
 export type VisitorFormFields = {
   unitId: string;
@@ -41,53 +82,63 @@ export type VisitorFormFields = {
   rut: string;
   phone: string;
   plate: string;
+  /** "on" si la patente es extranjera (sin formato chileno). */
+  foreignPlate: string;
   parking: string;
   spotId: string;
 };
 
-export type ParsedVisitor = { ok: true; input: VisitorEntryInput } | { ok: false; message: string };
+export type VisitorField = keyof VisitorFormFields;
 
-/** Valida y normaliza lo que se escribió en el formulario de ingreso. */
-export function parseVisitorEntry(
-  fields: VisitorFormFields,
-  context: { unitIds: string[]; spots: ParkingSpot[] },
-): ParsedVisitor {
-  if (!context.unitIds.includes(fields.unitId)) return { ok: false, message: "Elige la vivienda a la que va." };
-  if (!visitorKinds.includes(fields.kind as VisitorKind)) return { ok: false, message: "Elige el tipo de visita." };
+/** Mensaje de error de cada campo inválido, para marcarlo en rojo en el formulario. */
+export type FieldErrors = Partial<Record<VisitorField, string>>;
 
-  const firstName = fields.firstName.trim();
-  const lastName = fields.lastName.trim();
-  if (!firstName || !lastName) return { ok: false, message: "Escribe el nombre y el apellido." };
-  if (firstName.length > MAX_NAME || lastName.length > MAX_NAME) {
-    return { ok: false, message: `El nombre y el apellido tienen como máximo ${MAX_NAME} caracteres.` };
+export type ParsedVisitor = { ok: true; input: VisitorEntryInput } | { ok: false; message: string; fieldErrors: FieldErrors };
+
+function baseSchema(context: { unitIds: string[] }) {
+  return z.object({
+    unitId: z.string().refine((id) => context.unitIds.includes(id), "Elige la vivienda a la que va."),
+    kind: z.enum(visitorKinds as [VisitorKind, ...VisitorKind[]], { error: "Elige el tipo de visita." }),
+    firstName: nameSchema("nombre"),
+    lastName: nameSchema("apellido"),
+    rut: rutSchema,
+    phone: phoneSchema,
+    parking: z.enum(visitorParkingOptions as [VisitorParking, ...VisitorParking[]], { error: "Indica dónde deja el vehículo." }),
+  });
+}
+
+/**
+ * Valida y normaliza el formulario de ingreso y devuelve el error de cada campo.
+ * * La patente y el estacionamiento se validan aparte (dependen de dónde deja el vehículo) y siempre,
+ * * aunque haya otros campos inválidos: así cada campo se marca al salir de él.
+ */
+export function parseVisitorEntry(fields: VisitorFormFields, context: { unitIds: string[]; spots: ParkingSpot[] }): ParsedVisitor {
+  const fieldErrors: FieldErrors = {};
+  const base = baseSchema(context).safeParse(fields);
+  if (!base.success) {
+    for (const issue of base.error.issues) {
+      const field = issue.path[0] as VisitorField | undefined;
+      if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
   }
-
-  const rut = normalizeRut(fields.rut);
-  if (!rut) return { ok: false, message: "El RUT no es válido. Revisa el número y el dígito verificador." };
-
-  if (!visitorParkingOptions.includes(fields.parking as VisitorParking)) {
-    return { ok: false, message: "Indica dónde deja el vehículo." };
-  }
-  const parking = fields.parking as VisitorParking;
 
   let plate: string | undefined;
-  if (parking !== "none") {
-    const normalized = normalizePlate(fields.plate);
-    if (!normalized) return { ok: false, message: "Escribe la patente (4 a 8 letras y números)." };
-    plate = normalized;
+  if (fields.parking !== "none") {
+    const parsed = plateSchema(fields.foreignPlate === "on").safeParse(fields.plate);
+    if (parsed.success) plate = parsed.data;
+    else fieldErrors.plate = parsed.error.issues[0]?.message;
   }
 
   let spotId: string | undefined;
-  if (parking === "visitor_spot") {
-    if (!context.spots.some((spot) => spot.id === fields.spotId)) {
-      return { ok: false, message: "Elige el estacionamiento de visitas que ocupa." };
-    }
-    spotId = fields.spotId;
+  if (fields.parking === "visitor_spot") {
+    if (context.spots.some((spot) => spot.id === fields.spotId)) spotId = fields.spotId;
+    else fieldErrors.spotId = "Elige el estacionamiento de visitas que ocupa.";
   }
 
-  const phone = fields.phone.trim() || undefined;
-  const kind = fields.kind as VisitorKind;
-  return { ok: true, input: { unitId: fields.unitId, kind, firstName, lastName, rut, phone, plate, parking, spotId } };
+  const first = Object.values(fieldErrors)[0];
+  if (!base.success || first) return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
+  const { unitId, kind, firstName, lastName, rut, phone, parking } = base.data;
+  return { ok: true, input: { unitId, kind, firstName, lastName, rut, phone, plate, parking, spotId } };
 }
 
 /**
@@ -111,4 +162,60 @@ export function findReservationForVisitor(
         new Date(r.startsAt).getTime() <= limit,
     )
     .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+}
+
+/**
+ * Ocupación de una visita que llega sin reserva a un estacionamiento de visitas: desde ahora y por
+ * el máximo de horas de una reserva (no se le pregunta cuánto se queda; al salir se libera). Si
+ * otra reserva empieza antes, termina ahí. null si el estacionamiento está ocupado ahora.
+ */
+export function visitorOccupancy(
+  busy: BusySlot[],
+  spotId: string,
+  now: Date,
+  maxHours: number,
+): { startsAt: Date; endsAt: Date; shortened: boolean } | null {
+  const fullEnd = new Date(now.getTime() + maxHours * 60 * MINUTE);
+  const slots = busy.filter((slot) => slot.spotId === spotId);
+  if (slots.some((slot) => overlaps(now, new Date(now.getTime() + MINUTE), new Date(slot.startsAt), new Date(slot.endsAt)))) {
+    return null;
+  }
+  const next = slots
+    .map((slot) => new Date(slot.startsAt))
+    .filter((start) => start > now && start < fullEnd)
+    .toSorted((a, b) => a.getTime() - b.getTime())[0];
+  return { startsAt: now, endsAt: next ?? fullEnd, shortened: Boolean(next) };
+}
+
+/**
+ * RUT de la cédula de identidad chilena desde el texto de su código QR: un enlace del Registro Civil
+ * (…/docstatus?RUN=12345678-5&type=CEDULA&serial=…). El QR no trae el nombre.
+ */
+export function rutFromIdCardQr(text: string): string | null {
+  try {
+    const run = new URL(text.trim()).searchParams.get("RUN");
+    return run ? normalizeRut(run) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, RUT o vivienda. */
+export function matchesVisitorQuery(entry: VisitorEntry, unitLabel: string, query: string): boolean {
+  const words = normalizeSearch(query).split(" ").filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = normalizeSearch(
+    [entry.firstName, entry.lastName, unitLabel, entry.plate ?? "", entry.rut, entry.rut.replace("-", "")].join(" "),
+  );
+  return words.every((word) => haystack.includes(word.replace(/[.-]/g, "")) || haystack.includes(word));
+}
+
+/** Minúsculas y sin tildes, para que "perez" encuentre a "Pérez". */
+export function normalizeSearch(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 }

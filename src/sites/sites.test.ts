@@ -53,6 +53,8 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       ["accentForeground", "accent"],
       ["accentText", "background"],
       ["accentText", "surface"],
+      ["danger", "background"],
+      ["danger", "surface"],
     ] as const)("contraste %s sobre %s >= 4.5 (WCAG AA)", (text, bg) => {
       expect(contrast(config.theme[text], config.theme[bg])).toBeGreaterThanOrEqual(4.5);
       if (config.themeDark) {

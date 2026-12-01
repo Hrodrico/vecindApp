@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { activeSite } from "@/sites";
+import { featureParents } from "@/lib/features";
+import type { FeatureKey } from "@/types/site";
 import {
   cancelParkingReservation,
   getEnabledModules,
@@ -12,6 +14,8 @@ import {
   getVisitorEntries,
   registerVisitorEntry,
   registerVisitorExit,
+  createVisitorOccupancy,
+  findLastVisitor,
   staffCancelParkingReservation,
   addWallComment,
   addWallPhoto,
@@ -107,7 +111,10 @@ describe("módulos", () => {
 
   it.runIf(modules.community)("apagar Comunidad apaga sus secciones y al encenderla vuelven", async () => {
     await setToggleEnabled("community", false);
-    expect(Object.values(await getEnabledFeatures()).every((on) => !on)).toBe(true);
+    const features = await getEnabledFeatures();
+    // * Solo las secciones de Comunidad (ej: "Escanear cédula" es de Visitas).
+    const communityFeatures = (Object.keys(featureParents) as FeatureKey[]).filter((key) => featureParents[key] === "community");
+    expect(communityFeatures.every((key) => !features[key])).toBe(true);
     await setToggleEnabled("community", true);
     expect(await getEnabledFeatures()).toEqual(activeSite.config.features);
   });
@@ -236,5 +243,29 @@ describe("muro paginado", () => {
     expect(await getWallPost(draft, "ana")).toBeNull();
     await publishWallPost(draft);
     expect(await getWallPost(draft, "ana")).toMatchObject({ title: "Borrador" });
+  });
+});
+
+describe("visitas frecuentes y ocupación", () => {
+  const visitor = { unitId: unitA.id, kind: "visit", firstName: "Juan", lastName: "Pérez", rut: "12345678-5" } as const;
+
+  it("encuentra el último ingreso por patente o RUT", async () => {
+    await registerVisitorEntry({ ...visitor, plate: "BBCC12", parking: "street" }, new Date("2026-12-01T10:00:00Z"));
+    await registerVisitorEntry({ ...visitor, firstName: "Juanito", plate: "BBCC12", parking: "street" }, new Date("2026-12-01T12:00:00Z"));
+    expect(await findLastVisitor({ plate: "BBCC12" })).toMatchObject({ firstName: "Juanito" });
+    expect(await findLastVisitor({ rut: "12345678-5" })).toMatchObject({ firstName: "Juanito" });
+    expect(await findLastVisitor({ rut: "11111111-1" })).toBeNull();
+  });
+
+  it("la ocupación de una visita cuenta como horario ocupado y no se cruza con otra", async () => {
+    const startsAt = new Date("2026-12-01T15:10:00Z");
+    const endsAt = new Date("2026-12-01T23:10:00Z");
+    const first = await createVisitorOccupancy({ unitId: unitA.id, spotId: spot.id, personId: "conserje", startsAt, endsAt });
+    expect(first.ok).toBe(true);
+    expect(await getBusySlots(now)).toHaveLength(1);
+    expect(await createVisitorOccupancy({ unitId: unitB.id, spotId: spot.id, personId: "conserje", startsAt, endsAt })).toEqual({
+      ok: false,
+      reason: "taken",
+    });
   });
 });

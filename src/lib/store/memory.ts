@@ -128,15 +128,43 @@ export const memoryStore: DataStore = {
     return before;
   },
 
-  async getVisitorEntries({ unitId, from, open }) {
+  async getVisitorEntries({ unitId, from, to, open, limit }) {
     return store.visitorEntries
       .filter(
         (entry) =>
           (unitId === undefined || entry.unitId === unitId) &&
           (from === undefined || new Date(entry.enteredAt) >= from) &&
+          (to === undefined || new Date(entry.enteredAt) < to) &&
           (!open || !entry.exitedAt),
       )
-      .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt));
+      .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))
+      .slice(0, limit);
+  },
+
+  async findLastVisitor({ plate, rut }) {
+    return (
+      store.visitorEntries
+        .filter((entry) => (plate && entry.plate === plate) || (rut && entry.rut === rut))
+        .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))[0] ?? null
+    );
+  },
+
+  async createVisitorOccupancy({ unitId, spotId, personId, startsAt, endsAt }) {
+    const taken = store.reservations.some(
+      (r) => !r.cancelledAt && r.spotId === spotId && new Date(r.startsAt) < endsAt && startsAt < new Date(r.endsAt),
+    );
+    if (taken) return { ok: false, reason: "taken" };
+    const id = crypto.randomUUID();
+    store.reservations.push({
+      id,
+      spotId,
+      unitId,
+      residentId: personId,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      createdAt: startsAt.toISOString(),
+    });
+    return { ok: true, reservationId: id };
   },
 
   async registerVisitorEntry(input, now) {

@@ -4,6 +4,7 @@ import type { FeatureKey, ModuleKey, SiteConfig, ToggleKey } from "@/types/site"
 export const featureParents: Record<FeatureKey, ModuleKey> = {
   communityDocuments: "community",
   communityInfo: "community",
+  visitorsIdScan: "visitors",
 };
 
 export type EnabledToggles = {

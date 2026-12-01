@@ -6,6 +6,9 @@ import { redirect } from "next/navigation";
 import { site } from "@/lib/site";
 import {
   cancelParkingReservation,
+  createVisitorOccupancy,
+  findLastVisitor,
+  getBusySlots,
   getEnabledModules,
   getParkingReservations,
   getResidents,
@@ -20,14 +23,16 @@ import {
 import { sendEmail } from "@/lib/email";
 import { moduleHrefs } from "@/lib/navigation";
 import { reservationCancelledByStaffEmail } from "@/lib/notifications";
-import { findReservationForVisitor, parseVisitorEntry } from "@/lib/visitors";
+import { findReservationForVisitor, parseVisitorEntry, visitorOccupancy } from "@/lib/visitors";
+import { formatPlate, normalizePlate } from "@/lib/plate";
+import { formatRut, normalizeRut } from "@/lib/rut";
 import { isContractedToggle } from "@/lib/features";
-import { zonedToUtc, formatRange } from "@/lib/datetime";
+import { formatMoment, formatRange, localTime, zonedToUtc } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
 import { can, isRole, roleLabels } from "@/lib/roles";
 import type { ReservationFormState } from "@/components/parking/ReservationForm";
 import type { StaffReservationState } from "@/components/parking/AllReservationsList";
-import type { VisitorFormState } from "@/components/visitors/VisitorEntryForm";
+import type { KnownVisitor, VisitorFormState } from "@/components/visitors/VisitorEntryForm";
 import type { VisitorExitState } from "@/components/visitors/VisitorEntryList";
 import { ACTIVE_UNIT_COOKIE, DEMO_ROLE_COOKIE, DEMO_UNIT_COOKIE, demoMode, getSession, LOGIN_PATH } from "@/lib/session";
 
@@ -130,7 +135,11 @@ export async function staffReservationAction(
   };
 }
 
-/** Conserjería registra el ingreso de una visita. Si ocupa un estacionamiento reservado, lo vincula. */
+/**
+ * Conserjería registra el ingreso de una visita. Si estaciona en uno de visitas: usa la reserva de la
+ * vivienda si tiene una para ahora; si no, registra la ocupación por el máximo de horas de una reserva
+ * (no se le pregunta a la visita cuánto se queda). En ambos casos se libera al registrar su salida.
+ */
 export async function registerVisitorAction(_prev: VisitorFormState, formData: FormData): Promise<VisitorFormState> {
   const { resident } = await getSession();
   if (!can(resident.role, "visitors:manage")) return { status: "error", message: "Tu perfil no puede registrar visitas." };
@@ -148,26 +157,43 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       rut: field("rut"),
       phone: field("phone"),
       plate: field("plate"),
+      foreignPlate: field("foreignPlate"),
       parking: field("parking"),
       spotId: field("spotId"),
     },
     { unitIds: units.map((unit) => unit.id), spots: site.parking.spots },
   );
-  if (!parsed.ok) return { status: "error", message: parsed.message };
+  if (!parsed.ok) return { status: "error", message: "Revisa los campos marcados.", fieldErrors: parsed.fieldErrors };
 
   const { input } = parsed;
   const now = new Date();
   const unitLabel = units.find((unit) => unit.id === input.unitId)?.label ?? input.unitId;
+  const time = (date: Date) => localTime(date, site.timeZone);
   let reservationId: string | undefined;
   let note = "";
   if (input.spotId) {
     const spotLabel = site.parking.spots.find((spot) => spot.id === input.spotId)?.label ?? input.spotId;
-    const reservations = await getParkingReservations({ from: now, unitId: input.unitId });
-    const reservation = findReservationForVisitor(reservations, input.unitId, input.spotId, now);
-    reservationId = reservation?.id;
-    note = reservation
-      ? ` Ocupa el ${spotLabel} con la reserva de ${formatRange(new Date(reservation.startsAt), new Date(reservation.endsAt), now, site.locale, site.timeZone)}; se libera al registrar su salida.`
-      : ` Ojo: ${unitLabel} no tiene una reserva del ${spotLabel} para ahora.`;
+    const reservation = findReservationForVisitor(
+      await getParkingReservations({ from: now, unitId: input.unitId }),
+      input.unitId,
+      input.spotId,
+      now,
+    );
+    if (reservation) {
+      reservationId = reservation.id;
+      note = ` Ocupa el ${spotLabel} con la reserva de la vivienda hasta las ${time(new Date(reservation.endsAt))}.`;
+    } else {
+      const occupancy = visitorOccupancy(await getBusySlots(now), input.spotId, now, site.parking.rules.maxHours);
+      const taken = { status: "error" as const, message: "Revisa los campos marcados.", fieldErrors: { spotId: `El ${spotLabel} está ocupado ahora. Elige otro.` } };
+      if (!occupancy) return taken;
+      const created = await createVisitorOccupancy({ unitId: input.unitId, spotId: input.spotId, personId: resident.id, ...occupancy });
+      if (!created.ok) return taken;
+      reservationId = created.reservationId;
+      note =
+        ` Ocupa el ${spotLabel} hasta las ${time(occupancy.endsAt)}` +
+        (occupancy.shortened ? ": desde esa hora lo tiene reservado otra vivienda." : ` (${site.parking.rules.maxHours} h).`);
+    }
+    note += " Se libera al registrar su salida.";
   }
 
   let entryId: string;
@@ -181,6 +207,26 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
     status: "success",
     message: `Ingreso registrado: ${input.firstName} ${input.lastName} a ${unitLabel}.${note}`,
     entryId,
+  };
+}
+
+/** Datos del último ingreso con esa patente o ese RUT, para no volver a escribirlos (visitas frecuentes). */
+export async function findVisitorAction(query: { plate?: string; rut?: string }): Promise<KnownVisitor | null> {
+  const { resident } = await getSession();
+  if (!can(resident.role, "visitors:manage")) return null;
+  const plate = query.plate ? (normalizePlate(query.plate) ?? normalizePlate(query.plate, { foreign: true }) ?? undefined) : undefined;
+  const rut = query.rut ? (normalizeRut(query.rut) ?? undefined) : undefined;
+  if (!plate && !rut) return null;
+  const last = await findLastVisitor({ plate, rut });
+  if (!last) return null;
+  return {
+    kind: last.kind,
+    firstName: last.firstName,
+    lastName: last.lastName,
+    rut: formatRut(last.rut),
+    phone: last.phone ?? "",
+    plate: last.plate ? formatPlate(last.plate) : "",
+    lastVisit: formatMoment(new Date(last.enteredAt), new Date(), site.locale, site.timeZone),
   };
 }
 

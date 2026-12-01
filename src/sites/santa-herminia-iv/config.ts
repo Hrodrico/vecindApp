@@ -33,6 +33,7 @@ export const config: SiteConfig = {
     surface: "#F2EEE5",
     muted: "#52646A",
     border: "#DDD5C6",
+    danger: "#B42318",
   },
   themeDark: {
     primary: "#6FB6C2",
@@ -45,6 +46,7 @@ export const config: SiteConfig = {
     surface: "#14272C",
     muted: "#9FB1B5",
     border: "#263B41",
+    danger: "#F97066",
   },
   modules: {
     parking: true,
@@ -55,6 +57,8 @@ export const config: SiteConfig = {
   features: {
     communityDocuments: true,
     communityInfo: true,
+    // * Escanear el QR de la cédula al registrar una visita (llena el RUT; usa la cámara del celular).
+    visitorsIdScan: true,
   },
   labels: {
     parking: "Estacionamientos",

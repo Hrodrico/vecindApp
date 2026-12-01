@@ -3,14 +3,14 @@ import { isContractedToggle, resolveToggles } from "./features";
 
 const contracted = {
   modules: { parking: true, wall: true, visitors: true, community: true },
-  features: { communityDocuments: true, communityInfo: false },
+  features: { communityDocuments: true, communityInfo: false, visitorsIdScan: true },
 };
 
 describe("resolveToggles", () => {
   it("enciende lo contratado que nadie apagó", () => {
     expect(resolveToggles(contracted, [])).toEqual({
       modules: { parking: true, wall: true, visitors: true, community: true },
-      features: { communityDocuments: true, communityInfo: false },
+      features: { communityDocuments: true, communityInfo: false, visitorsIdScan: true },
     });
   });
 
@@ -21,7 +21,12 @@ describe("resolveToggles", () => {
   });
 
   it("apagar el módulo apaga sus secciones", () => {
-    expect(resolveToggles(contracted, ["community"]).features).toEqual({ communityDocuments: false, communityInfo: false });
+    expect(resolveToggles(contracted, ["community"]).features).toEqual({
+      communityDocuments: false,
+      communityInfo: false,
+      visitorsIdScan: true,
+    });
+    expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
   });
 
   it("una sección no contratada sigue apagada aunque nadie la apague", () => {

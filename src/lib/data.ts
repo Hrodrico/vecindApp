@@ -104,6 +104,25 @@ export function registerVisitorEntry(
   return store.registerVisitorEntry(input, now);
 }
 
+/** Último ingreso con esa patente o ese RUT: para completar los datos de una visita frecuente. */
+export function findLastVisitor(query: { plate?: string; rut?: string }): Promise<VisitorEntry | null> {
+  return store.findLastVisitor(query);
+}
+
+/**
+ * Ocupación de una visita que llega sin reserva a un estacionamiento de visitas (la registra el
+ * personal a nombre de la vivienda). Quien llama valida el permiso `visitors:manage`.
+ */
+export function createVisitorOccupancy(input: {
+  unitId: string;
+  spotId: string;
+  personId: string;
+  startsAt: Date;
+  endsAt: Date;
+}): Promise<{ ok: true; reservationId: string } | { ok: false; reason: "taken" }> {
+  return store.createVisitorOccupancy(input);
+}
+
 /** Registra la salida y libera la reserva en curso que ocupaba. null si no existe o ya salió. */
 export function registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null> {
   return store.registerVisitorExit(id, now);

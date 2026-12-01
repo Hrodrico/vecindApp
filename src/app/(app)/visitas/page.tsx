@@ -3,17 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getUnits, getVisitorEntries } from "@/lib/data";
+import { getEnabledFeatures, getEnabledModules, getParkingReservations, getUnits, getVisitorEntries } from "@/lib/data";
 import { startOfLocalDay } from "@/lib/datetime";
-import { ADMIN_HREF } from "@/lib/navigation";
+import { ADMIN_HREF, VISITOR_HISTORY_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
-import { visitorKindLabels, visitorKinds, visitorParkingLabels, visitorParkingOptions } from "@/lib/visitors";
+import { visitorKindHints, visitorKindLabels, visitorKinds, visitorParkingLabels, visitorParkingOptions } from "@/lib/visitors";
 import { Container } from "@/components/layout/Container";
 import { VisitorEntryForm } from "@/components/visitors/VisitorEntryForm";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
-import { registerVisitorAction, registerVisitorExitAction } from "../actions";
-import { visitorEntryItems } from "./view";
+import { findVisitorAction, registerVisitorAction, registerVisitorExitAction } from "../actions";
+import { spotOptions, visitorEntryItems } from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.visitors,
@@ -80,10 +80,13 @@ async function VisitorsContent() {
 }
 
 async function StaffView({ now }: { now: Date }) {
-  const [inside, today, units] = await Promise.all([
+  const [inside, today, units, reservations, features] = await Promise.all([
     getVisitorEntries({ open: true }),
     getVisitorEntries({ from: startOfLocalDay(now, site.timeZone) }),
     getUnits(),
+    // * El personal ve las reservas de todas las viviendas: para saber qué estacionamiento está libre.
+    getParkingReservations({ from: now }),
+    getEnabledFeatures(),
   ]);
   const left = today.filter((entry) => entry.exitedAt);
 
@@ -95,10 +98,12 @@ async function StaffView({ now }: { now: Date }) {
         </h2>
         <VisitorEntryForm
           units={units.map(({ id, label }) => ({ value: id, label }))}
-          kinds={visitorKinds.map((kind) => ({ value: kind, label: visitorKindLabels[kind] }))}
+          kinds={visitorKinds.map((kind) => ({ value: kind, label: visitorKindLabels[kind], hint: visitorKindHints[kind] }))}
           parkingOptions={visitorParkingOptions.map((option) => ({ value: option, label: visitorParkingLabels[option] }))}
-          spots={site.parking.spots.map(({ id, label }) => ({ value: id, label }))}
+          spots={spotOptions(reservations, now)}
+          idScan={features.visitorsIdScan}
           action={registerVisitorAction}
+          findAction={findVisitorAction}
         />
       </section>
 
@@ -110,6 +115,7 @@ async function StaffView({ now }: { now: Date }) {
           items={visitorEntryItems(inside, units, now, { withRut: true })}
           emptyText="No hay visitas dentro del condominio."
           exitAction={registerVisitorExitAction}
+          searchLabel="Buscar por patente, nombre, RUT o vivienda"
         />
       </section>
 
@@ -118,6 +124,9 @@ async function StaffView({ now }: { now: Date }) {
           Salidas de hoy
         </h2>
         <VisitorEntryList items={visitorEntryItems(left, units, now, { withRut: true })} emptyText="Nadie ha salido hoy." />
+        <Link href={VISITOR_HISTORY_HREF} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">
+          Ver el historial y buscar visitas anteriores
+        </Link>
       </section>
     </>
   );

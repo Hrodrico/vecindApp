@@ -35,6 +35,10 @@ const features: Record<FeatureKey, { label: string; description: string }> = {
     label: "Información útil",
     description: "Trámites y avisos prácticos, como el certificado de residencia.",
   },
+  visitorsIdScan: {
+    label: "Escanear cédula",
+    description: "Al registrar una visita, conserjería escanea el QR de la cédula con la cámara y el RUT se llena solo.",
+  },
 };
 
 export default function AdminPage() {

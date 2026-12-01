@@ -1,171 +1,286 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useCallback, useState, type FormEvent } from "react";
+import { formatPlate, normalizePlate } from "@/lib/plate";
+import { formatRut, normalizeRut } from "@/lib/rut";
+import { parseVisitorEntry, rutFromIdCardQr, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
+import { SelectField, TextField } from "@/components/ui/FormField";
+import { IdScanner } from "./IdScanner";
 
 type Option = { value: string; label: string };
 
+/** Estacionamiento de visitas y su estado ahora, para elegir uno disponible. */
+export type SpotOption = {
+  value: string;
+  label: string;
+  /** Viviendas con una reserva de este estacionamiento en curso o por empezar: la visita la puede usar. */
+  reservedFor: string[];
+  /** Si está ocupado ahora: hasta qué hora, ej: "18:00". */
+  busyUntil?: string;
+};
+
 export type VisitorFormState =
   | { status: "idle" }
-  | { status: "error"; message: string }
+  | { status: "error"; message: string; fieldErrors?: FieldErrors }
   /** `entryId`: el ingreso registrado; cambia en cada éxito y limpia el formulario. */
   | { status: "success"; message: string; entryId: string };
 
-type Props = {
-  units: Option[];
-  kinds: Option[];
-  /** Dónde deja el vehículo. "visitor_spot" pide el estacionamiento; "none" no pide patente. */
-  parkingOptions: Option[];
-  spots: Option[];
-  /** Server Action que recibe unitId, kind, firstName, lastName, rut, phone, plate, parking y spotId. */
-  action: (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
+/** Datos de una visita que ya vino (por patente o RUT), para completar el formulario. */
+export type KnownVisitor = {
+  kind: string;
+  firstName: string;
+  lastName: string;
+  rut: string;
+  phone: string;
+  plate: string;
+  /** Ej: "Hoy, 10:15". */
+  lastVisit: string;
 };
 
-const fieldClass = "h-12 w-full rounded-xl border border-border bg-background px-3 text-base";
-const labelClass = "mb-1 block text-sm font-semibold";
+type Props = {
+  units: Option[];
+  kinds: (Option & { hint: string })[];
+  /** Dónde deja el vehículo. "visitor_spot" pide el estacionamiento; "none" no pide patente. */
+  parkingOptions: Option[];
+  spots: SpotOption[];
+  /** Escanear el QR de la cédula (sección encendida en Administración). */
+  idScan: boolean;
+  /** Server Action que recibe los campos del formulario. */
+  action: (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
+  /** Busca el último ingreso con esa patente o ese RUT. */
+  findAction: (query: { plate?: string; rut?: string }) => Promise<KnownVisitor | null>;
+};
+
+const empty = (kind: string, parking: string): VisitorFormFields => ({
+  unitId: "",
+  kind,
+  firstName: "",
+  lastName: "",
+  rut: "",
+  phone: "",
+  plate: "",
+  foreignPlate: "",
+  parking,
+  spotId: "",
+});
+
+const optionCard =
+  "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border bg-background p-3 transition has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-primary";
 
 /**
- * Registro de ingreso de una visita, para conserjería. El servidor valida y normaliza todo (RUT,
- * patente) y vincula la reserva si la visita ocupa un estacionamiento reservado por la vivienda.
+ * Registro de ingreso de una visita, para conserjería. Valida cada campo al salir de él (y de nuevo
+ * al corregirlo) con el mismo esquema que el servidor; completa los datos de visitas frecuentes y,
+ * si está encendido, el RUT desde el QR de la cédula.
  */
-export function VisitorEntryForm({ units, kinds, parkingOptions, spots, action }: Props) {
+export function VisitorEntryForm({ units, kinds, parkingOptions, spots, idScan, action, findAction }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  const initial = empty(kinds[0]?.value ?? "", parkingOptions[0]?.value ?? "");
+  const [values, setValues] = useState<VisitorFormFields>(initial);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [known, setKnown] = useState<string>();
+  const [seen, setSeen] = useState(state);
 
-  // * startTransition: sin él, React reinicia el formulario al enviar y se pierde lo escrito si hay un error.
+  // * Nuevo resultado del servidor: sus errores por campo o, si se registró, el formulario vacío.
+  if (state !== seen) {
+    setSeen(state);
+    if (state.status === "error" && state.fieldErrors) setErrors(state.fieldErrors);
+    if (state.status === "success") {
+      setValues(initial);
+      setErrors({});
+      setKnown(undefined);
+    }
+  }
+
+  const context = { unitIds: units.map((u) => u.value), spots: spots.map((s) => ({ id: s.value, label: s.label })) };
+  const errorFor = (next: VisitorFormFields, field: VisitorField) => {
+    const result = parseVisitorEntry(next, context);
+    return result.ok ? undefined : result.fieldErrors[field];
+  };
+
+  /** Valida un campo (al salir de él, o al escribir si ya estaba en rojo). */
+  const validate = (field: VisitorField, next = values) => setErrors((current) => ({ ...current, [field]: errorFor(next, field) }));
+
+  const change = (field: VisitorField, value: string) => {
+    const next = { ...values, [field]: value };
+    setValues(next);
+    if (errors[field]) validate(field, next);
+  };
+
+  /** Visita frecuente: completa lo que esté vacío con su último ingreso. */
+  const lookup = useCallback(
+    async (query: { plate?: string; rut?: string }) => {
+      const visitor = await findAction(query);
+      if (!visitor) return;
+      setValues((current) => ({
+        ...current,
+        kind: visitor.kind,
+        firstName: current.firstName || visitor.firstName,
+        lastName: current.lastName || visitor.lastName,
+        rut: current.rut || visitor.rut,
+        phone: current.phone || visitor.phone,
+        plate: current.plate || visitor.plate,
+      }));
+      setErrors((current) => ({ ...current, firstName: undefined, lastName: undefined, rut: undefined }));
+      setKnown(`Visita conocida (último ingreso: ${visitor.lastVisit}): completamos sus datos. Revísalos.`);
+    },
+    [findAction],
+  );
+
+  // * Estable (useCallback): el escáner reinicia la cámara si cambia.
+  const onScan = useCallback(
+    (rut: string) => {
+      setValues((current) => ({ ...current, rut: formatRut(rut) }));
+      setErrors((current) => ({ ...current, rut: undefined }));
+      lookup({ rut });
+    },
+    [lookup],
+  );
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const result = parseVisitorEntry(values, context);
+    if (!result.ok) {
+      setErrors(result.fieldErrors);
+      // * Lleva al primer campo en rojo.
+      const first = Object.keys(result.fieldErrors)[0];
+      event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(values)) formData.set(key, value);
     startTransition(() => formAction(formData));
   }
 
+  const spotLabel = (spot: SpotOption) => {
+    if (values.unitId && spot.reservedFor.includes(values.unitId)) return `${spot.label} · reservado por esta vivienda`;
+    if (spot.busyUntil) return `${spot.label} · ocupado hasta ${spot.busyUntil}`;
+    return `${spot.label} · libre`;
+  };
+
   return (
-    <div className="space-y-4">
-      {/* * key: tras registrar un ingreso, el formulario parte de cero para la siguiente visita. */}
-      <form
-        key={state.status === "success" ? state.entryId : "form"}
-        action={formAction}
-        onSubmit={submit}
-        className="space-y-5"
+    <form onSubmit={submit} noValidate className="space-y-5">
+      <SelectField
+        id="visitor-unit"
+        name="unitId"
+        label="Vivienda a la que va"
+        value={values.unitId}
+        error={errors.unitId}
+        onChange={(e) => change("unitId", e.target.value)}
+        onBlur={() => validate("unitId")}
       >
-        <Fields units={units} kinds={kinds} parkingOptions={parkingOptions} spots={spots} />
-        <div aria-live="polite" className="min-h-6">
-          {state.status !== "idle" && (
-            <p
-              role={state.status === "error" ? "alert" : "status"}
-              className={state.status === "error" ? "font-semibold text-foreground" : "font-semibold text-primary"}
-            >
-              {state.message}
-            </p>
-          )}
-        </div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
-        >
-          {pending ? "Registrando…" : "Registrar ingreso"}
-        </button>
-      </form>
-    </div>
-  );
-}
+        <option value="" disabled>
+          Elige la vivienda
+        </option>
+        {units.map((unit) => (
+          <option key={unit.value} value={unit.value}>
+            {unit.label}
+          </option>
+        ))}
+      </SelectField>
 
-function Fields({ units, kinds, parkingOptions, spots }: Omit<Props, "action">) {
-  const [parking, setParking] = useState(parkingOptions[0]?.value ?? "");
-
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="visitor-unit" className={labelClass}>
-            Vivienda a la que va
-          </label>
-          <select id="visitor-unit" name="unitId" required defaultValue="" className={fieldClass}>
-            <option value="" disabled>
-              Elige la vivienda
-            </option>
-            {units.map((unit) => (
-              <option key={unit.value} value={unit.value}>
-                {unit.label}
-              </option>
-            ))}
-          </select>
+      <fieldset>
+        <legend className="mb-1 block text-sm font-semibold">Tipo</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {kinds.map((kind) => (
+            <label key={kind.value} className={optionCard}>
+              <input
+                type="radio"
+                name="kind"
+                value={kind.value}
+                checked={values.kind === kind.value}
+                onChange={() => change("kind", kind.value)}
+                aria-label={kind.label}
+                aria-describedby={`visitor-kind-${kind.value}`}
+                className="h-5 w-5 shrink-0 accent-primary"
+              />
+              <span aria-hidden>
+                <span className="block font-semibold">{kind.label}</span>
+                <span id={`visitor-kind-${kind.value}`} className="block text-sm text-muted">
+                  {kind.hint}
+                </span>
+              </span>
+            </label>
+          ))}
         </div>
-        <fieldset>
-          <legend className={labelClass}>Tipo</legend>
-          <div className="flex flex-wrap gap-2">
-            {kinds.map((kind, index) => (
-              <label
-                key={kind.value}
-                className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-3 has-checked:border-primary"
-              >
-                <input type="radio" name="kind" value={kind.value} defaultChecked={index === 0} className="h-5 w-5 accent-primary" />
-                {kind.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </div>
+      </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          id="visitor-first-name"
+          name="firstName"
+          label="Nombre"
+          autoComplete="off"
+          maxLength={60}
+          value={values.firstName}
+          error={errors.firstName}
+          onChange={(e) => change("firstName", e.target.value)}
+          onBlur={() => validate("firstName")}
+        />
+        <TextField
+          id="visitor-last-name"
+          name="lastName"
+          label="Apellido"
+          autoComplete="off"
+          maxLength={60}
+          value={values.lastName}
+          error={errors.lastName}
+          onChange={(e) => change("lastName", e.target.value)}
+          onBlur={() => validate("lastName")}
+        />
         <div>
-          <label htmlFor="visitor-first-name" className={labelClass}>
-            Nombre
-          </label>
-          <input id="visitor-first-name" name="firstName" required maxLength={60} autoComplete="off" className={fieldClass} />
-        </div>
-        <div>
-          <label htmlFor="visitor-last-name" className={labelClass}>
-            Apellido
-          </label>
-          <input id="visitor-last-name" name="lastName" required maxLength={60} autoComplete="off" className={fieldClass} />
-        </div>
-        <div>
-          {/**
-           * TODO: escanear con la cámara el QR de la cédula de identidad chilena para llenar el RUT, en el
-           * TODO: navegador y sin servicios externos (BarcodeDetector o jsqr/zxing: gratis y el dato no sale
-           * TODO: del celular). Formato verificado con una cédula real: un enlace del Registro Civil
-           * TODO: https://portal.sidiv.registrocivil.cl/docstatus?RUN=<rut>&type=CEDULA&serial=<n° documento>&mrz=<…>
-           * TODO: No trae el nombre: ese solo está en la MRZ del reverso (OCR, menos confiable), así que se sigue escribiendo.
-           */}
-          <label htmlFor="visitor-rut" className={labelClass}>
-            RUT
-          </label>
-          <input
+          <TextField
             id="visitor-rut"
             name="rut"
-            required
+            label="RUT"
             autoComplete="off"
             placeholder="12.345.678-5"
-            aria-describedby="visitor-rut-help"
-            className={fieldClass}
+            hint="Con o sin puntos; se revisa el dígito verificador."
+            value={values.rut}
+            error={errors.rut}
+            onChange={(e) => change("rut", e.target.value)}
+            onBlur={() => {
+              const rut = normalizeRut(values.rut);
+              setErrors((current) => ({ ...current, rut: errorFor(values, "rut") }));
+              if (!rut) return;
+              setValues((current) => ({ ...current, rut: formatRut(rut) }));
+              if (!values.firstName) lookup({ rut });
+            }}
           />
-          <p id="visitor-rut-help" className="mt-1 text-xs text-muted">
-            Con o sin puntos; se revisa el dígito verificador.
-          </p>
+          {idScan && (
+            <div className="mt-2">
+              <IdScanner parse={rutFromIdCardQr} onScan={onScan} />
+            </div>
+          )}
         </div>
-        <div>
-          <label htmlFor="visitor-phone" className={labelClass}>
-            Teléfono <span className="font-normal text-muted">(opcional)</span>
-          </label>
-          <input id="visitor-phone" name="phone" type="tel" autoComplete="off" className={fieldClass} />
-        </div>
+        <TextField
+          id="visitor-phone"
+          name="phone"
+          type="tel"
+          label={
+            <>
+              Teléfono <span className="font-normal text-muted">(opcional)</span>
+            </>
+          }
+          autoComplete="off"
+          value={values.phone}
+          error={errors.phone}
+          onChange={(e) => change("phone", e.target.value)}
+          onBlur={() => validate("phone")}
+        />
       </div>
 
       <fieldset>
-        <legend className={labelClass}>Dónde deja el vehículo</legend>
+        <legend className="mb-1 block text-sm font-semibold">Dónde deja el vehículo</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {parkingOptions.map((option) => (
-            <label
-              key={option.value}
-              className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-3 has-checked:border-primary"
-            >
+            <label key={option.value} className={optionCard}>
               <input
                 type="radio"
                 name="parking"
                 value={option.value}
-                checked={parking === option.value}
-                onChange={() => setParking(option.value)}
-                className="h-5 w-5 accent-primary"
+                checked={values.parking === option.value}
+                onChange={() => change("parking", option.value)}
+                className="h-5 w-5 shrink-0 accent-primary"
               />
               {option.label}
             </label>
@@ -173,41 +288,90 @@ function Fields({ units, kinds, parkingOptions, spots }: Omit<Props, "action">) 
         </div>
       </fieldset>
 
-      {parking !== "none" && (
+      {values.parking !== "none" && (
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="visitor-plate" className={labelClass}>
-              Patente
-            </label>
-            <input
+            <TextField
               id="visitor-plate"
               name="plate"
-              required
+              label="Patente"
               autoComplete="off"
               autoCapitalize="characters"
-              placeholder="ABCD12"
-              className={`${fieldClass} uppercase`}
+              placeholder={values.foreignPlate ? "AB123CD" : "AAAA-00"}
+              hint={values.foreignPlate ? "Patente extranjera: 4 a 8 letras y números." : "Autos: AAAA-00 o AA-0000. Motos: AAA-00 o AA-000."}
+              className="[&_input]:uppercase"
+              value={values.plate}
+              error={errors.plate}
+              onChange={(e) => change("plate", e.target.value)}
+              onBlur={() => {
+                const plate = normalizePlate(values.plate, { foreign: Boolean(values.foreignPlate) });
+                setErrors((current) => ({ ...current, plate: errorFor(values, "plate") }));
+                if (!plate) return;
+                setValues((current) => ({ ...current, plate: formatPlate(plate) }));
+                if (!values.firstName) lookup({ plate });
+              }}
             />
+            <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="foreignPlate"
+                checked={values.foreignPlate === "on"}
+                onChange={(e) => {
+                  const next = { ...values, foreignPlate: e.target.checked ? "on" : "" };
+                  setValues(next);
+                  if (values.plate) validate("plate", next);
+                }}
+                className="h-5 w-5 accent-primary"
+              />
+              Patente extranjera
+            </label>
           </div>
-          {parking === "visitor_spot" && (
-            <div>
-              <label htmlFor="visitor-spot" className={labelClass}>
-                Estacionamiento que ocupa
-              </label>
-              <select id="visitor-spot" name="spotId" required defaultValue="" className={fieldClass}>
-                <option value="" disabled>
-                  Elige el estacionamiento
-                </option>
-                {spots.map((spot) => (
-                  <option key={spot.value} value={spot.value}>
-                    {spot.label}
+          {values.parking === "visitor_spot" && (
+            <SelectField
+              id="visitor-spot"
+              name="spotId"
+              label="Estacionamiento que ocupa"
+              hint="Sin reserva de la vivienda, queda ocupado hasta su salida (como máximo, lo que dura una reserva)."
+              value={values.spotId}
+              error={errors.spotId}
+              onChange={(e) => change("spotId", e.target.value)}
+              onBlur={() => validate("spotId")}
+            >
+              <option value="" disabled>
+                Elige el estacionamiento
+              </option>
+              {spots.map((spot) => {
+                const blocked = Boolean(spot.busyUntil) && !(values.unitId && spot.reservedFor.includes(values.unitId));
+                return (
+                  <option key={spot.value} value={spot.value} disabled={blocked}>
+                    {spotLabel(spot)}
                   </option>
-                ))}
-              </select>
-            </div>
+                );
+              })}
+            </SelectField>
           )}
         </div>
       )}
-    </>
+
+      <div aria-live="polite" className="min-h-6 space-y-1">
+        {known && <p className="text-sm font-semibold text-accent-text">{known}</p>}
+        {state.status !== "idle" && (
+          <p
+            role={state.status === "error" ? "alert" : "status"}
+            className={state.status === "error" ? "font-semibold text-danger" : "font-semibold text-primary"}
+          >
+            {state.message}
+          </p>
+        )}
+      </div>
+
+      <button
+        type="submit"
+        disabled={pending}
+        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
+      >
+        {pending ? "Registrando…" : "Registrar ingreso"}
+      </button>
+    </form>
   );
 }

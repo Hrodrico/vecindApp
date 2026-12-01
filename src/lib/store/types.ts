@@ -30,6 +30,10 @@ export type VisitorEntryQuery = {
   unitId?: string;
   /** Solo los que entraron desde este momento. */
   from?: Date;
+  /** Solo los que entraron antes de este momento. */
+  to?: Date;
+  /** Como máximo esta cantidad (los más recientes). */
+  limit?: number;
   /** Solo quienes siguen dentro (sin salida registrada). */
   open?: boolean;
 };
@@ -54,6 +58,19 @@ export type DataStore = {
   staffCancelParkingReservation(id: string, now: Date): Promise<ParkingReservation | null>;
   getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]>;
   registerVisitorEntry(input: VisitorEntryInput & { reservationId?: string }, now: Date): Promise<VisitorEntry>;
+  /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
+  findLastVisitor(query: { plate?: string; rut?: string }): Promise<VisitorEntry | null>;
+  /**
+   * Personal: ocupación de una visita sin reserva (reserva de la vivienda a nombre de quien la
+   * registra). "taken" si el estacionamiento se ocupó entretanto.
+   */
+  createVisitorOccupancy(input: {
+    unitId: string;
+    spotId: string;
+    personId: string;
+    startsAt: Date;
+    endsAt: Date;
+  }): Promise<{ ok: true; reservationId: string } | { ok: false; reason: "taken" }>;
   /** null si la visita no existe o ya salió; `released`: si liberó la reserva en curso que ocupaba. */
   registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null>;
   getWallTags(): Promise<WallTag[]>;

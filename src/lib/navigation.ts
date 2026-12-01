@@ -29,6 +29,9 @@ const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "community"];
 
 export const ADMIN_HREF = "/administracion";
 
+/** Historial de visitas con búsqueda, para conserjería y administración. */
+export const VISITOR_HISTORY_HREF = "/visitas/historial";
+
 /** Mantenedor de etiquetas del muro. Para quien publica en el muro. */
 export const WALL_TAGS_HREF = "/muro/etiquetas";
 
