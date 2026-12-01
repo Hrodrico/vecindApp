@@ -8,12 +8,21 @@ import { startOfLocalDay } from "@/lib/datetime";
 import { ADMIN_HREF, VISITOR_HISTORY_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
-import { visitorKindHints, visitorKindLabels, visitorKinds, visitorParkingLabels, visitorParkingOptions } from "@/lib/visitors";
+import {
+  MAX_VISITOR_NOTE,
+  visitorKindCountsTowardLimit,
+  visitorKindHints,
+  visitorKindLabels,
+  visitorKinds,
+  visitorParkingLabels,
+  visitorParkingOptions,
+} from "@/lib/visitors";
 import { Container } from "@/components/layout/Container";
 import { VisitorEntryForm } from "@/components/visitors/VisitorEntryForm";
+import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
-import { findVisitorAction, registerVisitorAction, registerVisitorExitAction } from "../actions";
-import { spotOptions, visitorEntryItems } from "./view";
+import { extendVisitorStayAction, findVisitorAction, registerVisitorAction, registerVisitorExitAction } from "../actions";
+import { reservationsFromFor, spotOptions, stayAlerts, unitLoads, visitorEntryItems } from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.visitors,
@@ -80,15 +89,19 @@ async function VisitorsContent() {
 }
 
 async function StaffView({ now }: { now: Date }) {
-  const [inside, today, units, reservations, features] = await Promise.all([
+  const [inside, today, units, features] = await Promise.all([
     getVisitorEntries({ open: true }),
     getVisitorEntries({ from: startOfLocalDay(now, site.timeZone) }),
     getUnits(),
-    // * El personal ve las reservas de todas las viviendas: para saber qué estacionamiento está libre.
-    getParkingReservations({ from: now }),
     getEnabledFeatures(),
   ]);
+  /**
+   * * El personal ve las reservas de todas las viviendas: qué estacionamiento está libre, cuántas
+   * * tiene cada vivienda y el plazo de quienes siguen dentro (desde que entró el primero).
+   */
+  const reservations = await getParkingReservations({ from: reservationsFromFor(inside, now) });
   const left = today.filter((entry) => entry.exitedAt);
+  const alerts = stayAlerts(inside, reservations, now);
 
   return (
     <>
@@ -98,9 +111,16 @@ async function StaffView({ now }: { now: Date }) {
         </h2>
         <VisitorEntryForm
           units={units.map(({ id, label }) => ({ value: id, label }))}
-          kinds={visitorKinds.map((kind) => ({ value: kind, label: visitorKindLabels[kind], hint: visitorKindHints[kind] }))}
+          kinds={visitorKinds.map((kind) => ({
+            value: kind,
+            label: visitorKindLabels[kind],
+            hint: visitorKindHints[kind],
+            countsTowardLimit: visitorKindCountsTowardLimit[kind],
+          }))}
           parkingOptions={visitorParkingOptions.map((option) => ({ value: option, label: visitorParkingLabels[option] }))}
-          spots={spotOptions(reservations, now)}
+          spots={spotOptions(reservations, now, inside)}
+          unitLoads={unitLoads(units, reservations, now)}
+          maxPerUnit={site.parking.rules.maxActivePerUnit}
           idScan={features.visitorsIdScan}
           action={registerVisitorAction}
           findAction={findVisitorAction}
@@ -111,11 +131,18 @@ async function StaffView({ now }: { now: Date }) {
         <h2 id="dentro" className="text-lg font-semibold">
           Dentro del condominio <span className="font-normal text-muted">({inside.length})</span>
         </h2>
+        <StayAlert
+          {...alerts}
+          hint="Avisa a la vivienda y, si ya venció, a la administración. Luego registra la salida o extiende el plazo."
+        />
         <VisitorEntryList
-          items={visitorEntryItems(inside, units, now, { withRut: true })}
+          items={visitorEntryItems(inside, units, now, { withRut: true, reservations })}
           emptyText="No hay visitas dentro del condominio."
           exitAction={registerVisitorExitAction}
           searchLabel="Buscar por patente, nombre, RUT o vivienda"
+          extendAction={extendVisitorStayAction}
+          extendOptions={site.visitors.extendHourOptions.map((hours) => ({ value: String(hours), label: `${hours} h` }))}
+          maxNoteLength={MAX_VISITOR_NOTE}
         />
       </section>
 
@@ -131,3 +158,4 @@ async function StaffView({ now }: { now: Date }) {
     </>
   );
 }
+

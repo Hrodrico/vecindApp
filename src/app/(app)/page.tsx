@@ -10,11 +10,13 @@ import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { BadgeIcon, ChevronRightIcon, ParkingIcon } from "@/components/ui/icons";
+import { StayAlert } from "@/components/visitors/StayAlert";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
 import { reservationListItems } from "./estacionamientos/view";
+import { reservationsFromFor, stayAlerts } from "./visitas/view";
 
 export default function HomePage() {
   return (
@@ -32,9 +34,12 @@ async function HomeContent() {
   const [busy, mine] = modules.parking
     ? await Promise.all([getBusySlots(now), unit ? getParkingReservations({ from: now, unitId: unit.id }) : []])
     : [[], []];
-  // * Conserjería ve en el inicio cuántas visitas siguen dentro, para registrar sus salidas.
-  const inside =
-    modules.visitors && can(resident.role, "visitors:manage") ? (await getVisitorEntries({ open: true })).length : undefined;
+  // * Conserjería ve en el inicio cuántas visitas siguen dentro y cuántas tienen el plazo vencido o por vencer.
+  const insideEntries = modules.visitors && can(resident.role, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
+  const inside = insideEntries?.length;
+  const alerts = insideEntries
+    ? stayAlerts(insideEntries, await getParkingReservations({ from: reservationsFromFor(insideEntries, now) }), now)
+    : undefined;
   // * Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado.
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
@@ -84,6 +89,8 @@ async function HomeContent() {
           )}
         </section>
       )}
+
+      {alerts && <StayAlert {...alerts} hint="Revísalas en Visitas." />}
 
       {inside !== undefined && (
         <Link

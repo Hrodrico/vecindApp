@@ -17,6 +17,8 @@ export type SpotOption = {
   reservedFor: string[];
   /** Si está ocupado ahora: hasta qué hora, ej: "18:00". */
   busyUntil?: string;
+  /** Ocupado por una visita pasada de plazo (sigue ahí hasta que se registre su salida). */
+  overstayed?: boolean;
 };
 
 export type VisitorFormState =
@@ -39,10 +41,15 @@ export type KnownVisitor = {
 
 type Props = {
   units: Option[];
-  kinds: (Option & { hint: string })[];
+  /** `countsTowardLimit`: si su ocupación sin reserva cuenta para el límite de la vivienda. */
+  kinds: (Option & { hint: string; countsTowardLimit: boolean })[];
   /** Dónde deja el vehículo. "visitor_spot" pide el estacionamiento; "none" no pide patente. */
   parkingOptions: Option[];
   spots: SpotOption[];
+  /** Reservas vigentes de cada vivienda que cuentan para el límite (por id). */
+  unitLoads: Record<string, number>;
+  /** Límite de reservas vigentes por vivienda: pasado, se advierte pero la visita entra igual. */
+  maxPerUnit: number;
   /** Escanear el QR de la cédula (sección encendida en Administración). */
   idScan: boolean;
   /** Server Action que recibe los campos del formulario. */
@@ -72,7 +79,7 @@ const optionCard =
  * al corregirlo) con el mismo esquema que el servidor; completa los datos de visitas frecuentes y,
  * si está encendido, el RUT desde el QR de la cédula.
  */
-export function VisitorEntryForm({ units, kinds, parkingOptions, spots, idScan, action, findAction }: Props) {
+export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoads, maxPerUnit, idScan, action, findAction }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const initial = empty(kinds[0]?.value ?? "", parkingOptions[0]?.value ?? "");
   const [values, setValues] = useState<VisitorFormFields>(initial);
@@ -153,9 +160,24 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, idScan, 
 
   const spotLabel = (spot: SpotOption) => {
     if (values.unitId && spot.reservedFor.includes(values.unitId)) return `${spot.label} · reservado por esta vivienda`;
+    if (spot.overstayed) return `${spot.label} · ocupado (plazo vencido)`;
     if (spot.busyUntil) return `${spot.label} · ocupado hasta ${spot.busyUntil}`;
     return `${spot.label} · libre`;
   };
+
+  /**
+   * * La vivienda ya llegó al límite de reservas vigentes: la visita entra igual, pero conserjería lo
+   * * sabe antes de registrar (que una o dos viviendas no ocupen todos los estacionamientos).
+   */
+  const load = unitLoads[values.unitId] ?? 0;
+  const usesOwnReservation = spots.some((spot) => spot.value === values.spotId && spot.reservedFor.includes(values.unitId));
+  const overLimit =
+    values.parking === "visitor_spot" &&
+    Boolean(values.unitId) &&
+    kinds.find((kind) => kind.value === values.kind)?.countsTowardLimit === true &&
+    !usesOwnReservation &&
+    load >= maxPerUnit;
+  const unitLabel = units.find((unit) => unit.value === values.unitId)?.label;
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
@@ -341,7 +363,7 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, idScan, 
                 Elige el estacionamiento
               </option>
               {spots.map((spot) => {
-                const blocked = Boolean(spot.busyUntil) && !(values.unitId && spot.reservedFor.includes(values.unitId));
+                const blocked = (Boolean(spot.busyUntil) || Boolean(spot.overstayed)) && !(values.unitId && spot.reservedFor.includes(values.unitId));
                 return (
                   <option key={spot.value} value={spot.value} disabled={blocked}>
                     {spotLabel(spot)}
@@ -354,6 +376,12 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, idScan, 
       )}
 
       <div aria-live="polite" className="min-h-6 space-y-1">
+        {overLimit && (
+          <p className="rounded-xl border border-border bg-background p-3 text-sm font-semibold text-accent-text">
+            {unitLabel} ya tiene {load} reservas de estacionamiento vigentes (máximo {maxPerUnit}). La visita entra igual y sería la{" "}
+            {load + 1}.ª: avisa a la vivienda.
+          </p>
+        )}
         {known && <p className="text-sm font-semibold text-accent-text">{known}</p>}
         {state.status !== "idle" && (
           <p

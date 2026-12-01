@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 import {
   cancelParkingReservation,
   createVisitorOccupancy,
+  extendVisitorStay,
   findLastVisitor,
   getBusySlots,
   getEnabledModules,
@@ -14,6 +15,7 @@ import {
   getResidents,
   getUnit,
   getUnits,
+  getVisitorEntries,
   registerVisitorEntry,
   registerVisitorExit,
   reserveParkingSpot,
@@ -23,7 +25,15 @@ import {
 import { sendEmail } from "@/lib/email";
 import { moduleHrefs } from "@/lib/navigation";
 import { reservationCancelledByStaffEmail } from "@/lib/notifications";
-import { findReservationForVisitor, parseVisitorEntry, visitorOccupancy } from "@/lib/visitors";
+import {
+  extendedStay,
+  findReservationForVisitor,
+  MAX_VISITOR_NOTE,
+  parseVisitorEntry,
+  visitorKindCountsTowardLimit,
+  visitorOccupancy,
+} from "@/lib/visitors";
+import { currentForUnit } from "@/lib/parking";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeRut } from "@/lib/rut";
 import { isContractedToggle } from "@/lib/features";
@@ -173,12 +183,8 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
   let note = "";
   if (input.spotId) {
     const spotLabel = site.parking.spots.find((spot) => spot.id === input.spotId)?.label ?? input.spotId;
-    const reservation = findReservationForVisitor(
-      await getParkingReservations({ from: now, unitId: input.unitId }),
-      input.unitId,
-      input.spotId,
-      now,
-    );
+    const unitReservations = await getParkingReservations({ from: now, unitId: input.unitId });
+    const reservation = findReservationForVisitor(unitReservations, input.unitId, input.spotId, now);
     if (reservation) {
       reservationId = reservation.id;
       note = ` Ocupa el ${spotLabel} con la reserva de la vivienda hasta las ${time(new Date(reservation.endsAt))}.`;
@@ -186,12 +192,26 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       const occupancy = visitorOccupancy(await getBusySlots(now), input.spotId, now, site.parking.rules.maxHours);
       const taken = { status: "error" as const, message: "Revisa los campos marcados.", fieldErrors: { spotId: `El ${spotLabel} está ocupado ahora. Elige otro.` } };
       if (!occupancy) return taken;
-      const created = await createVisitorOccupancy({ unitId: input.unitId, spotId: input.spotId, personId: resident.id, ...occupancy });
+      // * Un servicio no cuenta para el límite de la vivienda; una visita sí, pero entra igual aunque lo pase.
+      const countsTowardLimit = visitorKindCountsTowardLimit[input.kind];
+      const created = await createVisitorOccupancy({
+        unitId: input.unitId,
+        spotId: input.spotId,
+        personId: resident.id,
+        startsAt: occupancy.startsAt,
+        endsAt: occupancy.endsAt,
+        countsTowardLimit,
+      });
       if (!created.ok) return taken;
       reservationId = created.reservationId;
       note =
         ` Ocupa el ${spotLabel} hasta las ${time(occupancy.endsAt)}` +
         (occupancy.shortened ? ": desde esa hora lo tiene reservado otra vivienda." : ` (${site.parking.rules.maxHours} h).`);
+      const { maxActivePerUnit } = site.parking.rules;
+      const load = currentForUnit(unitReservations, input.unitId, now).length;
+      if (countsTowardLimit && load >= maxActivePerUnit) {
+        note += ` Ojo: ${unitLabel} ya tenía ${load} reservas vigentes (máximo ${maxActivePerUnit}); con esta visita son ${load + 1}.`;
+      }
     }
     note += " Se libera al registrar su salida.";
   }
@@ -240,6 +260,50 @@ export async function registerVisitorExitAction(_prev: VisitorExitState, formDat
   return {
     status: "success",
     message: result.released ? "Salida registrada. El estacionamiento que ocupaba quedó libre." : "Salida registrada.",
+  };
+}
+
+/**
+ * Conserjería o administración extienden el plazo de una visita que sigue dentro, sin pasar la
+ * siguiente reserva de ese estacionamiento. La nota (ej: quién lo autorizó) queda en la visita.
+ */
+export async function extendVisitorStayAction(_prev: VisitorExitState, formData: FormData): Promise<VisitorExitState> {
+  const { resident } = await getSession();
+  if (!can(resident.role, "visitors:manage")) return { status: "error", message: "Tu perfil no puede extender plazos." };
+  if (!(await getEnabledModules()).visitors) {
+    return { status: "error", message: "El registro de visitas está desactivado por la administración." };
+  }
+  const hours = Number(formData.get("hours"));
+  if (!site.visitors.extendHourOptions.includes(hours)) return { status: "error", message: "Elige cuántas horas extender." };
+  const note = String(formData.get("note") ?? "").trim();
+  if (note.length > MAX_VISITOR_NOTE) return { status: "error", message: `La nota puede tener como máximo ${MAX_VISITOR_NOTE} caracteres.` };
+
+  const now = new Date();
+  const id = String(formData.get("id") ?? "");
+  const gone = { status: "error" as const, message: "Esa visita ya salió o no ocupa un estacionamiento de visitas." };
+  const entry = (await getVisitorEntries({ open: true })).find((e) => e.id === id);
+  if (!entry?.reservationId) return gone;
+  const reservations = await getParkingReservations({ from: new Date(entry.enteredAt) });
+  const reservation = reservations.find((r) => r.id === entry.reservationId);
+  if (!reservation) return gone;
+
+  const spotLabel = site.parking.spots.find((spot) => spot.id === reservation.spotId)?.label ?? reservation.spotId;
+  const taken = {
+    status: "error" as const,
+    message: `El ${spotLabel} ya lo tiene reservado otra vivienda: la visita debe cambiarse de estacionamiento o retirarse.`,
+  };
+  const stay = extendedStay(reservation, reservations, hours, now);
+  if (!stay) return taken;
+  const result = await extendVisitorStay(id, stay.endsAt, note || undefined, now);
+  if (result === "taken") return taken;
+  if (result === "not-found") return gone;
+  refresh();
+  const until = localTime(stay.endsAt, site.timeZone);
+  return {
+    status: "success",
+    message: stay.shortened
+      ? `Plazo extendido solo hasta las ${until}: a esa hora el ${spotLabel} lo tiene reservado otra vivienda.`
+      : `Plazo extendido hasta las ${until}.`,
   };
 }
 

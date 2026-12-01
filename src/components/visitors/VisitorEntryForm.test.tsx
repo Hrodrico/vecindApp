@@ -11,8 +11,8 @@ const props = {
     { value: "u2", label: "Casa 2" },
   ],
   kinds: [
-    { value: "visit", label: "Visita", hint: "Familia o amigos" },
-    { value: "contractor", label: "Servicio", hint: "Maestro, técnico o empresa" },
+    { value: "visit", label: "Visita", hint: "Familia o amigos", countsTowardLimit: true },
+    { value: "contractor", label: "Servicio", hint: "Maestro, técnico o empresa", countsTowardLimit: false },
   ],
   parkingOptions: [
     { value: "visitor_spot", label: "Estacionamiento de visitas" },
@@ -22,7 +22,10 @@ const props = {
   spots: [
     { value: "7", label: "Estacionamiento 7", reservedFor: [] },
     { value: "8", label: "Estacionamiento 8", reservedFor: ["u2"], busyUntil: "18:00" },
+    { value: "9", label: "Estacionamiento 9", reservedFor: [], overstayed: true },
   ],
+  unitLoads: { u1: 4, u2: 1 },
+  maxPerUnit: 4,
   idScan: false,
   findAction: vi.fn<Find>(async () => null),
 };
@@ -37,6 +40,22 @@ function fill() {
 }
 
 describe("VisitorEntryForm", () => {
+  it("advierte si la vivienda ya llegó al límite de reservas, salvo para un servicio", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u1" } });
+    expect(screen.getByText(/Casa 1 ya tiene 4 reservas de estacionamiento vigentes/)).toHaveTextContent("sería la 5.ª");
+    fireEvent.click(screen.getByRole("radio", { name: "Servicio" }));
+    expect(screen.queryByText(/ya tiene 4 reservas/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Visita" }));
+    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    expect(screen.queryByText(/ya tiene/)).not.toBeInTheDocument();
+  });
+
+  it("no deja elegir un estacionamiento ocupado por una visita con el plazo vencido", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} />);
+    expect(screen.getByRole("option", { name: "Estacionamiento 9 · ocupado (plazo vencido)" })).toBeDisabled();
+  });
+
   it("muestra el tipo con su explicación", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
     expect(screen.getByRole("radio", { name: "Servicio" })).toHaveAccessibleDescription("Maestro, técnico o empresa");

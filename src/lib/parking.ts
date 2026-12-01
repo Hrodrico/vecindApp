@@ -52,9 +52,12 @@ export function overlaps(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): bo
   return aStart < bEnd && bStart < aEnd;
 }
 
-/** Reservas vigentes de una vivienda: cuentan para el tope `maxActivePerUnit`. */
+/**
+ * Reservas vigentes de una vivienda que cuentan para el tope `maxActivePerUnit`. La ocupación de un
+ * servicio (`countsTowardLimit: false`) no cuenta.
+ */
 export function currentForUnit(reservations: ParkingReservation[], unitId: string, now: Date) {
-  return reservations.filter((r) => r.unitId === unitId && isCurrent(r, now));
+  return reservations.filter((r) => r.unitId === unitId && r.countsTowardLimit !== false && isCurrent(r, now));
 }
 
 /** Estacionamientos que no tienen reservas en el rango pedido. */

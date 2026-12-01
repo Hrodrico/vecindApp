@@ -58,6 +58,14 @@ export type ParkingRules = {
   slotMinutes: number;
 };
 
+/** Plazo de las visitas que ocupan un estacionamiento de visitas. */
+export type VisitorRules = {
+  /** Minutos antes de que venza el plazo en que conserjería ve el aviso (para avisar a la vivienda). */
+  warningMinutes: number;
+  /** Horas que conserjería o la administración pueden sumar al plazo, ej: [1, 2, 4]. */
+  extendHourOptions: number[];
+};
+
 /**
  * Fotos del muro. La app las comprime en el celular antes de subirlas (WebP, o JPEG si el navegador
  * no codifica WebP) y el servidor vuelve a validar cantidad, dimensiones y peso.
@@ -149,4 +157,5 @@ export type SiteConfig = {
     notices?: ParkingNotice[];
   };
   wall: WallRules;
+  visitors: VisitorRules;
 };

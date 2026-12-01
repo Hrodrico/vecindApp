@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { BusySlot, ParkingReservation, VisitorEntry } from "@/types/content";
 import type { ParkingSpot } from "@/types/site";
 import {
+  extendedStay,
   findReservationForVisitor,
   matchesVisitorQuery,
+  overstaySlots,
   parseVisitorEntry,
   plateSchema,
   rutFromIdCardQr,
   rutSchema,
   visitorOccupancy,
+  visitorStay,
   type VisitorFormFields,
 } from "./visitors";
 
@@ -157,6 +160,68 @@ describe("visitorOccupancy", () => {
 
   it("no ocupa un estacionamiento ya ocupado", () => {
     expect(visitorOccupancy([slot("2", "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z")], "2", now, 8)).toBeNull();
+  });
+});
+
+describe("plazo de una visita", () => {
+  const now = new Date("2026-12-01T15:10:00Z");
+  const reservation = (id: string, startsAt: string, endsAt: string, extra: Partial<ParkingReservation> = {}): ParkingReservation => ({
+    id,
+    spotId: "2",
+    unitId: "casa-1",
+    residentId: "conserje",
+    startsAt,
+    endsAt,
+    createdAt: startsAt,
+    ...extra,
+  });
+  const own = reservation("propia", "2026-12-01T07:00:00Z", "2026-12-01T15:00:00Z");
+  const entry: VisitorEntry = {
+    id: "e1",
+    unitId: "casa-1",
+    kind: "visit",
+    firstName: "Juan",
+    lastName: "Pérez",
+    rut: "12345678-5",
+    plate: "BBCC12",
+    parking: "visitor_spot",
+    spotId: "2",
+    reservationId: "propia",
+    enteredAt: "2026-12-01T07:00:00Z",
+  };
+
+  it("avisa antes de que venza y marca el vencido", () => {
+    const at = (endsAt: string) => visitorStay(entry, { endsAt }, now, 30)?.status;
+    expect(at("2026-12-01T18:00:00Z")).toBe("ok");
+    expect(at("2026-12-01T15:40:00Z")).toBe("soon");
+    expect(at("2026-12-01T15:10:00Z")).toBe("overdue");
+    expect(visitorStay({ ...entry, exitedAt: now.toISOString() }, own, now, 30)).toBeNull();
+    expect(visitorStay({ ...entry, spotId: undefined }, own, now, 30)).toBeNull();
+  });
+
+  it("una visita vencida sigue ocupando su estacionamiento hasta una hora más", () => {
+    expect(overstaySlots([entry], [own], now)).toEqual([
+      { spotId: "2", startsAt: "2026-12-01T15:00:00Z", endsAt: "2026-12-01T16:10:00.000Z" },
+    ]);
+    expect(overstaySlots([{ ...entry, exitedAt: now.toISOString() }], [own], now)).toEqual([]);
+    expect(overstaySlots([entry], [{ ...own, endsAt: "2026-12-01T18:00:00Z" }], now)).toEqual([]);
+  });
+
+  it("extiende desde ahora si ya venció, o desde el plazo si aún no vence", () => {
+    expect(extendedStay(own, [own], 2, now)).toEqual({ endsAt: new Date("2026-12-01T17:10:00Z"), shortened: false });
+    const later = { ...own, endsAt: "2026-12-01T16:00:00Z" };
+    expect(extendedStay(later, [later], 1, now)).toEqual({ endsAt: new Date("2026-12-01T17:00:00Z"), shortened: false });
+  });
+
+  it("no pasa la siguiente reserva de ese estacionamiento", () => {
+    const next = reservation("siguiente", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z", { unitId: "casa-2" });
+    const otherSpot = reservation("otro", "2026-12-01T15:30:00Z", "2026-12-01T17:00:00Z", { spotId: "1" });
+    expect(extendedStay(own, [own, next, otherSpot], 4, now)).toEqual({ endsAt: new Date("2026-12-01T16:00:00Z"), shortened: true });
+  });
+
+  it("no extiende si otra reserva ya ocupa el estacionamiento", () => {
+    const meanwhile = reservation("entremedio", "2026-12-01T15:05:00Z", "2026-12-01T16:00:00Z", { unitId: "casa-2" });
+    expect(extendedStay(own, [own, meanwhile], 1, now)).toBeNull();
   });
 });
 

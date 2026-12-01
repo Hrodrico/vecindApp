@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getBusySlots, getEnabledModules, getParkingReservations } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
+import { currentForUnit } from "@/lib/parking";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
@@ -121,7 +122,8 @@ async function ParkingContent() {
             <h2 id="mis-reservas" className="text-lg font-semibold">
               Reservas de {unit.label}{" "}
               <span className="font-normal text-muted">
-                ({mine.length} de {rules.maxActivePerUnit})
+                {/* * La ocupación de un servicio no cuenta para el límite. */}
+                ({currentForUnit(mine, unit.id, now).length} de {rules.maxActivePerUnit})
               </span>
             </h2>
             <ReservationList

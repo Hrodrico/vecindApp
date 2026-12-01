@@ -94,6 +94,20 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(photoQuality).toBeLessThanOrEqual(1);
     });
 
+    it("define el aviso y las extensiones del plazo de las visitas", () => {
+      const { warningMinutes, extendHourOptions } = config.visitors;
+      expect(Number.isInteger(warningMinutes)).toBe(true);
+      expect(warningMinutes).toBeGreaterThan(0);
+      expect(warningMinutes).toBeLessThan(rules.maxHours * 60);
+      expect(extendHourOptions.length).toBeGreaterThan(0);
+      for (const hours of extendHourOptions) {
+        expect(Number.isInteger(hours)).toBe(true);
+        expect(hours).toBeGreaterThan(0);
+        expect(hours).toBeLessThanOrEqual(rules.maxHours);
+      }
+      expect(new Set(extendHourOptions).size).toBe(extendHourOptions.length);
+    });
+
     it("usa bloques que dividen la hora y la duración máxima", () => {
       expect(60 % rules.slotMinutes).toBe(0);
       expect((rules.maxHours * 60) % rules.slotMinutes).toBe(0);

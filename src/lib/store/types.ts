@@ -70,9 +70,16 @@ export type DataStore = {
     personId: string;
     startsAt: Date;
     endsAt: Date;
+    /** false para un servicio: no cuenta para el límite de reservas de la vivienda. */
+    countsTowardLimit: boolean;
   }): Promise<{ ok: true; reservationId: string } | { ok: false; reason: "taken" }>;
   /** null si la visita no existe o ya salió; `released`: si liberó la reserva en curso que ocupaba. */
   registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null>;
+  /**
+   * Personal: la reserva que ocupa una visita que sigue dentro termina en `until`; la nota se agrega a
+   * las de la visita. "taken" si choca con otra reserva; "not-found" si ya salió o no ocupa una.
+   */
+  extendVisitorStay(id: string, until: Date, note: string | undefined, now: Date): Promise<"ok" | "taken" | "not-found">;
   getWallTags(): Promise<WallTag[]>;
   createWallTag(name: string): Promise<void>;
   updateWallTag(id: string, changes: { name?: string; active?: boolean }): Promise<void>;
