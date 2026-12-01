@@ -13,7 +13,7 @@ export const config: SiteConfig = {
   shortName: "Santa Herminia IV",
   tagline: "La comunidad de Santa Herminia IV",
   description: "App privada de los vecinos del Condominio Santa Herminia IV.",
-  url: "https://santa-herminia-iv.vercel.app",
+  url: "https://vecindapp-fawn.vercel.app",
   locale: "es-CL",
   timeZone: "America/Santiago",
   contact: {},
