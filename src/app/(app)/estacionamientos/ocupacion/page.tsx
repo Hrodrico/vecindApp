@@ -9,6 +9,7 @@ import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { AllReservationsList } from "@/components/parking/AllReservationsList";
 import { SpotGrid } from "@/components/parking/SpotGrid";
+import { staffReservationAction } from "../../actions";
 import { allReservationsItems, spotGridItems } from "../view";
 
 export const metadata: Metadata = {
@@ -67,6 +68,7 @@ async function OccupancyContent() {
         <AllReservationsList
           items={allReservationsItems(reservations, units, residents, now)}
           emptyText="No hay reservas para hoy ni próximas."
+          action={can(resident.role, "parking:cancel-any") ? staffReservationAction : undefined}
         />
       </section>
     </>

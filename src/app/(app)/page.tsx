@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBusySlots, getEnabledModules, getParkingReservations } from "@/lib/data";
+import { getBusySlots, getEnabledModules, getParkingReservations, getVisitorEntries } from "@/lib/data";
 import { moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { spotStatus } from "@/lib/parking";
 import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
-import { ChevronRightIcon, ParkingIcon } from "@/components/ui/icons";
+import { BadgeIcon, ChevronRightIcon, ParkingIcon } from "@/components/ui/icons";
 import { reservationListItems } from "./estacionamientos/view";
 
 export default function HomePage() {
@@ -27,6 +27,9 @@ async function HomeContent() {
   const [busy, mine] = modules.parking
     ? await Promise.all([getBusySlots(now), unit ? getParkingReservations({ from: now, unitId: unit.id }) : []])
     : [[], []];
+  // * Conserjería ve en el inicio cuántas visitas siguen dentro, para registrar sus salidas.
+  const inside =
+    modules.visitors && can(resident.role, "visitors:manage") ? (await getVisitorEntries({ open: true })).length : undefined;
   const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
 
   return (
@@ -66,6 +69,22 @@ async function HomeContent() {
             </>
           )}
         </section>
+      )}
+
+      {inside !== undefined && (
+        <Link
+          href={moduleHrefs.visitors}
+          className="flex items-center gap-4 rounded-3xl border border-border bg-surface p-5 transition active:scale-[0.98] motion-reduce:active:scale-100"
+        >
+          <BadgeIcon className="h-10 w-10 shrink-0 text-primary" />
+          <span className="flex-1">
+            <span className="block text-lg font-semibold">{site.labels.visitors}</span>
+            <span className="block text-sm text-muted">
+              {inside === 1 ? "1 visita dentro" : `${inside} visitas dentro`} · Registrar ingreso o salida
+            </span>
+          </span>
+          <ChevronRightIcon className="h-6 w-6 shrink-0" />
+        </Link>
       )}
     </>
   );

@@ -1,0 +1,53 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { VisitorEntryList, type VisitorEntryItem, type VisitorExitState } from "./VisitorEntryList";
+
+const items: VisitorEntryItem[] = [
+  {
+    id: "a",
+    name: "Juan Pérez",
+    kindLabel: "Visita",
+    unitLabel: "Casa 2",
+    vehicleLabel: "ABCD12 · Estacionamiento 7",
+    enteredLabel: "Entró hoy a las 10:15",
+    rutLabel: "12.345.678-5",
+  },
+  {
+    id: "b",
+    name: "María Soto",
+    kindLabel: "Maestro o empresa",
+    unitLabel: "Casa 3",
+    vehicleLabel: "Sin vehículo",
+    enteredLabel: "Entró hoy a las 09:00",
+    exitedLabel: "Salió a las 11:00",
+  },
+];
+
+describe("VisitorEntryList", () => {
+  it("muestra quién vino, a qué vivienda, el vehículo y los horarios", () => {
+    render(<VisitorEntryList items={items} emptyText="" />);
+    expect(screen.getByText("Juan Pérez · Casa 2")).toBeInTheDocument();
+    expect(screen.getByText("ABCD12 · Estacionamiento 7")).toBeInTheDocument();
+    expect(screen.getByText(/RUT 12.345.678-5/)).toBeInTheDocument();
+    expect(screen.getByText("Entró hoy a las 09:00 · Salió a las 11:00")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("muestra el texto vacío", () => {
+    render(<VisitorEntryList items={[]} emptyText="Nadie dentro." />);
+    expect(screen.getByText("Nadie dentro.")).toBeInTheDocument();
+  });
+
+  it("con acción permite registrar la salida de quien sigue dentro", async () => {
+    const exitAction = vi.fn<(state: VisitorExitState, formData: FormData) => Promise<VisitorExitState>>(async () => ({
+      status: "success",
+      message: "Salida registrada.",
+    }));
+    render(<VisitorEntryList items={items} emptyText="" exitAction={exitAction} />);
+    expect(screen.queryByRole("button", { name: "Registrar salida de María Soto" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Registrar salida de Juan Pérez" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Salida registrada."));
+    expect(exitAction.mock.calls[0]?.[1].get("id")).toBe("a");
+  });
+});

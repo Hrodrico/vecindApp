@@ -1,6 +1,6 @@
 import { activeSite } from "@/sites";
 import { validateReservation } from "@/lib/parking";
-import type { ParkingReservation, Resident } from "@/types/content";
+import type { ParkingReservation, Resident, VisitorEntry } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import type { DataStore } from "./types";
 
@@ -11,13 +11,16 @@ import type { DataStore } from "./types";
 
 type Store = {
   reservations: ParkingReservation[];
+  visitorEntries: VisitorEntry[];
   /** Módulos y secciones apagados desde la app. Lo que no aparece, sigue encendido. */
   disabledToggles: ToggleKey[];
 };
 
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
 const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
-const store: Store = (globalStore.__vecindappStore ??= { reservations: [], disabledToggles: [] });
+const store: Store = (globalStore.__vecindappStore ??= { reservations: [], visitorEntries: [], disabledToggles: [] });
+// * Un almacenamiento creado antes de agregar las visitas (recarga de `next dev`) no las tiene.
+store.visitorEntries ??= [];
 
 const { config, demo } = activeSite;
 
@@ -90,6 +93,44 @@ export const memoryStore: DataStore = {
     return true;
   },
 
+  async staffCancelParkingReservation(id, now) {
+    const reservation = store.reservations.find((r) => r.id === id);
+    if (!reservation || reservation.cancelledAt || new Date(reservation.endsAt) <= now) return null;
+    const before = { ...reservation };
+    if (new Date(reservation.startsAt) > now) reservation.cancelledAt = now.toISOString();
+    else reservation.endsAt = now.toISOString();
+    return before;
+  },
+
+  async getVisitorEntries({ unitId, from, open }) {
+    return store.visitorEntries
+      .filter(
+        (entry) =>
+          (unitId === undefined || entry.unitId === unitId) &&
+          (from === undefined || new Date(entry.enteredAt) >= from) &&
+          (!open || !entry.exitedAt),
+      )
+      .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt));
+  },
+
+  async registerVisitorEntry(input, now) {
+    const entry: VisitorEntry = { ...input, id: crypto.randomUUID(), enteredAt: now.toISOString() };
+    store.visitorEntries.push(entry);
+    return entry;
+  },
+
+  async registerVisitorExit(id, now) {
+    const entry = store.visitorEntries.find((e) => e.id === id);
+    if (!entry || entry.exitedAt) return null;
+    entry.exitedAt = now.toISOString();
+    // * Solo la reserva en curso: una futura no se toca (la visita podría volver).
+    const reservation = store.reservations.find((r) => r.id === entry.reservationId);
+    const ongoing =
+      reservation && !reservation.cancelledAt && new Date(reservation.startsAt) <= now && new Date(reservation.endsAt) > now;
+    if (ongoing) reservation.endsAt = now.toISOString();
+    return { released: Boolean(ongoing) };
+  },
+
   async getDisabledToggles() {
     return store.disabledToggles;
   },
@@ -118,5 +159,6 @@ export function demoDefaultResident(): Resident {
 /** Solo para tests: vacía el almacenamiento en memoria. */
 export function resetMemoryStore() {
   store.reservations = [];
+  store.visitorEntries = [];
   store.disabledToggles = [];
 }

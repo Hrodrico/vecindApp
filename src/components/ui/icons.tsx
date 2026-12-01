@@ -68,6 +68,17 @@ export const UsersIcon = (props: IconProps) => (
   </svg>
 );
 
+// * Credencial con persona: registro de visitas.
+export const BadgeIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="9" cy="11" r="2" />
+    <path d="M6 16a3 3 0 0 1 6 0" />
+    <path d="M15 10h3" />
+    <path d="M15 14h3" />
+  </svg>
+);
+
 export const PhoneIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" />

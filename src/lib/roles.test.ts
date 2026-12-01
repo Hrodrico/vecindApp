@@ -14,6 +14,8 @@ describe("can", () => {
 describe("can parking:view-all", () => {
   it("solo conserjería, administración y super administrador ven todas las reservas", () => {
     expect(roles.filter((role) => can(role, "parking:view-all"))).toEqual(["concierge", "admin", "superadmin"]);
+    expect(roles.filter((role) => can(role, "parking:cancel-any"))).toEqual(["concierge", "admin", "superadmin"]);
+    expect(roles.filter((role) => can(role, "visitors:manage"))).toEqual(["concierge", "admin", "superadmin"]);
   });
 
   it("conserjería no administra módulos", () => {

@@ -1,7 +1,7 @@
 import type { ResidentRole } from "@/types/content";
 
 /** Acciones que dependen del perfil. Al sumar módulos (muro, eventos) se agregan aquí. */
-export type Permission = "modules:manage" | "parking:view-all";
+export type Permission = "modules:manage" | "parking:view-all" | "parking:cancel-any" | "visitors:manage";
 
 /** Perfiles en orden de alcance, para listarlos (ej: selector del modo demo). */
 export const roles: ResidentRole[] = ["resident", "committee", "concierge", "admin", "superadmin"];
@@ -19,6 +19,10 @@ const grants: Record<Permission, ResidentRole[]> = {
   "modules:manage": ["committee", "admin"],
   // * Ocupación de estacionamientos: quién reservó cada uno (nombres y viviendas). Solo personal del condominio.
   "parking:view-all": ["concierge", "admin"],
+  // * Cancelar o liberar la reserva de cualquier vivienda (ej: la visita no vino o el residente llamó).
+  "parking:cancel-any": ["concierge", "admin"],
+  // * Registrar ingresos y salidas de visitas y ver las de todas las viviendas.
+  "visitors:manage": ["concierge", "admin"],
 };
 
 /** Perfiles que viven en el condominio: siempre tienen vivienda. */

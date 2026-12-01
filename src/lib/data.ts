@@ -5,11 +5,20 @@ import { activeSite, activeSiteId } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
-import type { BusySlot, CommunityDirectory, Member, ParkingReservation, Resident, Unit } from "@/types/content";
+import type {
+  BusySlot,
+  CommunityDirectory,
+  Member,
+  ParkingReservation,
+  Resident,
+  Unit,
+  VisitorEntry,
+  VisitorEntryInput,
+} from "@/types/content";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
-import type { ReserveResult } from "./store/types";
+import type { ReserveResult, VisitorEntryQuery } from "./store/types";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
@@ -19,7 +28,7 @@ import type { ReserveResult } from "./store/types";
  */
 const store = demoMode ? memoryStore : supabaseStore;
 
-export type { ReserveResult };
+export type { ReserveResult, VisitorEntryQuery };
 
 export function getUnits(): Promise<Unit[]> {
   return store.getUnits();
@@ -67,6 +76,33 @@ export function reserveParkingSpot(
  */
 export function cancelParkingReservation(id: string, unitId: string, now: Date): Promise<boolean> {
   return store.cancelParkingReservation(id, unitId, now);
+}
+
+/**
+ * Conserjería o administración cancela (si es futura) o libera (si está en curso) la reserva de
+ * cualquier vivienda. Devuelve la reserva como era antes, para avisar a quien la hizo; null si no se pudo.
+ * ! Quien llama debe validar el permiso `parking:cancel-any`; con Supabase, la base lo vuelve a validar.
+ */
+export function staffCancelParkingReservation(id: string, now: Date): Promise<ParkingReservation | null> {
+  return store.staffCancelParkingReservation(id, now);
+}
+
+/** Ingresos de visitas (más recientes primero). Con Supabase, un vecino solo ve los de su vivienda. */
+export function getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]> {
+  return store.getVisitorEntries(options);
+}
+
+/** Registra el ingreso de una visita. `reservationId`: la reserva que ocupa, para liberarla al salir. */
+export function registerVisitorEntry(
+  input: VisitorEntryInput & { reservationId?: string },
+  now: Date,
+): Promise<VisitorEntry> {
+  return store.registerVisitorEntry(input, now);
+}
+
+/** Registra la salida y libera la reserva en curso que ocupaba. null si no existe o ya salió. */
+export function registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null> {
+  return store.registerVisitorExit(id, now);
 }
 
 /**

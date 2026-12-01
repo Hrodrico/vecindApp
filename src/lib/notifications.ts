@@ -1,0 +1,71 @@
+/**
+ * Contenido de los correos de la app (no los de Supabase Auth, que usan supabase/templates).
+ * Funciones puras: devuelven asunto, texto y HTML; el envío está en lib/email.ts.
+ */
+
+export type EmailContent = { subject: string; text: string; html: string };
+
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+const font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+/** Misma estructura que la plantilla del código de acceso: tablas y estilos en línea (Gmail, Outlook). */
+function layout(communityName: string, title: string, paragraphs: string[]): string {
+  const body = paragraphs
+    .map((p) => `<p style="margin: 0 0 16px; font-size: 16px; line-height: 24px; color: #3f3f46">${p}</p>`)
+    .join("");
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f5">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5"><tr><td align="center" style="padding: 32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px; background-color: #ffffff; border-radius: 16px; border: 1px solid #e4e4e7">
+<tr><td style="padding: 32px; font-family: ${font}">
+<p style="margin: 0 0 24px; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #71717a; text-transform: uppercase">${escapeHtml(communityName)}</p>
+<h1 style="margin: 0 0 16px; font-size: 22px; line-height: 30px; color: #18181b">${title}</h1>
+${body}
+</td></tr></table>
+<p style="max-width: 480px; margin: 16px auto 0; font-family: ${font}; font-size: 12px; line-height: 18px; color: #71717a">Correo automático: no respondas a este mensaje.</p>
+</td></tr></table></body></html>`;
+}
+
+/** Aviso al residente cuando conserjería o administración cancela una reserva futura suya. */
+export function reservationCancelledByStaffEmail(data: {
+  communityName: string;
+  residentName: string;
+  spotLabel: string;
+  /** Ej: "Mañana, 10:00 – 12:00". */
+  rangeLabel: string;
+  /** Quién la canceló, ej: "Conserjería". */
+  cancelledBy: string;
+  reason?: string;
+  /** Página para volver a reservar. */
+  url: string;
+}): EmailContent {
+  const firstName = data.residentName.split(" ")[0];
+  const subject = `Se canceló tu reserva del ${data.spotLabel}`;
+  const reason = data.reason?.trim();
+
+  const text = [
+    `Hola ${firstName}:`,
+    `${data.cancelledBy} de ${data.communityName} canceló tu reserva del ${data.spotLabel} (${data.rangeLabel}).`,
+    reason ? `Motivo: ${reason}` : undefined,
+    `Si crees que es un error, contacta a conserjería. Puedes volver a reservar en ${data.url}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const html = layout(data.communityName, "Se canceló tu reserva", [
+    `Hola ${escapeHtml(firstName)}:`,
+    `${escapeHtml(data.cancelledBy)} canceló tu reserva del <strong>${escapeHtml(data.spotLabel)}</strong> (${escapeHtml(data.rangeLabel)}).`,
+    ...(reason ? [`<strong>Motivo:</strong> ${escapeHtml(reason)}`] : []),
+    `Si crees que es un error, contacta a conserjería. Puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">volver a reservar en la app</a>.`,
+  ]);
+
+  return { subject, text, html };
+}

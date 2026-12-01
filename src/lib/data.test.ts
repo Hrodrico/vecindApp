@@ -8,6 +8,11 @@ import {
   resetStoreForTests,
   setToggleEnabled,
   getEnabledFeatures,
+  getBusySlots,
+  getVisitorEntries,
+  registerVisitorEntry,
+  registerVisitorExit,
+  staffCancelParkingReservation,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -94,5 +99,64 @@ describe("módulos", () => {
     expect(Object.values(await getEnabledFeatures()).every((on) => !on)).toBe(true);
     await setToggleEnabled("community", true);
     expect(await getEnabledFeatures()).toEqual(activeSite.config.features);
+  });
+});
+
+describe("getBusySlots", () => {
+  it("dice qué horarios están ocupados sin decir de quién son", async () => {
+    await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    expect(await getBusySlots(now)).toEqual([
+      { spotId: spot.id, startsAt: "2026-12-01T16:00:00.000Z", endsAt: "2026-12-01T17:00:00.000Z" },
+    ]);
+  });
+});
+
+describe("staffCancelParkingReservation", () => {
+  it("cancela la reserva futura de cualquier vivienda y devuelve cómo era", async () => {
+    const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    if (!result.ok) throw new Error("la reserva debía ser válida");
+    const before = await staffCancelParkingReservation(result.reservation.id, now);
+    expect(before).toMatchObject({ unitId: unitA.id, startsAt: result.reservation.startsAt });
+    expect(before?.cancelledAt).toBeUndefined();
+    expect(await getParkingReservations({ from: now })).toHaveLength(0);
+  });
+
+  it("libera desde ahora una en curso y no repite una ya cancelada", async () => {
+    const result = await reserve(unitA.id, "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z");
+    if (!result.ok) throw new Error("la reserva debía ser válida");
+    expect(await staffCancelParkingReservation(result.reservation.id, now)).not.toBeNull();
+    expect(result.reservation.endsAt).toBe(now.toISOString());
+    expect(await staffCancelParkingReservation(result.reservation.id, now)).toBeNull();
+  });
+});
+
+describe("visitas", () => {
+  const visitor = { unitId: unitA.id, kind: "visit", firstName: "Juan", lastName: "Pérez", rut: "12345678-5" } as const;
+
+  it("al registrar la salida libera la reserva en curso que ocupaba", async () => {
+    const result = await reserve(unitA.id, "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z");
+    if (!result.ok) throw new Error("la reserva debía ser válida");
+    const entry = await registerVisitorEntry(
+      { ...visitor, plate: "ABCD12", parking: "visitor_spot", spotId: spot.id, reservationId: result.reservation.id },
+      now,
+    );
+    expect(await getVisitorEntries({ open: true })).toHaveLength(1);
+
+    const later = new Date("2026-12-01T16:00:00Z");
+    expect(await registerVisitorExit(entry.id, later)).toEqual({ released: true });
+    expect(result.reservation.endsAt).toBe(later.toISOString());
+    expect(await getVisitorEntries({ open: true })).toHaveLength(0);
+    expect(await registerVisitorExit(entry.id, later)).toBeNull();
+  });
+
+  it("sin reserva vinculada solo registra la salida", async () => {
+    const entry = await registerVisitorEntry({ ...visitor, parking: "none" }, now);
+    expect(await registerVisitorExit(entry.id, now)).toEqual({ released: false });
+  });
+
+  it("filtra por vivienda", async () => {
+    await registerVisitorEntry({ ...visitor, parking: "none" }, now);
+    await registerVisitorEntry({ ...visitor, unitId: unitB.id, parking: "none" }, now);
+    expect(await getVisitorEntries({ unitId: unitB.id })).toHaveLength(1);
   });
 });

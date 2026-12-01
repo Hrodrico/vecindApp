@@ -1,7 +1,7 @@
 import type { ModuleKey, SiteConfig } from "@/types/site";
 
 /** Ícono de cada destino; el componente de navegación lo traduce a un SVG. */
-export type NavIcon = "home" | "parking" | "community" | "settings";
+export type NavIcon = "home" | "parking" | "visitors" | "community" | "settings";
 
 export type NavItem = {
   href: string;
@@ -12,16 +12,18 @@ export type NavItem = {
 /** URL pública de cada módulo (en español, la ve el vecino). */
 export const moduleHrefs: Record<ModuleKey, string> = {
   parking: "/estacionamientos",
+  visitors: "/visitas",
   community: "/comunidad",
 };
 
 const moduleIcons: Record<ModuleKey, NavIcon> = {
   parking: "parking",
+  visitors: "visitors",
   community: "community",
 };
 
 // * Orden de las pestañas: lo de uso diario primero.
-const moduleOrder: ModuleKey[] = ["parking", "community"];
+const moduleOrder: ModuleKey[] = ["parking", "visitors", "community"];
 
 export const ADMIN_HREF = "/administracion";
 
