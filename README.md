@@ -75,4 +75,4 @@ Mientras no exista el login, la app entra directo y guarda las reservas **en mem
 
 ## Arquitectura
 
-Ver [CLAUDE.md](CLAUDE.md): estructura de carpetas, flujos entre archivos y reglas del proyecto.
+Ver [docs/arquitectura.md](docs/arquitectura.md): estructura de carpetas, flujos entre archivos y reglas del proyecto.

@@ -11,7 +11,7 @@ updates:
       minor-y-parches:
         update-types: [minor, patch]
     ignore:
-      # TypeScript fijado en ~6.0 hasta que typescript-eslint soporte 6.1+ (ver CLAUDE.md).
+      # TypeScript fijado en ~6.0 hasta que typescript-eslint soporte 6.1+ (ver docs/arquitectura.md).
       - dependency-name: typescript
         update-types: [version-update:semver-minor, version-update:semver-major]
       # Node se cambia a mano junto con engines.node y .nvmrc.
