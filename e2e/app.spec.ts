@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { config, demo } from "./site";
+import { config, demo, goToSection, openNavigation } from "./site";
 
 /**
  * * Cada proyecto (móvil y escritorio) usa su propia vivienda y estacionamiento: corren en
@@ -26,7 +26,7 @@ test.describe("app de vecinos", () => {
     await page.goto("/");
     await expect(page.getByRole("main").getByText(unit.label, { exact: true })).toBeVisible();
 
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: config.labels.parking }).filter({ visible: true }).click();
+    await goToSection(page, config.labels.parking);
     await expect(page).toHaveURL(/\/estacionamientos$/);
     await expect(page.getByRole("heading", { level: 1, name: config.labels.parking })).toBeVisible();
   });
@@ -78,18 +78,18 @@ test.describe("app de vecinos", () => {
     for (const notice of notices) await expect(region).toContainText(notice.message);
   });
 
-  test("las pestañas inferiores solo se muestran en móvil", async ({ page }, testInfo) => {
+  test("en celular la navegación es un menú desplegable; en escritorio, enlaces en el header", async ({ page }, testInfo) => {
     await page.goto("/");
-    const tabs = page.getByRole("navigation", { name: "Principal" }).filter({ has: page.getByRole("link", { name: "Inicio" }) });
-    const visible = await tabs.filter({ visible: true }).count();
-    expect(visible).toBe(1);
-    const homeLink = page.getByRole("link", { name: "Inicio" }).filter({ visible: true });
-    await expect(homeLink).toHaveAttribute("aria-current", "page");
+    const menuButton = page.getByRole("button", { name: "Abrir menú" });
     if (testInfo.project.name === "mobile") {
-      const box = await homeLink.boundingBox();
-      const viewport = page.viewportSize();
-      expect(box && viewport && box.y > viewport.height / 2).toBe(true);
+      await expect(menuButton).toBeVisible();
+      await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toHaveCount(0);
+      await menuButton.click();
+      await expect(page.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true");
+    } else {
+      await expect(menuButton).toBeHidden();
     }
+    await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toHaveAttribute("aria-current", "page");
   });
 });
 
@@ -98,7 +98,7 @@ test.describe("ocupación de estacionamientos", () => {
     test(`el perfil ${role} entra directo a la ocupación desde la pestaña`, async ({ page }) => {
       await useRole(page, role);
       await page.goto("/");
-      await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: config.labels.parking }).filter({ visible: true }).click();
+      await goToSection(page, config.labels.parking);
       await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
       await expect(page.getByRole("heading", { level: 1, name: "Ocupación de estacionamientos" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Reservas de hoy y próximas" })).toBeVisible();
@@ -140,7 +140,7 @@ test.describe("comunidad", () => {
 
   test("muestra contactos que se pueden llamar o escribir", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: config.labels.community }).filter({ visible: true }).click();
+    await goToSection(page, config.labels.community);
     await expect(page.getByRole("heading", { level: 1, name: config.labels.community })).toBeVisible();
     const contacts = page.getByRole("region", { name: "Contactos" });
     await expect(contacts.getByRole("link", { name: /^(Llamar|Escribir) a / }).first()).toBeVisible();
@@ -156,6 +156,7 @@ test.describe("perfiles", () => {
   test("un vecino no ve la administración", async ({ page }) => {
     await useRole(page, "resident");
     await page.goto("/");
+    await openNavigation(page);
     await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Administración" })).toHaveCount(0);
 
@@ -167,7 +168,7 @@ test.describe("perfiles", () => {
   test("el comité llega a la administración y ve el interruptor de cada módulo", async ({ page }) => {
     await useRole(page, "committee");
     await page.goto("/");
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Administración" }).filter({ visible: true }).click();
+    await goToSection(page, "Administración");
     await expect(page).toHaveURL(/\/administracion$/);
     await expect(page.getByRole("switch", { name: config.labels.parking })).toHaveAttribute("aria-checked", "true");
     if (config.modules.community && config.features.communityDocuments) {

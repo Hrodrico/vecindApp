@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { config, demo } from "./site";
+import { config, demo, goToSection } from "./site";
 
 /**
  * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto
@@ -28,7 +28,7 @@ test.describe("visitas", () => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
     await useCookie(page, "demo_role", "concierge");
     await page.goto("/");
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: config.labels.visitors }).filter({ visible: true }).click();
+    await goToSection(page, config.labels.visitors);
     await expect(page).toHaveURL(/\/visitas$/);
 
     await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });

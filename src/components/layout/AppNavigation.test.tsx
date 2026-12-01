@@ -10,7 +10,7 @@ const items: NavItem[] = [
   { href: "/estacionamientos", label: "Estacionamientos", icon: "parking" },
 ];
 
-describe.each(["tabs", "bar"] as const)("AppNavigation (%s)", (variant) => {
+describe.each(["bar", "menu"] as const)("AppNavigation (%s)", (variant) => {
   it("marca como actual la sección de la ruta", () => {
     render(<AppNavigation items={items} variant={variant} />);
     expect(screen.getByRole("link", { name: "Estacionamientos" })).toHaveAttribute("aria-current", "page");

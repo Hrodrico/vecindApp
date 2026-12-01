@@ -11,9 +11,9 @@ import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
 import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 
-type Variant = "tabs" | "bar";
+type Variant = "bar" | "menu";
 
-/** Layout de la app de vecinos: header arriba y, en móvil, pestañas fijas abajo. */
+/** Layout de la app de vecinos: header con la navegación (en celular, un menú desplegable). */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
@@ -31,17 +31,16 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         logoDark={site.themeDark ? site.branding.logoDark : undefined}
         mark={site.branding.mark}
         navigation={<Navigation variant="bar" />}
+        menu={<Navigation variant="menu" />}
         themeToggle={Boolean(site.themeDark)}
         actions={
           // * Lee la sesión: va en su propio Suspense para no frenar el resto.
           <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
         }
       />
-      {/* * pb: espacio para que la barra inferior no tape el final del contenido en móvil. */}
-      <main id="contenido" className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12">
+      <main id="contenido" className="flex-1 pb-[calc(3rem+env(safe-area-inset-bottom))]">
         {children}
       </main>
-      <Navigation variant="tabs" />
     </>
   );
 }
