@@ -11,7 +11,7 @@ App privada para los residentes de un condominio: estacionamientos de visitas y 
 | Base: navegación móvil, modo claro/oscuro, PWA | ✅ |
 | Estacionamientos de visitas | ✅ en modo demo (datos en memoria) |
 | Ocupación de estacionamientos para conserjería y administración: liberar o cancelar reservas (con aviso por correo) | ✅ |
-| Registro de visitas: conserjería anota ingresos y salidas; cada vivienda ve las suyas | ✅ |
+| Registro de visitas: conserjería anota ingresos y salidas (con validación al escribir, visitas frecuentes, escaneo del QR de la cédula, historial y búsqueda); cada vivienda ve las suyas | ✅ |
 | Perfiles y administración: encender o apagar módulos | ✅ en modo demo |
 | Comunidad: contactos, cuenta del condominio, documentos | ✅ (datos reales solo en local, ver abajo) |
 | Login con código al correo, solo correos habilitados (Supabase Auth) | ✅ en código; falta configurarlo en el proyecto remoto |
