@@ -2,15 +2,18 @@
 
 import { cookies } from "next/headers";
 import { refresh, revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { site } from "@/lib/site";
 import { cancelParkingReservation, getEnabledModules, getUnit, reserveParkingSpot, setToggleEnabled } from "@/lib/data";
 import { isContractedToggle } from "@/lib/features";
 import { zonedToUtc, formatRange } from "@/lib/datetime";
+import { signOut } from "@/lib/auth";
 import { can, isRole } from "@/lib/roles";
 import type { ReservationFormState } from "@/components/parking/ReservationForm";
-import { DEMO_ROLE_COOKIE, DEMO_UNIT_COOKIE, demoMode, getSession } from "@/lib/session";
+import { ACTIVE_UNIT_COOKIE, DEMO_ROLE_COOKIE, DEMO_UNIT_COOKIE, demoMode, getSession, LOGIN_PATH } from "@/lib/session";
 
 const MINUTE = 60_000;
+const cookieOptions = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
 
 /** Reserva un estacionamiento para la vivienda del residente. Las reglas se validan en el servidor. */
 export async function reserveParkingAction(_prev: ReservationFormState, formData: FormData): Promise<ReservationFormState> {
@@ -75,10 +78,26 @@ export async function setModuleEnabledAction(formData: FormData): Promise<void> 
 export async function setDemoProfileAction(formData: FormData): Promise<void> {
   if (!demoMode) return;
   const cookieStore = await cookies();
-  const options = { httpOnly: true, sameSite: "lax", path: "/" } as const;
   const unitId = String(formData.get("unitId") ?? "");
-  if (await getUnit(unitId)) cookieStore.set(DEMO_UNIT_COOKIE, unitId, options);
+  if (await getUnit(unitId)) cookieStore.set(DEMO_UNIT_COOKIE, unitId, cookieOptions);
   const role = String(formData.get("role") ?? "");
-  if (isRole(role)) cookieStore.set(DEMO_ROLE_COOKIE, role, options);
+  if (isRole(role)) cookieStore.set(DEMO_ROLE_COOKIE, role, cookieOptions);
   refresh();
+}
+
+/** Elige con cuál de sus viviendas usa la app quien pertenece a varias. Solo acepta una suya. */
+export async function setActiveUnitAction(formData: FormData): Promise<void> {
+  const { units } = await getSession();
+  const unitId = String(formData.get("unitId") ?? "");
+  if (!units.some((unit) => unit.id === unitId)) return;
+  (await cookies()).set(ACTIVE_UNIT_COOKIE, unitId, cookieOptions);
+  // * Cambia también la navegación (con o sin vivienda), no solo la página actual.
+  revalidatePath("/", "layout");
+}
+
+export async function signOutAction(): Promise<void> {
+  if (demoMode) return;
+  await signOut();
+  (await cookies()).delete(ACTIVE_UNIT_COOKIE);
+  redirect(LOGIN_PATH);
 }

@@ -56,6 +56,15 @@ export type ParkingReservation = {
   cancelledAt?: string;
 };
 
+/**
+ * Horario ocupado de un estacionamiento, sin vivienda ni persona: lo que el vecino puede saber de
+ * las reservas de otros (privacidad). En la base de datos sale de `parking_busy_slots()`.
+ */
+export type BusySlot = Pick<ParkingReservation, "spotId" | "startsAt" | "endsAt">;
+
+/** Persona que inició sesión y las viviendas a las que pertenece (puede tener varias o ninguna). */
+export type Member = { resident: Resident; units: Unit[] };
+
 /** Persona de contacto de la comunidad (comité, administración, mayordomía). */
 export type Contact = {
   name: string;

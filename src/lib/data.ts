@@ -1,112 +1,72 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cache } from "react";
 import { activeSite, activeSiteId } from "@/sites";
-import { validateReservation, type ReservationError, type ReservationRequest } from "@/lib/parking";
-import type { CommunityDirectory, ParkingReservation, Resident, Unit } from "@/types/content";
+import { demoMode } from "@/lib/demo-mode";
 import { resolveToggles } from "@/lib/features";
+import type { ReservationRequest } from "@/lib/parking";
+import type { BusySlot, CommunityDirectory, Member, ParkingReservation, Resident, Unit } from "@/types/content";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
+import { memoryStore } from "./store/memory";
+import { supabaseStore } from "./store/supabase";
+import type { ReserveResult } from "./store/types";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
  *
- * ! Hoy guarda todo en memoria (modo demo): se pierde al reiniciar el servidor y no se comparte
- * ! entre instancias. Para producción, reescribir el cuerpo de estas funciones contra la base de
- * ! datos manteniendo sus firmas; la UI y las reglas (lib/parking.ts) no cambian.
+ * * En modo demo (y en los tests) usa el almacenamiento en memoria; si no, Supabase con la sesión
+ * * del usuario, donde RLS decide qué puede ver cada uno. Las firmas son las mismas en ambos casos.
  */
+const store = demoMode ? memoryStore : supabaseStore;
 
-type Store = {
-  reservations: ParkingReservation[];
-  /** Módulos y secciones apagados desde la app. Lo que no aparece, sigue encendido. */
-  disabledToggles: ToggleKey[];
-};
+export type { ReserveResult };
 
-// * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
-const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
-const store: Store = (globalStore.__vecindappStore ??= { reservations: [], disabledToggles: [] });
-
-const { config, demo } = activeSite;
-
-export async function getUnits(): Promise<Unit[]> {
-  return demo.units;
+export function getUnits(): Promise<Unit[]> {
+  return store.getUnits();
 }
 
-export async function getUnit(id: string): Promise<Unit | undefined> {
-  return demo.units.find((unit) => unit.id === id);
+export function getUnit(id: string): Promise<Unit | undefined> {
+  return store.getUnit(id);
 }
 
-export async function getResidents(): Promise<Resident[]> {
-  return demo.residents;
+/** Residentes y personal del condominio. Con Supabase, solo el personal los ve todos. */
+export function getResidents(): Promise<Resident[]> {
+  return store.getResidents();
 }
 
-/** Residente de una vivienda (en el modo demo hay uno por vivienda). */
-export async function getResidentByUnit(unitId: string): Promise<Resident | undefined> {
-  return demo.residents.find((resident) => resident.unitId === unitId);
-}
-
-/** Modo demo: usuario de personal (sin vivienda) con ese perfil. */
-export async function getStaffMember(role: Resident["role"]): Promise<Resident | undefined> {
-  return demo.residents.find((resident) => resident.role === role && !resident.unitId);
-}
-
-export async function getDefaultResident(): Promise<Resident> {
-  return demo.residents[0];
-}
+/** Quién inició sesión y sus viviendas. Una vez por petición: varias partes de la página lo piden. */
+export const getCurrentMember = cache((): Promise<Member | null> => store.getCurrentMember());
 
 /** Reservas que terminan después de `from` (en curso y futuras), sin las canceladas. */
-export async function getParkingReservations(options: { from: Date; unitId?: string }): Promise<ParkingReservation[]> {
-  return store.reservations
-    .filter(
-      (r) =>
-        !r.cancelledAt &&
-        new Date(r.endsAt) > options.from &&
-        (options.unitId === undefined || r.unitId === options.unitId),
-    )
-    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
+export function getParkingReservations(options: { from: Date; unitId?: string }): Promise<ParkingReservation[]> {
+  return store.getParkingReservations(options);
 }
 
-export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
+/**
+ * ! Horarios ocupados de todos los estacionamientos, sin decir de quién son: lo único que un
+ * ! vecino puede saber de las reservas de otras viviendas.
+ */
+export function getBusySlots(from: Date): Promise<BusySlot[]> {
+  return store.getBusySlots(from);
+}
 
 /**
- * Valida y guarda una reserva. Validar e insertar van juntos para que dos vecinos no tomen el
- * mismo estacionamiento a la vez (en la base de datos lo asegurará una restricción de exclusión).
+ * Valida y guarda una reserva. En la base de datos, la restricción de exclusión impide además que
+ * dos vecinos tomen el mismo estacionamiento a la vez.
  */
-export async function reserveParkingSpot(
+export function reserveParkingSpot(
   request: ReservationRequest & { residentId: string },
   now: Date,
 ): Promise<ReserveResult> {
-  const error = validateReservation(request, {
-    now,
-    spots: config.parking.spots,
-    rules: config.parking.rules,
-    reservations: store.reservations,
-  });
-  if (error) return { ok: false, error };
-
-  const reservation: ParkingReservation = {
-    id: crypto.randomUUID(),
-    spotId: request.spotId,
-    unitId: request.unitId,
-    residentId: request.residentId,
-    startsAt: request.startsAt.toISOString(),
-    endsAt: request.endsAt.toISOString(),
-    createdAt: now.toISOString(),
-  };
-  store.reservations.push(reservation);
-  return { ok: true, reservation };
+  return store.reserveParkingSpot(request, now);
 }
 
 /**
  * Cancela una reserva de la vivienda. Si aún no empieza se anula; si está en curso, se libera
  * desde ahora (queda en el historial con su hora real de término). Devuelve false si no es suya.
  */
-export async function cancelParkingReservation(id: string, unitId: string, now: Date): Promise<boolean> {
-  const reservation = store.reservations.find((r) => r.id === id);
-  if (!reservation || reservation.unitId !== unitId || reservation.cancelledAt) return false;
-  if (new Date(reservation.endsAt) <= now) return false;
-
-  if (new Date(reservation.startsAt) > now) reservation.cancelledAt = now.toISOString();
-  else reservation.endsAt = now.toISOString();
-  return true;
+export function cancelParkingReservation(id: string, unitId: string, now: Date): Promise<boolean> {
+  return store.cancelParkingReservation(id, unitId, now);
 }
 
 /**
@@ -114,19 +74,17 @@ export async function cancelParkingReservation(id: string, unitId: string, now: 
  * Apagar un módulo lo oculta y bloquea su uso, pero conserva sus datos (ej: reservas).
  */
 export async function getEnabledModules(): Promise<Record<ModuleKey, boolean>> {
-  return resolveToggles(config, store.disabledToggles).modules;
+  return resolveToggles(activeSite.config, await store.getDisabledToggles()).modules;
 }
 
 /** Secciones encendidas: contratadas, no apagadas y con su módulo encendido. */
 export async function getEnabledFeatures(): Promise<Record<FeatureKey, boolean>> {
-  return resolveToggles(config, store.disabledToggles).features;
+  return resolveToggles(activeSite.config, await store.getDisabledToggles()).features;
 }
 
 /** Enciende o apaga un módulo o una sección. La clave debe venir validada con `isContractedToggle`. */
-export async function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void> {
-  store.disabledToggles = enabled
-    ? store.disabledToggles.filter((k) => k !== key)
-    : [...new Set([...store.disabledToggles, key])];
+export function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void> {
+  return store.setToggleEnabled(key, enabled);
 }
 
 /**
@@ -142,12 +100,9 @@ export async function getCommunityDirectory(): Promise<CommunityDirectory> {
     const file = join(process.cwd(), "private", activeSiteId, "directory.json");
     return JSON.parse(await readFile(file, "utf8")) as CommunityDirectory;
   } catch {
-    return demo.directory;
+    return activeSite.demo.directory;
   }
 }
 
-/** Solo para tests: vacía el almacenamiento en memoria. */
-export function resetStoreForTests() {
-  store.reservations = [];
-  store.disabledToggles = [];
-}
+export { demoDefaultResident, demoResidentByUnit, demoStaffMember } from "./store/memory";
+export { resetMemoryStore as resetStoreForTests } from "./store/memory";

@@ -17,7 +17,7 @@ type Contracted = Pick<SiteConfig, "modules" | "features">;
  * Qué está encendido: lo contratado en la config que nadie apagó desde la app. Una sección
  * además necesita su módulo encendido.
  */
-export function resolveToggles(contracted: Contracted, disabled: readonly ToggleKey[]): EnabledToggles {
+export function resolveToggles(contracted: Contracted, disabled: readonly string[]): EnabledToggles {
   const moduleKeys = Object.keys(contracted.modules) as ModuleKey[];
   const modules = Object.fromEntries(
     moduleKeys.map((key) => [key, contracted.modules[key] && !disabled.includes(key)]),

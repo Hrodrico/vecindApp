@@ -6,9 +6,10 @@ import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
+import { AccountMenu } from "@/components/layout/AccountMenu";
 import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
-import { setDemoProfileAction } from "./actions";
+import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 
 type Variant = "tabs" | "bar";
 
@@ -32,12 +33,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         navigation={<Navigation variant="bar" />}
         themeToggle={Boolean(site.themeDark)}
         actions={
-          demoMode && (
-            // * Lee la cookie de la vivienda: va en su propio Suspense para no frenar el resto.
-            <Suspense fallback={<span className="h-9 w-24" />}>
-              <DemoSwitcher />
-            </Suspense>
-          )
+          // * Lee la sesión: va en su propio Suspense para no frenar el resto.
+          <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
         }
       />
       {/* * pb: espacio para que la barra inferior no tape el final del contenido en móvil. */}
@@ -84,6 +81,20 @@ async function DemoSwitcher() {
       rolesWithoutUnit={roles.filter(isStaff)}
       currentRole={resident.role}
       action={setDemoProfileAction}
+    />
+  );
+}
+
+async function Account() {
+  const { resident, unit, units } = await getSession();
+  return (
+    <AccountMenu
+      name={resident.name}
+      subtitle={unit?.label ?? roleLabels[resident.role]}
+      units={units.map(({ id, label }) => ({ value: id, label }))}
+      currentUnitId={unit?.id}
+      unitAction={setActiveUnitAction}
+      signOutAction={signOutAction}
     />
   );
 }

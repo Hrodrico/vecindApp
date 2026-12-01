@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getParkingReservations } from "@/lib/data";
+import { getBusySlots, getEnabledModules, getParkingReservations } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
@@ -66,9 +66,11 @@ async function ParkingContent() {
    * ! conflictos entre vecinos). El formulario solo recibe horarios ocupados; casas y nombres
    * ! quedan en la ocupación, para conserjería y administración.
    */
-  const reservations = await getParkingReservations({ from: now });
+  const [busy, mine] = await Promise.all([
+    getBusySlots(now),
+    unit ? getParkingReservations({ from: now, unitId: unit.id }) : [],
+  ]);
   const { spots, rules, notices = [] } = site.parking;
-  const mine = (unitId: string) => reservations.filter((r) => r.unitId === unitId);
 
   return (
     <>
@@ -107,11 +109,7 @@ async function ParkingContent() {
               key={unit.id}
               spots={spots}
               rules={rules}
-              reservations={reservations.map(({ spotId, startsAt, endsAt }) => ({
-                spotId,
-                startsAt,
-                endsAt,
-              }))}
+              reservations={busy}
               now={now.toISOString()}
               locale={site.locale}
               timeZone={site.timeZone}
@@ -123,11 +121,11 @@ async function ParkingContent() {
             <h2 id="mis-reservas" className="text-lg font-semibold">
               Reservas de {unit.label}{" "}
               <span className="font-normal text-muted">
-                ({mine(unit.id).length} de {rules.maxActivePerUnit})
+                ({mine.length} de {rules.maxActivePerUnit})
               </span>
             </h2>
             <ReservationList
-              items={reservationListItems(mine(unit.id), now)}
+              items={reservationListItems(mine, now)}
               cancelAction={cancelReservationAction}
               emptyText="Tu vivienda no tiene reservas vigentes."
             />

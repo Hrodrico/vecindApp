@@ -25,7 +25,9 @@ export type ReservationErrorCode =
   | "too-far"
   | "accessible-terms"
   | "spot-taken"
-  | "unit-limit";
+  | "unit-limit"
+  /** Solo en la base de datos: RLS rechazó la reserva (estacionamiento inactivo o vivienda ajena). */
+  | "rejected";
 
 export type ReservationError = { code: ReservationErrorCode; message: string };
 
@@ -41,7 +43,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 /** Reserva que ocupa el estacionamiento en algún momento desde `now` (en curso o futura). */
-export function isCurrent(reservation: ParkingReservation, now: Date): boolean {
+export function isCurrent(reservation: Pick<ParkingReservation, "endsAt" | "cancelledAt">, now: Date): boolean {
   return !reservation.cancelledAt && new Date(reservation.endsAt) > now;
 }
 
@@ -70,12 +72,15 @@ export function availableSpots(
   return spots.filter((spot) => !taken.has(spot.id));
 }
 
-export type SpotStatus =
-  | { state: "free"; next?: ParkingReservation }
-  | { state: "occupied"; current: ParkingReservation };
+type Slot = Pick<ParkingReservation, "spotId" | "startsAt" | "endsAt" | "cancelledAt">;
 
-/** Estado de un estacionamiento ahora: ocupado (con su reserva) o libre (con la próxima, si hay). */
-export function spotStatus(spotId: string, reservations: ParkingReservation[], now: Date): SpotStatus {
+export type SpotStatus<T extends Slot = ParkingReservation> = { state: "free"; next?: T } | { state: "occupied"; current: T };
+
+/**
+ * Estado de un estacionamiento ahora: ocupado (con su reserva) o libre (con la próxima, si hay).
+ * * Sirve con reservas completas (ocupación) o solo con horarios ocupados (vista del vecino).
+ */
+export function spotStatus<T extends Slot>(spotId: string, reservations: T[], now: Date): SpotStatus<T> {
   const upcoming = reservations
     .filter((r) => r.spotId === spotId && isCurrent(r, now))
     .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
