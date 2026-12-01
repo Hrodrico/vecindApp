@@ -72,7 +72,3 @@ Mientras no exista el login, la app entra directo y guarda las reservas **en mem
 3. Despliega con `SITE_ID=<id>`.
 
 `src/sites/sites.test.ts` valida cada configuración (contraste de colores WCAG AA, zona horaria, reglas, etc.).
-
-## Arquitectura
-
-Ver [docs/arquitectura.md](docs/arquitectura.md): estructura de carpetas, flujos entre archivos y reglas del proyecto.
