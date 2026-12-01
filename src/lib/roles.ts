@@ -17,7 +17,7 @@ export const roleLabels: Record<ResidentRole, string> = {
 // * El super administrador no aparece: tiene todos los permisos por definición.
 const grants: Record<Permission, ResidentRole[]> = {
   "modules:manage": ["committee", "admin"],
-  // * Ver quién reservó cada estacionamiento (nombres y viviendas): solo personal del condominio.
+  // * Ocupación de estacionamientos: quién reservó cada uno (nombres y viviendas). Solo personal del condominio.
   "parking:view-all": ["concierge", "admin"],
 };
 

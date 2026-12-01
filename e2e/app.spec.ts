@@ -74,26 +74,43 @@ test.describe("app de vecinos", () => {
   });
 });
 
-test.describe("reservas de los vecinos", () => {
-  test("conserjería ve las reservas de todos desde estacionamientos", async ({ page }) => {
+test.describe("ocupación de estacionamientos", () => {
+  for (const role of ["concierge", "admin"]) {
+    test(`el perfil ${role} entra directo a la ocupación desde la pestaña`, async ({ page }) => {
+      await useRole(page, role);
+      await page.goto("/");
+      await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: config.labels.parking }).filter({ visible: true }).click();
+      await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
+      await expect(page.getByRole("heading", { level: 1, name: "Ocupación de estacionamientos" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Reservas de hoy y próximas" })).toBeVisible();
+      // * No reserva: no tiene vivienda.
+      await expect(page.getByRole("heading", { name: "Reservar" })).toHaveCount(0);
+    });
+  }
+
+  test("conserjería que abre la página de reservar va a la ocupación", async ({ page }) => {
     await useRole(page, "concierge");
     await page.goto("/estacionamientos");
-    // * Conserjería no vive en el condominio: no tiene vivienda ni formulario para reservar.
-    await expect(page.getByRole("heading", { name: "Reservar" })).toHaveCount(0);
-    await expect(page.getByRole("status").filter({ hasText: "no tiene una asignada" })).toBeVisible();
-    await page.getByRole("link", { name: "Ver reservas de los vecinos" }).click();
-    await expect(page).toHaveURL(/\/estacionamientos\/reservas$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Reservas de los vecinos" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Página no encontrada" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
+  });
+
+  test("el super administrador con vivienda reserva y además llega a la ocupación", async ({ page }, testInfo) => {
+    const { unit } = fixtureFor(testInfo.project.name);
+    await useUnit(page, unit.id);
+    await useRole(page, "superadmin");
+    await page.goto("/estacionamientos");
+    await expect(page.getByRole("heading", { name: "Reservar" })).toBeVisible();
+    await page.getByRole("link", { name: "Ir a Ocupación de estacionamientos" }).click();
+    await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
   });
 
   for (const role of ["resident", "committee"]) {
-    test(`el perfil ${role} no puede verlas`, async ({ page }) => {
+    test(`el perfil ${role} no ve la ocupación`, async ({ page }) => {
       await useRole(page, role);
       await page.goto("/estacionamientos");
       await expect(page.getByRole("heading", { name: "Reservar" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Ver reservas de los vecinos" })).toHaveCount(0);
-      await page.goto("/estacionamientos/reservas");
+      await expect(page.getByRole("link", { name: "Ir a Ocupación de estacionamientos" })).toHaveCount(0);
+      await page.goto("/estacionamientos/ocupacion");
       await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
     });
   }

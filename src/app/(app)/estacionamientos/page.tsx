@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getEnabledModules, getParkingReservations, getUnits } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
-import { ADMIN_HREF, moduleHrefs } from "@/lib/navigation";
+import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { SpotGrid } from "@/components/parking/SpotGrid";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { NoticeList } from "@/components/ui/NoticeList";
 import { CarIcon, CardIcon, InfoIcon, MoneyIcon } from "@/components/ui/icons";
 import type { ParkingNoticeIcon } from "@/types/site";
@@ -46,6 +45,8 @@ export default function ParkingPage() {
 
 async function ParkingContent() {
   const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  // * Sin vivienda no se reserva: el personal trabaja en la ocupación (la navegación ya lo lleva ahí).
+  if (!unit && can(resident.role, "parking:view-all")) redirect(PARKING_OCCUPANCY_HREF);
   if (!modules.parking) {
     return (
       <p role="status" className="rounded-2xl border border-border bg-surface p-4">
@@ -67,10 +68,14 @@ async function ParkingContent() {
 
   return (
     <>
+      {/* * Solo el super administrador con vivienda llega aquí y además ve la ocupación (QA). */}
       {can(resident.role, "parking:view-all") && (
-        <ButtonLink href={`${moduleHrefs.parking}/reservas`} variant="primary" className="w-full sm:w-auto">
-          Ver reservas de los vecinos
-        </ButtonLink>
+        <Link
+          href={PARKING_OCCUPANCY_HREF}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100"
+        >
+          Ir a Ocupación de estacionamientos
+        </Link>
       )}
 
       <section aria-labelledby="ahora" className="space-y-3">
