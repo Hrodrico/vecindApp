@@ -7,7 +7,7 @@ describe("buildNavigation", () => {
       modules: { parking: true, wall: true, visitors: true, community: true },
       labels: { parking: "Parking visitas", wall: "Muro", visitors: "Visitas", community: "Vecinos" },
     });
-    expect(items.map((item) => item.label)).toEqual(["Inicio", "Parking visitas", "Muro", "Visitas", "Vecinos"]);
+    expect(items.map((item) => item.label)).toEqual(["Inicio", "Visitas", "Parking visitas", "Muro", "Vecinos"]);
   });
 
   it("omite los módulos desactivados", () => {
