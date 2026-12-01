@@ -73,14 +73,14 @@ isOneToOne: true
                   ]
                 },"parking_reservations": {
                   Row: {
-                    "cancelled_at": string | null,"cancelled_by": string | null,"community_id": string,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"person_id": string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "cancelled_at": string | null,"cancelled_by": string | null,"community_id": string,"counts_toward_limit": boolean,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"person_id": string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"person_id"?: string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id": string,"counts_toward_limit"?: boolean,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"person_id"?: string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"person_id"?: string | null,"spot_id"?: string,"starts_at"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id"?: string,"counts_toward_limit"?: boolean,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"person_id"?: string | null,"spot_id"?: string,"starts_at"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -251,14 +251,14 @@ isOneToOne: false
                   ]
                 },"visitor_entries": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"entered_at": string,"exited_at": string | null,"first_name": string,"id": string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string,"parking": Database["public"]['Enums']["visitor_parking"],"phone": string | null,"plate": string | null,"reservation_id": string | null,"rut": string,"spot_id": string | null,"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "community_id": string,"created_at": string,"created_by": string | null,"entered_at": string,"exited_at": string | null,"first_name": string,"id": string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string,"notes": string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone": string | null,"plate": string | null,"reservation_id": string | null,"rut": string,"spot_id": string | null,"unit_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name": string,"id"?: string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string,"parking": Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut": string,"spot_id"?: string | null,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name": string,"id"?: string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string,"notes"?: string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut": string,"spot_id"?: string | null,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["visitor_kind"],"last_name"?: string,"parking"?: Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string,"spot_id"?: string | null,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["visitor_kind"],"last_name"?: string,"notes"?: string | null,"parking"?: Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string,"spot_id"?: string | null,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -431,6 +431,9 @@ isOneToOne: false
                            },
 "current_person_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"extend_visitor_stay":
+{ Args: { "p_id": string,"p_note"?: string,"p_until": string }; Returns: boolean
                            },
 "has_any_role":
 { Args: { "roles": (Database["public"]['Enums']["app_role"])[] }; Returns: boolean
