@@ -1,14 +1,17 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 type Option = { value: string; label: string };
 
 type Props = {
   units: Option[];
   roles: Option[];
-  currentUnitId: string;
+  /** Sin valor si el perfil actual no tiene vivienda (personal del condominio). */
+  currentUnitId?: string;
   currentRole: string;
+  /** Perfiles sin vivienda: al elegirlos se deshabilita el selector de vivienda. */
+  rolesWithoutUnit: string[];
   /** Server Action que recibe `unitId` y `role`. */
   action: (formData: FormData) => Promise<void>;
 };
@@ -16,19 +19,25 @@ type Props = {
 const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
 
 /** Modo demo (sin login): elige con qué vivienda y perfil se navega la app. */
-export function DemoProfileSwitcher({ units, roles, currentUnitId, currentRole, action }: Props) {
+export function DemoProfileSwitcher({ units, roles, currentUnitId, currentRole, rolesWithoutUnit, action }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
+  const [role, setRole] = useState(currentRole);
   const unitLabel = units.find((unit) => unit.value === currentUnitId)?.label;
-  const roleLabel = roles.find((role) => role.value === currentRole)?.label;
+  const roleLabel = roles.find((option) => option.value === currentRole)?.label;
+  // * Al personal se le muestra su perfil en vez de una vivienda.
+  const summaryLabel = unitLabel ?? roleLabel;
 
   return (
     <details ref={details} className="relative">
       <summary
-        aria-label={`Modo demo: ${unitLabel}, ${roleLabel}. Cambiar vivienda o perfil`}
-        className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-border bg-surface pr-3 pl-1 text-sm [&::-webkit-details-marker]:hidden"
+        aria-label={`Modo demo: ${[unitLabel, roleLabel].filter(Boolean).join(", ")}. Cambiar vivienda o perfil`}
+        className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-accent bg-surface pr-3 pl-1 text-sm max-sm:pl-3 [&::-webkit-details-marker]:hidden"
       >
-        <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Demo</span>
-        <span className="max-w-24 truncate">{unitLabel}</span>
+        {/* * En celulares se oculta "Demo" (queda el borde de acento) para que no se corte el nombre del condominio. */}
+        <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground max-sm:hidden">
+          Demo
+        </span>
+        <span className="max-w-16 truncate">{summaryLabel}</span>
       </summary>
       <form
         action={action}
@@ -38,7 +47,12 @@ export function DemoProfileSwitcher({ units, roles, currentUnitId, currentRole, 
         <p className="text-xs text-muted">Simula a un usuario mientras no existe el login.</p>
         <label className="block space-y-1 text-sm font-medium">
           <span>Vivienda</span>
-          <select name="unitId" defaultValue={currentUnitId} className={selectClass}>
+          <select
+            name="unitId"
+            defaultValue={currentUnitId ?? units[0]?.value}
+            disabled={rolesWithoutUnit.includes(role)}
+            className={`${selectClass} disabled:opacity-50`}
+          >
             {units.map((unit) => (
               <option key={unit.value} value={unit.value}>
                 {unit.label}
@@ -48,7 +62,7 @@ export function DemoProfileSwitcher({ units, roles, currentUnitId, currentRole, 
         </label>
         <label className="block space-y-1 text-sm font-medium">
           <span>Perfil</span>
-          <select name="role" defaultValue={currentRole} className={selectClass}>
+          <select name="role" value={role} onChange={(event) => setRole(event.target.value)} className={selectClass}>
             {roles.map((role) => (
               <option key={role.value} value={role.value}>
                 {role.label}

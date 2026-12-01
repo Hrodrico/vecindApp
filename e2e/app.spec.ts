@@ -74,6 +74,31 @@ test.describe("app de vecinos", () => {
   });
 });
 
+test.describe("reservas de los vecinos", () => {
+  test("conserjería ve las reservas de todos desde estacionamientos", async ({ page }) => {
+    await useRole(page, "concierge");
+    await page.goto("/estacionamientos");
+    // * Conserjería no vive en el condominio: no tiene vivienda ni formulario para reservar.
+    await expect(page.getByRole("heading", { name: "Reservar" })).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "no tiene una asignada" })).toBeVisible();
+    await page.getByRole("link", { name: "Ver reservas de los vecinos" }).click();
+    await expect(page).toHaveURL(/\/estacionamientos\/reservas$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Reservas de los vecinos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Página no encontrada" })).toHaveCount(0);
+  });
+
+  for (const role of ["resident", "committee"]) {
+    test(`el perfil ${role} no puede verlas`, async ({ page }) => {
+      await useRole(page, role);
+      await page.goto("/estacionamientos");
+      await expect(page.getByRole("heading", { name: "Reservar" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Ver reservas de los vecinos" })).toHaveCount(0);
+      await page.goto("/estacionamientos/reservas");
+      await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+    });
+  }
+});
+
 test.describe("comunidad", () => {
   test.skip(!config.modules.community, "El condominio no tiene el módulo de comunidad.");
 
@@ -109,6 +134,9 @@ test.describe("perfiles", () => {
     await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Administración" }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/administracion$/);
     await expect(page.getByRole("switch", { name: config.labels.parking })).toHaveAttribute("aria-checked", "true");
+    if (config.modules.community && config.features.communityDocuments) {
+      await expect(page.getByRole("switch", { name: "Documentos y formularios" })).toBeEnabled();
+    }
   });
 });
 

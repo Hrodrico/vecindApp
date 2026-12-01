@@ -20,4 +20,26 @@ describe("ModuleToggleList", () => {
     const data = new FormData(form ?? undefined);
     expect(Object.fromEntries(data)).toEqual({ key: "parking", enabled: "false" });
   });
+
+  it("bloquea una sección cuyo módulo está apagado y explica por qué", () => {
+    render(
+      <ModuleToggleList
+        items={[
+          { key: "community", label: "Comunidad", description: "Directorio.", enabled: false },
+          {
+            key: "communityDocuments",
+            label: "Documentos",
+            description: "Reglamento.",
+            enabled: false,
+            parentLabel: "Comunidad",
+            locked: true,
+          },
+        ]}
+        toggleAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("switch", { name: "Documentos" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Comunidad" })).toBeEnabled();
+    expect(screen.getByText("Apagada porque Comunidad está apagado")).toBeInTheDocument();
+  });
 });

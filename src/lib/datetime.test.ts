@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayLabel, floorToSlot, formatDuration, formatRange, localDate, localTime, zonedToUtc } from "./datetime";
+import { addDays, dayLabel, floorToSlot, formatDuration, formatRange, localDate, localTime, startOfLocalDay, zonedToUtc } from "./datetime";
 
 const TZ = "America/Santiago";
 
@@ -78,5 +78,12 @@ describe("formatDuration", () => {
     [480, "8 h"],
   ])("%i minutos → %s", (minutes, text) => {
     expect(formatDuration(minutes)).toBe(text);
+  });
+});
+
+describe("startOfLocalDay", () => {
+  it("devuelve las 00:00 locales en UTC", () => {
+    // * 02:30 UTC del 2 de diciembre es aún 1 de diciembre en Santiago (UTC-3 en verano).
+    expect(startOfLocalDay(new Date("2026-12-02T02:30:00Z"), "America/Santiago").toISOString()).toBe("2026-12-01T03:00:00.000Z");
   });
 });

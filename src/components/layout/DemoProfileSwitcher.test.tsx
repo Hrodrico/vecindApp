@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DemoProfileSwitcher } from "./DemoProfileSwitcher";
 
@@ -13,6 +14,7 @@ const props = {
   ],
   currentUnitId: "b",
   currentRole: "committee",
+  rolesWithoutUnit: ["concierge"],
   action: vi.fn(),
 };
 
@@ -27,5 +29,17 @@ describe("DemoProfileSwitcher", () => {
     render(<DemoProfileSwitcher {...props} />);
     expect(screen.getByLabelText("Vivienda")).toHaveValue("b");
     expect(screen.getByLabelText("Perfil")).toHaveValue("committee");
+  });
+
+  it("deshabilita la vivienda al elegir un perfil sin vivienda", async () => {
+    const user = userEvent.setup();
+    render(<DemoProfileSwitcher {...props} roles={[...props.roles, { value: "concierge", label: "Conserjería" }]} />);
+    await user.selectOptions(screen.getByLabelText("Perfil"), "concierge");
+    expect(screen.getByLabelText("Vivienda")).toBeDisabled();
+  });
+
+  it("muestra el perfil en el resumen cuando no hay vivienda", () => {
+    render(<DemoProfileSwitcher {...props} currentUnitId={undefined} currentRole="committee" />);
+    expect(screen.getByText("Comité", { selector: "summary span" })).toBeInTheDocument();
   });
 });

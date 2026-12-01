@@ -93,3 +93,10 @@ export function formatDuration(minutes: number): string {
   if (!hours) return `${rest} min`;
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
+
+/** Instante en que empieza el día local de `date` (00:00 en la zona del condominio), en UTC. */
+export function startOfLocalDay(date: Date, timeZone: string): Date {
+  const start = zonedToUtc(localDate(date, timeZone), "00:00", timeZone);
+  if (!start) throw new Error(`No se pudo calcular el inicio del día en ${timeZone}.`);
+  return start;
+}

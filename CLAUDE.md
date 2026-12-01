@@ -12,7 +12,7 @@ Guía para trabajar en este repositorio y en los proyectos clonados desde él.
 
 - **Varios condominios:** cada comunidad es una carpeta de `src/sites/<id>/` (`config.ts` + `demo.ts`) y se despliega con `SITE_ID=<id>`. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
 - **Por módulos:** cada módulo (estacionamientos y comunidad hoy; muro, eventos y mantención después) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
-- **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`.
+- **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), conserjería (`concierge`, ve las reservas de todos en `/estacionamientos/reservas`), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`. Vecinos y comité siempre tienen vivienda; conserjería y administración no (`isStaff`), y el super administrador puede tenerla o no. Sin vivienda no se reserva: `getSession()` devuelve `unit: null`, la página no muestra el formulario y la Server Action lo rechaza.
 - **Estado actual:** sin login ni base de datos. Corre en **modo demo** (ver Sesión). El plan es Supabase (Postgres + Auth con lista de correos habilitados + Storage).
 
 ## Stack y comandos
@@ -56,11 +56,12 @@ src/app/            Rutas, layouts, metadatos y Server Actions. Único lugar que
     administracion/ Encender o apagar módulos (comité, administración y super administrador).
     comunidad/      Directorio: contactos, cuenta del condominio, documentos e información útil.
     estacionamientos/  Página del módulo + view.ts (reservas → props de los componentes).
+      reservas/     Reservas de todos los vecinos (permiso `parking:view-all`: conserjería, administración y super administrador).
   ingresar/         Futuro login. Hoy avisa que el acceso no está habilitado.
   manifest.ts, icon.tsx, apple-icon.tsx   PWA instalable (ícono generado con los colores del tema).
 src/components/
   layout/           AppHeader, AppNavigation (pestañas en móvil / barra en escritorio), DemoProfileSwitcher, Container
-  parking/          SpotGrid, ReservationForm, ReservationList
+  parking/          SpotGrid, ReservationForm, ReservationList, AllReservationsList
   admin/            ModuleToggleList
   community/        ContactGroupList, BankAccountCard, LinkList
   ui/               Piezas pequeñas (ButtonLink, Media, ImageGallery, ImageCarousel, ThemeToggle, icons)
@@ -70,6 +71,7 @@ src/lib/
   session.ts        Sesión del residente (hoy: modo demo con cookie) y `getNow()`
   parking.ts        Reglas de reserva (funciones puras, sin I/O)
   roles.ts          Perfiles y permisos (`can(role, permission)`)
+  features.ts       Módulos y secciones encendidos (`resolveToggles`), con la dependencia sección → módulo
   contact.ts        Enlaces tel: y WhatsApp desde un teléfono
   brand.ts          Archivos de /public como data URL para los íconos
   datetime.ts       Fechas en la zona horaria del condominio
@@ -82,9 +84,10 @@ src/types/          Contratos: site.ts (configuración), content.ts (datos de la
 ### Flujos que cruzan archivos
 
 - **Condominio activo:** `src/sites/index.ts` registra las comunidades y resuelve `SITE_ID` (o `DEFAULT_SITE`); un `SITE_ID` inexistente lanza error. `lib/site.ts` expone su `config`.
-- **Sesión y modo demo:** `getSession()` (`lib/session.ts`) lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header) y devuelve residente y vivienda. En la app real ambos saldrán de la tabla de residentes según el correo que inició sesión. Sin `demoMode` (producción sin `DEMO_MODE=true`) redirige a `/ingresar`. Toda lectura de sesión va dentro de un `<Suspense>`; las páginas quedan como Partial Prerender (encabezado estático, datos del vecino en streaming). El login real reemplazará solo el cuerpo de `getSession()`.
+- **Sesión y modo demo:** `getSession()` (`lib/session.ts`) lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header) y devuelve residente y vivienda (`null` para el personal: en demo se usa el usuario sin vivienda de ese perfil en `demo.ts`). En la app real ambos saldrán de la tabla de residentes según el correo que inició sesión. Sin `demoMode` (producción sin `DEMO_MODE=true`) redirige a `/ingresar`. Toda lectura de sesión va dentro de un `<Suspense>`; las páginas quedan como Partial Prerender (encabezado estático, datos del vecino en streaming). El login real reemplazará solo el cuerpo de `getSession()`.
 - **Estacionamientos:** reglas en `config.parking.rules` (máx. horas, reservas vigentes por **vivienda**, días de anticipación, bloques). `validateReservation()` (`lib/parking.ts`) es la única fuente de las reglas: el formulario la usa para ofrecer solo opciones válidas y `reserveParkingSpot()` (`lib/data.ts`) la vuelve a aplicar al guardar. Los estacionamientos `accessible` los puede tomar cualquiera, aceptando mover el vehículo. Cancelar una reserva futura la anula; una en curso se libera desde ahora. Las normas que el vecino debe leer antes de reservar (solo visitas, multas, tarjeta de estacionamiento) van en `config.parking.notices`; cada una tiene su `enabled` y se muestran juntas en "Antes de reservar".
 - **Módulos encendidos:** un módulo se usa solo si está en `config.modules` (contratado, lo cambia quien mantiene la app) **y** `getEnabledModules()` (`lib/data.ts`) lo da por encendido. La navegación, el inicio, cada página y cada Server Action consultan `getEnabledModules()`; apagar un módulo conserva sus datos. Tras cambiarlo se usa `revalidatePath("/", "layout")`, no `refresh()`, porque también cambia la navegación del layout.
+- **Secciones de un módulo:** partes que una comunidad puede no tener (hoy, en Comunidad: documentos e información útil) son `FeatureKey` con el mismo esquema: contratadas en `config.features` y encendidas con `getEnabledFeatures()`. Cada una depende de su módulo (`featureParents` en `lib/features.ts`): apagar el módulo las apaga y bloquea su interruptor, pero cada sección recuerda su propio estado. La regla vive solo en `resolveToggles()`; las Server Actions validan la clave con `isContractedToggle()`.
 - **Permisos:** la UI oculta lo que el perfil no puede hacer, pero cada Server Action vuelve a llamar a `can()`. Un permiso nuevo se agrega en `Permission` y `grants` de `lib/roles.ts`.
 - **Datos privados de la comunidad:** el repo es **público**. Nombres, teléfonos, viviendas del comité y la cuenta bancaria nunca van en `config.ts` ni en `demo.ts`: `getCommunityDirectory()` lee `private/<SITE_ID>/directory.json` (ignorado por git) y, si no existe (CI, Vercel), usa el directorio ficticio de `demo.ts`. Pasarán a Supabase. `sites.test.ts` exige que el directorio demo use correos reservados, teléfonos `0000` y enlaces de `example.com`.
 - **Horas:** el servidor corre en UTC. Las reservas se guardan en ISO UTC y se convierten con `zonedToUtc`/`localTime` usando `config.timeZone`. El formulario recibe `now` del servidor para que servidor y cliente calculen las mismas opciones.
@@ -127,6 +130,7 @@ Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modul
 | Login (Supabase Auth) | Formulario en `/ingresar` (código o enlace al correo); solo correos de la tabla de habilitados. Reescribir `getSession()`; proteger rutas en `src/proxy.ts`. Mantener el modo demo para tests y desarrollo. |
 | Base de datos (Supabase) | Reescribir el cuerpo de `lib/data.ts` manteniendo firmas. Reservas: restricción de exclusión (`tstzrange`, `&&`) por estacionamiento para impedir choques; RLS en todas las tablas; reglas operativas (las de `config.parking.rules`) en una tabla editable por la administración. |
 | Fotos (muro) | Supabase Storage, compresión a WebP en el cliente, `images.remotePatterns` y `img-src` en la CSP. |
+| Sección que alguna comunidad no tiene | Clave en `FeatureKey` → módulo padre en `featureParents` (`lib/features.ts`) → valor en `features` de cada `config.ts` → nombre y descripción en `features` de `(app)/administracion/page.tsx` → mostrarla solo si `getEnabledFeatures()` la da encendida. |
 | Recurso externo (script, iframe, API) | Agregar el dominio a la directiva de `contentSecurityPolicy` en `next.config.ts`. |
 
 ## Variables de entorno y secretos
