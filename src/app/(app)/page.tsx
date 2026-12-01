@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getEnabledModules, getParkingReservations } from "@/lib/data";
-import { moduleHrefs } from "@/lib/navigation";
+import { moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { spotStatus } from "@/lib/parking";
-import { roleLabels } from "@/lib/roles";
+import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
@@ -38,7 +38,7 @@ async function HomeContent() {
       {modules.parking && (
         <section aria-labelledby="estacionamientos" className="space-y-3">
           <Link
-            href={moduleHrefs.parking}
+            href={!unit && can(resident.role, "parking:view-all") ? PARKING_OCCUPANCY_HREF : moduleHrefs.parking}
             className="flex items-center gap-4 rounded-3xl bg-primary p-5 text-primary-foreground transition active:scale-[0.98] motion-reduce:active:scale-100"
           >
             <ParkingIcon className="h-10 w-10 shrink-0" />
@@ -48,7 +48,7 @@ async function HomeContent() {
               </span>
               <span className="block text-sm opacity-90">
                 {freeNow} de {site.parking.spots.length} libres ahora
-                {unit ? " · Reservar" : ""}
+                {unit ? " · Reservar" : " · Ver ocupación"}
               </span>
             </span>
             <ChevronRightIcon className="h-6 w-6 shrink-0" />

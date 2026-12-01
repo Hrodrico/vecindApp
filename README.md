@@ -57,7 +57,7 @@ Mientras no exista el login, la app entra directo y guarda las reservas **en mem
 | --- | --- | --- |
 | Vecino | Residente | Reservar y cancelar las reservas de su vivienda |
 | Comité | Super usuario de la comunidad | Lo del vecino + encender o apagar módulos en **Administración** |
-| Conserjería | Personal de conserjería | Ver las reservas de todos los vecinos (de hoy y próximas) |
+| Conserjería | Personal de conserjería (sin vivienda) | Ver la **Ocupación de estacionamientos**: quién ocupa cada uno y las reservas de hoy y próximas |
 | Administración | Administración del condominio | Lo del comité + ver todas las reservas |
 | Super administrador | Quien mantiene la app | Todo |
 

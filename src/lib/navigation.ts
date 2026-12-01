@@ -25,17 +25,29 @@ const moduleOrder: ModuleKey[] = ["parking", "community"];
 
 export const ADMIN_HREF = "/administracion";
 
+/** Ocupación de estacionamientos: quién ocupa cada uno. Para conserjería y administración. */
+export const PARKING_OCCUPANCY_HREF = "/estacionamientos/ocupacion";
+
 /**
  * Destinos de la navegación principal: el inicio, los módulos indicados en `modules` y, para
  * quien puede administrar, la administración.
  */
 export function buildNavigation(
   config: Pick<SiteConfig, "modules" | "labels">,
-  options: { admin?: boolean } = {},
+  options: {
+    admin?: boolean;
+    /**
+     * Destino de cada módulo para este usuario, si no es el de siempre (ej: conserjería va al
+     * la ocupación de estacionamientos porque no reserva).
+     */
+    hrefs?: Partial<Record<ModuleKey, string>>;
+  } = {},
 ): NavItem[] {
   const items: NavItem[] = [{ href: "/", label: "Inicio", icon: "home" }];
   for (const key of moduleOrder) {
-    if (config.modules[key]) items.push({ href: moduleHrefs[key], label: config.labels[key], icon: moduleIcons[key] });
+    if (config.modules[key]) {
+      items.push({ href: options.hrefs?.[key] ?? moduleHrefs[key], label: config.labels[key], icon: moduleIcons[key] });
+    }
   }
   if (options.admin) items.push({ href: ADMIN_HREF, label: "Administración", icon: "settings" });
   return items;

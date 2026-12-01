@@ -12,7 +12,7 @@ Guía para trabajar en este repositorio y en los proyectos clonados desde él.
 
 - **Varios condominios:** cada comunidad es una carpeta de `src/sites/<id>/` (`config.ts` + `demo.ts`) y se despliega con `SITE_ID=<id>`. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
 - **Por módulos:** cada módulo (estacionamientos y comunidad hoy; muro, eventos y mantención después) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
-- **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), conserjería (`concierge`, ve las reservas de todos en `/estacionamientos/reservas`), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`. Vecinos y comité siempre tienen vivienda; conserjería y administración no (`isStaff`), y el super administrador puede tenerla o no. Sin vivienda no se reserva: `getSession()` devuelve `unit: null`, la página no muestra el formulario y la Server Action lo rechaza.
+- **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), conserjería (`concierge`, ve la ocupación en `/estacionamientos/ocupacion`), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`. Vecinos y comité siempre tienen vivienda; conserjería y administración no (`isStaff`), y el super administrador puede tenerla o no. Sin vivienda no se reserva: `getSession()` devuelve `unit: null` y la Server Action lo rechaza. **Dos vistas de estacionamientos:** el vecino reserva en `/estacionamientos` (estado, normas, formulario y sus reservas, todo junto); el personal (permiso `parking:view-all`) usa `/estacionamientos/ocupacion` ("Ocupación de estacionamientos": quién ocupa cada uno y reservas del día). La pestaña lleva a cada uno a la suya (`hrefs` de `buildNavigation`) y `/estacionamientos` redirige al personal sin vivienda; el super administrador con vivienda reserva y tiene un enlace a la ocupación.
 - **Estado actual:** sin login ni base de datos. Corre en **modo demo** (ver Sesión). El plan es Supabase (Postgres + Auth con lista de correos habilitados + Storage).
 
 ## Stack y comandos
@@ -56,7 +56,7 @@ src/app/            Rutas, layouts, metadatos y Server Actions. Único lugar que
     administracion/ Encender o apagar módulos (comité, administración y super administrador).
     comunidad/      Directorio: contactos, cuenta del condominio, documentos e información útil.
     estacionamientos/  Página del módulo + view.ts (reservas → props de los componentes).
-      reservas/     Reservas de todos los vecinos (permiso `parking:view-all`: conserjería, administración y super administrador).
+      ocupacion/    Ocupación: reservas de todos los vecinos (permiso `parking:view-all`: conserjería, administración y super administrador).
   ingresar/         Futuro login. Hoy avisa que el acceso no está habilitado.
   manifest.ts, icon.tsx, apple-icon.tsx   PWA instalable (ícono generado con los colores del tema).
 src/components/

@@ -8,13 +8,26 @@ import type { SpotGridItem } from "@/components/parking/SpotGrid";
 
 /** Convierte las reservas en lo que muestran los componentes (textos en la zona del condominio). */
 
-export function spotGridItems(reservations: ParkingReservation[], units: Unit[], now: Date): SpotGridItem[] {
+/** `residents`: solo en la ocupación, para mostrar además quién reservó. */
+export function spotGridItems(
+  reservations: ParkingReservation[],
+  units: Unit[],
+  now: Date,
+  residents?: Resident[],
+): SpotGridItem[] {
   const unitLabel = (id: string) => units.find((unit) => unit.id === id)?.label ?? id;
+  const residentName = (id: string) => residents?.find((resident) => resident.id === id)?.name;
   return site.parking.spots.map((spot) => {
     const status = spotStatus(spot.id, reservations, now);
     const detail =
       status.state === "occupied"
-        ? `Hasta ${localTime(new Date(status.current.endsAt), site.timeZone)} · ${unitLabel(status.current.unitId)}`
+        ? [
+            `Hasta ${localTime(new Date(status.current.endsAt), site.timeZone)}`,
+            unitLabel(status.current.unitId),
+            residentName(status.current.residentId),
+          ]
+            .filter(Boolean)
+            .join(" · ")
         : status.next
           ? `Próxima: ${formatRange(new Date(status.next.startsAt), new Date(status.next.endsAt), now, site.locale, site.timeZone)}`
           : undefined;

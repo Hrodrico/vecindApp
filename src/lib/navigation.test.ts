@@ -19,6 +19,14 @@ describe("buildNavigation", () => {
   });
 });
 
+describe("buildNavigation con destinos por perfil", () => {
+  it("lleva un módulo a otro destino sin cambiar su nombre", () => {
+    const config = { modules: { parking: true, community: false }, labels: { parking: "Parking", community: "Comunidad" } };
+    const items = buildNavigation(config, { hrefs: { parking: "/estacionamientos/ocupacion" } });
+    expect(items[1]).toMatchObject({ href: "/estacionamientos/ocupacion", label: "Parking" });
+  });
+});
+
 describe("isActiveHref", () => {
   it("activa el inicio solo en /", () => {
     expect(isActiveHref("/", "/")).toBe(true);

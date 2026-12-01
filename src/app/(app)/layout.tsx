@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getEnabledModules, getUnits } from "@/lib/data";
-import { buildNavigation } from "@/lib/navigation";
+import { buildNavigation, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -62,8 +62,15 @@ function Navigation({ variant }: { variant: Variant }) {
 }
 
 async function SessionNavigation({ variant }: { variant: Variant }) {
-  const [{ resident }, modules] = await Promise.all([getSession(), getEnabledModules()]);
-  const items = buildNavigation({ ...site, modules }, { admin: can(resident.role, "modules:manage") });
+  const [{ resident, unit }, modules] = await Promise.all([getSession(), getEnabledModules()]);
+  const items = buildNavigation(
+    { ...site, modules },
+    {
+      admin: can(resident.role, "modules:manage"),
+      // * Quien no reserva (sin vivienda) pero ve las de todos, entra directo a la ocupación.
+      hrefs: !unit && can(resident.role, "parking:view-all") ? { parking: PARKING_OCCUPANCY_HREF } : undefined,
+    },
+  );
   return <AppNavigation items={items} variant={variant} />;
 }
 
