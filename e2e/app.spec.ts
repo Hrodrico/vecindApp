@@ -47,6 +47,19 @@ test.describe("app de vecinos", () => {
     const cancel = page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}, Mañana, 10:00`) });
     await expect(cancel).toBeVisible();
 
+    // * Privacidad: otro vecino no ve la grilla "Ahora" ni la casa o el nombre de quien reservó.
+    const neighbor = demo.units[20 + demo.units.indexOf(unit)];
+    const reserver = demo.residents.find((resident) => resident.unitId === unit.id);
+    await useUnit(page, neighbor.id);
+    await page.goto("/estacionamientos");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Reservar" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Ahora" })).toHaveCount(0);
+    await expect(main).not.toContainText(new RegExp(`\\b${unit.label}\\b`));
+    if (reserver) await expect(main).not.toContainText(reserver.name);
+
+    await useUnit(page, unit.id);
+    await page.goto("/estacionamientos");
     await cancel.click();
     await expect(cancel).toHaveCount(0);
   });

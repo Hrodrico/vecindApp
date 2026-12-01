@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getParkingReservations, getUnits } from "@/lib/data";
+import { getEnabledModules, getParkingReservations } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
@@ -11,12 +11,11 @@ import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
-import { SpotGrid } from "@/components/parking/SpotGrid";
 import { NoticeList } from "@/components/ui/NoticeList";
 import { CarIcon, CardIcon, InfoIcon, MoneyIcon } from "@/components/ui/icons";
 import type { ParkingNoticeIcon } from "@/types/site";
 import { cancelReservationAction, reserveParkingAction } from "../actions";
-import { reservationListItems, spotGridItems } from "./view";
+import { reservationListItems } from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.parking,
@@ -62,7 +61,12 @@ async function ParkingContent() {
       </p>
     );
   }
-  const [reservations, units] = await Promise.all([getParkingReservations({ from: now }), getUnits()]);
+  /**
+   * ! Vista del vecino: no mostrar quién reservó ni cuántas reservas tiene otra vivienda (evita
+   * ! conflictos entre vecinos). El formulario solo recibe horarios ocupados; casas y nombres
+   * ! quedan en la ocupación, para conserjería y administración.
+   */
+  const reservations = await getParkingReservations({ from: now });
   const { spots, rules, notices = [] } = site.parking;
   const mine = (unitId: string) => reservations.filter((r) => r.unitId === unitId);
 
@@ -77,13 +81,6 @@ async function ParkingContent() {
           Ir a Ocupación de estacionamientos
         </Link>
       )}
-
-      <section aria-labelledby="ahora" className="space-y-3">
-        <h2 id="ahora" className="text-lg font-semibold">
-          Ahora
-        </h2>
-        <SpotGrid items={spotGridItems(reservations, units, now)} />
-      </section>
 
       {unit ? (
         <>
@@ -155,13 +152,11 @@ const noticeIcons: Record<ParkingNoticeIcon, typeof CarIcon> = {
 
 function ParkingSkeleton() {
   return (
-    <div aria-hidden className="space-y-3">
-      <div className="h-6 w-24 rounded bg-surface" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {site.parking.spots.map((spot) => (
-          <div key={spot.id} className="h-[4.5rem] rounded-2xl bg-surface" />
-        ))}
-      </div>
+    <div aria-hidden className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
+      <div className="h-6 w-24 rounded bg-background" />
+      <div className="h-24 rounded-2xl bg-background" />
+      <div className="h-12 rounded-xl bg-background" />
+      <div className="h-12 rounded-xl bg-background" />
     </div>
   );
 }
