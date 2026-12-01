@@ -9,7 +9,7 @@ const spots: ParkingSpot[] = Array.from({ length: 13 }, (_, i) => ({
 
 // TODO: reemplazar la URL por el dominio real y agregar el contacto de la administración antes de publicar.
 export const config: SiteConfig = {
-  name: "Condominio Santa Herminia IV",
+  name: "Santa Herminia IV",
   shortName: "Santa Herminia IV",
   tagline: "La comunidad de Santa Herminia IV",
   description: "App privada de los vecinos del Condominio Santa Herminia IV.",
@@ -49,6 +49,10 @@ export const config: SiteConfig = {
   modules: {
     parking: true,
     community: true,
+  },
+  features: {
+    communityDocuments: true,
+    communityInfo: true,
   },
   labels: {
     parking: "Estacionamientos",

@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getDefaultResident, getResidentByUnit, getUnit } from "@/lib/data";
-import { isRole } from "@/lib/roles";
+import { getDefaultResident, getResidentByUnit, getStaffMember, getUnit } from "@/lib/data";
+import { isRole, isStaff } from "@/lib/roles";
 import type { Resident, Unit } from "@/types/content";
 
 /**
@@ -18,7 +18,8 @@ export const DEMO_UNIT_COOKIE = "demo_unit";
 /** Modo demo: perfil con el que se navega (vecino, comité, administración, super administrador). */
 export const DEMO_ROLE_COOKIE = "demo_role";
 
-export type Session = { resident: Resident; unit: Unit };
+/** `unit` es null para quien no vive en el condominio (conserjería, administración): no puede reservar. */
+export type Session = { resident: Resident; unit: Unit | null };
 
 /** Ruta de ingreso. Hoy solo avisa que el acceso no está habilitado; mañana será el login. */
 export const LOGIN_PATH = "/ingresar";
@@ -28,13 +29,17 @@ export async function getSession(): Promise<Session> {
   const cookieStore = await cookies();
   // TODO: reemplazar por la sesión real (Supabase Auth) cuando se implemente el login.
   if (!demoMode) redirect(LOGIN_PATH);
+  // * Con el login real el perfil y la vivienda saldrán de la base de datos; en el modo demo se simulan.
+  const demoRole = cookieStore.get(DEMO_ROLE_COOKIE)?.value;
+  if (isRole(demoRole) && isStaff(demoRole)) {
+    const staff = await getStaffMember(demoRole);
+    if (staff) return { resident: staff, unit: null };
+  }
   const unitId = cookieStore.get(DEMO_UNIT_COOKIE)?.value;
   const resident = (unitId && (await getResidentByUnit(unitId))) || (await getDefaultResident());
-  const unit = await getUnit(resident.unitId);
-  if (!unit) throw new Error(`La vivienda ${resident.unitId} del residente ${resident.id} no existe.`);
-  // * Con el login real el perfil saldrá de la base de datos; en el modo demo se puede simular.
-  const demoRole = cookieStore.get(DEMO_ROLE_COOKIE)?.value;
-  return { resident: isRole(demoRole) ? { ...resident, role: demoRole } : resident, unit };
+  const unit = resident.unitId ? await getUnit(resident.unitId) : undefined;
+  if (resident.unitId && !unit) throw new Error(`La vivienda ${resident.unitId} del residente ${resident.id} no existe.`);
+  return { resident: isRole(demoRole) ? { ...resident, role: demoRole } : resident, unit: unit ?? null };
 }
 
 /** Instante actual de la petición. `connection()` marca el render como dinámico (Cache Components). */

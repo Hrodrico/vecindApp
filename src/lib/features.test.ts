@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { isContractedToggle, resolveToggles } from "./features";
+
+const contracted = {
+  modules: { parking: true, community: true },
+  features: { communityDocuments: true, communityInfo: false },
+};
+
+describe("resolveToggles", () => {
+  it("enciende lo contratado que nadie apagó", () => {
+    expect(resolveToggles(contracted, [])).toEqual({
+      modules: { parking: true, community: true },
+      features: { communityDocuments: true, communityInfo: false },
+    });
+  });
+
+  it("apaga una sección sin tocar su módulo", () => {
+    const { modules, features } = resolveToggles(contracted, ["communityDocuments"]);
+    expect(modules.community).toBe(true);
+    expect(features.communityDocuments).toBe(false);
+  });
+
+  it("apagar el módulo apaga sus secciones", () => {
+    expect(resolveToggles(contracted, ["community"]).features).toEqual({ communityDocuments: false, communityInfo: false });
+  });
+
+  it("una sección no contratada sigue apagada aunque nadie la apague", () => {
+    expect(resolveToggles(contracted, []).features.communityInfo).toBe(false);
+  });
+});
+
+describe("isContractedToggle", () => {
+  it("acepta módulos y secciones contratados", () => {
+    expect(isContractedToggle(contracted, "parking")).toBe(true);
+    expect(isContractedToggle(contracted, "communityDocuments")).toBe(true);
+  });
+
+  it("rechaza lo no contratado, lo que depende de un módulo no contratado y claves desconocidas", () => {
+    expect(isContractedToggle(contracted, "communityInfo")).toBe(false);
+    expect(isContractedToggle({ ...contracted, modules: { parking: true, community: false } }, "communityDocuments")).toBe(false);
+    expect(isContractedToggle(contracted, "toString")).toBe(false);
+  });
+});

@@ -6,7 +6,8 @@ import {
   getParkingReservations,
   reserveParkingSpot,
   resetStoreForTests,
-  setModuleEnabled,
+  setToggleEnabled,
+  getEnabledFeatures,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -80,11 +81,18 @@ describe("módulos", () => {
 
   it.runIf(modules.parking)("se apagan y se vuelven a encender sin perder las reservas", async () => {
     await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
-    expect(await setModuleEnabled("parking", false)).toBe(true);
+    await setToggleEnabled("parking", false);
     expect((await getEnabledModules()).parking).toBe(false);
 
-    await setModuleEnabled("parking", true);
+    await setToggleEnabled("parking", true);
     expect((await getEnabledModules()).parking).toBe(true);
     expect(await getParkingReservations({ from: now })).toHaveLength(1);
+  });
+
+  it.runIf(modules.community)("apagar Comunidad apaga sus secciones y al encenderla vuelven", async () => {
+    await setToggleEnabled("community", false);
+    expect(Object.values(await getEnabledFeatures()).every((on) => !on)).toBe(true);
+    await setToggleEnabled("community", true);
+    expect(await getEnabledFeatures()).toEqual(activeSite.config.features);
   });
 });

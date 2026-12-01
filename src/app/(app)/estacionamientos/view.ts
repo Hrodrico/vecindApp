@@ -1,7 +1,8 @@
 import { site } from "@/lib/site";
 import { formatRange, localTime } from "@/lib/datetime";
 import { spotStatus } from "@/lib/parking";
-import type { ParkingReservation, Unit } from "@/types/content";
+import type { ParkingReservation, Resident, Unit } from "@/types/content";
+import type { AllReservationsItem } from "@/components/parking/AllReservationsList";
 import type { ReservationListItem } from "@/components/parking/ReservationList";
 import type { SpotGridItem } from "@/components/parking/SpotGrid";
 
@@ -36,6 +37,27 @@ export function reservationListItems(reservations: ParkingReservation[], now: Da
       spotLabel: site.parking.spots.find((spot) => spot.id === r.spotId)?.label ?? r.spotId,
       rangeLabel: formatRange(startsAt, new Date(r.endsAt), now, site.locale, site.timeZone),
       ongoing: startsAt <= now,
+    };
+  });
+}
+
+/** Reservas de todas las viviendas con quién las hizo, para conserjería y administración. */
+export function allReservationsItems(
+  reservations: ParkingReservation[],
+  units: Unit[],
+  residents: Resident[],
+  now: Date,
+): AllReservationsItem[] {
+  return reservations.map((r) => {
+    const startsAt = new Date(r.startsAt);
+    const endsAt = new Date(r.endsAt);
+    return {
+      id: r.id,
+      spotLabel: site.parking.spots.find((spot) => spot.id === r.spotId)?.label ?? r.spotId,
+      unitLabel: units.find((unit) => unit.id === r.unitId)?.label ?? r.unitId,
+      residentName: residents.find((resident) => resident.id === r.residentId)?.name ?? "Residente sin registro",
+      rangeLabel: formatRange(startsAt, endsAt, now, site.locale, site.timeZone),
+      status: endsAt <= now ? "finished" : startsAt <= now ? "ongoing" : "upcoming",
     };
   });
 }

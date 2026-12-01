@@ -1,14 +1,15 @@
 import type { ResidentRole } from "@/types/content";
 
 /** Acciones que dependen del perfil. Al sumar módulos (muro, eventos) se agregan aquí. */
-export type Permission = "modules:manage";
+export type Permission = "modules:manage" | "parking:view-all";
 
 /** Perfiles en orden de alcance, para listarlos (ej: selector del modo demo). */
-export const roles: ResidentRole[] = ["resident", "committee", "admin", "superadmin"];
+export const roles: ResidentRole[] = ["resident", "committee", "concierge", "admin", "superadmin"];
 
 export const roleLabels: Record<ResidentRole, string> = {
   resident: "Vecino",
   committee: "Comité",
+  concierge: "Conserjería",
   admin: "Administración",
   superadmin: "Super administrador",
 };
@@ -16,7 +17,23 @@ export const roleLabels: Record<ResidentRole, string> = {
 // * El super administrador no aparece: tiene todos los permisos por definición.
 const grants: Record<Permission, ResidentRole[]> = {
   "modules:manage": ["committee", "admin"],
+  // * Ver quién reservó cada estacionamiento (nombres y viviendas): solo personal del condominio.
+  "parking:view-all": ["concierge", "admin"],
 };
+
+/** Perfiles que viven en el condominio: siempre tienen vivienda. */
+const unitRoles: ResidentRole[] = ["resident", "committee"];
+
+/** Personal del condominio: nunca tiene vivienda. El super administrador puede tenerla o no. */
+const staffRoles: ResidentRole[] = ["concierge", "admin"];
+
+export function requiresUnit(role: ResidentRole): boolean {
+  return unitRoles.includes(role);
+}
+
+export function isStaff(role: ResidentRole): boolean {
+  return staffRoles.includes(role);
+}
 
 export function can(role: ResidentRole, permission: Permission): boolean {
   return role === "superadmin" || grants[permission].includes(role);

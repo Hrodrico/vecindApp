@@ -9,7 +9,7 @@ export const units: Unit[] = Array.from({ length: 50 }, (_, i) => ({
   label: `Casa ${i + 1}`,
 }));
 
-export const residents: Resident[] = units.map((unit, i) => ({
+const neighbors: Resident[] = units.map((unit, i) => ({
   id: `vecino-${i + 1}`,
   name: `Vecino demo ${i + 1}`,
   email: `vecino${i + 1}@demo.invalid`,
@@ -17,6 +17,14 @@ export const residents: Resident[] = units.map((unit, i) => ({
   // * En el modo demo el perfil se elige con el selector del header (cookie demo_role).
   role: "resident",
 }));
+
+// * Personal sin vivienda: el modo demo los usa al elegir esos perfiles.
+const staff: Resident[] = [
+  { id: "conserjeria-demo", name: "Conserjería demo", email: "conserjeria@demo.invalid", role: "concierge" },
+  { id: "administracion-demo", name: "Administración demo", email: "administracion@demo.invalid", role: "admin" },
+];
+
+export const residents: Resident[] = [...neighbors, ...staff];
 
 /** Directorio ficticio: los datos reales no se versionan (el repo es público). */
 export const directory: CommunityDirectory = {

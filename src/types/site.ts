@@ -24,6 +24,15 @@ export type ThemeColors = {
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
 export type ModuleKey = "parking" | "community";
 
+/**
+ * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
+ * (ver `featureParents` en lib/features.ts): si el módulo se apaga, se apagan con él.
+ */
+export type FeatureKey = "communityDocuments" | "communityInfo";
+
+/** Todo lo que se puede encender o apagar desde Administración. */
+export type ToggleKey = ModuleKey | FeatureKey;
+
 export type ParkingSpot = {
   /** Identificador estable (ej: "1"); no cambiarlo si ya hay reservas. */
   id: string;
@@ -108,6 +117,8 @@ export type SiteConfig = {
    * además se puede encender o apagar desde la app (ver getEnabledModules en lib/data.ts).
    */
   modules: Record<ModuleKey, boolean>;
+  /** Secciones contratadas dentro de los módulos. También se encienden o apagan desde la app. */
+  features: Record<FeatureKey, boolean>;
   /** Nombres visibles de cada módulo. */
   labels: Record<ModuleKey, string>;
   parking: {

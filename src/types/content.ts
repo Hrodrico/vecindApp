@@ -22,17 +22,22 @@ export type Unit = {
  * Perfil de un usuario. De menor a mayor alcance:
  * - resident: vecino.
  * - committee: comité (super usuario) de la comunidad.
+ * - concierge: conserjería; revisa las reservas de estacionamiento de todos los vecinos.
  * - admin: administración del condominio.
  * - superadmin: quien mantiene la app; ve y puede hacer todo.
  * Qué puede hacer cada uno vive en lib/roles.ts.
  */
-export type ResidentRole = "resident" | "committee" | "admin" | "superadmin";
+export type ResidentRole = "resident" | "committee" | "concierge" | "admin" | "superadmin";
 
 export type Resident = {
   id: string;
   name: string;
   email: string;
-  unitId: string;
+  /**
+   * Vivienda donde vive. Vecinos y comité siempre tienen una; conserjería y administración
+   * no (no viven en el condominio). Sin vivienda no se puede reservar.
+   */
+  unitId?: string;
   role: ResidentRole;
 };
 

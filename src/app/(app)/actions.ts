@@ -3,11 +3,11 @@
 import { cookies } from "next/headers";
 import { refresh, revalidatePath } from "next/cache";
 import { site } from "@/lib/site";
-import { cancelParkingReservation, getEnabledModules, getUnit, reserveParkingSpot, setModuleEnabled } from "@/lib/data";
+import { cancelParkingReservation, getEnabledModules, getUnit, reserveParkingSpot, setToggleEnabled } from "@/lib/data";
+import { isContractedToggle } from "@/lib/features";
 import { zonedToUtc, formatRange } from "@/lib/datetime";
 import { can, isRole } from "@/lib/roles";
 import type { ReservationFormState } from "@/components/parking/ReservationForm";
-import type { ModuleKey } from "@/types/site";
 import { DEMO_ROLE_COOKIE, DEMO_UNIT_COOKIE, demoMode, getSession } from "@/lib/session";
 
 const MINUTE = 60_000;
@@ -15,6 +15,7 @@ const MINUTE = 60_000;
 /** Reserva un estacionamiento para la vivienda del residente. Las reglas se validan en el servidor. */
 export async function reserveParkingAction(_prev: ReservationFormState, formData: FormData): Promise<ReservationFormState> {
   const { resident, unit } = await getSession();
+  if (!unit) return { status: "error", message: "Las reservas son por vivienda y tu perfil no tiene una asignada." };
   if (!(await getEnabledModules()).parking) {
     return { status: "error", message: "Las reservas de estacionamientos están desactivadas por la administración." };
   }
@@ -54,17 +55,18 @@ export async function reserveParkingAction(_prev: ReservationFormState, formData
 /** Cancela (o libera, si está en curso) una reserva de la propia vivienda. */
 export async function cancelReservationAction(formData: FormData): Promise<void> {
   const { unit } = await getSession();
+  if (!unit) return;
   await cancelParkingReservation(String(formData.get("id") ?? ""), unit.id, new Date());
   refresh();
 }
 
-/** Enciende o apaga un módulo. Solo comité, administración y super administrador. */
+/** Enciende o apaga un módulo o una sección. Solo comité, administración y super administrador. */
 export async function setModuleEnabledAction(formData: FormData): Promise<void> {
   const { resident } = await getSession();
   if (!can(resident.role, "modules:manage")) return;
   const key = String(formData.get("key") ?? "");
-  if (!(key in site.modules)) return;
-  await setModuleEnabled(key as ModuleKey, formData.get("enabled") === "true");
+  if (!isContractedToggle(site, key)) return;
+  await setToggleEnabled(key, formData.get("enabled") === "true");
   // * refresh() no basta: el cambio afecta al layout (la navegación), no solo a la página actual.
   revalidatePath("/", "layout");
 }

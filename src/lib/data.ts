@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError, type ReservationRequest } from "@/lib/parking";
 import type { CommunityDirectory, ParkingReservation, Resident, Unit } from "@/types/content";
-import type { ModuleKey } from "@/types/site";
+import { resolveToggles } from "@/lib/features";
+import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
@@ -15,13 +16,13 @@ import type { ModuleKey } from "@/types/site";
 
 type Store = {
   reservations: ParkingReservation[];
-  /** Módulos apagados desde la app. Lo que no aparece, sigue encendido. */
-  disabledModules: ModuleKey[];
+  /** Módulos y secciones apagados desde la app. Lo que no aparece, sigue encendido. */
+  disabledToggles: ToggleKey[];
 };
 
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
 const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
-const store: Store = (globalStore.__vecindappStore ??= { reservations: [], disabledModules: [] });
+const store: Store = (globalStore.__vecindappStore ??= { reservations: [], disabledToggles: [] });
 
 const { config, demo } = activeSite;
 
@@ -33,9 +34,18 @@ export async function getUnit(id: string): Promise<Unit | undefined> {
   return demo.units.find((unit) => unit.id === id);
 }
 
+export async function getResidents(): Promise<Resident[]> {
+  return demo.residents;
+}
+
 /** Residente de una vivienda (en el modo demo hay uno por vivienda). */
 export async function getResidentByUnit(unitId: string): Promise<Resident | undefined> {
   return demo.residents.find((resident) => resident.unitId === unitId);
+}
+
+/** Modo demo: usuario de personal (sin vivienda) con ese perfil. */
+export async function getStaffMember(role: Resident["role"]): Promise<Resident | undefined> {
+  return demo.residents.find((resident) => resident.role === role && !resident.unitId);
 }
 
 export async function getDefaultResident(): Promise<Resident> {
@@ -104,19 +114,19 @@ export async function cancelParkingReservation(id: string, unitId: string, now: 
  * Apagar un módulo lo oculta y bloquea su uso, pero conserva sus datos (ej: reservas).
  */
 export async function getEnabledModules(): Promise<Record<ModuleKey, boolean>> {
-  const keys = Object.keys(config.modules) as ModuleKey[];
-  return Object.fromEntries(
-    keys.map((key) => [key, config.modules[key] && !store.disabledModules.includes(key)]),
-  ) as Record<ModuleKey, boolean>;
+  return resolveToggles(config, store.disabledToggles).modules;
 }
 
-/** Enciende o apaga un módulo contratado. Devuelve false si el condominio no lo tiene contratado. */
-export async function setModuleEnabled(key: ModuleKey, enabled: boolean): Promise<boolean> {
-  if (!config.modules[key]) return false;
-  store.disabledModules = enabled
-    ? store.disabledModules.filter((k) => k !== key)
-    : [...new Set([...store.disabledModules, key])];
-  return true;
+/** Secciones encendidas: contratadas, no apagadas y con su módulo encendido. */
+export async function getEnabledFeatures(): Promise<Record<FeatureKey, boolean>> {
+  return resolveToggles(config, store.disabledToggles).features;
+}
+
+/** Enciende o apaga un módulo o una sección. La clave debe venir validada con `isContractedToggle`. */
+export async function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void> {
+  store.disabledToggles = enabled
+    ? store.disabledToggles.filter((k) => k !== key)
+    : [...new Set([...store.disabledToggles, key])];
 }
 
 /**
@@ -139,5 +149,5 @@ export async function getCommunityDirectory(): Promise<CommunityDirectory> {
 /** Solo para tests: vacía el almacenamiento en memoria. */
 export function resetStoreForTests() {
   store.reservations = [];
-  store.disabledModules = [];
+  store.disabledToggles = [];
 }

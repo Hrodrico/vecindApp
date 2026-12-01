@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 import { getEnabledModules, getParkingReservations } from "@/lib/data";
 import { moduleHrefs } from "@/lib/navigation";
 import { spotStatus } from "@/lib/parking";
+import { roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
@@ -24,12 +25,12 @@ async function HomeContent() {
   const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
   const reservations = modules.parking ? await getParkingReservations({ from: now }) : [];
   const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, reservations, now).state === "free").length;
-  const mine = reservations.filter((r) => r.unitId === unit.id);
+  const mine = unit ? reservations.filter((r) => r.unitId === unit.id) : [];
 
   return (
     <>
       <header>
-        <p className="text-sm font-semibold text-accent-text">{unit.label}</p>
+        <p className="text-sm font-semibold text-accent-text">{unit?.label ?? roleLabels[resident.role]}</p>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Hola, {resident.name.split(" ")[0]}</h1>
         <p className="mt-1 text-muted">{site.tagline}</p>
       </header>
@@ -46,14 +47,22 @@ async function HomeContent() {
                 {site.labels.parking}
               </span>
               <span className="block text-sm opacity-90">
-                {freeNow} de {site.parking.spots.length} libres ahora · Reservar
+                {freeNow} de {site.parking.spots.length} libres ahora
+                {unit ? " · Reservar" : ""}
               </span>
             </span>
             <ChevronRightIcon className="h-6 w-6 shrink-0" />
           </Link>
 
-          <h2 className="pt-2 font-semibold">Tus reservas</h2>
-          <ReservationList items={reservationListItems(mine, now)} emptyText="Tu vivienda no tiene reservas vigentes." />
+          {unit && (
+            <>
+              <h2 className="pt-2 font-semibold">Tus reservas</h2>
+              <ReservationList
+                items={reservationListItems(mine, now)}
+                emptyText="Tu vivienda no tiene reservas vigentes."
+              />
+            </>
+          )}
         </section>
       )}
     </>

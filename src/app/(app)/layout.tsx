@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getEnabledModules, getUnits } from "@/lib/data";
 import { buildNavigation } from "@/lib/navigation";
-import { can, roleLabels, roles } from "@/lib/roles";
+import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
@@ -73,7 +73,8 @@ async function DemoSwitcher() {
     <DemoProfileSwitcher
       units={units.map(({ id, label }) => ({ value: id, label }))}
       roles={roles.map((role) => ({ value: role, label: roleLabels[role] }))}
-      currentUnitId={unit.id}
+      currentUnitId={unit?.id}
+      rolesWithoutUnit={roles.filter(isStaff)}
       currentRole={resident.role}
       action={setDemoProfileAction}
     />

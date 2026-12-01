@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isStaff, requiresUnit, roles } from "@/lib/roles";
 import { sites } from "./index";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -105,9 +106,19 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(duplicates(demo.residents.map((resident) => resident.id))).toEqual([]);
     });
 
-    it("asigna cada residente a una vivienda existente", () => {
+    it("asigna vivienda existente a quien vive en el condominio y ninguna al personal", () => {
       const ids = new Set(demo.units.map((unit) => unit.id));
-      for (const resident of demo.residents) expect(ids).toContain(resident.unitId);
+      for (const resident of demo.residents) {
+        if (resident.unitId) expect(ids).toContain(resident.unitId);
+        if (requiresUnit(resident.role)) expect(resident.unitId, resident.id).toBeDefined();
+        if (isStaff(resident.role)) expect(resident.unitId, resident.id).toBeUndefined();
+      }
+    });
+
+    it("tiene un usuario demo para cada perfil de personal", () => {
+      for (const role of roles.filter(isStaff)) {
+        expect(demo.residents.some((resident) => resident.role === role && !resident.unitId), role).toBe(true);
+      }
     });
 
     it("usa correos de un dominio reservado (no reales)", () => {

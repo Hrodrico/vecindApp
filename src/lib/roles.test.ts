@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, isRole, roles } from "./roles";
+import { can, isRole, isStaff, requiresUnit, roles } from "./roles";
 
 describe("can", () => {
   it("permite al comité, la administración y el super administrador encender o apagar módulos", () => {
@@ -11,10 +11,32 @@ describe("can", () => {
   });
 });
 
+describe("can parking:view-all", () => {
+  it("solo conserjería, administración y super administrador ven todas las reservas", () => {
+    expect(roles.filter((role) => can(role, "parking:view-all"))).toEqual(["concierge", "admin", "superadmin"]);
+  });
+
+  it("conserjería no administra módulos", () => {
+    expect(can("concierge", "modules:manage")).toBe(false);
+  });
+});
+
 describe("isRole", () => {
   it("reconoce solo los perfiles existentes", () => {
     expect(isRole("committee")).toBe(true);
     expect(isRole("root")).toBe(false);
     expect(isRole(undefined)).toBe(false);
+  });
+});
+
+describe("vivienda por perfil", () => {
+  it("vecinos y comité tienen vivienda; conserjería y administración no", () => {
+    expect(roles.filter(requiresUnit)).toEqual(["resident", "committee"]);
+    expect(roles.filter(isStaff)).toEqual(["concierge", "admin"]);
+  });
+
+  it("el super administrador puede tener vivienda o no", () => {
+    expect(requiresUnit("superadmin")).toBe(false);
+    expect(isStaff("superadmin")).toBe(false);
   });
 });

@@ -5,13 +5,14 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getEnabledModules, getParkingReservations, getUnits } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
-import { ADMIN_HREF } from "@/lib/navigation";
-import { can } from "@/lib/roles";
+import { ADMIN_HREF, moduleHrefs } from "@/lib/navigation";
+import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { SpotGrid } from "@/components/parking/SpotGrid";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { NoticeList } from "@/components/ui/NoticeList";
 import { CarIcon, CardIcon, InfoIcon, MoneyIcon } from "@/components/ui/icons";
 import type { ParkingNoticeIcon } from "@/types/site";
@@ -61,11 +62,17 @@ async function ParkingContent() {
     );
   }
   const [reservations, units] = await Promise.all([getParkingReservations({ from: now }), getUnits()]);
-  const mine = reservations.filter((r) => r.unitId === unit.id);
   const { spots, rules, notices = [] } = site.parking;
+  const mine = (unitId: string) => reservations.filter((r) => r.unitId === unitId);
 
   return (
     <>
+      {can(resident.role, "parking:view-all") && (
+        <ButtonLink href={`${moduleHrefs.parking}/reservas`} variant="primary" className="w-full sm:w-auto">
+          Ver reservas de los vecinos
+        </ButtonLink>
+      )}
+
       <section aria-labelledby="ahora" className="space-y-3">
         <h2 id="ahora" className="text-lg font-semibold">
           Ahora
@@ -73,45 +80,63 @@ async function ParkingContent() {
         <SpotGrid items={spotGridItems(reservations, units, now)} />
       </section>
 
-      <section aria-labelledby="reservar" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="reservar" className="text-lg font-semibold">
-          Reservar
-        </h2>
-        <NoticeList
-          title="Antes de reservar"
-          items={notices
-            .filter((notice) => notice.enabled)
-            .map(({ id, title, message, icon }) => {
-              const Icon = noticeIcons[icon];
-              return { id, title, message, icon: <Icon className="h-5 w-5" /> };
-            })}
-        />
-        <ReservationForm
-          // * Al cambiar de vivienda (modo demo) el formulario parte de cero.
-          key={unit.id}
-          spots={spots}
-          rules={rules}
-          reservations={reservations.map(({ spotId, startsAt, endsAt }) => ({ spotId, startsAt, endsAt }))}
-          now={now.toISOString()}
-          locale={site.locale}
-          timeZone={site.timeZone}
-          action={reserveParkingAction}
-        />
-      </section>
+      {unit ? (
+        <>
+          <section aria-labelledby="reservar" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
+            <h2 id="reservar" className="text-lg font-semibold">
+              Reservar
+            </h2>
+            <NoticeList
+              title="Antes de reservar"
+              items={notices
+                .filter((notice) => notice.enabled)
+                .map(({ id, title, message, icon }) => {
+                  const Icon = noticeIcons[icon];
+                  return {
+                    id,
+                    title,
+                    message,
+                    icon: <Icon className="h-5 w-5" />,
+                  };
+                })}
+            />
+            <ReservationForm
+              // * Al cambiar de vivienda (modo demo) el formulario parte de cero.
+              key={unit.id}
+              spots={spots}
+              rules={rules}
+              reservations={reservations.map(({ spotId, startsAt, endsAt }) => ({
+                spotId,
+                startsAt,
+                endsAt,
+              }))}
+              now={now.toISOString()}
+              locale={site.locale}
+              timeZone={site.timeZone}
+              action={reserveParkingAction}
+            />
+          </section>
 
-      <section aria-labelledby="mis-reservas" className="space-y-3">
-        <h2 id="mis-reservas" className="text-lg font-semibold">
-          Reservas de {unit.label}{" "}
-          <span className="font-normal text-muted">
-            ({mine.length} de {rules.maxActivePerUnit})
-          </span>
-        </h2>
-        <ReservationList
-          items={reservationListItems(mine, now)}
-          cancelAction={cancelReservationAction}
-          emptyText="Tu vivienda no tiene reservas vigentes."
-        />
-      </section>
+          <section aria-labelledby="mis-reservas" className="space-y-3">
+            <h2 id="mis-reservas" className="text-lg font-semibold">
+              Reservas de {unit.label}{" "}
+              <span className="font-normal text-muted">
+                ({mine(unit.id).length} de {rules.maxActivePerUnit})
+              </span>
+            </h2>
+            <ReservationList
+              items={reservationListItems(mine(unit.id), now)}
+              cancelAction={cancelReservationAction}
+              emptyText="Tu vivienda no tiene reservas vigentes."
+            />
+          </section>
+        </>
+      ) : (
+        // * Las reservas son por vivienda: quien no vive en el condominio solo ve el estado.
+        <p role="status" className="rounded-2xl border border-border bg-surface p-4 text-sm">
+          Las reservas son por vivienda y tu perfil de {roleLabels[resident.role]} no tiene una asignada.
+        </p>
+      )}
     </>
   );
 }
