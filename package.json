@@ -12,9 +12,13 @@
     "test:e2e": "playwright test",
     "images:placeholders": "node scripts/generate-image-placeholders.mjs",
     "predev": "npm run images:placeholders",
-    "prebuild": "npm run images:placeholders"
+    "prebuild": "npm run images:placeholders",
+    "db:seed": "vitest run src/sites/seed.test.ts --update",
+    "db:types": "supabase gen types typescript --local > src/types/database.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
     "next": "16.4.6",
     "react": "19.3.1",

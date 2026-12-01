@@ -282,6 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
+      // * Correos con el código de 6 dígitos (no con enlace): el ingreso es con código.
+      "template": {
+        "magic_link": {
+          "subject": "Tu código de acceso a {{ if .Data.community_name }}{{ .Data.community_name }}{{ else }}vecindApp{{ end }}",
+          "content_path": "./supabase/templates/codigo-acceso.html"
+        },
+        "confirmation": {
+          "subject": "Tu código de acceso a {{ if .Data.community_name }}{{ .Data.community_name }}{{ else }}vecindApp{{ end }}",
+          "content_path": "./supabase/templates/codigo-acceso.html"
+        }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {

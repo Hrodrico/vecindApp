@@ -1,0 +1,29 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { AccountMenu } from "./AccountMenu";
+
+const units = [
+  { value: "a", label: "Casa 1" },
+  { value: "b", label: "Casa 2" },
+];
+
+describe("AccountMenu", () => {
+  it("muestra a la persona y permite cerrar sesión", () => {
+    render(
+      <AccountMenu name="Vecina Demo" subtitle="Casa 1" units={units.slice(0, 1)} currentUnitId="a" unitAction={vi.fn()} signOutAction={vi.fn()} />,
+    );
+    expect(screen.getByLabelText("Cuenta de Vecina Demo, Casa 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
+  });
+
+  it("solo ofrece cambiar de vivienda a quien tiene más de una", () => {
+    const { rerender } = render(
+      <AccountMenu name="Vecina Demo" subtitle="Casa 1" units={units.slice(0, 1)} unitAction={vi.fn()} signOutAction={vi.fn()} />,
+    );
+    expect(screen.queryByLabelText("Vivienda")).not.toBeInTheDocument();
+
+    rerender(<AccountMenu name="Vecina Demo" subtitle="Casa 1" units={units} currentUnitId="b" unitAction={vi.fn()} signOutAction={vi.fn()} />);
+    expect(screen.getByLabelText("Vivienda")).toHaveValue("b");
+    expect(screen.getByRole("button", { name: "Cambiar de vivienda" })).toBeInTheDocument();
+  });
+});

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getParkingReservations } from "@/lib/data";
+import { getBusySlots, getEnabledModules, getParkingReservations } from "@/lib/data";
 import { moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { spotStatus } from "@/lib/parking";
 import { can, roleLabels } from "@/lib/roles";
@@ -23,9 +23,11 @@ export default function HomePage() {
 
 async function HomeContent() {
   const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
-  const reservations = modules.parking ? await getParkingReservations({ from: now }) : [];
-  const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, reservations, now).state === "free").length;
-  const mine = unit ? reservations.filter((r) => r.unitId === unit.id) : [];
+  // * Del resto de las viviendas solo se sabe qué horarios están ocupados (privacidad).
+  const [busy, mine] = modules.parking
+    ? await Promise.all([getBusySlots(now), unit ? getParkingReservations({ from: now, unitId: unit.id }) : []])
+    : [[], []];
+  const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
 
   return (
     <>

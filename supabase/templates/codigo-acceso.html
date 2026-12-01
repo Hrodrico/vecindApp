@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  * Correo con el código de ingreso. En el proyecto remoto se copia en Authentication → Emails
+  * ("Magic link or OTP" y "Confirm sign up"), con este asunto:
+  * Tu código de acceso a {{ if .Data.community_name }}{{ .Data.community_name }}{{ else }}vecindApp{{ end }}
+  ! Estilos en línea y tablas: Gmail y Outlook ignoran casi todo el CSS.
+  * El nombre del condominio viene de la cuenta (`community_name`, lo guarda src/lib/auth.ts): un mismo
+  * proyecto de Supabase sirve a varios. Sin él, dice "vecindApp".
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>Tu código de acceso</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f4f4f5">
+    <!-- * Vista previa en la bandeja de entrada (texto oculto). -->
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
+      Tu código para entrar es {{ .Token }}. Vence en una hora.
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="max-width: 480px; background-color: #ffffff; border-radius: 16px; border: 1px solid #e4e4e7"
+          >
+            <tr>
+              <td
+                style="padding: 32px 32px 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+              >
+                <p style="margin: 0 0 24px; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #71717a; text-transform: uppercase">
+                  {{ if .Data.community_name }}{{ .Data.community_name }}{{ else }}vecindApp{{ end }}
+                </p>
+                <h1 style="margin: 0 0 12px; font-size: 24px; line-height: 32px; color: #18181b">Tu código de acceso</h1>
+                <p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #3f3f46">
+                  Escribe este código en la app {{ if .Data.community_name }}de {{ .Data.community_name }}{{ else }}de tu condominio{{ end }} para entrar:
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding: 0 32px">
+                <div
+                  style="padding: 20px 16px; background-color: #f4f4f5; border-radius: 12px; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 36px; font-weight: 700; letter-spacing: 10px; color: #18181b"
+                >
+                  {{ .Token }}
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="padding: 24px 32px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+              >
+                <p style="margin: 0 0 16px; font-size: 14px; line-height: 22px; color: #3f3f46">
+                  El código vence en <strong>una hora</strong> y sirve una sola vez.
+                </p>
+                <p style="margin: 0; padding: 12px 16px; font-size: 14px; line-height: 22px; color: #3f3f46; background-color: #fafafa; border-left: 4px solid #a1a1aa; border-radius: 4px">
+                  <strong>Nunca compartas este código.</strong> Nadie del comité, la administración ni la conserjería
+                  te lo va a pedir. Si no intentaste entrar, ignora este correo: tu cuenta sigue segura.
+                </p>
+              </td>
+            </tr>
+          </table>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px">
+            <tr>
+              <td
+                align="center"
+                style="padding: 16px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; line-height: 18px; color: #71717a"
+              >
+                Enviado a {{ .Email }} porque alguien pidió entrar a {{ if .Data.community_name }}la app de {{ .Data.community_name }}{{ else }}vecindApp{{ end }} con este correo.<br />
+                Correo automático: no respondas a este mensaje.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
