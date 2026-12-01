@@ -10,7 +10,8 @@ App privada para los residentes de un condominio: estacionamientos de visitas y 
 | --- | --- |
 | Base: navegación móvil, modo claro/oscuro, PWA | ✅ |
 | Estacionamientos de visitas | ✅ en modo demo (datos en memoria) |
-| Ocupación de estacionamientos para conserjería y administración | ✅ en modo demo |
+| Ocupación de estacionamientos para conserjería y administración: liberar o cancelar reservas (con aviso por correo) | ✅ |
+| Registro de visitas: conserjería anota ingresos y salidas; cada vivienda ve las suyas | ✅ |
 | Perfiles y administración: encender o apagar módulos | ✅ en modo demo |
 | Comunidad: contactos, cuenta del condominio, documentos | ✅ (datos reales solo en local, ver abajo) |
 | Login con código al correo, solo correos habilitados (Supabase Auth) | ✅ en código; falta configurarlo en el proyecto remoto |
@@ -70,10 +71,10 @@ Para desarrollar sin base de datos, la app entra sin login y guarda las reservas
 
 | Perfil | Quién es | Qué puede hacer hoy |
 | --- | --- | --- |
-| Vecino | Residente | Reservar y cancelar las reservas de su vivienda (sin ver las de otras) |
+| Vecino | Residente | Reservar y cancelar las reservas de su vivienda (sin ver las de otras) y ver las visitas que llegaron a su casa |
 | Comité | Super usuario de la comunidad | Lo del vecino + encender o apagar módulos en **Administración** |
-| Conserjería | Personal de conserjería (sin vivienda) | Ver la **Ocupación de estacionamientos**: quién ocupa cada uno y las reservas de hoy y próximas |
-| Administración | Administración del condominio (sin vivienda) | Encender o apagar módulos + ver la ocupación de estacionamientos |
+| Conserjería | Personal de conserjería (sin vivienda) | **Ocupación de estacionamientos** (liberar o cancelar reservas) y **Visitas** (registrar ingresos y salidas) |
+| Administración | Administración del condominio (sin vivienda) | Encender o apagar módulos + lo de conserjería |
 | Super administrador | Quien mantiene la app (con o sin vivienda) | Todo |
 
 - En `npm run dev` y en los tests está activo, salvo con `DEMO_MODE=false`.
