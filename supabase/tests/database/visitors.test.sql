@@ -1,6 +1,6 @@
 -- * Tests del registro de visitas y de conserjería sobre las reservas (pgTAP). Se revierte al final.
 begin;
-select plan(17);
+select plan(20);
 
 -- * Datos ficticios: dos casas con una vecina cada una, conserjería y otro condominio.
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba'), ('otro-condo', 'Otro condominio');
@@ -9,6 +9,7 @@ insert into public.units (id, community_id, code, label) values
   ('00000000-0000-0000-0000-0000000000a1', 'test-condo', 'casa-1', 'Casa 1'),
   ('00000000-0000-0000-0000-0000000000a2', 'test-condo', 'casa-2', 'Casa 2');
 insert into public.parking_spots (community_id, id, label) values
+  ('test-condo', '6', 'Estacionamiento 6'),
   ('test-condo', '7', 'Estacionamiento 7'),
   ('test-condo', '8', 'Estacionamiento 8');
 insert into public.people (id, community_id, full_name, email, role) values
@@ -85,6 +86,30 @@ select is(
   'y queda registrado que la liberó conserjería'
 );
 set local role authenticated;
+
+-- * Una visita llega sin reserva: conserjería registra su ocupación a nombre de la vivienda.
+select lives_ok(
+  $$insert into public.parking_reservations (id, community_id, unit_id, person_id, spot_id, starts_at, ends_at)
+    values ('00000000-0000-0000-0000-0000000000d4', 'test-condo', '00000000-0000-0000-0000-0000000000a2',
+            '00000000-0000-0000-0000-0000000000b4', '6', now(), now() + interval '8 hours')$$,
+  'conserjería registra la ocupación de una visita sin reserva'
+);
+select throws_ok(
+  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b1', '8',
+            now() + interval '10 hours', now() + interval '11 hours')$$,
+  '42501',
+  null,
+  'pero no a nombre de otra persona'
+);
+select throws_ok(
+  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b4', '6',
+            now() + interval '1 hour', now() + interval '2 hours')$$,
+  '23P01',
+  null,
+  'ni encima de otra ocupación'
+);
 
 -- * Conserjería cancela la reserva futura de Ana (la visita no vendrá).
 select is(public.cancel_parking_reservation('00000000-0000-0000-0000-0000000000d2'), true, 'conserjería cancela una reserva futura de un vecino');
