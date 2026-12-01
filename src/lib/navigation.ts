@@ -24,8 +24,8 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   community: "community",
 };
 
-// * Orden de las pestañas: lo de uso diario primero.
-const moduleOrder: ModuleKey[] = ["parking", "wall", "visitors", "community"];
+// * Orden del menú: lo más usado primero (visitas, estacionamientos, muro y comunidad).
+const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "community"];
 
 export const ADMIN_HREF = "/administracion";
 
