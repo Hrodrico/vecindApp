@@ -22,7 +22,7 @@ export type ThemeColors = {
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
-export type ModuleKey = "parking" | "visitors" | "community";
+export type ModuleKey = "parking" | "wall" | "visitors" | "community";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
@@ -54,6 +54,25 @@ export type ParkingRules = {
   bookingWindowDays: number;
   /** Bloques de tiempo en minutos para la hora de inicio y la duración. */
   slotMinutes: number;
+};
+
+/**
+ * Fotos del muro. La app las comprime en el celular antes de subirlas (WebP, o JPEG si el navegador
+ * no codifica WebP) y el servidor vuelve a validar cantidad, dimensiones y peso.
+ */
+export type WallRules = {
+  /** Fotos por publicación. */
+  maxPhotosPerPost: number;
+  /** Lado mayor en píxeles: las más grandes se reducen. */
+  maxPhotoDimension: number;
+  /** Peso máximo por foto ya comprimida, en bytes (tope del bucket: 2 MB). */
+  maxPhotoBytes: number;
+  /** Calidad inicial de compresión (0 a 1); baja sola si la foto supera el peso máximo. */
+  photoQuality: number;
+  /** Publicaciones por página en el muro (tarjetas). */
+  postsPerPage: number;
+  /** Caracteres del texto que muestra cada tarjeta; si es más largo se corta y ofrece "Ver más". */
+  excerptLength: number;
 };
 
 /** Ícono de un aviso; la página lo traduce a un SVG. */
@@ -127,4 +146,5 @@ export type SiteConfig = {
     /** Avisos sobre el formulario de reserva, en este orden. */
     notices?: ParkingNotice[];
   };
+  wall: WallRules;
 };

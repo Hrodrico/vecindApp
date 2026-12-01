@@ -1,6 +1,29 @@
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
-import type { BusySlot, Member, ParkingReservation, Resident, Unit, VisitorEntry, VisitorEntryInput } from "@/types/content";
+import type { PhotoType, PostInput, UpcomingEventInput } from "@/lib/wall";
+import type {
+  BusySlot,
+  Member,
+  ParkingReservation,
+  Resident,
+  Unit,
+  UpcomingEvent,
+  VisitorEntry,
+  VisitorEntryInput,
+  WallAuthor,
+  WallPost,
+  WallTag,
+} from "@/types/content";
 import type { ToggleKey } from "@/types/site";
+
+/**
+ * Quien escribe en el muro, según la sesión. Con Supabase la base vuelve a tomar el autor de la
+ * sesión (no se puede suplantar) y solo usa `unitId` si la vivienda es suya.
+ */
+export type WallWriter = { author: WallAuthor; unitId?: string };
+
+export type WallPostQuery = { tagId?: string; offset: number; limit: number; viewerId: string };
+
+export type NewWallPhoto = { bytes: Uint8Array; type: PhotoType; width: number; height: number; sortOrder: number };
 
 /** Ingresos de visitas, del más reciente al más antiguo. */
 export type VisitorEntryQuery = {
@@ -33,6 +56,36 @@ export type DataStore = {
   registerVisitorEntry(input: VisitorEntryInput & { reservationId?: string }, now: Date): Promise<VisitorEntry>;
   /** null si la visita no existe o ya salió; `released`: si liberó la reserva en curso que ocupaba. */
   registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null>;
+  getWallTags(): Promise<WallTag[]>;
+  createWallTag(name: string): Promise<void>;
+  updateWallTag(id: string, changes: { name?: string; active?: boolean }): Promise<void>;
+  /** Elimina la etiqueta: sus publicaciones quedan sin etiqueta. */
+  deleteWallTag(id: string): Promise<void>;
+  /** Cuántas publicaciones usan cada etiqueta (id → cantidad). */
+  getWallTagUsage(): Promise<Record<string, number>>;
+  /**
+   * Una página de publicaciones publicadas, de la más nueva a la más antigua, y el total (para el
+   * paginador). `viewerId`: para saber cuáles le gustan.
+   */
+  getWallPosts(options: WallPostQuery): Promise<{ posts: WallPost[]; total: number }>;
+  /** Una publicación publicada, o null si no existe. */
+  getWallPost(postId: string, viewerId: string): Promise<WallPost | null>;
+  /** Crea la publicación en borrador (mientras se suben las fotos) y devuelve su id. */
+  createWallPost(input: PostInput, writer: WallWriter): Promise<string>;
+  addWallPhoto(postId: string, photo: NewWallPhoto): Promise<void>;
+  publishWallPost(postId: string): Promise<void>;
+  /** Autor de una publicación (también en borrador, para su autor). null si no existe o no la puede ver. */
+  getWallPostAuthorId(postId: string): Promise<string | null>;
+  getWallCommentAuthorId(commentId: string): Promise<string | null>;
+  /** Borra la publicación con sus fotos, me gusta y comentarios. */
+  deleteWallPost(postId: string): Promise<void>;
+  getWallPhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
+  setWallLike(postId: string, personId: string, liked: boolean): Promise<void>;
+  addWallComment(postId: string, body: string, writer: WallWriter): Promise<void>;
+  deleteWallComment(commentId: string): Promise<void>;
+  getUpcomingEvents(): Promise<UpcomingEvent[]>;
+  createUpcomingEvent(input: UpcomingEventInput): Promise<void>;
+  deleteUpcomingEvent(id: string): Promise<void>;
   getDisabledToggles(): Promise<readonly string[]>;
   setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void>;
 };

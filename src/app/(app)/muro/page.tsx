@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getEnabledModules, getWallPosts, getWallTags } from "@/lib/data";
+import { ADMIN_HREF, moduleHrefs, UPCOMING_EVENT_HREF, WALL_TAGS_HREF } from "@/lib/navigation";
+import { can } from "@/lib/roles";
+import { getNow, getSession } from "@/lib/session";
+import { MAX_BODY, MAX_TITLE, pageCount, parsePage } from "@/lib/wall";
+import { Container } from "@/components/layout/Container";
+import { TagFilter } from "@/components/wall/TagFilter";
+import { WallComposer } from "@/components/wall/WallComposer";
+import { Pagination } from "@/components/ui/Pagination";
+import { WallPostTile } from "@/components/wall/WallPostTile";
+import { discardWallDraftAction, publishWallPostAction, startWallPostAction, uploadWallPhotoAction } from "./actions";
+import { wallPostTileItems } from "./view";
+
+export const metadata: Metadata = {
+  title: site.labels.wall,
+};
+
+
+export default function WallPage({ searchParams }: PageProps<"/muro">) {
+  if (!site.modules.wall) notFound();
+
+  return (
+    <Container className="space-y-6 py-6 lg:py-10">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.wall}</h1>
+        <p className="mt-1 text-muted">Noticias y actividades de la comunidad.</p>
+      </header>
+      <Suspense fallback={<div aria-hidden className="h-64 rounded-3xl bg-surface" />}>
+        <WallContent searchParams={searchParams} />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchParams">) {
+  const [{ resident }, now, modules, params] = await Promise.all([getSession(), getNow(), getEnabledModules(), searchParams]);
+  if (!modules.wall) {
+    return (
+      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+        El muro está desactivado por la administración.
+        {can(resident.role, "modules:manage") && (
+          <>
+            {" "}
+            <Link href={ADMIN_HREF} className="font-semibold text-primary underline">
+              Encenderlo en Administración
+            </Link>
+          </>
+        )}
+      </p>
+    );
+  }
+
+  const tags = await getWallTags();
+  const tagParam = typeof params.etiqueta === "string" ? params.etiqueta : undefined;
+  const tag = tags.find((t) => t.id === tagParam);
+  const perPage = site.wall.postsPerPage;
+  // * La página pedida puede no existir aún (ej: se borraron publicaciones): se acota tras saber el total.
+  const requested = parsePage(params.pagina, Number.MAX_SAFE_INTEGER);
+  let { posts, total } = await getWallPosts({ tagId: tag?.id, offset: (requested - 1) * perPage, limit: perPage, viewerId: resident.id });
+  const pages = pageCount(total, perPage);
+  const page = Math.min(requested, pages);
+  if (page !== requested) {
+    ({ posts, total } = await getWallPosts({ tagId: tag?.id, offset: (page - 1) * perPage, limit: perPage, viewerId: resident.id }));
+  }
+  const hrefFor = (n: number) => {
+    const query = new URLSearchParams();
+    if (tag) query.set("etiqueta", tag.id);
+    if (n > 1) query.set("pagina", String(n));
+    const search = query.toString();
+    return search ? `${moduleHrefs.wall}?${search}` : moduleHrefs.wall;
+  };
+  const publisher = can(resident.role, "wall:publish");
+  // * Filtro: las etiquetas activas y la que se está viendo, aunque esté desactivada.
+  const filterTags = tags.filter((t) => t.active || t.id === tag?.id);
+
+  return (
+    <>
+      {publisher && (
+        <details className="rounded-3xl bg-surface p-4 sm:p-6">
+          <summary className="cursor-pointer text-lg font-semibold">Nueva publicación</summary>
+          <div className="mt-4 space-y-4">
+            <WallComposer
+              tags={tags.filter((t) => t.active).map((t) => ({ value: t.id, label: t.name }))}
+              rules={site.wall}
+              maxTitle={MAX_TITLE}
+              maxBody={MAX_BODY}
+              startAction={startWallPostAction}
+              uploadAction={uploadWallPhotoAction}
+              publishAction={publishWallPostAction}
+              discardAction={discardWallDraftAction}
+            />
+            <p className="flex flex-wrap gap-x-4">
+              <Link href={WALL_TAGS_HREF} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">
+                Etiquetas
+              </Link>
+              <Link href={UPCOMING_EVENT_HREF} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">
+                Próximo evento
+              </Link>
+            </p>
+          </div>
+        </details>
+      )}
+
+      {filterTags.length > 0 && (
+        <TagFilter
+          items={[
+            { href: moduleHrefs.wall, label: "Todo", current: !tag },
+            ...filterTags.map((t) => ({ href: `${moduleHrefs.wall}?etiqueta=${t.id}`, label: t.name, current: t.id === tag?.id })),
+          ]}
+        />
+      )}
+
+      {posts.length === 0 ? (
+        <p className="text-muted">{tag ? `Aún no hay publicaciones de ${tag.name}.` : "Aún no hay publicaciones en el muro."}</p>
+      ) : (
+        <ul aria-label="Publicaciones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {wallPostTileItems(posts, tags, now).map((item) => (
+            <li key={item.id}>
+              <WallPostTile item={item} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Pagination page={page} pageCount={pages} hrefFor={hrefFor} />
+    </>
+  );
+}

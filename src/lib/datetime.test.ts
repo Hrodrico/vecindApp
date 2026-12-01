@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayLabel, floorToSlot, formatDuration, formatRange, localDate, localTime, startOfLocalDay, zonedToUtc } from "./datetime";
+import {
+  addDays,
+  dayLabel,
+  floorToSlot,
+  formatDuration,
+  formatMoment,
+  formatRange,
+  localDate,
+  localTime,
+  startOfLocalDay,
+  zonedToUtc,
+} from "./datetime";
 
 const TZ = "America/Santiago";
 
@@ -85,5 +96,13 @@ describe("startOfLocalDay", () => {
   it("devuelve las 00:00 locales en UTC", () => {
     // * 02:30 UTC del 2 de diciembre es aún 1 de diciembre en Santiago (UTC-3 en verano).
     expect(startOfLocalDay(new Date("2026-12-02T02:30:00Z"), "America/Santiago").toISOString()).toBe("2026-12-01T03:00:00.000Z");
+  });
+});
+
+describe("formatMoment", () => {
+  it("dice el día relativo a hoy y la hora local", () => {
+    const now = new Date("2026-12-01T15:00:00Z");
+    expect(formatMoment(new Date("2026-12-01T13:15:00Z"), now, "es-CL", "America/Santiago")).toBe("Hoy, 10:15");
+    expect(formatMoment(new Date("2026-12-02T12:00:00Z"), now, "es-CL", "America/Santiago")).toBe("Mañana, 09:00");
   });
 });

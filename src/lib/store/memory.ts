@@ -1,8 +1,10 @@
 import { activeSite } from "@/sites";
 import { validateReservation } from "@/lib/parking";
-import type { ParkingReservation, Resident, VisitorEntry } from "@/types/content";
+import type { ParkingReservation, Resident, UpcomingEvent, VisitorEntry, WallComment, WallPost, WallTag } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import type { DataStore } from "./types";
+
+type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
 
 /**
  * Almacenamiento del modo demo y de los tests: datos ficticios de `demo.ts` y reservas en memoria.
@@ -12,15 +14,26 @@ import type { DataStore } from "./types";
 type Store = {
   reservations: ParkingReservation[];
   visitorEntries: VisitorEntry[];
+  wall: {
+    tags: WallTag[];
+    posts: StoredPost[];
+    photos: Map<string, { postId: string; bytes: Uint8Array; type: string }>;
+    /** "<postId>:<personId>" */
+    likes: Set<string>;
+    comments: WallComment[];
+    upcoming: UpcomingEvent[];
+  };
   /** Módulos y secciones apagados desde la app. Lo que no aparece, sigue encendido. */
   disabledToggles: ToggleKey[];
 };
 
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
 const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
-const store: Store = (globalStore.__vecindappStore ??= { reservations: [], visitorEntries: [], disabledToggles: [] });
-// * Un almacenamiento creado antes de agregar las visitas (recarga de `next dev`) no las tiene.
+const emptyWall = (): Store["wall"] => ({ tags: [], posts: [], photos: new Map(), likes: new Set(), comments: [], upcoming: [] });
+const store: Store = (globalStore.__vecindappStore ??= { reservations: [], visitorEntries: [], wall: emptyWall(), disabledToggles: [] });
+// * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
+store.wall ??= emptyWall();
 
 const { config, demo } = activeSite;
 
@@ -33,6 +46,19 @@ function current(options: { from: Date; unitId?: string }): ParkingReservation[]
         (options.unitId === undefined || r.unitId === options.unitId),
     )
     .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** Agrega a una publicación sus me gusta y comentarios. */
+function withActivity(post: StoredPost, viewerId: string): WallPost {
+  const likes = [...store.wall.likes].filter((key) => key.startsWith(`${post.id}:`));
+  return {
+    ...post,
+    likeCount: likes.length,
+    likedByMe: likes.includes(`${post.id}:${viewerId}`),
+    comments: store.wall.comments
+      .filter((comment) => comment.postId === post.id)
+      .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  };
 }
 
 export const memoryStore: DataStore = {
@@ -131,6 +157,107 @@ export const memoryStore: DataStore = {
     return { released: Boolean(ongoing) };
   },
 
+  async getWallTags() {
+    return store.wall.tags.toSorted((a, b) => a.name.localeCompare(b.name, config.locale));
+  },
+
+  async createWallTag(name) {
+    store.wall.tags.push({ id: crypto.randomUUID(), name, active: true });
+  },
+
+  async updateWallTag(id, changes) {
+    const tag = store.wall.tags.find((t) => t.id === id);
+    if (tag) Object.assign(tag, changes);
+  },
+
+  async deleteWallTag(id) {
+    store.wall.tags = store.wall.tags.filter((t) => t.id !== id);
+    for (const post of store.wall.posts) if (post.tagId === id) post.tagId = undefined;
+  },
+
+  async getWallTagUsage() {
+    const usage: Record<string, number> = {};
+    for (const post of store.wall.posts) if (post.tagId) usage[post.tagId] = (usage[post.tagId] ?? 0) + 1;
+    return usage;
+  },
+
+  async getWallPosts({ tagId, offset, limit, viewerId }) {
+    const published = store.wall.posts
+      .filter((post) => post.publishedAt && (tagId === undefined || post.tagId === tagId))
+      .toSorted((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+    return { posts: published.slice(offset, offset + limit).map((post) => withActivity(post, viewerId)), total: published.length };
+  },
+
+  async getWallPost(postId, viewerId) {
+    const post = store.wall.posts.find((p) => p.id === postId && p.publishedAt);
+    return post ? withActivity(post, viewerId) : null;
+  },
+
+  async createWallPost(input, writer) {
+    const id = crypto.randomUUID();
+    store.wall.posts.push({ ...input, id, author: writer.author, photos: [] });
+    return id;
+  },
+
+  async addWallPhoto(postId, photo) {
+    const post = store.wall.posts.find((p) => p.id === postId);
+    if (!post) throw new Error("La publicación no existe.");
+    const id = crypto.randomUUID();
+    store.wall.photos.set(id, { postId, bytes: photo.bytes, type: photo.type });
+    post.photos.push({ id, width: photo.width, height: photo.height });
+  },
+
+  async publishWallPost(postId) {
+    const post = store.wall.posts.find((p) => p.id === postId);
+    if (post) post.publishedAt = new Date().toISOString();
+  },
+
+  async getWallPostAuthorId(postId) {
+    return store.wall.posts.find((p) => p.id === postId)?.author.id ?? null;
+  },
+
+  async getWallCommentAuthorId(commentId) {
+    return store.wall.comments.find((c) => c.id === commentId)?.author.id ?? null;
+  },
+
+  async deleteWallPost(postId) {
+    store.wall.posts = store.wall.posts.filter((p) => p.id !== postId);
+    store.wall.comments = store.wall.comments.filter((c) => c.postId !== postId);
+    for (const [id, photo] of store.wall.photos) if (photo.postId === postId) store.wall.photos.delete(id);
+    for (const key of store.wall.likes) if (key.startsWith(`${postId}:`)) store.wall.likes.delete(key);
+  },
+
+  async getWallPhoto(photoId) {
+    const photo = store.wall.photos.get(photoId);
+    return photo ? { bytes: photo.bytes, type: photo.type } : null;
+  },
+
+  async setWallLike(postId, personId, liked) {
+    const key = `${postId}:${personId}`;
+    if (liked) store.wall.likes.add(key);
+    else store.wall.likes.delete(key);
+  },
+
+  async addWallComment(postId, body, writer) {
+    store.wall.comments.push({ id: crypto.randomUUID(), postId, author: writer.author, body, createdAt: new Date().toISOString() });
+  },
+
+  async deleteWallComment(commentId) {
+    store.wall.comments = store.wall.comments.filter((c) => c.id !== commentId);
+  },
+
+  async getUpcomingEvents() {
+    return store.wall.upcoming.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
+  },
+
+  async createUpcomingEvent(input) {
+    store.wall.upcoming.push({ ...input, id: crypto.randomUUID() });
+  },
+
+  async deleteUpcomingEvent(id) {
+    store.wall.upcoming = store.wall.upcoming.filter((e) => e.id !== id);
+  },
+
   async getDisabledToggles() {
     return store.disabledToggles;
   },
@@ -160,5 +287,6 @@ export function demoDefaultResident(): Resident {
 export function resetMemoryStore() {
   store.reservations = [];
   store.visitorEntries = [];
+  store.wall = emptyWall();
   store.disabledToggles = [];
 }

@@ -1,14 +1,21 @@
 import type { ResidentRole } from "@/types/content";
 
 /** Acciones que dependen del perfil. Al sumar módulos (muro, eventos) se agregan aquí. */
-export type Permission = "modules:manage" | "parking:view-all" | "parking:cancel-any" | "visitors:manage";
+export type Permission =
+  | "modules:manage"
+  | "parking:view-all"
+  | "parking:cancel-any"
+  | "visitors:manage"
+  | "wall:publish"
+  | "wall:moderate";
 
 /** Perfiles en orden de alcance, para listarlos (ej: selector del modo demo). */
-export const roles: ResidentRole[] = ["resident", "committee", "concierge", "admin", "superadmin"];
+export const roles: ResidentRole[] = ["resident", "committee", "events", "concierge", "admin", "superadmin"];
 
 export const roleLabels: Record<ResidentRole, string> = {
   resident: "Vecino",
   committee: "Comité",
+  events: "Encargado de eventos",
   concierge: "Conserjería",
   admin: "Administración",
   superadmin: "Super administrador",
@@ -23,10 +30,14 @@ const grants: Record<Permission, ResidentRole[]> = {
   "parking:cancel-any": ["concierge", "admin"],
   // * Registrar ingresos y salidas de visitas y ver las de todas las viviendas.
   "visitors:manage": ["concierge", "admin"],
+  // * Publicar en el muro y manejar sus etiquetas y el próximo evento.
+  "wall:publish": ["committee", "events", "admin"],
+  // * Borrar publicaciones y comentarios de otros (ej: si son ofensivos).
+  "wall:moderate": ["committee", "admin"],
 };
 
 /** Perfiles que viven en el condominio: siempre tienen vivienda. */
-const unitRoles: ResidentRole[] = ["resident", "committee"];
+const unitRoles: ResidentRole[] = ["resident", "committee", "events"];
 
 /** Personal del condominio: nunca tiene vivienda. El super administrador puede tenerla o no. */
 const staffRoles: ResidentRole[] = ["concierge", "admin"];

@@ -90,6 +90,7 @@ export function ImageGallery({ images, label, className = "" }: Props) {
                   src={thumb.src}
                   alt=""
                   fill
+                  unoptimized={thumb.unoptimized}
                   sizes="160px"
                   placeholder={thumb.blurDataURL ? "blur" : "empty"}
                   blurDataURL={thumb.blurDataURL}
@@ -201,6 +202,7 @@ function SwipeViewer({
             src={slide.src}
             alt={slide.alt}
             fill
+            unoptimized={slide.unoptimized}
             sizes={sizes}
             draggable={false}
             placeholder={slide.blurDataURL ? "blur" : "empty"}

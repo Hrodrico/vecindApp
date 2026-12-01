@@ -209,6 +209,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"upcoming_events": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"id": string,"link_url": string | null,"location": string | null,"note": string | null,"starts_at": string,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"link_url"?: string | null,"location"?: string | null,"note"?: string | null,"starts_at": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"link_url"?: string | null,"location"?: string | null,"note"?: string | null,"starts_at"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "upcoming_events_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"vehicles": {
                   Row: {
                     "community_id": string,"created_at": string,"created_by": string | null,"id": string,"plate": string,"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -261,6 +281,142 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wall_comments": {
+                  Row: {
+                    "author_id": string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id": string | null,"author_unit_label": string | null,"body": string,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"post_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"post_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "author_id"?: string | null,"author_name"?: string,"author_role"?: Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"post_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wall_comments_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wall_comments_author_unit_id_fkey"
+      columns: ["author_unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wall_comments_community_id_post_id_fkey"
+      columns: ["community_id","post_id"]
+isOneToOne: false
+      referencedRelation: "wall_posts"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
+                },"wall_likes": {
+                  Row: {
+                    "community_id": string,"created_at": string,"person_id": string,"post_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"person_id": string,"post_id": string
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"person_id"?: string,"post_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wall_likes_community_id_post_id_fkey"
+      columns: ["community_id","post_id"]
+isOneToOne: false
+      referencedRelation: "wall_posts"
+      referencedColumns: ["community_id","id"]
+    },{
+      foreignKeyName: "wall_likes_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wall_photos": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"post_id": string,"sort_order": number,"storage_path": string,"updated_at": string,"updated_by": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"post_id": string,"sort_order"?: number,"storage_path": string,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"post_id"?: string,"sort_order"?: number,"storage_path"?: string,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wall_photos_community_id_post_id_fkey"
+      columns: ["community_id","post_id"]
+isOneToOne: false
+      referencedRelation: "wall_posts"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
+                },"wall_posts": {
+                  Row: {
+                    "author_id": string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id": string | null,"author_unit_label": string | null,"body": string,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"published_at": string | null,"tag_id": string | null,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body"?: string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"published_at"?: string | null,"tag_id"?: string | null,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "author_id"?: string | null,"author_name"?: string,"author_role"?: Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"published_at"?: string | null,"tag_id"?: string | null,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wall_posts_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wall_posts_author_unit_id_fkey"
+      columns: ["author_unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wall_posts_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wall_posts_community_id_tag_id_fkey"
+      columns: ["community_id","tag_id"]
+isOneToOne: false
+      referencedRelation: "wall_tags"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
+                },"wall_tags": {
+                  Row: {
+                    "active": boolean,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"name": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wall_tags_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -310,7 +466,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "resident"|"committee"|"concierge"|"admin"|"superadmin","unit_relation": "owner"|"owner_spouse"|"tenant"|"other","visitor_kind": "visit"|"contractor","visitor_parking": "visitor_spot"|"unit_parking"|"street"|"none"
+            "app_role": "resident"|"committee"|"events"|"concierge"|"admin"|"superadmin","unit_relation": "owner"|"owner_spouse"|"tenant"|"other","visitor_kind": "visit"|"contractor","visitor_parking": "visitor_spot"|"unit_parking"|"street"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -430,7 +586,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["resident", "committee", "concierge", "admin", "superadmin"],"unit_relation": ["owner", "owner_spouse", "tenant", "other"],"visitor_kind": ["visit", "contractor"],"visitor_parking": ["visitor_spot", "unit_parking", "street", "none"]
+            "app_role": ["resident", "committee", "events", "concierge", "admin", "superadmin"],"unit_relation": ["owner", "owner_spouse", "tenant", "other"],"visitor_kind": ["visit", "contractor"],"visitor_parking": ["visitor_spot", "unit_parking", "street", "none"]
           }
         }
 } as const

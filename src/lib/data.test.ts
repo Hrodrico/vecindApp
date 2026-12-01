@@ -13,6 +13,17 @@ import {
   registerVisitorEntry,
   registerVisitorExit,
   staffCancelParkingReservation,
+  addWallComment,
+  addWallPhoto,
+  createWallPost,
+  createWallTag,
+  deleteWallPost,
+  getWallPhoto,
+  getWallPost,
+  getWallPosts,
+  getWallTags,
+  publishWallPost,
+  setWallLike,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -158,5 +169,72 @@ describe("visitas", () => {
     await registerVisitorEntry({ ...visitor, parking: "none" }, now);
     await registerVisitorEntry({ ...visitor, unitId: unitB.id, parking: "none" }, now);
     expect(await getVisitorEntries({ unitId: unitB.id })).toHaveLength(1);
+  });
+});
+
+describe("muro", () => {
+  const writer = { author: { id: "eva", name: "Eva Demo", role: "events" as const, unitLabel: "Casa 3" } };
+  const feed = async (viewerId = "ana", tagId?: string) => (await getWallPosts({ offset: 0, limit: 30, viewerId, tagId })).posts;
+
+  it("un borrador no aparece hasta publicarlo", async () => {
+    const id = await createWallPost({ title: "Adornos", body: "" }, writer);
+    expect(await feed()).toHaveLength(0);
+    await publishWallPost(id);
+    expect(await feed()).toMatchObject([{ id, title: "Adornos", author: { name: "Eva Demo", unitLabel: "Casa 3" } }]);
+  });
+
+  it("cuenta los me gusta y sabe si le gusta a quien mira", async () => {
+    const id = await createWallPost({ title: "Corte de luz", body: "" }, writer);
+    await publishWallPost(id);
+    await setWallLike(id, "ana", true);
+    await setWallLike(id, "beto", true);
+    await setWallLike(id, "beto", false);
+    expect(await feed("ana")).toMatchObject([{ likeCount: 1, likedByMe: true }]);
+    expect(await feed("beto")).toMatchObject([{ likeCount: 1, likedByMe: false }]);
+  });
+
+  it("filtra por etiqueta y al borrar se van sus fotos y comentarios", async () => {
+    await createWallTag("Navidad");
+    const [tag] = await getWallTags();
+    const id = await createWallPost({ title: "Navidad", body: "", tagId: tag.id }, writer);
+    await addWallPhoto(id, { bytes: new Uint8Array([1]), type: "image/webp", width: 10, height: 10, sortOrder: 0 });
+    await publishWallPost(id);
+    const other = await createWallPost({ title: "Aviso", body: "" }, writer);
+    await publishWallPost(other);
+    await addWallComment(id, "¡Qué lindo!", { author: { id: "ana", name: "Ana Demo", role: "resident" } });
+
+    const [post] = await feed("ana", tag.id);
+    expect(post).toMatchObject({ id, comments: [{ body: "¡Qué lindo!", author: { role: "resident" } }] });
+    const photoId = post.photos[0].id;
+    expect(await getWallPhoto(photoId)).toMatchObject({ type: "image/webp" });
+
+    await deleteWallPost(id);
+    expect(await getWallPhoto(photoId)).toBeNull();
+    expect((await feed()).map((p) => p.id)).toEqual([other]);
+  });
+});
+
+describe("muro paginado", () => {
+  const writer = { author: { id: "eva", name: "Eva Demo", role: "events" as const } };
+
+  it("devuelve una página y el total, de la más nueva a la más antigua", async () => {
+    for (let i = 1; i <= 7; i++) {
+      const id = await createWallPost({ title: `Publicación ${i}`, body: "" }, writer);
+      await publishWallPost(id);
+      // * Fechas distintas para un orden estable.
+      await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+    const first = await getWallPosts({ offset: 0, limit: 6, viewerId: "ana" });
+    const second = await getWallPosts({ offset: 6, limit: 6, viewerId: "ana" });
+    expect(first.total).toBe(7);
+    expect(first.posts.map((p) => p.title)[0]).toBe("Publicación 7");
+    expect(second.posts.map((p) => p.title)).toEqual(["Publicación 1"]);
+  });
+
+  it("encuentra una publicación por id, pero no un borrador", async () => {
+    const draft = await createWallPost({ title: "Borrador", body: "" }, writer);
+    expect(await getWallPost(draft, "ana")).toBeNull();
+    await publishWallPost(draft);
+    expect(await getWallPost(draft, "ana")).toMatchObject({ title: "Borrador" });
   });
 });

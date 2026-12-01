@@ -100,3 +100,8 @@ export function startOfLocalDay(date: Date, timeZone: string): Date {
   if (!start) throw new Error(`No se pudo calcular el inicio del día en ${timeZone}.`);
   return start;
 }
+
+/** Momento legible relativo a hoy: "Hoy, 10:15", "Mañana, 09:00" o "lun 1 dic, 09:00". */
+export function formatMoment(date: Date, now: Date, locale: string, timeZone: string): string {
+  return `${dayLabel(localDate(date, timeZone), localDate(now, timeZone), locale)}, ${localTime(date, timeZone)}`;
+}

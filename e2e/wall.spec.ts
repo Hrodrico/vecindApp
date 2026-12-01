@@ -1,0 +1,162 @@
+import { expect, test, type Page } from "@playwright/test";
+import { config, demo, goToSection } from "./site";
+
+/**
+ * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto
+ * * usa sus propios títulos y viviendas.
+ */
+function fixtureFor(projectName: string) {
+  const index = projectName === "mobile" ? 0 : 1;
+  return { tag: projectName === "mobile" ? "Movil" : "Escritorio", unit: demo.units[45 + index] };
+}
+
+async function useCookie(page: Page, name: string, value: string) {
+  await page.context().addCookies([{ name, value, url: "http://localhost:3100" }]);
+}
+
+test.describe("muro", () => {
+  test.skip(!config.modules.wall, "El condominio no tiene el muro.");
+
+  test("el comité publica con foto; un vecino da me gusta, comenta y borra su comentario", async ({ page }, testInfo) => {
+    const { tag, unit } = fixtureFor(testInfo.project.name);
+    const title = `Adornos ${tag}`;
+    await useCookie(page, "demo_role", "committee");
+    await page.goto("/");
+    await goToSection(page, config.labels.wall);
+    await expect(page).toHaveURL(/\/muro$/);
+
+    await page.getByText("Nueva publicación").click();
+    await page.getByLabel("Título").fill(title);
+    await page.getByLabel(/^Texto/).fill("La conserjería ya está con adornos.");
+    // * Un PNG real: el navegador lo comprime (WebP) antes de subirlo y el servidor lo valida.
+    await page.getByLabel("Agregar fotos").setInputFiles("public/logos/santa-herminia-mark.png");
+    await expect(page.getByRole("img", { name: "Foto 1", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Publicado en el muro." })).toBeVisible();
+
+    // * En el muro aparece como tarjeta; al tocarla se abre completa.
+    const grid = page.getByRole("list", { name: "Publicaciones" });
+    await expect(grid.getByRole("img", { name: `Foto de ${title}` })).toBeVisible();
+    await grid.getByRole("link", { name: title }).click();
+    await expect(page).toHaveURL(/\/muro\/[\w-]+$/);
+    const post = page.getByRole("article", { name: title });
+    await expect(post.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(post).toContainText("Comité");
+    const postUrl = page.url();
+    const photo = post.getByRole("img", { name: `Foto 1 de 1: ${title}` }).first();
+    await expect(photo).toBeVisible();
+    const src = await photo.getAttribute("src");
+    const response = await page.request.get(src ?? "");
+    expect(response.headers()["content-type"]).toBe("image/webp");
+
+    // * Como vecino de otra casa.
+    await useCookie(page, "demo_role", "resident");
+    await useCookie(page, "demo_unit", unit.id);
+    await page.goto("/muro");
+    await expect(page.getByText("Nueva publicación")).toHaveCount(0);
+    await page.goto(postUrl);
+    const seen = page.getByRole("article", { name: title });
+    await expect(seen.getByText("Borrar…")).toHaveCount(0);
+
+    await seen.getByRole("button", { name: "Me gusta (0)" }).click();
+    await expect(seen.getByRole("button", { name: "Me gusta (1)" })).toHaveAttribute("aria-pressed", "true");
+
+    await seen.getByLabel("Escribe un comentario").fill(`Qué lindo ${tag}`);
+    await seen.getByRole("button", { name: "Comentar" }).click();
+    const comments = seen.getByRole("list", { name: "Comentarios" });
+    await expect(comments).toContainText(`Qué lindo ${tag}`);
+    await expect(comments).toContainText(unit.label);
+    await expect(comments).toContainText("Vecino");
+
+    await comments.getByRole("button", { name: /^Borrar el comentario de/ }).click();
+    await expect(seen.getByRole("list", { name: "Comentarios" })).toHaveCount(0);
+  });
+
+  test("el encargado de eventos anuncia el próximo evento y el vecino puede ocultarlo", async ({ page }, testInfo) => {
+    const { tag, unit } = fixtureFor(testInfo.project.name);
+    const title = `Navidad ${tag}`;
+    await useCookie(page, "demo_role", "events");
+    await useCookie(page, "demo_unit", unit.id);
+    await page.goto("/muro/proximo-evento");
+
+    const date = await page.getByLabel("Fecha", { exact: true }).getAttribute("min");
+    await page.getByLabel("Evento", { exact: true }).fill(title);
+    await page.getByLabel("Fecha", { exact: true }).fill(date ?? "");
+    await page.getByLabel(/^Hora/).fill("23:30");
+    await page.getByLabel(/^Lugar/).fill("Plaza");
+    await page.getByLabel(/^Enlace/).fill("https://forms.example.com/navidad");
+    await page.getByRole("button", { name: "Anunciar en el inicio" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "aparecerá en el inicio" })).toBeVisible();
+
+    await useCookie(page, "demo_role", "resident");
+    await page.goto("/");
+    const card = page.getByRole("region", { name: title });
+    await expect(card).toContainText("Plaza");
+    await expect(card.getByRole("link", { name: "Inscribirse o más información" })).toHaveAttribute("href", "https://forms.example.com/navidad");
+    await card.getByRole("button", { name: `Ocultar el aviso de ${title}` }).click();
+    await expect(page.getByRole("region", { name: title })).toHaveCount(0);
+  });
+
+  for (const path of ["/muro/etiquetas", "/muro/proximo-evento"]) {
+    test(`un vecino no entra a ${path}`, async ({ page }) => {
+      await useCookie(page, "demo_role", "resident");
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+    });
+  }
+
+  test("el comité mantiene las etiquetas: crea, renombra, desactiva y elimina", async ({ page }, testInfo) => {
+    const { tag } = fixtureFor(testInfo.project.name);
+    const name = `Fiestas ${tag}`;
+    await useCookie(page, "demo_role", "committee");
+    await page.goto("/muro/etiquetas");
+    await page.getByLabel("Nueva etiqueta").fill(name);
+    await page.getByRole("button", { name: "Crear" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "creada" })).toBeVisible();
+
+    const list = page.getByRole("list", { name: "Etiquetas" });
+    await list.getByLabel(`Editar el nombre de ${name}`).click();
+    await list.getByLabel(`Nuevo nombre de ${name}`).fill(`${name} Patrias`);
+    await list.getByRole("button", { name: "Guardar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "ahora se llama" })).toBeVisible();
+
+    const renamed = `${name} Patrias`;
+    await list.getByRole("button", { name: `Desactivar la etiqueta ${renamed}` }).click();
+    await expect(list.getByRole("button", { name: `Activar la etiqueta ${renamed}` })).toBeVisible();
+
+    await list.getByLabel(`Eliminar la etiqueta ${renamed}`).click();
+    await expect(list).toContainText("Ninguna publicación la usa.");
+    await list.getByRole("button", { name: "Eliminar etiqueta" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "se eliminó" })).toBeVisible();
+    await expect(page.getByText(renamed, { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("muro paginado", () => {
+  test.skip(!config.modules.wall, "El condominio no tiene el muro.");
+
+  test("muestra las publicaciones de a una página y el autor la borra desde su página", async ({ page }, testInfo) => {
+    const { tag } = fixtureFor(testInfo.project.name);
+    await useCookie(page, "demo_role", "committee");
+    await page.goto("/muro");
+    // * Más publicaciones que las de una página, para que aparezca el paginador.
+    for (let i = 1; i <= config.wall.postsPerPage + 1; i++) {
+      await page.getByText("Nueva publicación").click();
+      await page.getByLabel("Título").fill(`Pagina ${tag} ${i}`);
+      await page.getByRole("button", { name: "Publicar" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Publicado en el muro." })).toBeVisible();
+      await page.goto("/muro");
+    }
+    await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem")).toHaveCount(config.wall.postsPerPage);
+    await page.getByRole("navigation", { name: "Páginas" }).getByRole("link", { name: "Página siguiente" }).click();
+    await expect(page).toHaveURL(/pagina=2/);
+
+    await page.goto("/muro");
+    const last = `Pagina ${tag} ${config.wall.postsPerPage + 1}`;
+    await page.getByRole("link", { name: last }).click();
+    await page.getByLabel(`Borrar la publicación "${last}"`).click();
+    await page.getByRole("button", { name: "Borrar publicación" }).click();
+    await expect(page).toHaveURL(/\/muro$/);
+    await expect(page.getByRole("link", { name: last })).toHaveCount(0);
+  });
+});
