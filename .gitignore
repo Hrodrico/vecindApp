@@ -55,3 +55,7 @@ next-env.d.ts
 
 # datos reales de cada condominio (personas, teléfonos, cuentas): nunca al repo público
 /private/
+
+# supabase: estado local de la CLI (proyecto vinculado, URL de conexión). Las migraciones sí se versionan.
+/supabase/.temp/
+/supabase/.branches/

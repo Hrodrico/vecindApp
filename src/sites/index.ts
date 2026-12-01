@@ -1,7 +1,7 @@
 import type { CommunityDirectory, Resident, Unit } from "@/types/content";
 import type { SiteConfig } from "@/types/site";
-import * as santaHerminia from "./santa-herminia/config";
-import * as santaHerminiaDemo from "./santa-herminia/demo";
+import * as santaHerminiaIv from "./santa-herminia-iv/config";
+import * as santaHerminiaIvDemo from "./santa-herminia-iv/demo";
 
 export type Site = {
   config: SiteConfig;
@@ -19,12 +19,12 @@ export type Site = {
  * (config.ts + demo.ts) y despliégala con SITE_ID=<id>.
  */
 export const sites = {
-  "santa-herminia": { config: santaHerminia.config, demo: santaHerminiaDemo },
+  "santa-herminia-iv": { config: santaHerminiaIv.config, demo: santaHerminiaIvDemo },
 } satisfies Record<string, Site>;
 
 type SiteId = keyof typeof sites;
 
-const DEFAULT_SITE: SiteId = "santa-herminia";
+const DEFAULT_SITE: SiteId = "santa-herminia-iv";
 
 function resolveSiteId(): SiteId {
   const id = process.env.SITE_ID ?? DEFAULT_SITE;

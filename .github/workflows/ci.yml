@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         # Un condominio por carpeta de src/sites.
-        site: [santa-herminia]
+        site: [santa-herminia-iv]
     env:
       SITE_ID: ${{ matrix.site }}
       # Sin login aún: el build de los E2E usa el modo demo.

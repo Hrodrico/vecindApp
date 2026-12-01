@@ -67,7 +67,7 @@ Mientras no exista el login, la app entra directo y guarda las reservas **en mem
 
 ## Otro condominio
 
-1. Copia `src/sites/santa-herminia/` a `src/sites/<id>/` y ajusta nombre, colores, estacionamientos y reglas.
+1. Copia `src/sites/santa-herminia-iv/` a `src/sites/<id>/` y ajusta nombre, colores, estacionamientos y reglas.
 2. Regístralo en `src/sites/index.ts` y en la matriz `site` de `.github/workflows/ci.yml`.
 3. Despliega con `SITE_ID=<id>`.
 
