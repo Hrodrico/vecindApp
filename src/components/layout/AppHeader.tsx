@@ -18,9 +18,11 @@ type Props = {
   themeToggle?: boolean;
   /** Acciones de la derecha que dependen de la sesión (ej: selector de vivienda del modo demo). */
   actions?: ReactNode;
+  /** Menú desplegable de celular (`AppNavigation` variante "menu"), al extremo derecho. */
+  menu?: ReactNode;
 };
 
-export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, themeToggle = false, actions }: Props) {
+export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, themeToggle = false, actions, menu }: Props) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       <Container className="flex h-14 items-center justify-between gap-4 lg:h-16">
@@ -59,6 +61,7 @@ export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, t
         <div className="flex shrink-0 items-center gap-1">
           {actions}
           {themeToggle && <ThemeToggle />}
+          {menu}
         </div>
       </Container>
     </header>
