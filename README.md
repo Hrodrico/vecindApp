@@ -16,8 +16,7 @@ App privada para los residentes de un condominio: estacionamientos de visitas y 
 | Comunidad: contactos, cuenta del condominio, documentos | ✅ (datos reales solo en local, ver abajo) |
 | Login con código al correo, solo correos habilitados (Supabase Auth) | ✅ en código; falta configurarlo en el proyecto remoto |
 | Base de datos (Supabase Postgres): reservas, módulos, privacidad y auditoría | ✅ en código; faltan los datos reales |
-| Muro: noticias, fotos, me gusta, comentarios moderados | Pendiente |
-| Eventos | Pendiente |
+| Muro: publicaciones con fotos, etiquetas (Navidad, Avisos…), me gusta, comentarios moderados y aviso del próximo evento | ✅ |
 | Mantención y proyectos | Pendiente |
 
 ## Reglas de estacionamientos
@@ -71,8 +70,9 @@ Para desarrollar sin base de datos, la app entra sin login y guarda las reservas
 
 | Perfil | Quién es | Qué puede hacer hoy |
 | --- | --- | --- |
-| Vecino | Residente | Reservar y cancelar las reservas de su vivienda (sin ver las de otras) y ver las visitas que llegaron a su casa |
-| Comité | Super usuario de la comunidad | Lo del vecino + encender o apagar módulos en **Administración** |
+| Vecino | Residente | Reservar y cancelar las reservas de su vivienda (sin ver las de otras), ver las visitas que llegaron a su casa y comentar o dar me gusta en el muro |
+| Comité | Super usuario de la comunidad | Lo del vecino + encender o apagar módulos en **Administración**, publicar en el muro y moderarlo |
+| Encargado de eventos | Vecino que organiza las actividades | Lo del vecino + publicar en el muro, sus etiquetas y el próximo evento |
 | Conserjería | Personal de conserjería (sin vivienda) | **Ocupación de estacionamientos** (liberar o cancelar reservas) y **Visitas** (registrar ingresos y salidas) |
 | Administración | Administración del condominio (sin vivienda) | Encender o apagar módulos + lo de conserjería |
 | Super administrador | Quien mantiene la app (con o sin vivienda) | Todo |
