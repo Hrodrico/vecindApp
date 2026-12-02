@@ -87,7 +87,10 @@ export type VisitorEntryInput = {
   firstName: string;
   lastName: string;
   /** Sin puntos y con guion, ej: "12345678-5" (ver `normalizeRut`). */
-  rut: string;
+  /** RUT chileno, o `foreignId` si es extranjera sin RUT: siempre uno de los dos. */
+  rut?: string;
+  /** Pasaporte o documento de una persona extranjera (ej: "AAB123456"). */
+  foreignId?: string;
   phone?: string;
   /** Sin espacios ni guiones, en mayúsculas. Falta solo si viene sin vehículo. */
   plate?: string;
@@ -234,13 +237,15 @@ export type Person = {
   email?: string;
   phone?: string;
   rut?: string;
+  /** Pasaporte o documento si es extranjera sin RUT (nunca ambos). */
+  foreignId?: string;
   role: ResidentRole;
   active: boolean;
   memberships: Membership[];
 };
 
 /** Datos editables de una persona (ya validados y normalizados). */
-export type PersonInput = Pick<Person, "name" | "email" | "phone" | "rut" | "role">;
+export type PersonInput = Pick<Person, "name" | "email" | "phone" | "rut" | "foreignId" | "role">;
 
 /** Patente registrada de una vivienda, sin guion y en mayúsculas ("BBCC12"). */
 export type Vehicle = { id: string; unitId: string; plate: string };

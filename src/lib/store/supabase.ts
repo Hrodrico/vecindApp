@@ -46,6 +46,7 @@ type VisitorRow = Pick<
   | "first_name"
   | "last_name"
   | "rut"
+  | "foreign_id"
   | "phone"
   | "plate"
   | "parking"
@@ -57,7 +58,7 @@ type VisitorRow = Pick<
 >;
 
 const VISITOR_COLUMNS =
-  "id, unit_id, kind, first_name, last_name, rut, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes";
+  "id, unit_id, kind, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes";
 
 function toVisitorEntry(row: VisitorRow): VisitorEntry {
   return {
@@ -66,7 +67,8 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
     kind: row.kind,
     firstName: row.first_name,
     lastName: row.last_name,
-    rut: row.rut,
+    rut: row.rut ?? undefined,
+    foreignId: row.foreign_id ?? undefined,
     phone: row.phone ?? undefined,
     plate: row.plate ?? undefined,
     parking: row.parking,
@@ -146,7 +148,14 @@ function fail(what: string, error: { message: string }): never {
 const notAllowed: ChangeResult = { ok: false, message: "No se encontró o no tienes permiso para cambiarlo." };
 
 function personRow(input: PersonInput) {
-  return { full_name: input.name, email: input.email ?? null, phone: input.phone ?? null, rut: input.rut ?? null, role: input.role };
+  return {
+    full_name: input.name,
+    email: input.email ?? null,
+    phone: input.phone ?? null,
+    rut: input.rut ?? null,
+    foreign_id: input.foreignId ?? null,
+    role: input.role,
+  };
 }
 
 /**
@@ -156,7 +165,7 @@ function personRow(input: PersonInput) {
  */
 function changeError(what: string, error: { code?: string; message: string }): ChangeResult {
   if (error.code === "23505") {
-    const field = (["email", "rut", "plate"] as const).find((name) => error.message.includes(name));
+    const field = (["email", "foreign_id", "rut", "plate"] as const).find((name) => error.message.includes(name));
     return { ok: false, message: field ? duplicateMessages[field] : duplicateMessages.membership };
   }
   if (error.code === "42501") {
@@ -207,7 +216,7 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("people")
-      .select("id, full_name, email, phone, rut, role, active, unit_members(unit_id, relation)")
+      .select("id, full_name, email, phone, rut, foreign_id, role, active, unit_members(unit_id, relation)")
       .eq("community_id", communityId);
     if (error) fail("leer las personas", error);
     return data.map(
@@ -217,6 +226,7 @@ export const supabaseStore: DataStore = {
         email: person.email ?? undefined,
         phone: person.phone ?? undefined,
         rut: person.rut ?? undefined,
+        foreignId: person.foreign_id ?? undefined,
         role: person.role,
         active: person.active,
         memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
@@ -431,11 +441,13 @@ export const supabaseStore: DataStore = {
     return data.map(toVisitorEntry);
   },
 
-  async findLastVisitor({ plate, rut }) {
-    if (!plate && !rut) return null;
+  async findLastVisitor({ plate, rut, foreignId }) {
+    if (!plate && !rut && !foreignId) return null;
     const supabase = await createSupabaseClient();
     let query = supabase.from("visitor_entries").select(VISITOR_COLUMNS).eq("community_id", communityId);
-    query = plate ? query.eq("plate", plate) : query.eq("rut", rut ?? "");
+    if (plate) query = query.eq("plate", plate);
+    else if (rut) query = query.eq("rut", rut);
+    else query = query.eq("foreign_id", foreignId ?? "");
     const { data } = await query.order("entered_at", { ascending: false }).limit(1).maybeSingle();
     return data ? toVisitorEntry(data) : null;
   },
@@ -472,7 +484,8 @@ export const supabaseStore: DataStore = {
         kind: input.kind,
         first_name: input.firstName,
         last_name: input.lastName,
-        rut: input.rut,
+        rut: input.rut ?? null,
+        foreign_id: input.foreignId ?? null,
         phone: input.phone ?? null,
         plate: input.plate ?? null,
         parking: input.parking,

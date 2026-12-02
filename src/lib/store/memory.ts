@@ -83,6 +83,7 @@ function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null
   const others = store.people.filter((person) => person.id !== exceptId);
   if (input.email && others.some((person) => person.email === input.email)) return { ok: false, message: duplicateMessages.email };
   if (input.rut && others.some((person) => person.rut === input.rut)) return { ok: false, message: duplicateMessages.rut };
+  if (input.foreignId && others.some((person) => person.foreignId === input.foreignId)) return { ok: false, message: duplicateMessages.foreign_id };
   return null;
 }
 
@@ -148,7 +149,8 @@ export const memoryStore: DataStore = {
   async updatePerson(personId, input) {
     const duplicate = duplicateOf(input, personId);
     if (duplicate) return duplicate;
-    Object.assign(findPerson(personId), input);
+    // * Los campos opcionales que no vienen se borran (ej: pasó de RUT a pasaporte), como en la base.
+    Object.assign(findPerson(personId), { email: undefined, phone: undefined, rut: undefined, foreignId: undefined, ...input });
     return { ok: true };
   },
 
@@ -263,10 +265,10 @@ export const memoryStore: DataStore = {
       .slice(0, limit);
   },
 
-  async findLastVisitor({ plate, rut }) {
+  async findLastVisitor({ plate, rut, foreignId }) {
     return (
       store.visitorEntries
-        .filter((entry) => (plate && entry.plate === plate) || (rut && entry.rut === rut))
+        .filter((entry) => (plate && entry.plate === plate) || (rut && entry.rut === rut) || (foreignId && entry.foreignId === foreignId))
         .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))[0] ?? null
     );
   },
