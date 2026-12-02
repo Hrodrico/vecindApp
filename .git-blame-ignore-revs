@@ -1,0 +1,5 @@
+# * Commits que git blame (y GitHub) ignoran: solo cambian el formato, no el autor real de cada línea.
+# * Para usarlo localmente: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: aplica Prettier a todo el repositorio
+55d433456c6eb2d94b5bc9188006da4e11037e91
