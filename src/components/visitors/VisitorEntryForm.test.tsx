@@ -109,12 +109,23 @@ describe("VisitorEntryForm", () => {
     expect(screen.getByLabelText("RUT")).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("una visita extranjera usa su pasaporte en vez del RUT", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText("Es extranjero (sin RUT chileno)"));
+    const document = screen.getByLabelText("Pasaporte o documento");
+    fireEvent.change(document, { target: { value: "aab 123456" } });
+    fireEvent.blur(document);
+    expect(document).not.toHaveAttribute("aria-invalid");
+    expect(document).toHaveValue("AAB123456");
+  });
+
   it("completa los datos de una visita conocida por su RUT", async () => {
     const findAction = vi.fn<Find>(async () => ({
       kind: "contractor",
       firstName: "María",
       lastName: "Soto",
       rut: "11.111.111-1",
+      foreignDocument: false,
       phone: "+56 9 0000 0000",
       plate: "AB-1234",
       lastVisit: "Ayer",

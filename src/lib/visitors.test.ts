@@ -26,6 +26,7 @@ const fields: VisitorFormFields = {
   firstName: " Juan ",
   lastName: "Pérez",
   rut: "12.345.678-5",
+  foreignDocument: "",
   phone: "",
   plate: "ab-cd 12",
   foreignPlate: "",
@@ -34,6 +35,16 @@ const fields: VisitorFormFields = {
 };
 
 describe("parseVisitorEntry", () => {
+  it("una visita extranjera entra con su pasaporte en vez del RUT", () => {
+    const parsed = parseVisitorEntry({ ...fields, rut: "aab 123456", foreignDocument: "on" }, context);
+    expect(parsed).toMatchObject({ ok: true, input: { foreignId: "AAB123456" } });
+    if (parsed.ok) expect(parsed.input.rut).toBeUndefined();
+    expect(parseVisitorEntry({ ...fields, rut: "", foreignDocument: "on" }, context)).toMatchObject({
+      ok: false,
+      fieldErrors: { rut: expect.stringContaining("pasaporte") },
+    });
+  });
+
   it("normaliza nombre, RUT y patente", () => {
     expect(parseVisitorEntry(fields, context)).toEqual({
       ok: true,

@@ -106,7 +106,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         <PersonForm
           action={savePersonAction}
           extra={{ intent: "create", unitId: unit.id }}
-          initial={{ name: "", email: "", phone: "", rut: "", role: "resident", relation: "owner" }}
+          initial={{ name: "", email: "", phone: "", rut: "", foreignDocument: "", role: "resident", relation: "owner" }}
           roleOptions={roleOptions(resident)}
           relationOptions={relationOptions}
           submitLabel="Agregar persona"

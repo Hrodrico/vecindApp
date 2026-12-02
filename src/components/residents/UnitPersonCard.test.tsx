@@ -8,7 +8,7 @@ const person: UnitPersonItem = {
   relation: "tenant",
   relationLabel: "Arrendatario",
   contact: "ana@demo.invalid",
-  fields: { name: "Ana Pérez", email: "ana@demo.invalid", phone: "", rut: "", role: "resident" },
+  fields: { name: "Ana Pérez", email: "ana@demo.invalid", phone: "", rut: "", foreignDocument: "", role: "resident" },
   isSelf: false,
 };
 
@@ -70,5 +70,18 @@ describe("UnitPersonCard", () => {
     fireEvent.blur(email);
     expect(email).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText(/El correo no es válido/)).toBeInTheDocument();
+  });
+});
+
+describe("UnitPersonCard: residente extranjero", () => {
+  it("con la casilla de extranjero, pide pasaporte en vez de RUT", () => {
+    render(<UnitPersonCard {...props} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Editar datos" }));
+    fireEvent.click(screen.getByLabelText("Es extranjero (sin RUT chileno)"));
+    const document = screen.getByLabelText(/^Pasaporte o documento/);
+    fireEvent.change(document, { target: { value: "x1" } });
+    fireEvent.blur(document);
+    expect(screen.getByText(/4 a 20 letras y números/)).toBeInTheDocument();
   });
 });

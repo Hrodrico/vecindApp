@@ -38,7 +38,8 @@ export function PersonForm({ action, extra, initial, roleOptions, relationOption
     if (!parseRelation(values.relation)) errors.relation = "Elige la relación con la vivienda.";
     return errors;
   };
-  const { values, errors, validate, change, submitTo } = useValidatedFields<Fields, Field>(initial, check, state);
+  const { values, setValues, errors, validate, change, submitTo } = useValidatedFields<Fields, Field>(initial, check, state);
+  const foreign = values.foreignDocument === "on";
   const id = (field: Field) => `${idPrefix}-${field}`;
 
   return (
@@ -88,21 +89,38 @@ export function PersonForm({ action, extra, initial, roleOptions, relationOption
           onChange={(e) => change("phone", e.target.value)}
           onBlur={() => validate("phone")}
         />
-        <TextField
-          id={id("rut")}
-          name="rut"
-          autoComplete="off"
-          label={
-            <>
-              RUT <span className="font-normal text-muted">(opcional)</span>
-            </>
-          }
-          placeholder="12.345.678-5"
-          value={values.rut}
-          error={errors.rut}
-          onChange={(e) => change("rut", e.target.value)}
-          onBlur={() => validate("rut")}
-        />
+        <div>
+          {/* * RUT o, si es extranjera sin RUT chileno (ej: residente temporal), su pasaporte o documento. */}
+          <TextField
+            id={id("rut")}
+            name="rut"
+            autoComplete="off"
+            label={
+              <>
+                {foreign ? "Pasaporte o documento" : "RUT"} <span className="font-normal text-muted">(opcional)</span>
+              </>
+            }
+            placeholder={foreign ? "AAB123456" : "12.345.678-5"}
+            value={values.rut}
+            error={errors.rut}
+            onChange={(e) => change("rut", e.target.value)}
+            onBlur={() => validate("rut")}
+          />
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="foreignDocument"
+              checked={foreign}
+              onChange={(e) => {
+                const next = { ...values, foreignDocument: e.target.checked ? "on" : "" };
+                setValues(next);
+                if (values.rut) validate("rut", next);
+              }}
+              className="h-5 w-5 accent-primary"
+            />
+            Es extranjero (sin RUT chileno)
+          </label>
+        </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField

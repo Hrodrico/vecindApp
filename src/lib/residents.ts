@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { optionalEmailSchema, optionalMobileSchema, optionalRutSchema, requiredText } from "@/lib/form-schemas";
+import { documentSchema, optionalEmailSchema, optionalMobileSchema, requiredText } from "@/lib/form-schemas";
 import { isStaff, requiresUnit, roles } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
 import type { Membership, Person, PersonInput, ResidentRole, Unit, UnitRelation, Vehicle } from "@/types/content";
@@ -91,7 +91,8 @@ export function neighborSearchText(neighbor: NeighborUnit): string {
   );
 }
 
-export type PersonFormFields = { name: string; email: string; phone: string; rut: string; role: string };
+/** `rut`: RUT o, con `foreignDocument` ("on"), el pasaporte o documento de una persona extranjera. */
+export type PersonFormFields = { name: string; email: string; phone: string; rut: string; foreignDocument: string; role: string };
 export type PersonField = keyof PersonFormFields;
 export type PersonFieldErrors = Partial<Record<PersonField, string>>;
 export type ParsedPerson = { ok: true; input: PersonInput } | { ok: false; message: string; fieldErrors: PersonFieldErrors };
@@ -102,20 +103,26 @@ export const personSchema = z.object({
   name: requiredText("nombre", MAX_PERSON_NAME),
   email: optionalEmailSchema,
   phone: optionalMobileSchema,
-  rut: optionalRutSchema,
   role: z.enum(roles as [ResidentRole, ...ResidentRole[]], { error: "Elige un perfil." }),
 });
 
-/** Valida y normaliza los datos de una persona; devuelve el error de cada campo para marcarlo en rojo. */
+/**
+ * Valida y normaliza los datos de una persona; devuelve el error de cada campo para marcarlo en rojo.
+ * * El documento es opcional: RUT chileno o, si es extranjera sin RUT, su pasaporte (nunca los dos).
+ */
 export function parsePerson(fields: PersonFormFields): ParsedPerson {
   const parsed = personSchema.safeParse(fields);
-  if (parsed.success) return { ok: true, input: parsed.data };
+  const document = documentSchema(fields.foreignDocument === "on", false).safeParse(fields.rut);
   const fieldErrors: PersonFieldErrors = {};
-  for (const issue of parsed.error.issues) {
-    const field = issue.path[0] as PersonField | undefined;
-    if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0] as PersonField | undefined;
+      if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
   }
-  return { ok: false, message: Object.values(fieldErrors)[0] ?? "Revisa los datos.", fieldErrors };
+  if (!document.success) fieldErrors.rut = document.error.issues[0]?.message;
+  if (!parsed.success || !document.success) return { ok: false, message: Object.values(fieldErrors)[0] ?? "Revisa los datos.", fieldErrors };
+  return { ok: true, input: { ...parsed.data, ...document.data } };
 }
 
 export function parseRelation(value: string): UnitRelation | null {

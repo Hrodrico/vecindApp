@@ -1,4 +1,5 @@
 import { formatPlate } from "@/lib/plate";
+import { formatRut } from "@/lib/rut";
 import { assignableRoles, canAssignRole, neighborSearchText, relationLabels, relations, type NeighborUnit, type UnitPerson } from "@/lib/residents";
 import { requiresUnit, roleLabels } from "@/lib/roles";
 import type { Resident, ResidentRole, Unit } from "@/types/content";
@@ -56,7 +57,15 @@ export function unitPersonItem(person: UnitPerson, actor: Resident): UnitPersonI
     relationLabel: relationLabels[person.relation],
     roleLabel: roleChip(person.role),
     contact: contact(person),
-    fields: { name: person.name, email: person.email ?? "", phone: person.phone ?? "", rut: person.rut ?? "", role: person.role },
+    fields: {
+      name: person.name,
+      email: person.email ?? "",
+      phone: person.phone ?? "",
+      // * Extranjera sin RUT: su documento va en el mismo campo, con la casilla marcada.
+      rut: person.rut ? formatRut(person.rut) : (person.foreignId ?? ""),
+      foreignDocument: person.foreignId ? "on" : "",
+      role: person.role,
+    },
     roleLockedReason: isSelf ? "No puedes cambiar tu propio perfil." : locked ? "Solo el super administrador cambia este perfil." : undefined,
     isSelf,
   };
