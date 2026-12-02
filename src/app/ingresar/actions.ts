@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { normalizeEmail, requestLoginCode, verifyLoginCode } from "@/lib/auth";
+import { requestLoginCode, verifyLoginCode } from "@/lib/auth";
+import { normalizeEmail } from "@/lib/contact";
 import { demoMode } from "@/lib/demo-mode";
 import type { LoginFormState } from "@/components/auth/LoginForm";
 
