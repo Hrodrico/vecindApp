@@ -10,6 +10,7 @@ import { ContactGroupList } from "@/components/community/ContactGroupList";
 import { LinkList } from "@/components/community/LinkList";
 import { NoticeList } from "@/components/ui/NoticeList";
 import { InfoIcon } from "@/components/ui/icons";
+import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: site.labels.community,
@@ -24,7 +25,7 @@ export default function CommunityPage() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.community}</h1>
         <p className="mt-1 text-muted">Contactos y datos para pagos de {site.shortName}.</p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-64 rounded-2xl bg-surface" />}>
+      <Suspense fallback={<CommunitySkeleton />}>
         <CommunityContent />
       </Suspense>
     </Container>
@@ -86,5 +87,18 @@ async function CommunityContent() {
         />
       )}
     </>
+  );
+}
+
+function CommunitySkeleton() {
+  return (
+    <SkeletonPage>
+      <SkeletonSection>
+        <SkeletonList rows={3} />
+      </SkeletonSection>
+      <SkeletonSection>
+        <Skeleton className="h-32 rounded-3xl" />
+      </SkeletonSection>
+    </SkeletonPage>
   );
 }

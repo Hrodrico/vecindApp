@@ -1,5 +1,6 @@
 import type { ResidentRole, ResidentsImport } from "@/types/content";
 import type { ParkingSpot } from "@/types/site";
+import { normalizeEmail, normalizePhone } from "../lib/contact.ts";
 import { normalizePlate } from "../lib/plate.ts";
 import { normalizeRut } from "../lib/rut.ts";
 import { communityGuardSql, optional, quote } from "./sql.ts";
@@ -18,24 +19,6 @@ export type ResidentsSql = {
   warnings: string[];
   stats: { units: number; spots: number; people: number; withEmail: number; memberships: number; vehicles: number };
 };
-
-const EMAIL = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/;
-
-/** Correo en minúsculas y sin espacios (en la planilla a veces se cuela uno), o null si no es válido. */
-export function normalizeEmail(value: string): string | null {
-  const email = value.replace(/\s+/g, "").toLowerCase();
-  return EMAIL.test(email) ? email : null;
-}
-
-/**
- * Celular chileno como se muestra en la app ("+56 9 1234 5678"), desde "56912345678",
- * "912345678" o "+56 9 1234 5678". null si no tiene 9 dígitos después del 56.
- */
-export function normalizePhone(value: string): string | null {
-  const digits = value.replace(/\D/g, "").replace(/^56(?=\d{9}$)/, "");
-  if (!/^\d{9}$/.test(digits)) return null;
-  return `+56 ${digits[0]} ${digits.slice(1, 5)} ${digits.slice(5)}`;
-}
 
 export function buildResidentsSql(communityId: string, data: ResidentsImport, spots: ParkingSpot[]): ResidentsSql {
   const c = quote(communityId);

@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import { matchesSearch, searchWords } from "@/lib/search";
+import type { Person } from "@/types/content";
+import {
+  assignableRoles,
+  canAssignRole,
+  inactiveNeighbors,
+  isValidMove,
+  neighborSearchText,
+  neighborUnits,
+  parsePerson,
+  peopleWithoutUnit,
+} from "./residents";
+
+const units = [
+  { id: "u1", label: "Casa 1" },
+  { id: "u2", label: "Casa 2" },
+];
+
+const person = (over: Partial<Person>): Person => ({
+  id: "p",
+  name: "Persona",
+  role: "resident",
+  active: true,
+  memberships: [],
+  ...over,
+});
+
+const people: Person[] = [
+  person({ id: "ana", name: "Ana Pérez", email: "ana@demo.invalid", memberships: [{ unitId: "u1", relation: "tenant" }] }),
+  person({ id: "beto", name: "Beto Soto", memberships: [{ unitId: "u1", relation: "owner" }] }),
+  person({ id: "caro", name: "Caro Díaz", memberships: [{ unitId: "u2", relation: "owner" }] }),
+  person({ id: "dani", name: "Dani Baja", active: false, memberships: [{ unitId: "u2", relation: "tenant" }] }),
+  person({ id: "eli", name: "Eli Sin Casa" }),
+  person({ id: "conserje", name: "Conserjería", role: "concierge" }),
+];
+
+const vehicles = [
+  { id: "v1", unitId: "u1", plate: "BBCC12" },
+  { id: "v2", unitId: "u2", plate: "AB1234" },
+];
+
+describe("neighborUnits", () => {
+  const [casa1, casa2] = neighborUnits(units, people, vehicles);
+
+  it("agrupa por vivienda: propietarios primero y solo personas activas", () => {
+    expect(casa1.people.map((p) => p.id)).toEqual(["beto", "ana"]);
+    expect(casa2.people.map((p) => p.id)).toEqual(["caro"]);
+    expect(casa1.vehicles.map((v) => v.plate)).toEqual(["BBCC12"]);
+  });
+
+  it("es arrendada si vive un arrendatario activo (uno dado de baja no cuenta)", () => {
+    expect(casa1.rented).toBe(true);
+    expect(casa2.rented).toBe(false);
+  });
+
+  it("busca por vivienda, nombre sin tildes, correo y patente con o sin guion", () => {
+    const found = (neighbor: typeof casa1, query: string) => matchesSearch(neighborSearchText(neighbor), searchWords(query));
+    expect(found(casa1, "perez")).toBe(true);
+    expect(found(casa1, "bbcc-12")).toBe(true);
+    expect(found(casa1, "BBCC12")).toBe(true);
+    expect(found(casa1, "casa 1")).toBe(true);
+    expect(found(casa1, "caro")).toBe(false);
+    expect(found(casa2, "")).toBe(true);
+  });
+});
+
+describe("personas fuera de una vivienda", () => {
+  it("lista vecinos activos sin vivienda y vecinos dados de baja, sin el personal", () => {
+    expect(peopleWithoutUnit(people).map((p) => p.id)).toEqual(["eli"]);
+    expect(inactiveNeighbors(people).map((p) => p.id)).toEqual(["dani"]);
+  });
+});
+
+describe("perfiles", () => {
+  const admin = { id: "admin", role: "admin" as const };
+  const superadmin = { id: "super", role: "superadmin" as const };
+
+  it("administración asigna perfiles de vecinos; el super administrador, todos", () => {
+    expect(assignableRoles("admin")).toEqual(["resident", "committee", "events"]);
+    expect(assignableRoles("superadmin")).toContain("concierge");
+    expect(assignableRoles("resident")).toEqual([]);
+  });
+
+  it("administración no da ni quita perfiles de personal, y nadie cambia el suyo", () => {
+    expect(canAssignRole(admin, { id: "x", role: "resident" }, "committee")).toBe(true);
+    expect(canAssignRole(admin, { id: "x", role: "resident" }, "admin")).toBe(false);
+    expect(canAssignRole(admin, { id: "x", role: "concierge" }, "resident")).toBe(false);
+    expect(canAssignRole(admin, admin, "superadmin")).toBe(false);
+    expect(canAssignRole(superadmin, { id: "x", role: "resident" }, "concierge")).toBe(true);
+    expect(canAssignRole(superadmin, superadmin, "resident")).toBe(false);
+    // * Sin cambio de perfil, siempre (ej: editar el teléfono).
+    expect(canAssignRole(admin, { id: "x", role: "concierge" }, "concierge")).toBe(true);
+  });
+});
+
+describe("parsePerson", () => {
+  const fields = { name: " Ana Pérez ", email: " Ana@Demo.Invalid ", phone: "912345678", rut: "12.345.678-5", foreignDocument: "", role: "resident" };
+
+  it("normaliza los datos de contacto", () => {
+    expect(parsePerson(fields)).toEqual({
+      ok: true,
+      input: { name: "Ana Pérez", email: "ana@demo.invalid", phone: "+56 9 1234 5678", rut: "12345678-5", role: "resident" },
+    });
+  });
+
+  it("un residente extranjero guarda su pasaporte en vez del RUT", () => {
+    const parsed = parsePerson({ ...fields, rut: "x 1234567", foreignDocument: "on" });
+    expect(parsed).toMatchObject({ ok: true, input: { foreignId: "X1234567" } });
+    if (parsed.ok) expect(parsed.input.rut).toBeUndefined();
+  });
+
+  it("correo, celular y RUT son opcionales", () => {
+    expect(parsePerson({ ...fields, email: "", phone: "", rut: "" })).toMatchObject({ ok: true, input: { email: undefined } });
+  });
+
+  it("marca cada campo inválido", () => {
+    const parsed = parsePerson({ name: "", email: "ana@", phone: "12", rut: "1-1", foreignDocument: "", role: "jefe" });
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(Object.keys(parsed.fieldErrors).toSorted()).toEqual(["email", "name", "phone", "role", "rut"]);
+  });
+});
+
+describe("isValidMove", () => {
+  const memberships = [{ unitId: "u1", relation: "owner" as const }];
+  it("la mudanza va a otra vivienda existente donde aún no está", () => {
+    expect(isValidMove(memberships, "u1", "u2", ["u1", "u2"])).toBe(true);
+    expect(isValidMove(memberships, "u1", "u1", ["u1", "u2"])).toBe(false);
+    expect(isValidMove(memberships, "u1", "u9", ["u1", "u2"])).toBe(false);
+    expect(isValidMove(memberships, "u2", "u1", ["u1", "u2"])).toBe(false);
+  });
+});

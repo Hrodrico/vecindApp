@@ -1,3 +1,6 @@
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { expect, type Cookie, type Page } from "@playwright/test";
 import type { ResidentRole } from "../src/types/content";
 import { backend, BASE_URL, MAILPIT_URL } from "./env";
@@ -10,7 +13,7 @@ type Who = { role?: ResidentRole; unitId?: string };
  * igual en los dos modos:
  * - demo: las cookies del panel "Demo" (demo_role, demo_unit).
  * - supabase: inicia sesión de verdad como la persona del seed con ese perfil (y esa vivienda),
- *   con el código que llega a Mailpit. La sesión se guarda por worker para no pedir un código por test.
+ *   con el código que llega a Mailpit. Cada correo inicia sesión una sola vez por ejecución (ver `sessionFor`).
  */
 export async function actAs(page: Page, who: Who = {}): Promise<void> {
   const context = page.context();
@@ -23,14 +26,41 @@ export async function actAs(page: Page, who: Who = {}): Promise<void> {
 
   const person = seedPerson(who);
   await context.clearCookies();
-  const saved = sessions.get(person.email);
-  if (saved) await context.addCookies(saved);
-  else sessions.set(person.email, await logIn(page, person.email));
+  await context.addCookies(await sessionFor(page, person.email));
   if (who.unitId) await context.addCookies([{ name: "active_unit", value: who.unitId, url: BASE_URL }]);
 }
 
-/** Cookies de sesión de Supabase por correo (cada worker tiene las suyas). */
-const sessions = new Map<string, Cookie[]>();
+/**
+ * ! Una sola sesión por correo para toda la ejecución, compartida entre workers en un archivo: si dos
+ * ! tests en paralelo pidieran un código para el mismo correo, Supabase rechaza el segundo (muy seguido)
+ * ! y cada uno borraría el correo del otro en Mailpit. El primero inicia sesión (con un candado) y los
+ * ! demás esperan y reutilizan sus cookies. Vive en test-results/, que Playwright vacía al empezar.
+ */
+const AUTH_DIR = join("test-results", ".auth");
+
+async function sessionFor(page: Page, email: string): Promise<Cookie[]> {
+  const file = join(AUTH_DIR, `${email}.json`);
+  const lock = `${file}.lock`;
+  await mkdir(AUTH_DIR, { recursive: true });
+  for (;;) {
+    const saved = await readFile(file, "utf8").catch(() => null);
+    if (saved) return JSON.parse(saved) as Cookie[];
+    // * mkdir es atómico: solo un worker toma el candado.
+    const locked = await mkdir(lock).then(
+      () => true,
+      () => false,
+    );
+    if (locked) break;
+    await sleep(200);
+  }
+  try {
+    const cookies = await logIn(page, email);
+    await writeFile(file, JSON.stringify(cookies));
+    return cookies;
+  } finally {
+    await rm(lock, { recursive: true, force: true });
+  }
+}
 
 /** Persona del seed (generado desde demo.ts) con ese perfil y vivienda. */
 function seedPerson({ role = "resident", unitId }: Who) {

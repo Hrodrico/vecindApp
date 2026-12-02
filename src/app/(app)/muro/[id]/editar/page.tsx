@@ -12,6 +12,7 @@ import { ChevronLeftIcon } from "@/components/ui/icons";
 import { WallPostEditForm } from "@/components/wall/WallPostEditForm";
 import { updateWallPostAction } from "../../actions";
 import { wallPostHref } from "../../view";
+import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: `Editar publicación · ${site.labels.wall}`,
@@ -28,7 +29,7 @@ export default function EditWallPostPage({ params }: PageProps<"/muro/[id]/edita
 
   return (
     <Container className="max-w-3xl space-y-4 py-6 lg:py-10">
-      <Suspense fallback={<div aria-hidden className="h-96 rounded-3xl bg-surface" />}>
+      <Suspense fallback={<EditPostSkeleton />}>
         <EditContent params={params} />
       </Suspense>
     </Container>
@@ -59,5 +60,14 @@ async function EditContent({ params }: Pick<PageProps<"/muro/[id]/editar">, "par
         cancelHref={wallPostHref(post.id)}
       />
     </>
+  );
+}
+
+function EditPostSkeleton() {
+  return (
+    <SkeletonPage>
+      <Skeleton className="h-8 w-56 rounded-lg" />
+      <SkeletonForm fields={3} tone="surface" />
+    </SkeletonPage>
   );
 }

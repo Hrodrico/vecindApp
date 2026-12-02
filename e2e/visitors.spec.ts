@@ -50,6 +50,27 @@ test.describe("visitas", () => {
     await expect(page.getByRole("region", { name: "Salidas de hoy" })).toContainText(`${visitor} Prueba · ${unit.label}`);
   });
 
+  test("conserjería registra una visita extranjera con su pasaporte", { tag: CRITICAL }, async ({ page }, testInfo) => {
+    const { otherUnit, visitor } = fixtureFor(testInfo.project.name);
+    const name = `${visitor} Extranjera`;
+    await actAs(page, { role: "concierge" });
+    await page.goto("/visitas");
+
+    await page.getByLabel("Vivienda a la que va").selectOption({ label: otherUnit.label });
+    await page.getByLabel("Nombre", { exact: true }).fill(name);
+    await page.getByLabel("Apellido", { exact: true }).fill("Pasaporte");
+    await page.getByLabel("Es extranjero (sin RUT chileno)").check();
+    await page.getByLabel("Pasaporte o documento").fill("aab 123456");
+    await page.getByLabel("Sin vehículo").check();
+    await page.getByRole("button", { name: "Registrar ingreso" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(`${name} Pasaporte a ${otherUnit.label}`);
+
+    const inside = page.getByRole("region", { name: /Dentro del condominio/ });
+    await expect(inside).toContainText("Documento AAB123456");
+    await inside.getByRole("button", { name: `Registrar salida de ${name} Pasaporte` }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Salida registrada" })).toBeVisible();
+  });
+
   test("valida el RUT y la patente al salir del campo, en rojo, y no registra con errores", async ({ page }, testInfo) => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "concierge" });

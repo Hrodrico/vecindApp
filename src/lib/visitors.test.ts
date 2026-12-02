@@ -7,9 +7,7 @@ import {
   matchesVisitorQuery,
   overstaySlots,
   parseVisitorEntry,
-  plateSchema,
   rutFromIdCardQr,
-  rutSchema,
   visitorOccupancy,
   visitorStay,
   type VisitorFormFields,
@@ -28,6 +26,7 @@ const fields: VisitorFormFields = {
   firstName: " Juan ",
   lastName: "Pérez",
   rut: "12.345.678-5",
+  foreignDocument: "",
   phone: "",
   plate: "ab-cd 12",
   foreignPlate: "",
@@ -35,20 +34,17 @@ const fields: VisitorFormFields = {
   spotId: "2",
 };
 
-describe("campos sueltos (validación al escribir)", () => {
-  it("valida el RUT y lo deja normalizado", () => {
-    expect(rutSchema.safeParse("12.345.678-5")).toMatchObject({ success: true, data: "12345678-5" });
-    expect(rutSchema.safeParse("12.345.678-9").success).toBe(false);
-  });
-
-  it("valida la patente chilena o, si se marca, la extranjera", () => {
-    expect(plateSchema(false).safeParse("bbcc-12")).toMatchObject({ success: true, data: "BBCC12" });
-    expect(plateSchema(false).safeParse("AB123CD").success).toBe(false);
-    expect(plateSchema(true).safeParse("AB123CD")).toMatchObject({ success: true, data: "AB123CD" });
-  });
-});
-
 describe("parseVisitorEntry", () => {
+  it("una visita extranjera entra con su pasaporte en vez del RUT", () => {
+    const parsed = parseVisitorEntry({ ...fields, rut: "aab 123456", foreignDocument: "on" }, context);
+    expect(parsed).toMatchObject({ ok: true, input: { foreignId: "AAB123456" } });
+    if (parsed.ok) expect(parsed.input.rut).toBeUndefined();
+    expect(parseVisitorEntry({ ...fields, rut: "", foreignDocument: "on" }, context)).toMatchObject({
+      ok: false,
+      fieldErrors: { rut: expect.stringContaining("pasaporte") },
+    });
+  });
+
   it("normaliza nombre, RUT y patente", () => {
     expect(parseVisitorEntry(fields, context)).toEqual({
       ok: true,

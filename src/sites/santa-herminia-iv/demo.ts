@@ -15,13 +15,20 @@ export const units: Unit[] = Array.from({ length: 50 }, (_, i) => ({
  */
 const neighborRoles: Partial<Record<number, ResidentRole>> = { 2: "committee", 3: "events" };
 
+// * Algunas casas arrendadas (cada 7), para ver el indicador en la mantención de vecinos.
+const isRented = (n: number) => n % 7 === 0;
+
 const neighbors: Resident[] = units.map((unit, i) => ({
   id: `vecino-${i + 1}`,
   name: `Vecino demo ${i + 1}`,
   email: `vecino${i + 1}@demo.invalid`,
   unitId: unit.id,
   role: neighborRoles[i + 1] ?? "resident",
+  relation: isRented(i + 1) ? "tenant" : "owner",
 }));
+
+/** Patentes ficticias (formato chileno AAAA-00): una por casa en las primeras 20. */
+export const vehicles = units.slice(0, 20).map((unit, i) => ({ unitId: unit.id, plate: `DEMO${String(i + 10)}` }));
 
 // * Personal sin vivienda: el modo demo los usa al elegir esos perfiles.
 const staff: Resident[] = [

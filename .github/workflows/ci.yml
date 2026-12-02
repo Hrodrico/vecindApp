@@ -77,6 +77,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.4.0
+      # ! Los puertos de Supabase local (54320-54329) caen en el rango que Linux reparte a las conexiones
+      # ! salientes: npm ci o la descarga del navegador, en paralelo, a veces tomaban uno (ej: 54324, Mailpit)
+      # ! y Supabase no partía. Se reservan antes de empezar.
+      - name: Reservar los puertos de Supabase
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Se levanta en segundo plano mientras se instalan dependencias y el navegador.
       # Lo necesario: Postgres, Auth, API, Storage y Mailpit (los códigos de ingreso).
       - name: Levantar Supabase (en segundo plano)
@@ -88,13 +93,16 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Esperar a Supabase y exponer su URL y key
+        # ! No basta con que `supabase status` responda: con Postgres arriba responde aunque la API y Auth
+        # ! sigan partiendo, y sin la API no trae API_URL. Se espera a que `supabase start` termine.
         run: |
-          for i in $(seq 1 90); do
-            if supabase status -o env > supabase.env 2>/dev/null; then break; fi
+          for i in $(seq 1 150); do
+            if ! pgrep -f "supabase start" > /dev/null; then break; fi
             sleep 2
           done
           cat supabase-start.log
           supabase status -o env > supabase.env
+          grep -q '^API_URL=' supabase.env || { echo "Supabase no quedó listo (ver el log de arriba)."; exit 1; }
           grep -E '^(API_URL|PUBLISHABLE_KEY)=' supabase.env | sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/' | tr -d '"' >> "$GITHUB_ENV"
       - run: npm run build
       - run: npm run test:e2e

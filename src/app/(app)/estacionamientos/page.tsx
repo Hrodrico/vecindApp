@@ -17,6 +17,7 @@ import { CarIcon, CardIcon, InfoIcon, MoneyIcon } from "@/components/ui/icons";
 import type { ParkingNoticeIcon } from "@/types/site";
 import { cancelReservationAction, reserveParkingAction } from "../actions";
 import { reservationListItems } from "./view";
+import { Skeleton, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: site.labels.parking,
@@ -152,11 +153,14 @@ const noticeIcons: Record<ParkingNoticeIcon, typeof CarIcon> = {
 
 function ParkingSkeleton() {
   return (
-    <div aria-hidden className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
-      <div className="h-6 w-24 rounded bg-background" />
-      <div className="h-24 rounded-2xl bg-background" />
-      <div className="h-12 rounded-xl bg-background" />
-      <div className="h-12 rounded-xl bg-background" />
-    </div>
+    <SkeletonPage>
+      <SkeletonSection card>
+        <Skeleton tone="background" className="h-20 rounded-2xl" />
+        <SkeletonForm fields={3} />
+      </SkeletonSection>
+      <SkeletonSection>
+        <SkeletonList rows={2} />
+      </SkeletonSection>
+    </SkeletonPage>
   );
 }

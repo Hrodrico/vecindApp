@@ -1,0 +1,135 @@
+import { z } from "zod";
+import { documentSchema, optionalEmailSchema, optionalMobileSchema, requiredText } from "@/lib/form-schemas";
+import { isStaff, requiresUnit, roles } from "@/lib/roles";
+import { normalizeSearch } from "@/lib/search";
+import type { Membership, Person, PersonInput, ResidentRole, Unit, UnitRelation, Vehicle } from "@/types/content";
+
+/**
+ * Reglas de la mantención de vecinos (administración y super administrador): agrupar por vivienda,
+ * marcar las arrendadas, validar a una persona y decidir quién puede asignar qué perfil.
+ * * La base vuelve a exigir los perfiles (trigger `guard_people_changes`): esto es para la interfaz y el servidor.
+ */
+
+export const relationLabels: Record<UnitRelation, string> = {
+  owner: "Propietario",
+  owner_spouse: "Cónyuge",
+  tenant: "Arrendatario",
+  other: "Residente",
+};
+
+export const relations = Object.keys(relationLabels) as UnitRelation[];
+
+/** Perfiles de vecinos (con vivienda) que administración puede asignar; el personal solo lo asigna el super administrador. */
+const neighborRoles = roles.filter(requiresUnit);
+
+/** Perfiles que `actor` puede asignar. */
+export function assignableRoles(actor: ResidentRole): ResidentRole[] {
+  if (actor === "superadmin") return roles;
+  if (actor === "admin") return neighborRoles;
+  return [];
+}
+
+/**
+ * ¿Puede `actor` dejar a `target` con el perfil `role`? Sin cambio, siempre. Nadie cambia su propio
+ * perfil (ni se lo sube ni se deja sin acceso), y solo se pasa entre perfiles que `actor` puede asignar.
+ */
+export function canAssignRole(actor: { id: string; role: ResidentRole }, target: { id: string; role: ResidentRole }, role: ResidentRole): boolean {
+  if (role === target.role) return true;
+  if (actor.id === target.id) return false;
+  const allowed = assignableRoles(actor.role);
+  return allowed.includes(role) && allowed.includes(target.role);
+}
+
+/** Persona de una vivienda con su relación con ella. */
+export type UnitPerson = Omit<Person, "memberships"> & { relation: UnitRelation };
+
+/** Vivienda con sus personas activas y sus patentes. */
+export type NeighborUnit = { unit: Unit; people: UnitPerson[]; vehicles: Vehicle[]; rented: boolean };
+
+const relationOrder = (relation: UnitRelation) => relations.indexOf(relation);
+
+/**
+ * Agrupa por vivienda a las personas activas y las patentes. Una vivienda es arrendada si vive en ella
+ * un arrendatario activo: son las que más cambian de residentes, patentes y visitas frecuentes.
+ */
+export function neighborUnits(units: Unit[], people: Person[], vehicles: Vehicle[]): NeighborUnit[] {
+  return units.map((unit) => {
+    const members = people
+      .filter((person) => person.active)
+      .flatMap(({ memberships, ...person }) => {
+        const membership = memberships.find((m) => m.unitId === unit.id);
+        return membership ? [{ ...person, relation: membership.relation }] : [];
+      })
+      .toSorted((a, b) => relationOrder(a.relation) - relationOrder(b.relation) || a.name.localeCompare(b.name, "es"));
+    return {
+      unit,
+      people: members,
+      vehicles: vehicles.filter((vehicle) => vehicle.unitId === unit.id).toSorted((a, b) => a.plate.localeCompare(b.plate)),
+      rented: members.some((person) => person.relation === "tenant"),
+    };
+  });
+}
+
+/** Vecinos activos sin vivienda (ej: se quitó la última): quedan a la vista para asignarles una. */
+export function peopleWithoutUnit(people: Person[]): Person[] {
+  return people.filter((person) => person.active && !isStaff(person.role) && person.memberships.length === 0);
+}
+
+/** Vecinos dados de baja, para reactivarlos si vuelven. El personal se maneja aparte. */
+export function inactiveNeighbors(people: Person[]): Person[] {
+  return people.filter((person) => !person.active && !isStaff(person.role)).toSorted((a, b) => a.name.localeCompare(b.name, "es"));
+}
+
+/** Texto buscable de una vivienda (para `matchesSearch`): vivienda, nombres, correos, teléfonos y patentes. */
+export function neighborSearchText(neighbor: NeighborUnit): string {
+  return normalizeSearch(
+    [
+      neighbor.unit.label,
+      ...neighbor.people.flatMap((person) => [person.name, person.email ?? "", person.phone?.replace(/\D/g, "") ?? ""]),
+      ...neighbor.vehicles.map((vehicle) => vehicle.plate),
+    ].join(" "),
+  );
+}
+
+/** `rut`: RUT o, con `foreignDocument` ("on"), el pasaporte o documento de una persona extranjera. */
+export type PersonFormFields = { name: string; email: string; phone: string; rut: string; foreignDocument: string; role: string };
+export type PersonField = keyof PersonFormFields;
+export type PersonFieldErrors = Partial<Record<PersonField, string>>;
+export type ParsedPerson = { ok: true; input: PersonInput } | { ok: false; message: string; fieldErrors: PersonFieldErrors };
+
+export const MAX_PERSON_NAME = 100;
+
+export const personSchema = z.object({
+  name: requiredText("nombre", MAX_PERSON_NAME),
+  email: optionalEmailSchema,
+  phone: optionalMobileSchema,
+  role: z.enum(roles as [ResidentRole, ...ResidentRole[]], { error: "Elige un perfil." }),
+});
+
+/**
+ * Valida y normaliza los datos de una persona; devuelve el error de cada campo para marcarlo en rojo.
+ * * El documento es opcional: RUT chileno o, si es extranjera sin RUT, su pasaporte (nunca los dos).
+ */
+export function parsePerson(fields: PersonFormFields): ParsedPerson {
+  const parsed = personSchema.safeParse(fields);
+  const document = documentSchema(fields.foreignDocument === "on", false).safeParse(fields.rut);
+  const fieldErrors: PersonFieldErrors = {};
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0] as PersonField | undefined;
+      if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
+  }
+  if (!document.success) fieldErrors.rut = document.error.issues[0]?.message;
+  if (!parsed.success || !document.success) return { ok: false, message: Object.values(fieldErrors)[0] ?? "Revisa los datos.", fieldErrors };
+  return { ok: true, input: { ...parsed.data, ...document.data } };
+}
+
+export function parseRelation(value: string): UnitRelation | null {
+  return relations.includes(value as UnitRelation) ? (value as UnitRelation) : null;
+}
+
+/** La vivienda de destino de una mudanza debe existir y ser otra. */
+export function isValidMove(memberships: Membership[], from: string, to: string, unitIds: string[]): boolean {
+  return from !== to && unitIds.includes(to) && memberships.some((m) => m.unitId === from) && !memberships.some((m) => m.unitId === to);
+}

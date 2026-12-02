@@ -17,6 +17,7 @@ import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
 import { reservationListItems } from "./estacionamientos/view";
 import { reservationsFromFor, stayAlerts } from "./visitas/view";
+import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export default function HomePage() {
   return (
@@ -113,10 +114,15 @@ async function HomeContent() {
 
 function HomeSkeleton() {
   return (
-    <div aria-hidden className="space-y-4">
-      <div className="h-4 w-20 rounded bg-surface" />
-      <div className="h-8 w-48 rounded bg-surface" />
-      <div className="h-24 rounded-3xl bg-surface" />
-    </div>
+    <SkeletonPage>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-20 rounded" />
+        <Skeleton className="h-8 w-48 rounded-lg" />
+      </div>
+      <SkeletonSection>
+        <Skeleton className="h-24 rounded-3xl" />
+        <SkeletonList rows={2} />
+      </SkeletonSection>
+    </SkeletonPage>
   );
 }

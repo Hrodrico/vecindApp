@@ -1,10 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useCallback, useState, type FormEvent } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { formatPlate, normalizePlate } from "@/lib/plate";
-import { formatRut, normalizeRut } from "@/lib/rut";
+import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { parseVisitorEntry, rutFromIdCardQr, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
+import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { IdScanner } from "./IdScanner";
 
 type Option = { value: string; label: string };
@@ -32,7 +33,9 @@ export type KnownVisitor = {
   kind: string;
   firstName: string;
   lastName: string;
+  /** RUT con puntos, o el documento si es extranjera (`foreignDocument`). */
   rut: string;
+  foreignDocument: boolean;
   phone: string;
   plate: string;
   /** Ej: "Hoy, 10:15". */
@@ -54,8 +57,8 @@ type Props = {
   idScan: boolean;
   /** Server Action que recibe los campos del formulario. */
   action: (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
-  /** Busca el último ingreso con esa patente o ese RUT. */
-  findAction: (query: { plate?: string; rut?: string }) => Promise<KnownVisitor | null>;
+  /** Busca el último ingreso con esa patente, ese RUT o ese documento extranjero. */
+  findAction: (query: { plate?: string; rut?: string; foreignId?: string }) => Promise<KnownVisitor | null>;
 };
 
 const empty = (kind: string, parking: string): VisitorFormFields => ({
@@ -64,6 +67,7 @@ const empty = (kind: string, parking: string): VisitorFormFields => ({
   firstName: "",
   lastName: "",
   rut: "",
+  foreignDocument: "",
   phone: "",
   plate: "",
   foreignPlate: "",
@@ -82,40 +86,22 @@ const optionCard =
 export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoads, maxPerUnit, idScan, action, findAction }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const initial = empty(kinds[0]?.value ?? "", parkingOptions[0]?.value ?? "");
-  const [values, setValues] = useState<VisitorFormFields>(initial);
-  const [errors, setErrors] = useState<FieldErrors>({});
   const [known, setKnown] = useState<string>();
-  const [seen, setSeen] = useState(state);
-
-  // * Nuevo resultado del servidor: sus errores por campo o, si se registró, el formulario vacío.
-  if (state !== seen) {
-    setSeen(state);
-    if (state.status === "error" && state.fieldErrors) setErrors(state.fieldErrors);
-    if (state.status === "success") {
-      setValues(initial);
-      setErrors({});
-      setKnown(undefined);
-    }
-  }
-
   const context = { unitIds: units.map((u) => u.value), spots: spots.map((s) => ({ id: s.value, label: s.label })) };
-  const errorFor = (next: VisitorFormFields, field: VisitorField) => {
+  const check = (next: VisitorFormFields): FieldErrors => {
     const result = parseVisitorEntry(next, context);
-    return result.ok ? undefined : result.fieldErrors[field];
+    return result.ok ? {} : result.fieldErrors;
   };
-
-  /** Valida un campo (al salir de él, o al escribir si ya estaba en rojo). */
-  const validate = (field: VisitorField, next = values) => setErrors((current) => ({ ...current, [field]: errorFor(next, field) }));
-
-  const change = (field: VisitorField, value: string) => {
-    const next = { ...values, [field]: value };
-    setValues(next);
-    if (errors[field]) validate(field, next);
-  };
+  const { values, setValues, errors, setErrors, validate, change, submitTo } = useValidatedFields<VisitorFormFields, VisitorField>(
+    initial,
+    check,
+    state,
+    { onSuccess: () => setKnown(undefined) },
+  );
 
   /** Visita frecuente: completa lo que esté vacío con su último ingreso. */
   const lookup = useCallback(
-    async (query: { plate?: string; rut?: string }) => {
+    async (query: { plate?: string; rut?: string; foreignId?: string }) => {
       const visitor = await findAction(query);
       if (!visitor) return;
       setValues((current) => ({
@@ -124,13 +110,14 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
         firstName: current.firstName || visitor.firstName,
         lastName: current.lastName || visitor.lastName,
         rut: current.rut || visitor.rut,
+        foreignDocument: current.rut ? current.foreignDocument : visitor.foreignDocument ? "on" : "",
         phone: current.phone || visitor.phone,
         plate: current.plate || visitor.plate,
       }));
       setErrors((current) => ({ ...current, firstName: undefined, lastName: undefined, rut: undefined }));
       setKnown(`Visita conocida (último ingreso: ${visitor.lastVisit}): completamos sus datos. Revísalos.`);
     },
-    [findAction],
+    [findAction, setValues, setErrors],
   );
 
   // * Estable (useCallback): el escáner reinicia la cámara si cambia.
@@ -140,23 +127,11 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
       setErrors((current) => ({ ...current, rut: undefined }));
       lookup({ rut });
     },
-    [lookup],
+    [lookup, setValues, setErrors],
   );
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const result = parseVisitorEntry(values, context);
-    if (!result.ok) {
-      setErrors(result.fieldErrors);
-      // * Lleva al primer campo en rojo.
-      const first = Object.keys(result.fieldErrors)[0];
-      event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
-      return;
-    }
-    const formData = new FormData();
-    for (const [key, value] of Object.entries(values)) formData.set(key, value);
-    startTransition(() => formAction(formData));
-  }
+  const submit = submitTo(formAction);
+
 
   const spotLabel = (spot: SpotOption) => {
     if (values.unitId && spot.reservedFor.includes(values.unitId)) return `${spot.label} · reservado por esta vivienda`;
@@ -178,6 +153,7 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
     !usesOwnReservation &&
     load >= maxPerUnit;
   const unitLabel = units.find((unit) => unit.value === values.unitId)?.label;
+  const foreign = values.foreignDocument === "on";
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
@@ -250,25 +226,47 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
           onBlur={() => validate("lastName")}
         />
         <div>
+          {/* * Un mismo campo: RUT o, si es extranjera sin RUT chileno, su pasaporte o documento. */}
           <TextField
             id="visitor-rut"
             name="rut"
-            label="RUT"
+            label={foreign ? "Pasaporte o documento" : "RUT"}
             autoComplete="off"
-            placeholder="12.345.678-5"
-            hint="Con o sin puntos; se revisa el dígito verificador."
+            placeholder={foreign ? "AAB123456" : "12.345.678-5"}
+            hint={foreign ? "El número de su pasaporte o documento de identidad." : "Con o sin puntos; se revisa el dígito verificador."}
             value={values.rut}
             error={errors.rut}
             onChange={(e) => change("rut", e.target.value)}
             onBlur={() => {
+              validate("rut");
+              if (foreign) {
+                const foreignId = normalizeForeignId(values.rut);
+                if (!foreignId) return;
+                setValues((current) => ({ ...current, rut: foreignId }));
+                if (!values.firstName) lookup({ foreignId });
+                return;
+              }
               const rut = normalizeRut(values.rut);
-              setErrors((current) => ({ ...current, rut: errorFor(values, "rut") }));
               if (!rut) return;
               setValues((current) => ({ ...current, rut: formatRut(rut) }));
               if (!values.firstName) lookup({ rut });
             }}
           />
-          {idScan && (
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="foreignDocument"
+              checked={foreign}
+              onChange={(e) => {
+                const next = { ...values, foreignDocument: e.target.checked ? "on" : "" };
+                setValues(next);
+                if (values.rut) validate("rut", next);
+              }}
+              className="h-5 w-5 accent-primary"
+            />
+            Es extranjero (sin RUT chileno)
+          </label>
+          {idScan && !foreign && (
             <div className="mt-2">
               <IdScanner parse={rutFromIdCardQr} onScan={onScan} />
             </div>
@@ -327,7 +325,7 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
               onChange={(e) => change("plate", e.target.value)}
               onBlur={() => {
                 const plate = normalizePlate(values.plate, { foreign: Boolean(values.foreignPlate) });
-                setErrors((current) => ({ ...current, plate: errorFor(values, "plate") }));
+                validate("plate");
                 if (!plate) return;
                 setValues((current) => ({ ...current, plate: formatPlate(plate) }));
                 if (!values.firstName) lookup({ plate });

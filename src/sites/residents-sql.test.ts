@@ -1,27 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ResidentsImport } from "@/types/content";
-import { buildResidentsSql, normalizeEmail, normalizePhone } from "./residents-sql";
+import { buildResidentsSql } from "./residents-sql";
 
 const units = [
   { code: "casa-1", label: "Casa 1" },
   { code: "casa-2", label: "Casa 2" },
 ];
 const spots = [{ id: "1", label: "Estacionamiento 1", accessible: true }];
-
-describe("normalizeEmail", () => {
-  it("quita espacios, pasa a minúsculas y rechaza lo que no es correo", () => {
-    expect(normalizeEmail(" Ana_ Perez@Demo.invalid ")).toBe("ana_perez@demo.invalid");
-    expect(normalizeEmail("sin arroba")).toBeNull();
-  });
-});
-
-describe("normalizePhone", () => {
-  it("formatea celulares chilenos con o sin el 56", () => {
-    expect(normalizePhone("56912345678")).toBe("+56 9 1234 5678");
-    expect(normalizePhone("9 1234 5678")).toBe("+56 9 1234 5678");
-    expect(normalizePhone("1234")).toBeNull();
-  });
-});
 
 describe("buildResidentsSql", () => {
   it("crea viviendas, estacionamientos, personas con sus viviendas y patentes", () => {

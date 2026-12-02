@@ -12,6 +12,7 @@ import { ChevronLeftIcon } from "@/components/ui/icons";
 import { WallPostCard } from "@/components/wall/WallPostCard";
 import { addWallCommentAction, addWallPhotoAction, deleteWallCommentAction, deleteWallPhotosAction, deleteWallPostAction, reorderWallPhotosAction, setWallLikeAction } from "../actions";
 import { wallPostItems } from "../view";
+import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 
 // * Sin el título de la publicación: el metadato se genera sin sesión y la publicación es privada.
 export const metadata: Metadata = {
@@ -37,7 +38,7 @@ export default function WallPostPage({ params }: PageProps<"/muro/[id]">) {
         <ChevronLeftIcon className="h-4 w-4" />
         Volver al {site.labels.wall.toLowerCase()}
       </Link>
-      <Suspense fallback={<div aria-hidden className="h-96 rounded-3xl bg-surface" />}>
+      <Suspense fallback={<PostSkeleton />}>
         <PostContent params={params} />
       </Suspense>
     </Container>
@@ -65,5 +66,20 @@ async function PostContent({ params }: Pick<PageProps<"/muro/[id]">, "params">) 
       addPhotoAction={addWallPhotoAction}
       photoRules={site.wall}
     />
+  );
+}
+
+function PostSkeleton() {
+  return (
+    <SkeletonPage>
+      <div className="space-y-3 rounded-3xl border border-border p-4 sm:p-5">
+        <Skeleton className="h-4 w-40 rounded" />
+        <Skeleton className="h-8 w-3/4 rounded-lg" />
+        <Skeleton className="h-4 rounded" />
+        <Skeleton className="h-4 w-2/3 rounded" />
+        <Skeleton className="aspect-video rounded-2xl" />
+        <Skeleton className="h-11 w-40 rounded-full" />
+      </div>
+    </SkeletonPage>
   );
 }

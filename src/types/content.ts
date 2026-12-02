@@ -44,6 +44,8 @@ export type Resident = {
    */
   unitId?: string;
   role: ResidentRole;
+  /** Relación con su vivienda (solo datos demo; por defecto, propietario). */
+  relation?: UnitRelation;
 };
 
 export type ParkingReservation = {
@@ -85,7 +87,10 @@ export type VisitorEntryInput = {
   firstName: string;
   lastName: string;
   /** Sin puntos y con guion, ej: "12345678-5" (ver `normalizeRut`). */
-  rut: string;
+  /** RUT chileno, o `foreignId` si es extranjera sin RUT: siempre uno de los dos. */
+  rut?: string;
+  /** Pasaporte o documento de una persona extranjera (ej: "AAB123456"). */
+  foreignId?: string;
   phone?: string;
   /** Sin espacios ni guiones, en mayúsculas. Falta solo si viene sin vehículo. */
   plate?: string;
@@ -218,6 +223,32 @@ export type CommunityDirectory = {
 
 /** Relación de una persona con su vivienda (mismos valores que `unit_relation` en la base). */
 export type UnitRelation = "owner" | "owner_spouse" | "tenant" | "other";
+
+/** Vínculo de una persona con una vivienda. */
+export type Membership = { unitId: string; relation: UnitRelation };
+
+/**
+ * Persona del condominio con todos sus datos, para la mantención de vecinos (administración y super
+ * administrador). `active: false` = dada de baja: no ingresa, pero se conserva su historial.
+ */
+export type Person = {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  rut?: string;
+  /** Pasaporte o documento si es extranjera sin RUT (nunca ambos). */
+  foreignId?: string;
+  role: ResidentRole;
+  active: boolean;
+  memberships: Membership[];
+};
+
+/** Datos editables de una persona (ya validados y normalizados). */
+export type PersonInput = Pick<Person, "name" | "email" | "phone" | "rut" | "foreignId" | "role">;
+
+/** Patente registrada de una vivienda, sin guion y en mayúsculas ("BBCC12"). */
+export type Vehicle = { id: string; unitId: string; plate: string };
 
 /**
  * Carga inicial de un condominio (`private/<id>/residents.json`, `npm run db:residents`): viviendas

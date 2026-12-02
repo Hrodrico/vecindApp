@@ -10,13 +10,6 @@ import { createSupabaseClient } from "@/lib/supabase/server";
 
 export type AuthResult = { ok: true } | { ok: false; message: string };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export function normalizeEmail(value: string): string | null {
-  const email = value.trim().toLowerCase();
-  return EMAIL.test(email) ? email : null;
-}
-
 function authMessage(error: unknown, fallback: string): string {
   if (!isAuthApiError(error)) return fallback;
   if (error.status === 429 || error.code === "over_email_send_rate_limit") {

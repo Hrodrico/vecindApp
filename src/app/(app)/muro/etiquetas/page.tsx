@@ -11,6 +11,7 @@ import { MAX_TAG } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
 import { TagManager } from "@/components/wall/TagManager";
 import { manageWallTagAction } from "../actions";
+import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Etiquetas del muro",
@@ -32,7 +33,7 @@ export default function WallTagsPage() {
           desactívala: las publicaciones antiguas la conservan.
         </p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-64 rounded-3xl bg-surface" />}>
+      <Suspense fallback={<TagsSkeleton />}>
         <TagsContent />
       </Suspense>
     </Container>
@@ -50,5 +51,16 @@ async function TagsContent() {
       maxLength={MAX_TAG}
       manageAction={manageWallTagAction}
     />
+  );
+}
+
+function TagsSkeleton() {
+  return (
+    <SkeletonPage>
+      <SkeletonSection card>
+        <SkeletonForm fields={1} />
+      </SkeletonSection>
+      <SkeletonList rows={4} />
+    </SkeletonPage>
   );
 }

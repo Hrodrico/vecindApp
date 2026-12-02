@@ -28,6 +28,19 @@ export function normalizeRut(value: string): string | null {
   return rutCheckDigit(body) === digit ? `${body}-${digit}` : null;
 }
 
+/** Pasaporte o documento extranjero listo para guardar (sin separadores, en mayúsculas), o null si no sirve. */
+export function normalizeForeignId(value: string): string | null {
+  const id = value.replace(/[.\s-]/g, "").toUpperCase();
+  return /^[A-Z0-9]{4,20}$/.test(id) ? id : null;
+}
+
+/** Cómo se muestra el documento de una persona: "RUT 12.345.678-5" o "Documento AAB123456". */
+export function formatDocument(document: { rut?: string; foreignId?: string }): string | undefined {
+  if (document.rut) return `RUT ${formatRut(document.rut)}`;
+  if (document.foreignId) return `Documento ${document.foreignId}`;
+  return undefined;
+}
+
 /** "12345678-5" → "12.345.678-5". */
 export function formatRut(rut: string): string {
   const [body, digit] = rut.split("-");

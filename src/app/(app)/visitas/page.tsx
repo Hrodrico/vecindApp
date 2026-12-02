@@ -23,6 +23,7 @@ import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
 import { extendVisitorStayAction, findVisitorAction, registerVisitorAction, registerVisitorExitAction } from "../actions";
 import { reservationsFromFor, spotOptions, stayAlerts, unitLoads, visitorEntryItems } from "./view";
+import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: site.labels.visitors,
@@ -41,7 +42,7 @@ export default function VisitorsPage() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.visitors}</h1>
         <p className="mt-1 text-muted">Quién entra al condominio, a qué vivienda va y dónde deja el vehículo.</p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-64 rounded-3xl bg-surface" />}>
+      <Suspense fallback={<VisitorsSkeleton />}>
         <VisitorsContent />
       </Suspense>
     </Container>
@@ -162,3 +163,15 @@ async function StaffView({ now }: { now: Date }) {
   );
 }
 
+function VisitorsSkeleton() {
+  return (
+    <SkeletonPage>
+      <SkeletonSection card>
+        <SkeletonForm fields={5} />
+      </SkeletonSection>
+      <SkeletonSection>
+        <SkeletonList rows={2} />
+      </SkeletonSection>
+    </SkeletonPage>
+  );
+}

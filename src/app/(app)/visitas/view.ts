@@ -2,10 +2,9 @@ import { site } from "@/lib/site";
 import { formatDuration, formatMoment, localTime } from "@/lib/datetime";
 import { currentForUnit } from "@/lib/parking";
 import { formatPlate } from "@/lib/plate";
-import { formatRut } from "@/lib/rut";
+import { formatDocument } from "@/lib/rut";
 import {
   EARLY_ARRIVAL_MINUTES,
-  normalizeSearch,
   overstaySlots,
   visitorKindLabels,
   visitorParkingLabels,
@@ -15,6 +14,7 @@ import {
 import type { ParkingReservation, Unit, VisitorEntry } from "@/types/content";
 import type { SpotOption } from "@/components/visitors/VisitorEntryForm";
 import type { VisitorEntryItem } from "@/components/visitors/VisitorEntryList";
+import { normalizeSearch } from "@/lib/search";
 
 const moment = (iso: string, now: Date) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
 
@@ -90,12 +90,12 @@ export function visitorEntryItems(
       vehicleLabel: plate ? `${plate} · ${where}` : where,
       enteredLabel: `Entró: ${moment(entry.enteredAt, now)}`,
       exitedLabel: entry.exitedAt ? `Salió: ${moment(entry.exitedAt, now)}` : undefined,
-      rutLabel: options.withRut ? formatRut(entry.rut) : undefined,
+      rutLabel: options.withRut ? formatDocument(entry) : undefined,
       stay: stayItem(stayOf.get(entry.id), now, options.audience ?? "staff"),
       notes: options.withRut && entry.notes ? entry.notes.split("\n") : undefined,
-      // * Patente y RUT con y sin separadores: se encuentran como sea que se escriban.
+      // * Patente y RUT con y sin separadores (o el documento extranjero): se encuentran como sea que se escriban.
       searchText: options.withRut
-        ? normalizeSearch([name, unitLabel, entry.plate ?? "", entry.rut.replace("-", ""), entry.rut].join(" "))
+        ? normalizeSearch([name, unitLabel, entry.plate ?? "", entry.rut?.replace("-", "") ?? "", entry.rut ?? "", entry.foreignId ?? ""].join(" "))
         : undefined,
     };
   });

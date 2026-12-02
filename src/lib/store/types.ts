@@ -4,12 +4,17 @@ import type {
   BusySlot,
   CommunityDirectory,
   Member,
+  Membership,
   ParkingReservation,
+  Person,
+  PersonInput,
   Resident,
   Unit,
+  UnitRelation,
   UpcomingEvent,
   VisitorEntry,
   VisitorEntryInput,
+  Vehicle,
   WallAuthor,
   WallPost,
   WallTag,
@@ -39,6 +44,20 @@ export type VisitorEntryQuery = {
   open?: boolean;
 };
 
+/** Resultado de un cambio en la mantención de vecinos: el mensaje se muestra tal cual. */
+export type ChangeResult = { ok: true } | { ok: false; message: string };
+
+/** Mensajes para un dato que ya existe (únicos por condominio): los mismos en memoria y con Supabase. */
+export const duplicateMessages = {
+  email: "Ya hay una persona con ese correo.",
+  rut: "Ya hay una persona con ese RUT.",
+  foreign_id: "Ya hay una persona con ese pasaporte o documento.",
+  plate: "Esa patente ya está registrada en una vivienda.",
+  membership: "La persona ya está en esa vivienda.",
+} as const;
+
+export type PersonMove = { fromUnitId: string; toUnitId: string; vehicleIds: string[]; relation?: UnitRelation };
+
 export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
 
 /**
@@ -49,6 +68,23 @@ export type DataStore = {
   getUnits(): Promise<Unit[]>;
   getUnit(id: string): Promise<Unit | undefined>;
   getResidents(): Promise<Resident[]>;
+
+  // * Mantención de vecinos (administración y super administrador; con Supabase, RLS y el trigger guard_people_changes).
+  /** Todas las personas del condominio (activas y dadas de baja) con sus viviendas. */
+  getPeople(): Promise<Person[]>;
+  getVehicles(): Promise<Vehicle[]>;
+  /** Crea una persona y la deja en una vivienda. */
+  createPerson(input: PersonInput, membership: Membership): Promise<ChangeResult & { id?: string }>;
+  updatePerson(personId: string, input: PersonInput): Promise<ChangeResult>;
+  /** Dar de baja (no ingresa; se conserva su historial) o reactivar. */
+  setPersonActive(personId: string, active: boolean): Promise<ChangeResult>;
+  /** Agrega a la persona a una vivienda o cambia su relación con ella. */
+  setMembership(personId: string, membership: Membership): Promise<ChangeResult>;
+  removeMembership(personId: string, unitId: string): Promise<ChangeResult>;
+  /** Mudanza: mueve a la persona y las patentes elegidas a otra vivienda (y, si se indica, cambia su relación). */
+  movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
+  addVehicle(unitId: string, plate: string): Promise<ChangeResult>;
+  deleteVehicle(vehicleId: string): Promise<ChangeResult>;
   /** Quién inició sesión. null si nadie (o si su correo ya no está habilitado). */
   getCurrentMember(): Promise<Member | null>;
   getParkingReservations(options: { from: Date; unitId?: string }): Promise<ParkingReservation[]>;
@@ -60,7 +96,7 @@ export type DataStore = {
   getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]>;
   registerVisitorEntry(input: VisitorEntryInput & { reservationId?: string }, now: Date): Promise<VisitorEntry>;
   /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
-  findLastVisitor(query: { plate?: string; rut?: string }): Promise<VisitorEntry | null>;
+  findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;
   /**
    * Personal: ocupación de una visita sin reserva (reserva de la vivienda a nombre de quien la
    * registra). "taken" si el estacionamiento se ocupó entretanto.
