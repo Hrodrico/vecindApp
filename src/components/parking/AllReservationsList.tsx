@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage } from "@/components/ui/FormMessage";
+import type { ActionResult } from "@/components/ui/action-result";
 
 export type ReservationStatus = "ongoing" | "upcoming" | "finished";
 
@@ -14,8 +15,8 @@ export type AllReservationsItem = {
   status: ReservationStatus;
 };
 
-export type StaffReservationState =
-  { status: "idle" } | { status: "error"; message: string } | { status: "success"; message: string };
+/** Resultado de liberar o cancelar una reserva (ver `ActionResult`). */
+export type StaffReservationState = ActionResult;
 
 type Props = {
   items: AllReservationsItem[];

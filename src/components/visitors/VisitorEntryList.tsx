@@ -5,6 +5,7 @@ import { matchesSearch, searchWords } from "@/lib/search";
 import type { StayStatus } from "@/lib/visitors";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { SearchField } from "@/components/ui/SearchField";
+import type { ActionResult } from "@/components/ui/action-result";
 
 export type VisitorEntryItem = {
   id: string;
@@ -27,8 +28,8 @@ export type VisitorEntryItem = {
   notes?: string[];
 };
 
-export type VisitorExitState =
-  { status: "idle" } | { status: "error"; message: string } | { status: "success"; message: string };
+/** Resultado de registrar una salida o extender un plazo (ver `ActionResult`). */
+export type VisitorExitState = ActionResult;
 
 type Props = {
   items: VisitorEntryItem[];
