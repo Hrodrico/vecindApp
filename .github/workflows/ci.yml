@@ -88,13 +88,16 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Esperar a Supabase y exponer su URL y key
+        # ! No basta con que `supabase status` responda: con Postgres arriba responde aunque la API y Auth
+        # ! sigan partiendo, y sin la API no trae API_URL. Se espera a que `supabase start` termine.
         run: |
-          for i in $(seq 1 90); do
-            if supabase status -o env > supabase.env 2>/dev/null; then break; fi
+          for i in $(seq 1 150); do
+            if ! pgrep -f "supabase start" > /dev/null; then break; fi
             sleep 2
           done
           cat supabase-start.log
           supabase status -o env > supabase.env
+          grep -q '^API_URL=' supabase.env || { echo "Supabase no quedó listo (ver el log de arriba)."; exit 1; }
           grep -E '^(API_URL|PUBLISHABLE_KEY)=' supabase.env | sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/' | tr -d '"' >> "$GITHUB_ENV"
       - run: npm run build
       - run: npm run test:e2e
