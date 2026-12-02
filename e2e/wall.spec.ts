@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { CRITICAL } from "./env";
+import { actAs } from "./session";
 import { config, demo, goToSection } from "./site";
 
 /**
@@ -11,17 +13,13 @@ function fixtureFor(projectName: string) {
   return { tag: projectName === "mobile" ? "Movil" : "Escritorio", unit: demo.units[45 + index] };
 }
 
-async function useCookie(page: Page, name: string, value: string) {
-  await page.context().addCookies([{ name, value, url: "http://localhost:3100" }]);
-}
-
 test.describe("muro", () => {
   test.skip(!config.modules.wall, "El condominio no tiene el muro.");
 
-  test("el comité publica con foto; un vecino da me gusta, comenta y borra su comentario", async ({ page }, testInfo) => {
+  test("el comité publica con foto; un vecino da me gusta, comenta y borra su comentario", { tag: CRITICAL }, async ({ page }, testInfo) => {
     const { tag, unit } = fixtureFor(testInfo.project.name);
     const title = `Adornos ${tag}`;
-    await useCookie(page, "demo_role", "committee");
+    await actAs(page, { role: "committee" });
     await page.goto("/");
     await goToSection(page, config.labels.wall);
     await expect(page).toHaveURL(/\/muro$/);
@@ -60,8 +58,7 @@ test.describe("muro", () => {
     expect(response.headers()["content-type"]).toBe("image/webp");
 
     // * Como vecino de otra casa.
-    await useCookie(page, "demo_role", "resident");
-    await useCookie(page, "demo_unit", unit.id);
+    await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/muro");
     await expect(page.getByText("Nueva publicación")).toHaveCount(0);
     await page.goto(postUrl);
@@ -84,7 +81,7 @@ test.describe("muro", () => {
     await expect(seen.getByRole("list", { name: "Comentarios" })).toHaveCount(0);
 
     // * Una familia pide sacar la foto: la administración (no es la autora) la quita y la publicación sigue.
-    await useCookie(page, "demo_role", "admin");
+    await actAs(page, { role: "admin" });
     await page.goto(postUrl);
     const moderated = page.getByRole("article", { name: title });
     const options = moderated.getByRole("button", { name: `Opciones de la publicación "${title}"` });
@@ -123,8 +120,7 @@ test.describe("muro", () => {
   test("el encargado de eventos anuncia el próximo evento y el vecino puede ocultarlo", async ({ page }, testInfo) => {
     const { tag, unit } = fixtureFor(testInfo.project.name);
     const title = `Navidad ${tag}`;
-    await useCookie(page, "demo_role", "events");
-    await useCookie(page, "demo_unit", unit.id);
+    await actAs(page, { role: "events", unitId: unit.id });
     await page.goto("/muro/proximo-evento");
 
     const date = await page.getByLabel("Fecha", { exact: true }).getAttribute("min");
@@ -136,7 +132,7 @@ test.describe("muro", () => {
     await page.getByRole("button", { name: "Anunciar en el inicio" }).click();
     await expect(page.getByRole("status").filter({ hasText: "aparecerá en el inicio" })).toBeVisible();
 
-    await useCookie(page, "demo_role", "resident");
+    await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/");
     const card = page.getByRole("region", { name: title });
     await expect(card).toContainText("Plaza");
@@ -147,7 +143,7 @@ test.describe("muro", () => {
 
   for (const path of ["/muro/etiquetas", "/muro/proximo-evento"]) {
     test(`un vecino no entra a ${path}`, async ({ page }) => {
-      await useCookie(page, "demo_role", "resident");
+      await actAs(page, { role: "resident" });
       await page.goto(path);
       await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
     });
@@ -156,7 +152,7 @@ test.describe("muro", () => {
   test("el comité mantiene las etiquetas: crea, renombra, desactiva y elimina", async ({ page }, testInfo) => {
     const { tag } = fixtureFor(testInfo.project.name);
     const name = `Fiestas ${tag}`;
-    await useCookie(page, "demo_role", "committee");
+    await actAs(page, { role: "committee" });
     await page.goto("/muro/etiquetas");
     await page.getByLabel("Nueva etiqueta").fill(name);
     await page.getByRole("button", { name: "Crear" }).click();
@@ -185,7 +181,7 @@ test.describe("muro paginado", () => {
 
   test("muestra las publicaciones de a una página y el autor la borra desde su página", async ({ page }, testInfo) => {
     const { tag } = fixtureFor(testInfo.project.name);
-    await useCookie(page, "demo_role", "committee");
+    await actAs(page, { role: "committee" });
     await page.goto("/muro");
     // * Más publicaciones que las de una página, para que aparezca el paginador.
     for (let i = 1; i <= config.wall.postsPerPage + 1; i++) {

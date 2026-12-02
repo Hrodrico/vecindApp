@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { CRITICAL } from "./env";
+import { actAs } from "./session";
 import { config, demo, goToSection, openNavigation } from "./site";
 
 /**
@@ -8,21 +10,14 @@ import { config, demo, goToSection, openNavigation } from "./site";
 function fixtureFor(projectName: string) {
   const index = projectName === "mobile" ? 1 : 2;
   const spots = config.parking.spots.filter((spot) => !spot.accessible);
-  return { unit: demo.units[index], spot: spots[spots.length - index] };
-}
-
-async function useUnit(page: Page, unitId: string) {
-  await page.context().addCookies([{ name: "demo_unit", value: unitId, url: "http://localhost:3100" }]);
-}
-
-async function useRole(page: Page, role: string) {
-  await page.context().addCookies([{ name: "demo_role", value: role, url: "http://localhost:3100" }]);
+  // * Desde la Casa 5: las primeras tienen perfiles propios en demo.ts (comité, encargado de eventos).
+  return { unit: demo.units[index + 3], spot: spots[spots.length - index] };
 }
 
 test.describe("app de vecinos", () => {
   test("el inicio saluda con la vivienda y lleva a estacionamientos", async ({ page }, testInfo) => {
     const { unit } = fixtureFor(testInfo.project.name);
-    await useUnit(page, unit.id);
+    await actAs(page, { unitId: unit.id });
     await page.goto("/");
     await expect(page.getByRole("main").getByText(unit.label, { exact: true })).toBeVisible();
 
@@ -31,9 +26,9 @@ test.describe("app de vecinos", () => {
     await expect(page.getByRole("heading", { level: 1, name: config.labels.parking })).toBeVisible();
   });
 
-  test("reserva un estacionamiento y luego la cancela", async ({ page }, testInfo) => {
+  test("reserva un estacionamiento y luego la cancela", { tag: CRITICAL }, async ({ page }, testInfo) => {
     const { unit, spot } = fixtureFor(testInfo.project.name);
-    await useUnit(page, unit.id);
+    await actAs(page, { unitId: unit.id });
     await page.goto("/estacionamientos");
 
     /**
@@ -56,7 +51,7 @@ test.describe("app de vecinos", () => {
     // * Privacidad: otro vecino no ve la grilla "Ahora" ni la casa o el nombre de quien reservó.
     const neighbor = demo.units[20 + demo.units.indexOf(unit)];
     const reserver = demo.residents.find((resident) => resident.unitId === unit.id);
-    await useUnit(page, neighbor.id);
+    await actAs(page, { unitId: neighbor.id });
     await page.goto("/estacionamientos");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: "Reservar" })).toBeVisible();
@@ -64,7 +59,7 @@ test.describe("app de vecinos", () => {
     await expect(main).not.toContainText(new RegExp(`\\b${unit.label}\\b`));
     if (reserver) await expect(main).not.toContainText(reserver.name);
 
-    await useUnit(page, unit.id);
+    await actAs(page, { unitId: unit.id });
     await page.goto("/estacionamientos");
     await cancel.click();
     await expect(cancel).toHaveCount(0);
@@ -84,7 +79,8 @@ test.describe("app de vecinos", () => {
     if (testInfo.project.name === "mobile") {
       await expect(menuButton).toBeVisible();
       await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toHaveCount(0);
-      await menuButton.click();
+      // * openNavigation reintenta el toque si llega antes de hidratar (era la causa de una falla intermitente).
+      await openNavigation(page);
       await expect(page.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true");
     } else {
       await expect(menuButton).toBeHidden();
@@ -94,9 +90,9 @@ test.describe("app de vecinos", () => {
 });
 
 test.describe("ocupación de estacionamientos", () => {
-  for (const role of ["concierge", "admin"]) {
+  for (const role of ["concierge", "admin"] as const) {
     test(`el perfil ${role} entra directo a la ocupación desde la pestaña`, async ({ page }) => {
-      await useRole(page, role);
+      await actAs(page, { role });
       await page.goto("/");
       await goToSection(page, config.labels.parking);
       await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
@@ -108,24 +104,23 @@ test.describe("ocupación de estacionamientos", () => {
   }
 
   test("conserjería que abre la página de reservar va a la ocupación", async ({ page }) => {
-    await useRole(page, "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/estacionamientos");
     await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
   });
 
   test("el super administrador con vivienda reserva y además llega a la ocupación", async ({ page }, testInfo) => {
     const { unit } = fixtureFor(testInfo.project.name);
-    await useUnit(page, unit.id);
-    await useRole(page, "superadmin");
+    await actAs(page, { role: "superadmin", unitId: unit.id });
     await page.goto("/estacionamientos");
     await expect(page.getByRole("heading", { name: "Reservar" })).toBeVisible();
     await page.getByRole("link", { name: "Ir a Ocupación de estacionamientos" }).click();
     await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
   });
 
-  for (const role of ["resident", "committee"]) {
+  for (const role of ["resident", "committee"] as const) {
     test(`el perfil ${role} no ve la ocupación`, async ({ page }) => {
-      await useRole(page, role);
+      await actAs(page, { role });
       await page.goto("/estacionamientos");
       await expect(page.getByRole("heading", { name: "Reservar" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Ir a Ocupación de estacionamientos" })).toHaveCount(0);
@@ -154,7 +149,7 @@ test.describe("comunidad", () => {
  */
 test.describe("perfiles", () => {
   test("un vecino no ve la administración", async ({ page }) => {
-    await useRole(page, "resident");
+    await actAs(page, { role: "resident" });
     await page.goto("/");
     await openNavigation(page);
     await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toBeVisible();
@@ -166,7 +161,7 @@ test.describe("perfiles", () => {
   });
 
   test("el comité llega a la administración y ve el interruptor de cada módulo", async ({ page }) => {
-    await useRole(page, "committee");
+    await actAs(page, { role: "committee" });
     await page.goto("/");
     await goToSection(page, "Administración");
     await expect(page).toHaveURL(/\/administracion$/);

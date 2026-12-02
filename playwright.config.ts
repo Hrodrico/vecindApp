@@ -1,6 +1,37 @@
+import { execSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
+import { backend, BASE_URL, CRITICAL, PORT } from "./e2e/env";
 
-const PORT = 3100;
+/**
+ * * Con E2E_BACKEND=supabase, la app apunta a Supabase local. Toma la URL y la publishable key del
+ * * entorno (CI) o de `supabase status` (local). Nunca las de .env.local, que pueden ser las del remoto.
+ */
+function supabaseEnv(): Record<string, string> {
+  let url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  let key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!process.env.CI) {
+    const status = JSON.parse(execSync("supabase status -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) as {
+      API_URL: string;
+      PUBLISHABLE_KEY: string;
+    };
+    url = status.API_URL;
+    key = status.PUBLISHABLE_KEY;
+  }
+  if (!url || !key) throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY de Supabase local.");
+  return {
+    DEMO_MODE: "false",
+    NEXT_PUBLIC_SUPABASE_URL: url,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    // * Los correos de la app (ej: aviso de cancelación) también van a Mailpit, nunca a un SMTP real.
+    SMTP_HOST: "127.0.0.1",
+    SMTP_PORT: "54325",
+    SMTP_USER: "",
+    SMTP_PASSWORD: "",
+    EMAIL_FROM_ADDRESS: "vecindapp@example.com",
+  };
+}
+
+const supabase = backend === "supabase";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -8,24 +39,28 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  // * Contra Supabase, solo los flujos críticos: equilibrio entre cobertura y duración del CI.
+  grep: supabase ? new RegExp(CRITICAL) : undefined,
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: BASE_URL,
     trace: "on-first-retry",
   },
-  projects: [
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-  ],
+  projects: supabase
+    ? [{ name: "mobile", use: { ...devices["Pixel 7"] } }]
+    : [
+        { name: "mobile", use: { ...devices["Pixel 7"] } },
+        { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+      ],
   // Contra el build de producción: así se prueban Cache Components y el prerender reales.
   // En CI el build ya lo hizo un paso previo del workflow.
   webServer: {
     command: process.env.CI
       ? `npm run start -- --port ${PORT}`
       : `npm run build && npm run start -- --port ${PORT}`,
-    url: `http://localhost:${PORT}`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    // * Sin login aún: el modo demo deja entrar y elegir la vivienda con una cookie.
-    env: { DEMO_MODE: "true" },
+    // * Modo demo: entra sin login y elige perfil y vivienda con cookies (ver e2e/session.ts).
+    env: supabase ? supabaseEnv() : { DEMO_MODE: "true" },
   },
 });

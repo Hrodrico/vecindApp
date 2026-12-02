@@ -16,7 +16,8 @@
     "db:seed": "vitest run src/sites/seed.test.ts --update",
     "db:directory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/directory-sql.ts",
     "db:residents": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/residents-sql.ts",
-    "db:types": "supabase gen types typescript --local > src/types/database.ts"
+    "db:types": "supabase gen types typescript --local > src/types/database.ts",
+    "test:e2e:supabase": "supabase db reset && E2E_BACKEND=supabase playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

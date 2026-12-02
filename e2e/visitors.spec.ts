@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { CRITICAL } from "./env";
+import { actAs } from "./session";
 import { config, demo, goToSection } from "./site";
 
 /**
@@ -17,16 +19,12 @@ function fixtureFor(projectName: string) {
   };
 }
 
-async function useCookie(page: Page, name: string, value: string) {
-  await page.context().addCookies([{ name, value, url: "http://localhost:3100" }]);
-}
-
 test.describe("visitas", () => {
   test.skip(!config.modules.visitors, "El condominio no tiene el registro de visitas.");
 
-  test("conserjería registra un ingreso y luego su salida", async ({ page }, testInfo) => {
+  test("conserjería registra un ingreso y luego su salida", { tag: CRITICAL }, async ({ page }, testInfo) => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/");
     await goToSection(page, config.labels.visitors);
     await expect(page).toHaveURL(/\/visitas$/);
@@ -54,7 +52,7 @@ test.describe("visitas", () => {
 
   test("valida el RUT y la patente al salir del campo, en rojo, y no registra con errores", async ({ page }, testInfo) => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
     await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Rut`);
@@ -80,7 +78,7 @@ test.describe("visitas", () => {
 
   test("cada vivienda ve solo sus visitas y sin el RUT", async ({ page }, testInfo) => {
     const { unit, otherUnit, visitor } = fixtureFor(testInfo.project.name);
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
     await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Vecino`);
@@ -90,15 +88,14 @@ test.describe("visitas", () => {
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toBeVisible();
 
-    await useCookie(page, "demo_role", "resident");
-    await useCookie(page, "demo_unit", unit.id);
+    await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/visitas");
     const own = page.getByRole("region", { name: `Visitas a ${unit.label}` });
     await expect(own).toContainText(`${visitor}Vecino Prueba`);
     await expect(own).not.toContainText("RUT");
     await expect(page.getByRole("button", { name: /Registrar/ })).toHaveCount(0);
 
-    await useCookie(page, "demo_unit", otherUnit.id);
+    await actAs(page, { unitId: otherUnit.id });
     await page.goto("/visitas");
     await expect(page.getByRole("main")).not.toContainText(`${visitor}Vecino Prueba`);
   });
@@ -107,7 +104,7 @@ test.describe("visitas", () => {
 test.describe("conserjería cancela reservas", () => {
   test("cancela una reserva futura con advertencia y aviso al residente", async ({ page }, testInfo) => {
     const { unit, spot } = fixtureFor(testInfo.project.name);
-    await useCookie(page, "demo_unit", unit.id);
+    await actAs(page, { unitId: unit.id });
     await page.goto("/estacionamientos");
     await page.getByLabel("Día").selectOption({ label: "Mañana" });
     const from = page.getByLabel("Desde");
@@ -119,7 +116,7 @@ test.describe("conserjería cancela reservas", () => {
     await page.getByRole("button", { name: "Reservar" }).click();
     await expect(page.getByRole("status")).toContainText(`Reservado: ${spot.label}`);
 
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/estacionamientos/ocupacion");
     const item = page.getByRole("listitem").filter({ hasText: `${spot.label} · ${unit.label}` });
     await item.getByLabel(`Cancelar la reserva del ${spot.label} de ${unit.label}`).click();
@@ -135,7 +132,7 @@ test.describe("conserjería cancela reservas", () => {
   });
 
   test("el vecino no puede cancelar reservas de otros desde la ocupación", async ({ page }) => {
-    await useCookie(page, "demo_role", "resident");
+    await actAs(page, { role: "resident" });
     await page.goto("/estacionamientos/ocupacion");
     await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   });
@@ -149,7 +146,7 @@ test.describe("visitas: mejoras", () => {
     const spots = config.parking.spots.filter((spot) => !spot.accessible);
     // * Distinto de los que usan las otras pruebas.
     const spot = spots[spots.length - 5 - (testInfo.project.name === "mobile" ? 0 : 1)];
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
     await page.getByLabel("Vivienda a la que va").selectOption({ label: otherUnit.label });
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Auto`);
@@ -175,15 +172,14 @@ test.describe("visitas: mejoras", () => {
     await expect(item).toContainText("Nota: Autoriza la administración");
 
     // * El vecino de esa vivienda también ve el plazo de su visita (sin las notas de conserjería).
-    await useCookie(page, "demo_role", "resident");
-    await useCookie(page, "demo_unit", otherUnit.id);
+    await actAs(page, { role: "resident", unitId: otherUnit.id });
     await page.goto("/visitas");
     const own = page.getByRole("listitem").filter({ hasText: `${visitor}Auto Prueba` });
     await expect(own).toContainText("Plazo hasta las");
     await expect(own).not.toContainText("Autoriza la administración");
 
     // * Al registrar la salida se libera.
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
     await page.getByRole("button", { name: `Registrar salida de ${visitor}Auto Prueba` }).click();
     await expect(page.getByRole("status").filter({ hasText: "quedó libre" })).toBeVisible();
@@ -194,7 +190,7 @@ test.describe("visitas: mejoras", () => {
   test("busca en el historial y completa los datos de una visita frecuente", async ({ page }, testInfo) => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
     const rut = testInfo.project.name === "mobile" ? "22.222.222-2" : "33.333.333-3";
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
     await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Frecuente`);
@@ -219,17 +215,17 @@ test.describe("visitas: mejoras", () => {
 
   test("escanear cédula se ofrece si está encendido en Administración", async ({ page }) => {
     test.skip(!config.features.visitorsIdScan, "El condominio no tiene el escaneo de cédula.");
-    await useCookie(page, "demo_role", "concierge");
+    await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
     await expect(page.getByRole("button", { name: "Escanear cédula" })).toBeVisible();
 
-    await useCookie(page, "demo_role", "admin");
+    await actAs(page, { role: "admin" });
     await page.goto("/administracion");
     await expect(page.getByRole("switch", { name: "Escanear cédula" })).toHaveAttribute("aria-checked", "true");
   });
 
   test("un vecino no entra al historial", async ({ page }) => {
-    await useCookie(page, "demo_role", "resident");
+    await actAs(page, { role: "resident" });
     await page.goto("/visitas/historial");
     await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   });
