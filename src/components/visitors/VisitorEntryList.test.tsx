@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { VisitorEntryList, type VisitorEntryItem, type VisitorExitState } from "./VisitorEntryList";
+import { notify } from "@/components/ui/notify";
+
+vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
 const items: VisitorEntryItem[] = [
   {
@@ -49,7 +52,7 @@ describe("VisitorEntryList", () => {
     expect(screen.queryByRole("button", { name: "Registrar salida de María Soto" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Registrar salida de Juan Pérez" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Salida registrada."));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Salida registrada."));
     expect(exitAction.mock.calls[0]?.[1].get("id")).toBe("a");
   });
 
@@ -99,7 +102,7 @@ describe("VisitorEntryList", () => {
     fireEvent.change(screen.getByLabelText("Horas"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText(/Nota/), { target: { value: "Autoriza la administración" } });
     fireEvent.submit(form);
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Plazo extendido hasta las 20:10."));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Plazo extendido hasta las 20:10."));
     const formData = extendAction.mock.calls[0][1];
     expect(Object.fromEntries(formData)).toEqual({ id: "a", hours: "2", note: "Autoriza la administración" });
   });

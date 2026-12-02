@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { backend, CRITICAL } from "./env";
 import { actAs } from "./session";
-import { demo } from "./site";
+import { demo, notification } from "./site";
 
 test.describe("auditoría", () => {
   test("solo el super administrador la ve", async ({ page }) => {
@@ -32,6 +32,7 @@ test.describe("auditoría", () => {
     await page.getByRole("button", { name: "Agregar patente" }).click();
     await page.getByRole("button", { name: `Quitar la patente ${shown}` }).click();
     await expect(page.getByRole("button", { name: `Quitar la patente ${shown}` })).toHaveCount(0);
+    await expect(notification(page, `Patente ${shown} eliminada.`)).toBeVisible();
 
     // * El super administrador ve quién la borró y lo que había.
     await actAs(page, { role: "superadmin" });

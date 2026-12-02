@@ -5,6 +5,9 @@ import Script from "next/script";
 import { site } from "@/lib/site";
 import { themeInitScript, themeToCssVars } from "@/lib/theme";
 import "./globals.css";
+import { Toaster } from "@/components/ui/Toaster";
+import { FlashToast } from "@/components/ui/FlashToast";
+import { FLASH_COOKIE } from "@/lib/flash";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,6 +58,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Script>
         )}
         {children}
+        {/* * Notificaciones de toda la app (ej: "Patente BBCC-12 agregada"): una sola vez, aquí. */}
+        <Toaster />
+        <FlashToast cookie={FLASH_COOKIE} />
         {/* Visitas y páginas vistas en el panel de Vercel (Analytics); fuera de Vercel no envía nada. */}
         <Analytics />
       </body>

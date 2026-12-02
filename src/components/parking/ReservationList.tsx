@@ -1,3 +1,6 @@
+import { ActionForm } from "@/components/ui/ActionForm";
+import type { ResultAction } from "@/components/ui/action-result";
+
 export type ReservationListItem = {
   id: string;
   spotLabel: string;
@@ -9,7 +12,7 @@ export type ReservationListItem = {
 type Props = {
   items: ReservationListItem[];
   /** Server Action que recibe el `id` de la reserva. Sin ella la lista es solo de lectura. */
-  cancelAction?: (formData: FormData) => Promise<void>;
+  cancelAction?: ResultAction;
   emptyText: string;
 };
 
@@ -33,7 +36,7 @@ export function ReservationList({ items, cancelAction, emptyText }: Props) {
             <p className="text-sm text-muted">{item.rangeLabel}</p>
           </div>
           {cancelAction && (
-            <form action={cancelAction}>
+            <ActionForm action={cancelAction}>
               <input type="hidden" name="id" value={item.id} />
               <button
                 type="submit"
@@ -42,7 +45,7 @@ export function ReservationList({ items, cancelAction, emptyText }: Props) {
               >
                 {item.ongoing ? "Liberar" : "Cancelar"}
               </button>
-            </form>
+            </ActionForm>
           )}
         </li>
       ))}

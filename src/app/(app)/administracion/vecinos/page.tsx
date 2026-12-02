@@ -10,8 +10,9 @@ import { Container } from "@/components/layout/Container";
 import { NeighborDirectory } from "@/components/residents/NeighborDirectory";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
-import { reactivatePersonAction } from "./actions";
+import { setPersonActiveAction } from "./actions";
 import { neighborUnitItems } from "./view";
+import { ActionForm } from "@/components/ui/ActionForm";
 
 export const metadata: Metadata = {
   title: "Vecinos",
@@ -82,8 +83,9 @@ async function NeighborsContent() {
                   <p className="font-semibold">{person.name}</p>
                   <p className="text-sm break-all text-muted">{person.email ?? "Sin correo"}</p>
                 </div>
-                <form action={reactivatePersonAction}>
+                <ActionForm action={setPersonActiveAction}>
                   <input type="hidden" name="personId" value={person.id} />
+                  <input type="hidden" name="active" value="true" />
                   <button
                     type="submit"
                     aria-label={`Reactivar a ${person.name}`}
@@ -91,7 +93,7 @@ async function NeighborsContent() {
                   >
                     Reactivar
                   </button>
-                </form>
+                </ActionForm>
               </li>
             ))}
           </ul>

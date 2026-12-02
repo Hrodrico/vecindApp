@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { config, demo, goToSection } from "./site";
+import { config, demo, goToSection, notification } from "./site";
 
 /**
  * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto
@@ -36,9 +36,7 @@ test.describe("visitas", () => {
     await page.getByLabel("Afuera de la casa").check();
     await page.getByLabel("Patente", { exact: true }).fill("abcd12");
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(
-      `${visitor} Prueba a ${unit.label}`,
-    );
+    await expect(notification(page, "Ingreso registrado")).toContainText(`${visitor} Prueba a ${unit.label}`);
 
     const inside = page.getByRole("region", { name: /Dentro del condominio/ });
     await expect(inside).toContainText(`${visitor} Prueba · ${unit.label}`);
@@ -46,7 +44,7 @@ test.describe("visitas", () => {
     await expect(inside).toContainText("RUT 12.345.678-5");
 
     await inside.getByRole("button", { name: `Registrar salida de ${visitor} Prueba` }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Salida registrada" })).toBeVisible();
+    await expect(notification(page, "Salida registrada")).toBeVisible();
     await expect(page.getByRole("region", { name: "Salidas de hoy" })).toContainText(
       `${visitor} Prueba · ${unit.label}`,
     );
@@ -65,14 +63,12 @@ test.describe("visitas", () => {
     await page.getByLabel("Pasaporte o documento").fill("aab 123456");
     await page.getByLabel("Sin vehículo").check();
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(
-      `${name} Pasaporte a ${otherUnit.label}`,
-    );
+    await expect(notification(page, "Ingreso registrado")).toContainText(`${name} Pasaporte a ${otherUnit.label}`);
 
     const inside = page.getByRole("region", { name: /Dentro del condominio/ });
     await expect(inside).toContainText("Documento AAB123456");
     await inside.getByRole("button", { name: `Registrar salida de ${name} Pasaporte` }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Salida registrada" })).toBeVisible();
+    await expect(notification(page, "Salida registrada")).toBeVisible();
   });
 
   test("valida el RUT y la patente al salir del campo, en rojo, y no registra con errores", async ({
@@ -96,7 +92,7 @@ test.describe("visitas", () => {
     await expect(plate).toHaveAttribute("aria-invalid", "true");
 
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toHaveCount(0);
+    await expect(notification(page, "Ingreso registrado")).toHaveCount(0);
     await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(`${visitor}Rut`);
 
     await rut.fill("12345678-5");
@@ -113,7 +109,7 @@ test.describe("visitas", () => {
     await page.getByLabel("RUT", { exact: true }).fill("11.111.111-1");
     await page.getByLabel("Sin vehículo").check();
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toBeVisible();
+    await expect(notification(page, "Ingreso registrado")).toBeVisible();
 
     await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/visitas");
@@ -141,7 +137,7 @@ test.describe("conserjería cancela reservas", () => {
     await page.getByLabel("Duración").selectOption({ label: "1 h" });
     await page.getByRole("radio", { name: spot.label, exact: true }).check({ force: true });
     await page.getByRole("button", { name: "Reservar" }).click();
-    await expect(page.getByRole("status")).toContainText(`Reservado: ${spot.label}`);
+    await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
 
     await actAs(page, { role: "concierge" });
     await page.goto("/estacionamientos/ocupacion");
@@ -152,9 +148,7 @@ test.describe("conserjería cancela reservas", () => {
     await item.getByRole("button", { name: "Cancelar reserva y avisar" }).click();
 
     // * En el modo demo no se envían correos: el aviso lo dice para que conserjería avise por otro medio.
-    await expect(page.getByRole("status").filter({ hasText: "Cancelada la reserva" })).toContainText(
-      "En el modo demo no se envían correos",
-    );
+    await expect(notification(page, "Cancelada la reserva")).toContainText("En el modo demo no se envían correos");
     await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${unit.label}` })).toHaveCount(0);
   });
 
@@ -182,9 +176,7 @@ test.describe("visitas: mejoras", () => {
     await page.getByLabel("Patente", { exact: true }).fill("BBCC12");
     await page.getByLabel("Estacionamiento que ocupa").selectOption({ label: `${spot.label} · libre` });
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(
-      `Ocupa el ${spot.label} hasta las`,
-    );
+    await expect(notification(page, "Ingreso registrado")).toContainText(`Ocupa el ${spot.label} hasta las`);
 
     // * En la ocupación aparece ocupado por esa vivienda.
     await page.goto("/estacionamientos/ocupacion");
@@ -199,7 +191,7 @@ test.describe("visitas: mejoras", () => {
     await item.getByText("Extender plazo").click();
     await item.getByLabel("Nota").fill("Autoriza la administración");
     await item.getByRole("button", { name: "Extender", exact: true }).click();
-    await expect(item.getByRole("status")).toContainText("Plazo extendido hasta las");
+    await expect(notification(page, "Plazo extendido hasta las")).toBeVisible();
     await expect(item).toContainText("Nota: Autoriza la administración");
 
     // * El vecino de esa vivienda también ve el plazo de su visita (sin las notas de conserjería).
@@ -213,7 +205,7 @@ test.describe("visitas: mejoras", () => {
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
     await page.getByRole("button", { name: `Registrar salida de ${visitor}Auto Prueba` }).click();
-    await expect(page.getByRole("status").filter({ hasText: "quedó libre" })).toBeVisible();
+    await expect(notification(page, "quedó libre")).toBeVisible();
     await page.goto("/estacionamientos/ocupacion");
     await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${otherUnit.label}` })).toContainText(
       "Terminada",
@@ -231,7 +223,7 @@ test.describe("visitas: mejoras", () => {
     await page.getByLabel("RUT", { exact: true }).fill(rut);
     await page.getByLabel("Sin vehículo").check();
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toBeVisible();
+    await expect(notification(page, "Ingreso registrado")).toBeVisible();
 
     // * Vuelve otro día: con su RUT se completan sus datos.
     await page.getByLabel("RUT", { exact: true }).fill(rut.replace(/\./g, ""));

@@ -1,4 +1,6 @@
 import { CalendarIcon } from "@/components/ui/icons";
+import { ActionForm } from "@/components/ui/ActionForm";
+import type { ResultAction } from "@/components/ui/action-result";
 
 export type UpcomingEventItem = {
   id: string;
@@ -17,7 +19,7 @@ type Props = {
    * muro): botón para quitarlo para todos. Ambas reciben `id`.
    */
   dismissAction?: (formData: FormData) => Promise<void>;
-  deleteAction?: (formData: FormData) => Promise<void>;
+  deleteAction?: ResultAction;
 };
 
 /** Aviso de un evento próximo. Solo informativo: la inscripción va por su enlace. */
@@ -60,7 +62,7 @@ export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props)
             </form>
           )}
           {deleteAction && (
-            <form action={deleteAction}>
+            <ActionForm action={deleteAction}>
               <input type="hidden" name="id" value={event.id} />
               <button
                 type="submit"
@@ -69,7 +71,7 @@ export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props)
               >
                 Quitar para todos
               </button>
-            </form>
+            </ActionForm>
           )}
         </div>
       </div>

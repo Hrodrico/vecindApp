@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { config, demo, goToSection, openNavigation } from "./site";
+import { config, demo, goToSection, openNavigation, notification } from "./site";
 
 /**
  * * Cada proyecto (móvil y escritorio) usa su propia vivienda y estacionamiento: corren en
@@ -44,7 +44,7 @@ test.describe("app de vecinos", () => {
     await page.getByRole("radio", { name: spot.label, exact: true }).check({ force: true });
     await page.getByRole("button", { name: "Reservar" }).click();
 
-    await expect(page.getByRole("status")).toContainText(`Reservado: ${spot.label}`);
+    await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
     const cancel = page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}, Mañana, ${startTime}`) });
     await expect(cancel).toBeVisible();
 

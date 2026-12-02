@@ -20,7 +20,7 @@ const base = {
   canManagePhotos: true,
   photoRules: rules,
   deletePostAction: vi.fn(async () => {}),
-  deletePhotosAction: vi.fn(async () => {}),
+  deletePhotosAction: vi.fn(async () => ({ status: "success" as const, message: "Foto quitada." })),
   addPhotoAction: vi.fn(async () => ({ status: "success" as const, message: "" })),
   reorderPhotosAction: vi.fn(async () => ({ status: "success" as const, message: "Orden guardado." })),
 };

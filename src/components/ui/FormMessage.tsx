@@ -1,5 +1,9 @@
+"use client";
+
+import { useNotifyResult } from "@/components/ui/useNotifyResult";
+
 type Props = {
-  /** Resultado de la acción. `idle` no muestra nada; `error` es alerta; cualquier otro (éxito, "Subiendo…") es estado. */
+  /** Resultado de la acción. `idle` no muestra nada; `error` es alerta; `success` va a la notificación; otro (ej: "Subiendo…") es estado. */
   state: { status: string; message?: string };
   /** `inline`: texto bajo el formulario. `boxed`: caja con borde, sobre una lista (ej: al liberar una reserva). */
   variant?: "inline" | "boxed";
@@ -10,13 +14,18 @@ type Props = {
 };
 
 /**
- * Resultado de un formulario, igual en toda la app: el error se anuncia de inmediato (alert) y en rojo
- * (token danger); el éxito, con cortesía (status) y en el color principal. El contenedor `aria-live`
- * siempre está, así el lector de pantalla no se pierde el primer mensaje.
+ * Resultado de un formulario, igual en toda la app:
+ * - el éxito sale como notificación (ej: "Patente BBCC-12 agregada"), que se ve aunque el formulario
+ *   quede fuera de pantalla;
+ * - el error queda junto al formulario, como alerta y en rojo (token danger), donde se entiende qué corregir;
+ * - el progreso (ej: "Subiendo foto 1 de 2…") también queda aquí, como estado.
+ * El contenedor `aria-live` siempre está, así el lector de pantalla no se pierde el primer mensaje.
  */
 export function FormMessage({ state, variant = "inline", small = false, reserveSpace = false }: Props) {
+  useNotifyResult(state);
+
   const error = state.status === "error";
-  const visible = state.status !== "idle" && Boolean(state.message);
+  const visible = state.status !== "idle" && state.status !== "success" && Boolean(state.message);
   const tone = error ? "text-danger" : "text-primary";
   const box = variant === "boxed" ? `rounded-2xl border p-3 ${error ? "border-danger" : "border-primary"}` : "";
 

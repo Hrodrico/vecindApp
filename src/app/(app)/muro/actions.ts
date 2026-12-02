@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { setFlash } from "@/lib/flash";
 import { redirect } from "next/navigation";
 import { refresh, revalidatePath } from "next/cache";
 import { site } from "@/lib/site";
@@ -165,6 +166,8 @@ export async function updateWallPostAction(_prev: FormState, formData: FormData)
   if (!parsed.ok) return { status: "error", message: parsed.message };
   await updateWallPost(postId, parsed.input);
   revalidatePath(moduleHrefs.wall, "layout");
+  // * Vuelve a la publicación: el aviso se muestra allá (el formulario de edición desaparece).
+  await setFlash("Cambios guardados.");
   redirect(`${moduleHrefs.wall}/${postId}`);
 }
 
@@ -172,17 +175,19 @@ export async function updateWallPostAction(_prev: FormState, formData: FormData)
  * Quita una o varias fotos de una publicación, ej: cuando una familia pide sacar las de su hijo o hija.
  * Su autor o la moderación (comité y administración), igual que borrar la publicación.
  */
-export async function deleteWallPhotosAction(formData: FormData): Promise<void> {
+export async function deleteWallPhotosAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
-  if (!session) return;
+  if (!session) return off;
   const post = await getWallPost(String(formData.get("postId") ?? ""), session.resident.id);
-  if (!post || !canManagePhotos(session, post.author.id)) return;
+  if (!post) return { status: "error", message: "La publicación ya no existe." };
+  if (!canManagePhotos(session, post.author.id)) return forbidden;
   const photoIds = photosOfPost(post.photos, formData.getAll("photoId").map(String));
-  if (!photoIds.length) return;
+  if (!photoIds.length) return { status: "error", message: "Marca al menos una foto." };
   await deleteWallPhotos(photoIds);
   // * También la portada de la tarjeta en la grilla del muro.
   revalidatePath(moduleHrefs.wall, "layout");
   refresh();
+  return { status: "success", message: photoIds.length === 1 ? "Foto quitada." : `${photoIds.length} fotos quitadas.` };
 }
 
 /**
@@ -249,8 +254,9 @@ export async function deleteWallPostAction(formData: FormData): Promise<void> {
   if (authorId === null) return;
   if (authorId !== session.resident.id && !can(session.resident.role, "wall:moderate")) return;
   await deleteWallPost(postId);
-  // * Se borra desde su propia página: se vuelve al muro.
+  // * Se borra desde su propia página: se vuelve al muro, donde se muestra el aviso.
   revalidatePath(moduleHrefs.wall);
+  await setFlash("Publicación borrada.");
   redirect(moduleHrefs.wall);
 }
 
@@ -275,15 +281,16 @@ export async function addWallCommentAction(_prev: FormState, formData: FormData)
 }
 
 /** Borra un comentario: su autor (si se equivocó) o la moderación (si es ofensivo). */
-export async function deleteWallCommentAction(formData: FormData): Promise<void> {
+export async function deleteWallCommentAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
-  if (!session) return;
+  if (!session) return off;
   const commentId = String(formData.get("id") ?? "");
   const authorId = await getWallCommentAuthorId(commentId);
-  if (authorId === null) return;
-  if (authorId !== session.resident.id && !can(session.resident.role, "wall:moderate")) return;
+  if (authorId === null) return { status: "error", message: "El comentario ya no existe." };
+  if (authorId !== session.resident.id && !can(session.resident.role, "wall:moderate")) return forbidden;
   await deleteWallComment(commentId);
   refresh();
+  return { status: "success", message: "Comentario borrado." };
 }
 
 /**
@@ -373,11 +380,13 @@ export async function createUpcomingEventAction(_prev: FormState, formData: Form
   return { status: "success", message: `"${parsed.input.title}" aparecerá en el inicio hasta el día del evento.` };
 }
 
-export async function deleteUpcomingEventAction(formData: FormData): Promise<void> {
+export async function deleteUpcomingEventAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
-  if (!session || !can(session.resident.role, "wall:publish")) return;
+  if (!session) return off;
+  if (!can(session.resident.role, "wall:publish")) return forbidden;
   await deleteUpcomingEvent(String(formData.get("id") ?? ""));
   refresh();
+  return { status: "success", message: "Aviso del próximo evento borrado." };
 }
 
 /** El vecino oculta el aviso de un evento en su inicio (se recuerda en este dispositivo). */

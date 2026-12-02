@@ -26,3 +26,11 @@ export async function goToSection(page: Page, label: string) {
     .filter({ visible: true })
     .click();
 }
+
+/**
+ * Notificación de la app (ej: "Patente BBCC-12 agregada."): los éxitos salen en la región
+ * "Notificaciones" (Sonner, ver `ui/Toaster`). Coincide con parte del texto.
+ */
+export function notification(page: Page, text: string | RegExp) {
+  return page.getByRole("region", { name: /^Notificaciones/ }).getByText(text);
+}

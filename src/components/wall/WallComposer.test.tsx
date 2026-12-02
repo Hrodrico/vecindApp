@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WallRules } from "@/types/site";
 import { WallComposer } from "./WallComposer";
 import type { FormState } from "./types";
+import { notify } from "@/components/ui/notify";
+
+vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
 // * jsdom no tiene canvas: la compresión se prueba aparte (lib/image-compress.test.ts).
 vi.mock("@/lib/image-compress", () => ({
@@ -62,7 +65,7 @@ describe("WallComposer", () => {
     fireEvent.change(screen.getByLabelText("Agregar fotos"), { target: { files: [photo("a.jpg"), photo("b.jpg")] } });
     fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Publicado en el muro."));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Publicado en el muro."));
     expect(props.startAction).toHaveBeenCalledWith({ title: "Adornos", body: "", tagId: "t1", photoCount: 2 });
     expect(props.uploadAction).toHaveBeenCalledTimes(2);
     expect(vi.mocked(props.uploadAction).mock.calls[1]?.[0].get("sortOrder")).toBe("1");
