@@ -239,3 +239,11 @@ export const AlertCircleIcon = (props: IconProps) => (
     <path d="M12 7.5v5.5M12 16.5h.01" />
   </svg>
 );
+
+/** Llave (mantención). */
+export const WrenchIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M14.7 6.3a4 4 0 0 0 5 5l-8.9 8.9a2.1 2.1 0 0 1-3-3l8.9-8.9a4 4 0 0 0-2-2Z" />
+    <path d="M14.7 6.3 17 4l3 3-2.3 2.3" />
+  </svg>
+);

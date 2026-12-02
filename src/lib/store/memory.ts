@@ -4,6 +4,7 @@ import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
 import { overstaySlots } from "@/lib/visitors";
 import type {
+  MaintenanceRequest,
   CommunityDirectory,
   ParkingReservation,
   Person,
@@ -17,7 +18,8 @@ import type {
   WallTag,
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
-import { duplicateMessages, type ChangeResult, type DataStore } from "./types";
+import { canSeeMaintenance, isPending } from "@/lib/maintenance";
+import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer } from "./types";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
 
@@ -46,6 +48,10 @@ type Store = {
    */
   people: Person[];
   vehicles: Vehicle[];
+  maintenance: {
+    requests: MaintenanceRequest[];
+    photos: Map<string, { requestId: string; bytes: Uint8Array; type: string }>;
+  };
 };
 
 const { config, demo } = activeSite;
@@ -61,6 +67,32 @@ const demoPeople = (): Person[] =>
   }));
 const demoVehicles = (): Vehicle[] =>
   (demo.vehicles ?? []).map((vehicle, i) => ({ id: `vehiculo-${i + 1}`, ...vehicle }));
+
+/** Solicitudes de demo.ts, con quien reportó buscado por su correo. */
+const emptyMaintenance = (): Store["maintenance"] => ({
+  requests: (demo.maintenance ?? []).map(({ reporterEmail, ...request }, i) => {
+    const reporter = demo.residents.find((resident) => resident.email === reporterEmail);
+    return {
+      ...request,
+      id: `mantencion-${i + 1}`,
+      reporterId: reporter?.id,
+      reporterName: reporter?.name,
+      // * Una por día hacia atrás, para que el orden por fecha se vea.
+      createdAt: new Date(Date.now() - (i + 1) * 86_400_000).toISOString(),
+      photos: [],
+      updates: [],
+    };
+  }),
+  photos: new Map(),
+});
+
+/** Sin proveedor ni costo para quien no gestiona (en la base, RLS de maintenance_costs). */
+const forViewer = (request: MaintenanceRequest, viewer: MaintenanceViewer): MaintenanceRequest =>
+  viewer.manager ? structuredClone(request) : { ...structuredClone(request), cost: undefined };
+
+function findMaintenance(id: string): MaintenanceRequest | undefined {
+  return store.maintenance.requests.find((request) => request.id === id);
+}
 
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
 const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
@@ -79,12 +111,14 @@ const store: Store = (globalStore.__vecindappStore ??= {
   disabledToggles: [],
   people: demoPeople(),
   vehicles: demoVehicles(),
+  maintenance: emptyMaintenance(),
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
 store.wall ??= emptyWall();
 store.people ??= demoPeople();
 store.vehicles ??= demoVehicles();
+store.maintenance ??= emptyMaintenance();
 
 /** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
 function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null {
@@ -206,6 +240,88 @@ export const memoryStore: DataStore = {
       return { ok: false, message: duplicateMessages.plate };
     store.vehicles.push({ id: crypto.randomUUID(), unitId, plate });
     return { ok: true };
+  },
+
+  async getMaintenanceRequests({ viewer, statuses, scope, page, perPage }) {
+    const visible = store.maintenance.requests
+      .filter((r) => canSeeMaintenance(r, viewer) && statuses.includes(r.status) && (!scope || r.scope === scope))
+      // * Urgentes primero y luego las más recientes (igual que la consulta de Supabase).
+      .toSorted((a, b) =>
+        a.priority === b.priority ? b.createdAt.localeCompare(a.createdAt) : a.priority === "urgent" ? -1 : 1,
+      );
+    const requests = visible
+      .slice((page - 1) * perPage, page * perPage)
+      .map((r) => ({ ...forViewer(r, viewer), updates: [] }));
+    return { requests, total: visible.length };
+  },
+
+  async getMaintenanceRequest(id, viewer) {
+    const request = findMaintenance(id);
+    return request && canSeeMaintenance(request, viewer) ? forViewer(request, viewer) : null;
+  },
+
+  async createMaintenanceRequest(input, reporter) {
+    const id = crypto.randomUUID();
+    store.maintenance.requests.push({
+      ...input,
+      id,
+      status: "open",
+      reporterId: reporter.id,
+      reporterName: reporter.name,
+      createdAt: new Date().toISOString(),
+      photos: [],
+      updates: [],
+    });
+    return id;
+  },
+
+  async addMaintenancePhoto(requestId, photo) {
+    const request = findMaintenance(requestId);
+    if (!request) throw new Error("La solicitud no existe.");
+    const id = crypto.randomUUID();
+    store.maintenance.photos.set(id, { requestId, bytes: photo.bytes, type: photo.type });
+    request.photos.push({ id, width: photo.width, height: photo.height, sortOrder: photo.sortOrder });
+  },
+
+  async getMaintenancePhoto(photoId) {
+    const photo = store.maintenance.photos.get(photoId);
+    return photo ? { bytes: photo.bytes, type: photo.type } : null;
+  },
+
+  // * Como change_maintenance_status() y el trigger de la base: fechas según el estado e historial.
+  async changeMaintenanceStatus(id, change, author) {
+    const request = findMaintenance(id);
+    if (!request) return { ok: false, message: "La solicitud ya no existe." };
+    const now = new Date().toISOString();
+    if (change.status === "in_progress" && !request.startedAt) request.startedAt = now;
+    request.resolvedAt = change.status === "resolved" || change.status === "discarded" ? now : undefined;
+    request.status = change.status;
+    if (change.assignee) request.assignee = change.assignee;
+    request.updates.push({
+      id: crypto.randomUUID(),
+      status: change.status,
+      note: change.note,
+      authorName: author.name,
+      createdAt: now,
+    });
+    if (change.provider !== undefined || change.amount !== undefined) {
+      request.cost = {
+        provider: change.provider ?? request.cost?.provider,
+        amount: change.amount ?? request.cost?.amount,
+      };
+    }
+    return { ok: true };
+  },
+
+  async updateMaintenanceDetails(id, details) {
+    const request = findMaintenance(id);
+    if (!request) return { ok: false, message: "La solicitud ya no existe." };
+    Object.assign(request, details, { unitId: details.scope === "unit" ? details.unitId : undefined });
+    return { ok: true };
+  },
+
+  async countUrgentMaintenance() {
+    return store.maintenance.requests.filter((r) => r.priority === "urgent" && isPending(r.status)).length;
   },
 
   // * La auditoría la escriben los triggers de la base: el modo demo no la tiene.
@@ -544,4 +660,5 @@ export function resetMemoryStore() {
   store.disabledToggles = [];
   store.people = demoPeople();
   store.vehicles = demoVehicles();
+  store.maintenance = emptyMaintenance();
 }

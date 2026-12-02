@@ -4,6 +4,9 @@ import { demoMode } from "@/lib/demo-mode";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
+  MaintenanceInput,
+  MaintenanceRequest,
+  MaintenanceStatusChange,
   AuditEntry,
   BusySlot,
   CommunityDirectory,
@@ -28,6 +31,9 @@ import { supabaseStore } from "./store/supabase";
 import type {
   AuditQuery,
   ChangeResult,
+  MaintenanceQuery,
+  MaintenanceViewer,
+  NewPhoto,
   NewWallPhoto,
   PersonMove,
   ReserveResult,
@@ -47,6 +53,9 @@ const store = demoMode ? memoryStore : supabaseStore;
 export type {
   AuditQuery,
   ChangeResult,
+  MaintenanceQuery,
+  MaintenanceViewer,
+  NewPhoto,
   NewWallPhoto,
   PersonMove,
   ReserveResult,
@@ -108,6 +117,52 @@ export function addVehicle(unitId: string, plate: string): Promise<ChangeResult>
 
 export function deleteVehicle(vehicleId: string): Promise<ChangeResult> {
   return store.deleteVehicle(vehicleId);
+}
+
+// * Mantención. Las reglas viven en lib/maintenance.ts; quién ve qué, en RLS (o `viewer` en el modo demo).
+
+export function getMaintenanceRequests(
+  query: MaintenanceQuery,
+): Promise<{ requests: MaintenanceRequest[]; total: number }> {
+  return store.getMaintenanceRequests(query);
+}
+
+export function getMaintenanceRequest(id: string, viewer: MaintenanceViewer): Promise<MaintenanceRequest | null> {
+  return store.getMaintenanceRequest(id, viewer);
+}
+
+export function createMaintenanceRequest(
+  input: MaintenanceInput,
+  reporter: { id: string; name: string },
+): Promise<string> {
+  return store.createMaintenanceRequest(input, reporter);
+}
+
+export function addMaintenancePhoto(requestId: string, photo: NewPhoto): Promise<void> {
+  return store.addMaintenancePhoto(requestId, photo);
+}
+
+export function getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null> {
+  return store.getMaintenancePhoto(photoId);
+}
+
+export function changeMaintenanceStatus(
+  id: string,
+  change: MaintenanceStatusChange,
+  author: { name: string },
+): Promise<ChangeResult> {
+  return store.changeMaintenanceStatus(id, change, author);
+}
+
+export function updateMaintenanceDetails(
+  id: string,
+  details: Pick<MaintenanceInput, "category" | "priority" | "scope" | "unitId">,
+): Promise<ChangeResult> {
+  return store.updateMaintenanceDetails(id, details);
+}
+
+export function countUrgentMaintenance(): Promise<number> {
+  return store.countUrgentMaintenance();
 }
 
 /** Auditoría: solo el super administrador (ver lib/audit.ts para describir cada cambio). */

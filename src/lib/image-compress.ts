@@ -1,4 +1,4 @@
-import type { WallRules } from "@/types/site";
+import type { PhotoRules } from "@/types/site";
 
 /**
  * Compresión de fotos en el navegador, antes de subirlas: menos datos móviles y menos espacio.
@@ -14,7 +14,7 @@ const SCALE_STEP = 0.8;
 export const MAX_ATTEMPTS = 10;
 
 /** Primer intento: el lado mayor al máximo permitido (sin agrandar fotos chicas) y la calidad de la config. */
-export function firstAttempt(width: number, height: number, rules: WallRules): CompressionAttempt {
+export function firstAttempt(width: number, height: number, rules: PhotoRules): CompressionAttempt {
   const scale = Math.min(1, rules.maxPhotoDimension / Math.max(width, height));
   return {
     width: Math.max(1, Math.round(width * scale)),
@@ -24,7 +24,7 @@ export function firstAttempt(width: number, height: number, rules: WallRules): C
 }
 
 /** Si la foto aún pesa de más: primero baja la calidad; al llegar al mínimo, achica la foto. */
-export function nextAttempt(previous: CompressionAttempt, rules: WallRules): CompressionAttempt {
+export function nextAttempt(previous: CompressionAttempt, rules: PhotoRules): CompressionAttempt {
   const quality = Math.round((previous.quality - QUALITY_STEP) * 100) / 100;
   if (quality >= MIN_QUALITY) return { ...previous, quality };
   return {
@@ -40,7 +40,7 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-export async function compressPhoto(file: File, rules: WallRules): Promise<CompressedPhoto> {
+export async function compressPhoto(file: File, rules: PhotoRules): Promise<CompressedPhoto> {
   // * imageOrientation: respeta la rotación de la cámara (EXIF) antes de que se pierda.
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {

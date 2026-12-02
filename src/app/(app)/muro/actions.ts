@@ -32,17 +32,8 @@ import {
 import { moduleHrefs, WALL_TAGS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getSession, type Session } from "@/lib/session";
-import {
-  DISMISSED_EVENTS_COOKIE,
-  isPhotoOrder,
-  nextPhotoSortOrder,
-  parseComment,
-  photosOfPost,
-  parsePost,
-  parseTagName,
-  parseUpcomingEvent,
-  validatePhoto,
-} from "@/lib/wall";
+import { DISMISSED_EVENTS_COOKIE, parseComment, parsePost, parseTagName, parseUpcomingEvent } from "@/lib/wall";
+import { isPhotoOrder, nextPhotoSortOrder, photosOfPost, validatePhoto } from "@/lib/photos";
 import type { FormState } from "@/components/wall/types";
 
 const cookieOptions = {

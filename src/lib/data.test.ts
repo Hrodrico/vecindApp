@@ -35,6 +35,11 @@ import {
   movePerson,
   addVehicle,
   getVehicles,
+  createMaintenanceRequest,
+  getMaintenanceRequests,
+  getMaintenanceRequest,
+  changeMaintenanceStatus,
+  countUrgentMaintenance,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -411,5 +416,45 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     const plates = await getVehicles();
     expect(plates.find((v) => v.plate === "ZZZZ98")?.unitId).toBe(unitB.id);
     expect(plates.find((v) => v.plate === "ZZZZ97")?.unitId).toBe(unitA.id);
+  });
+});
+
+describe("mantención (almacenamiento en memoria)", () => {
+  beforeEach(() => resetStoreForTests());
+  const neighbor = { id: "ana", unitIds: [unitA.id], manager: false };
+  const other = { id: "beto", unitIds: [unitB.id], manager: false };
+  const manager = { id: "carla", unitIds: [], manager: true };
+  const base = { title: "Filtración", description: "", category: "other", priority: "urgent" as const };
+  const all = { statuses: ["open", "in_progress", "resolved", "discarded"] as const, page: 1, perPage: 50 };
+
+  it("las de vivienda las ven esa vivienda y la gestión; las comunes, todos", async () => {
+    const seen = async (viewer: typeof neighbor) =>
+      (await getMaintenanceRequests({ ...all, statuses: [...all.statuses], viewer })).total;
+    // * Cada uno parte viendo distintas solicitudes demo: se mide cuánto suma cada una nueva.
+    const before = { other: await seen(other), neighbor: await seen(neighbor), manager: await seen(manager) };
+    await createMaintenanceRequest({ ...base, scope: "unit", unitId: unitA.id }, { id: "ana", name: "Ana" });
+    await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    expect(await seen(other)).toBe(before.other + 1);
+    expect(await seen(neighbor)).toBe(before.neighbor + 2);
+    expect(await seen(manager)).toBe(before.manager + 2);
+  });
+
+  it("la gestión la resuelve: historial con nota, y el costo solo lo ve la gestión", async () => {
+    const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    const urgent = await countUrgentMaintenance();
+    await changeMaintenanceStatus(
+      id,
+      { status: "resolved", note: "Listo", provider: "Gasfíter", amount: 30000 },
+      { name: "Carla" },
+    );
+    expect(await countUrgentMaintenance()).toBe(urgent - 1);
+    const forNeighbor = await getMaintenanceRequest(id, neighbor);
+    expect(forNeighbor).toMatchObject({
+      status: "resolved",
+      updates: [{ status: "resolved", note: "Listo", authorName: "Carla" }],
+    });
+    expect(forNeighbor?.resolvedAt).toBeDefined();
+    expect(forNeighbor?.cost).toBeUndefined();
+    expect((await getMaintenanceRequest(id, manager))?.cost).toEqual({ provider: "Gasfíter", amount: 30000 });
   });
 });

@@ -53,6 +53,7 @@ export const config: SiteConfig = {
     wall: true,
     visitors: true,
     community: true,
+    maintenance: true,
   },
   features: {
     communityDocuments: true,
@@ -65,6 +66,7 @@ export const config: SiteConfig = {
     wall: "Muro",
     visitors: "Visitas",
     community: "Comunidad",
+    maintenance: "Mantención",
   },
   parking: {
     spots,
@@ -114,5 +116,21 @@ export const config: SiteConfig = {
     // * 2 filas de 3 en escritorio; una columna en celular.
     postsPerPage: 6,
     excerptLength: 120,
+  },
+  // * Mantención: lo que vecinos y personal reportan (comunes o de una vivienda). El id se guarda en la base.
+  maintenance: {
+    categories: [
+      { id: "common-areas", label: "Áreas comunes y aseo" },
+      { id: "lighting", label: "Iluminación" },
+      { id: "gates", label: "Portones y accesos" },
+      { id: "gardens", label: "Jardines y árboles" },
+      { id: "water", label: "Agua, alcantarillado y drenaje" },
+      { id: "other", label: "Otro" },
+    ],
+    maxPhotosPerRequest: 4,
+    maxPhotoDimension: 1600,
+    maxPhotoBytes: 500_000,
+    photoQuality: 0.8,
+    requestsPerPage: 10,
   },
 };

@@ -1,3 +1,4 @@
+import type { Site } from "@/sites";
 import type { CommunityDirectory, Resident, ResidentRole, Unit } from "@/types/content";
 
 /**
@@ -88,3 +89,46 @@ export const directory: CommunityDirectory = {
     },
   ],
 };
+
+/** Solicitudes de mantención ficticias: comunes y de una vivienda, en distintos estados. */
+export const maintenance: Site["demo"]["maintenance"] = [
+  {
+    title: "Luminaria quemada en el pasaje 3",
+    description: "Frente a la casa 12, de noche queda oscuro.",
+    category: "lighting",
+    priority: "urgent",
+    scope: "common",
+    reporterEmail: "vecino5@demo.invalid",
+    status: "open",
+  },
+  {
+    title: "Basurero roto junto a la plaza",
+    description: "",
+    category: "common-areas",
+    priority: "normal",
+    scope: "common",
+    reporterEmail: "vecino8@demo.invalid",
+    status: "in_progress",
+    assignee: "Conserjería",
+  },
+  {
+    title: "Humedad en el muro medianero",
+    description: "Aparece después de regar el jardín común.",
+    category: "water",
+    priority: "normal",
+    scope: "unit",
+    unitId: "casa-7",
+    reporterEmail: "vecino7@demo.invalid",
+    status: "open",
+  },
+  {
+    title: "Portón de visitas no cierra",
+    description: "",
+    category: "gates",
+    priority: "urgent",
+    scope: "common",
+    reporterEmail: "conserjeria@demo.invalid",
+    status: "resolved",
+    assignee: "Portones Demo",
+  },
+];

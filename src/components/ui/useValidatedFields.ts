@@ -14,6 +14,8 @@ type ActionState<K extends string> = { status: string; fieldErrors?: Errors<K> }
  *
  * @param check devuelve los errores de todos los campos (vacío si todo está bien).
  * @param state último resultado de la Server Action (`useActionState`); un éxito limpia el formulario.
+ * ! Debe ser estable (el estado de `useActionState` o una constante): un objeto nuevo en cada render
+ * ! se toma como un resultado nuevo y el componente se vuelve a pintar sin fin.
  */
 export function useValidatedFields<F extends Record<K, string>, K extends Extract<keyof F, string>>(
   initial: F,

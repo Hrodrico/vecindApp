@@ -14,6 +14,7 @@ import {
   SettingsIcon,
   UsersIcon,
   WallIcon,
+  WrenchIcon,
 } from "@/components/ui/icons";
 
 type Props = {
@@ -26,6 +27,7 @@ const icons: Record<NavIcon, typeof HomeIcon> = {
   wall: WallIcon,
   visitors: BadgeIcon,
   community: UsersIcon,
+  maintenance: WrenchIcon,
   settings: SettingsIcon,
 };
 

@@ -172,6 +172,18 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       }
     });
 
+    it("tiene categorías de mantención con id válido y sin repetir, y solicitudes demo coherentes", () => {
+      const ids = config.maintenance.categories.map((category) => category.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) expect(id).toMatch(/^[a-z0-9-]{1,40}$/);
+      for (const request of demo.maintenance ?? []) {
+        expect(ids).toContain(request.category);
+        expect(demo.residents.map((r) => r.email)).toContain(request.reporterEmail);
+        if (request.scope === "unit") expect(demo.units.map((u) => u.id)).toContain(request.unitId);
+        else expect(request.unitId).toBeUndefined();
+      }
+    });
+
     it("usa correos de un dominio reservado (no reales)", () => {
       for (const resident of demo.residents) expect(resident.email).toMatch(/@[a-z0-9.-]+\.(invalid|test|example)$/);
     });

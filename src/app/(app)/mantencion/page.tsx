@@ -1,0 +1,161 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getEnabledModules, getMaintenanceRequests, getUnits } from "@/lib/data";
+import { maintenanceFilters, parseMaintenanceParams, scopeFilters, type MaintenanceFilter } from "@/lib/maintenance";
+import { ADMIN_HREF } from "@/lib/navigation";
+import { pageCount, parsePage } from "@/lib/pagination";
+import { can } from "@/lib/roles";
+import { getNow, getSession } from "@/lib/session";
+import { Container } from "@/components/layout/Container";
+import { MaintenanceList } from "@/components/maintenance/MaintenanceList";
+import { Pagination } from "@/components/ui/Pagination";
+import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/PendingNavigation";
+import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
+import type { MaintenanceScope } from "@/types/content";
+import { MAINTENANCE_REPORT_HREF, maintenanceListHref, maintenanceListItems, maintenanceViewer } from "./view";
+
+export const metadata: Metadata = {
+  title: site.labels.maintenance,
+};
+
+/** Mantención: solicitudes de espacios comunes y de la propia vivienda, con su estado. */
+export default function MaintenancePage({ searchParams }: PageProps<"/mantencion">) {
+  if (!site.modules.maintenance) notFound();
+  return (
+    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.maintenance}</h1>
+          <p className="mt-1 text-muted">Reporta un problema y sigue su avance.</p>
+        </div>
+        <Link
+          href={MAINTENANCE_REPORT_HREF}
+          className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground transition hover:opacity-90"
+        >
+          Reportar un problema
+        </Link>
+      </header>
+      <Suspense fallback={<MaintenanceSkeleton />}>
+        <MaintenanceContent searchParams={searchParams} />
+      </Suspense>
+    </Container>
+  );
+}
+
+const chip = (active: boolean) =>
+  `inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${
+    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-surface"
+  }`;
+
+async function MaintenanceContent({ searchParams }: Pick<PageProps<"/mantencion">, "searchParams">) {
+  const [session, modules, params, now] = await Promise.all([
+    getSession(),
+    getEnabledModules(),
+    searchParams,
+    getNow(),
+  ]);
+  if (!modules.maintenance) {
+    return (
+      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+        {site.labels.maintenance} está desactivada por la administración.
+        {can(session.resident.role, "modules:manage") && (
+          <>
+            {" "}
+            <Link href={ADMIN_HREF} className="font-semibold text-primary underline">
+              Encenderla en Administración
+            </Link>
+          </>
+        )}
+      </p>
+    );
+  }
+  const { filter, scope } = parseMaintenanceParams(params);
+  const perPage = site.maintenance.requestsPerPage;
+  const requested = parsePage(params.pagina, Number.MAX_SAFE_INTEGER);
+  const [units, { requests, total }] = await Promise.all([
+    getUnits(),
+    getMaintenanceRequests({
+      viewer: maintenanceViewer(session),
+      statuses: maintenanceFilters[filter].statuses,
+      scope,
+      page: requested,
+      perPage,
+    }),
+  ]);
+  const pages = pageCount(total, perPage);
+  const filters = Object.keys(maintenanceFilters) as MaintenanceFilter[];
+  const scopes = Object.keys(scopeFilters) as MaintenanceScope[];
+
+  return (
+    <PendingNavigation>
+      <div className="space-y-3">
+        <nav aria-label="Filtrar por estado" className="flex gap-2 overflow-x-auto pb-1">
+          {filters.map((key) => (
+            <PendingLink
+              key={key}
+              href={maintenanceListHref(key, scope)}
+              aria-current={key === filter ? "page" : undefined}
+              className={chip(key === filter)}
+            >
+              {maintenanceFilters[key].label}
+            </PendingLink>
+          ))}
+        </nav>
+        <nav aria-label="Filtrar por tipo" className="flex gap-2 overflow-x-auto pb-1">
+          <PendingLink
+            href={maintenanceListHref(filter)}
+            aria-current={!scope ? "page" : undefined}
+            className={chip(!scope)}
+          >
+            Todas
+          </PendingLink>
+          {scopes.map((key) => (
+            <PendingLink
+              key={key}
+              href={maintenanceListHref(filter, key)}
+              aria-current={key === scope ? "page" : undefined}
+              className={chip(key === scope)}
+            >
+              {scopeFilters[key].label}
+            </PendingLink>
+          ))}
+        </nav>
+      </div>
+
+      <PendingContent
+        fallback={
+          <SkeletonPage label="Cargando solicitudes…">
+            <SkeletonList rows={4} />
+          </SkeletonPage>
+        }
+      >
+        <MaintenanceList
+          items={maintenanceListItems(requests, units, now)}
+          emptyText={filter === "pending" ? "No hay solicitudes pendientes." : "No hay solicitudes con estos filtros."}
+        />
+      </PendingContent>
+
+      <Pagination
+        page={Math.min(requested, pages)}
+        pageCount={pages}
+        hrefFor={(page) => maintenanceListHref(filter, scope, page)}
+      />
+    </PendingNavigation>
+  );
+}
+
+function MaintenanceSkeleton() {
+  return (
+    <SkeletonPage>
+      <div className="flex gap-2">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-11 w-28 rounded-full" />
+        ))}
+      </div>
+      <SkeletonList rows={4} />
+    </SkeletonPage>
+  );
+}
