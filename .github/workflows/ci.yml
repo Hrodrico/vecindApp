@@ -77,6 +77,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.4.0
+      # ! Los puertos de Supabase local (54320-54329) caen en el rango que Linux reparte a las conexiones
+      # ! salientes: npm ci o la descarga del navegador, en paralelo, a veces tomaban uno (ej: 54324, Mailpit)
+      # ! y Supabase no partía. Se reservan antes de empezar.
+      - name: Reservar los puertos de Supabase
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Se levanta en segundo plano mientras se instalan dependencias y el navegador.
       # Lo necesario: Postgres, Auth, API, Storage y Mailpit (los códigos de ingreso).
       - name: Levantar Supabase (en segundo plano)
