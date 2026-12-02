@@ -254,7 +254,8 @@ export const memoryStore: DataStore = {
     if (!post) throw new Error("La publicación no existe.");
     const id = crypto.randomUUID();
     store.wall.photos.set(id, { postId, bytes: photo.bytes, type: photo.type });
-    post.photos.push({ id, width: photo.width, height: photo.height });
+    post.photos.push({ id, width: photo.width, height: photo.height, sortOrder: photo.sortOrder });
+    post.photos.sort((a, b) => a.sortOrder - b.sortOrder);
   },
 
   async updateWallPost(postId, input) {
@@ -283,12 +284,24 @@ export const memoryStore: DataStore = {
     for (const key of store.wall.likes) if (key.startsWith(`${postId}:`)) store.wall.likes.delete(key);
   },
 
-  async deleteWallPhoto(photoId) {
-    const photo = store.wall.photos.get(photoId);
-    if (!photo) return;
-    store.wall.photos.delete(photoId);
-    const post = store.wall.posts.find((p) => p.id === photo.postId);
-    if (post) post.photos = post.photos.filter((p) => p.id !== photoId);
+  async deleteWallPhotos(photoIds) {
+    for (const photoId of photoIds) {
+      const photo = store.wall.photos.get(photoId);
+      if (!photo) continue;
+      store.wall.photos.delete(photoId);
+      const post = store.wall.posts.find((p) => p.id === photo.postId);
+      if (post) post.photos = post.photos.filter((p) => p.id !== photoId);
+    }
+  },
+
+  async reorderWallPhotos(postId, photoIds) {
+    const post = store.wall.posts.find((p) => p.id === postId);
+    if (!post) throw new Error("La publicación no existe.");
+    post.photos = photoIds.map((id, sortOrder) => {
+      const photo = post.photos.find((p) => p.id === id);
+      if (!photo) throw new Error("La foto no es de esta publicación.");
+      return { ...photo, sortOrder };
+    });
   },
 
   async getWallPhoto(photoId) {

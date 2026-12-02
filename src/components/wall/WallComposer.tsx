@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { compressPhoto } from "@/lib/image-compress";
 import type { WallRules } from "@/types/site";
 import { FormatHint } from "./FormatHint";
+import { PhotoPicker } from "./PhotoPicker";
 import type { FormState } from "./types";
 
 type Option = { value: string; label: string };
@@ -38,20 +39,6 @@ export function WallComposer({ tags, rules, maxTitle, maxBody, startAction, uplo
   const [status, setStatus] = useState<Status>({ status: "idle" });
   const [formKey, setFormKey] = useState(0);
   const working = status.status === "working";
-
-  // * Vistas previas locales (no se suben hasta publicar); se liberan al cambiar la selección.
-  const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
-  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
-
-  function pick(event: ChangeEvent<HTMLInputElement>) {
-    const chosen = [...(event.target.files ?? [])].filter((file) => file.type.startsWith("image/"));
-    const next = [...files, ...chosen].slice(0, rules.maxPhotosPerPost);
-    if (files.length + chosen.length > rules.maxPhotosPerPost) {
-      setStatus({ status: "error", message: `Puedes subir hasta ${rules.maxPhotosPerPost} fotos por publicación.` });
-    }
-    setFiles(next);
-    event.target.value = "";
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -141,32 +128,13 @@ export function WallComposer({ tags, rules, maxTitle, maxBody, startAction, uplo
             ({files.length} de {rules.maxPhotosPerPost}; se comprimen antes de subir)
           </span>
         </legend>
-        {previews.length > 0 && (
-          <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {previews.map((url, index) => (
-              <li key={url} className="relative aspect-square overflow-hidden rounded-xl bg-surface">
-                {/* * Vista previa local (blob:), no pasa por next/image: aún no existe en el servidor. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={`Foto ${index + 1}`} className="h-full w-full object-cover" />
-                <button
-                  type="button"
-                  disabled={working}
-                  onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                  aria-label={`Quitar la foto ${index + 1}`}
-                  className="absolute top-1 right-1 flex h-8 w-8 items-center justify-center rounded-full bg-background/85 text-sm font-bold"
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {files.length < rules.maxPhotosPerPost && (
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface has-focus-visible:outline-2 has-focus-visible:outline-primary">
-            Agregar fotos
-            <input type="file" accept="image/*" multiple onChange={pick} disabled={working} className="sr-only" />
-          </label>
-        )}
+        <PhotoPicker
+          files={files}
+          onChange={setFiles}
+          max={rules.maxPhotosPerPost}
+          onOverflow={() => setStatus({ status: "error", message: `Puedes subir hasta ${rules.maxPhotosPerPost} fotos por publicación.` })}
+          disabled={working}
+        />
       </fieldset>
 
       <div aria-live="polite" className="min-h-6">

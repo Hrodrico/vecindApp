@@ -120,7 +120,8 @@ export type WallAuthor = {
 /** Etiqueta del muro (Navidad, Fiestas Patrias, Avisos…), definida por el comité. */
 export type WallTag = { id: string; name: string; active: boolean };
 
-export type WallPhoto = { id: string; width: number; height: number };
+/** `sortOrder`: posición en la publicación; puede tener huecos si se quitaron fotos. */
+export type WallPhoto = { id: string; width: number; height: number; sortOrder: number };
 
 export type WallComment = {
   id: string;

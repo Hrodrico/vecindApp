@@ -47,6 +47,7 @@ export function wallPostItems(posts: WallPost[], tags: WallTag[], viewer: Reside
       canDelete: moderator || comment.author.id === viewer.id,
     })),
     canDelete: moderator || post.author.id === viewer.id,
+    canManagePhotos: moderator || (post.author.id === viewer.id && can(viewer.role, "wall:publish")),
     editHref: post.author.id === viewer.id && can(viewer.role, "wall:publish") ? wallPostEditHref(post.id) : undefined,
   }));
 }

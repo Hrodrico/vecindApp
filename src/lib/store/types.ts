@@ -107,8 +107,10 @@ export type DataStore = {
   /** Borra la publicación con sus fotos, me gusta y comentarios. */
   deleteWallPost(postId: string): Promise<void>;
   getWallPhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
-  /** Borra una foto de una publicación (registro y archivo). Con Supabase: su autor o la moderación (RLS). */
-  deleteWallPhoto(photoId: string): Promise<void>;
+  /** Quita fotos de una publicación (registro y archivo). Con Supabase, su autor o la moderación (RLS). */
+  deleteWallPhotos(photoIds: string[]): Promise<void>;
+  /** Deja las fotos en el orden de `photoIds` (todas las de la publicación). */
+  reorderWallPhotos(postId: string, photoIds: string[]): Promise<void>;
   setWallLike(postId: string, personId: string, liked: boolean): Promise<void>;
   addWallComment(postId: string, body: string, writer: WallWriter): Promise<void>;
   deleteWallComment(commentId: string): Promise<void>;

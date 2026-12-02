@@ -128,7 +128,7 @@ async function withLikes(
     body: post.body,
     tagId: post.tag_id ?? undefined,
     publishedAt: iso(post.published_at),
-    photos: post.wall_photos.toSorted((a, b) => a.sort_order - b.sort_order).map(({ id, width, height }) => ({ id, width, height })),
+    photos: post.wall_photos.toSorted((a, b) => a.sort_order - b.sort_order).map(({ id, width, height, sort_order }) => ({ id, width, height, sortOrder: sort_order })),
     likeCount: likes.filter((like) => like.post_id === post.id).length,
     likedByMe: likes.some((like) => like.post_id === post.id && like.person_id === viewerId),
     comments: post.wall_comments
@@ -526,14 +526,20 @@ export const supabaseStore: DataStore = {
     if (error) fail("borrar la publicación", error);
   },
 
-  async deleteWallPhoto(photoId) {
+  async deleteWallPhotos(photoIds) {
     const supabase = await createSupabaseClient();
     // * Primero el registro: si RLS no lo permite no borra nada y el archivo queda intacto.
-    const { data, error } = await supabase.from("wall_photos").delete().eq("id", photoId).select("storage_path");
+    const { data, error } = await supabase.from("wall_photos").delete().in("id", photoIds).select("storage_path");
     if (error) fail("borrar la foto", error);
     if (!data.length) throw new Error("No se pudo borrar la foto: no existe o no tienes permiso.");
     const { error: storageError } = await supabase.storage.from(WALL_BUCKET).remove(data.map((p) => p.storage_path));
     if (storageError) fail("borrar el archivo de la foto", storageError);
+  },
+
+  async reorderWallPhotos(postId, photoIds) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("reorder_wall_photos", { p_post_id: postId, p_photo_ids: photoIds });
+    if (error) fail("ordenar las fotos", error);
   },
 
   async getWallPhoto(photoId) {

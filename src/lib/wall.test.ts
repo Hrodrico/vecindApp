@@ -11,6 +11,9 @@ import {
   parseTagName,
   parseUpcomingEvent,
   photoInfo,
+  isPhotoOrder,
+  nextPhotoSortOrder,
+  photosOfPost,
   validatePhoto,
   visibleUpcomingEvents,
 } from "./wall";
@@ -51,6 +54,30 @@ describe("photoInfo", () => {
   it("rechaza lo que no es WebP ni JPEG, aunque diga serlo", () => {
     expect(photoInfo(new Uint8Array(text("<svg xmlns='http://www.w3.org/2000/svg'></svg>")))).toBeNull();
     expect(photoInfo(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]))).toBeNull();
+  });
+});
+
+describe("nextPhotoSortOrder", () => {
+  it("va después de la última foto, aunque haya huecos por fotos quitadas", () => {
+    expect(nextPhotoSortOrder([])).toBe(0);
+    expect(nextPhotoSortOrder([{ sortOrder: 0 }, { sortOrder: 1 }])).toBe(2);
+    expect(nextPhotoSortOrder([{ sortOrder: 4 }, { sortOrder: 2 }])).toBe(5);
+  });
+});
+
+describe("photosOfPost / isPhotoOrder", () => {
+  const photos = [{ id: "a" }, { id: "b" }, { id: "c" }];
+
+  it("solo considera fotos de la publicación, sin repetir", () => {
+    expect(photosOfPost(photos, ["b", "x", "b", "a"])).toEqual(["b", "a"]);
+    expect(photosOfPost(photos, [])).toEqual([]);
+  });
+
+  it("un orden trae cada foto una sola vez", () => {
+    expect(isPhotoOrder(photos, ["c", "a", "b"])).toBe(true);
+    expect(isPhotoOrder(photos, ["c", "a"])).toBe(false);
+    expect(isPhotoOrder(photos, ["c", "a", "a"])).toBe(false);
+    expect(isPhotoOrder(photos, ["c", "a", "x"])).toBe(false);
   });
 });
 

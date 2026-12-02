@@ -63,6 +63,25 @@ export function photoInfo(bytes: Uint8Array): PhotoInfo | null {
   return null;
 }
 
+/**
+ * Posición de una foto que se agrega a una publicación ya publicada: después de la última. Se
+ * usa la mayor y no la cantidad, porque al quitar fotos quedan huecos y la posición es única.
+ */
+export function nextPhotoSortOrder(photos: { sortOrder: number }[]): number {
+  return photos.reduce((max, photo) => Math.max(max, photo.sortOrder + 1), 0);
+}
+
+/** Fotos pedidas que son de la publicación, sin repetir (lo demás se ignora). */
+export function photosOfPost(photos: { id: string }[], requested: string[]): string[] {
+  const own = new Set(photos.map((photo) => photo.id));
+  return [...new Set(requested)].filter((id) => own.has(id));
+}
+
+/** Un orden nuevo es válido si trae cada foto de la publicación exactamente una vez. */
+export function isPhotoOrder(photos: { id: string }[], order: string[]): boolean {
+  return order.length === photos.length && photosOfPost(photos, order).length === photos.length;
+}
+
 /** Valida una foto ya subida contra las reglas del condominio. Devuelve el error o null. */
 export function validatePhoto(bytes: Uint8Array, rules: WallRules): { ok: true; info: PhotoInfo } | { ok: false; message: string } {
   const info = photoInfo(bytes);
