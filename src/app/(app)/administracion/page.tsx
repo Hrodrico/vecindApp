@@ -12,6 +12,7 @@ import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
+import { AUDIT_HREF } from "./auditoria/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
@@ -73,6 +74,23 @@ async function AdminContent() {
 
   return (
     <div className="space-y-8">
+      {can(resident.role, "audit:view") && (
+        <section aria-labelledby="auditoria" className="space-y-3">
+          <h2 id="auditoria" className="text-lg font-semibold">
+            Auditoría
+          </h2>
+          <Link
+            href={AUDIT_HREF}
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+          >
+            <span>
+              <span className="block font-semibold">Quién cambió o borró qué</span>
+              <span className="block text-sm text-muted">Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves.</span>
+            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+          </Link>
+        </section>
+      )}
       {can(resident.role, "residents:manage") && (
         <section aria-labelledby="vecinos" className="space-y-3">
           <h2 id="vecinos" className="text-lg font-semibold">

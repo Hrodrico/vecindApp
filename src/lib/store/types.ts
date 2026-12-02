@@ -1,6 +1,8 @@
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { PhotoType, PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
+  AuditAction,
+  AuditEntry,
   BusySlot,
   CommunityDirectory,
   Member,
@@ -56,6 +58,9 @@ export const duplicateMessages = {
   membership: "La persona ya está en esa vivienda.",
 } as const;
 
+/** Página de la auditoría, del cambio más reciente al más antiguo. */
+export type AuditQuery = { actions: AuditAction[]; tables?: string[]; page: number; perPage: number };
+
 export type PersonMove = { fromUnitId: string; toUnitId: string; vehicleIds: string[]; relation?: UnitRelation };
 
 export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
@@ -84,6 +89,8 @@ export type DataStore = {
   /** Mudanza: mueve a la persona y las patentes elegidas a otra vivienda (y, si se indica, cambia su relación). */
   movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
   addVehicle(unitId: string, plate: string): Promise<ChangeResult>;
+  /** Auditoría (solo el super administrador; con Supabase, RLS). En modo demo no hay: devuelve vacío. */
+  getAuditLog(query: AuditQuery): Promise<{ entries: AuditEntry[]; total: number }>;
   deleteVehicle(vehicleId: string): Promise<ChangeResult>;
   /** Quién inició sesión. null si nadie (o si su correo ya no está habilitado). */
   getCurrentMember(): Promise<Member | null>;

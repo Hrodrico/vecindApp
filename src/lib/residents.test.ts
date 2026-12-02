@@ -33,6 +33,7 @@ const people: Person[] = [
   person({ id: "dani", name: "Dani Baja", active: false, memberships: [{ unitId: "u2", relation: "tenant" }] }),
   person({ id: "eli", name: "Eli Sin Casa" }),
   person({ id: "conserje", name: "Conserjería", role: "concierge" }),
+  person({ id: "super", name: "Super Administrador", role: "superadmin" }),
 ];
 
 const vehicles = [
@@ -66,7 +67,7 @@ describe("neighborUnits", () => {
 });
 
 describe("personas fuera de una vivienda", () => {
-  it("lista vecinos activos sin vivienda y vecinos dados de baja, sin el personal", () => {
+  it("lista vecinos activos sin vivienda y vecinos dados de baja, sin el personal ni el super administrador", () => {
     expect(peopleWithoutUnit(people).map((p) => p.id)).toEqual(["eli"]);
     expect(inactiveNeighbors(people).map((p) => p.id)).toEqual(["dani"]);
   });

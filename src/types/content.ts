@@ -270,3 +270,20 @@ export type ResidentsImport = {
     plates?: { unitCode: string; plate: string }[];
   }[];
 };
+
+/** Acción registrada en la auditoría (mismos valores que `audit_log.action`). */
+export type AuditAction = "INSERT" | "UPDATE" | "DELETE";
+
+/** Un cambio de la auditoría: quién, qué tabla y registro, y los datos de antes y después. */
+export type AuditEntry = {
+  id: string;
+  /** Tabla de la base, ej: "vehicles". */
+  table: string;
+  recordId?: string;
+  action: AuditAction;
+  /** Persona que hizo el cambio; sin ella, lo hizo el sistema (importación, tareas programadas). */
+  actorId?: string;
+  oldData?: Record<string, unknown>;
+  newData?: Record<string, unknown>;
+  createdAt: string;
+};

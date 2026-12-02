@@ -4,6 +4,7 @@ import { demoMode } from "@/lib/demo-mode";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
+  AuditEntry,
   BusySlot,
   CommunityDirectory,
   Member,
@@ -24,7 +25,7 @@ import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
-import type { ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter } from "./store/types";
+import type { AuditQuery, ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter } from "./store/types";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
@@ -34,7 +35,7 @@ import type { ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntr
  */
 const store = demoMode ? memoryStore : supabaseStore;
 
-export type { ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter };
+export type { AuditQuery, ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter };
 
 export function getUnits(): Promise<Unit[]> {
   return store.getUnits();
@@ -89,6 +90,11 @@ export function addVehicle(unitId: string, plate: string): Promise<ChangeResult>
 
 export function deleteVehicle(vehicleId: string): Promise<ChangeResult> {
   return store.deleteVehicle(vehicleId);
+}
+
+/** Auditoría: solo el super administrador (ver lib/audit.ts para describir cada cambio). */
+export function getAuditLog(query: AuditQuery): Promise<{ entries: AuditEntry[]; total: number }> {
+  return store.getAuditLog(query);
 }
 
 /** Quién inició sesión y sus viviendas. Una vez por petición: varias partes de la página lo piden. */

@@ -1,0 +1,56 @@
+import { site } from "@/lib/site";
+import { formatMoment } from "@/lib/datetime";
+import { auditAreas, auditChanges, auditFilters, auditSentence, auditTarget, type AuditArea, type AuditContext, type AuditFilter } from "@/lib/audit";
+import { roleLabels } from "@/lib/roles";
+import type { AuditEntry, Person, Unit } from "@/types/content";
+import type { AuditItem } from "@/components/audit/AuditList";
+
+/** Convierte la auditoría en lo que muestra la lista. */
+
+export const AUDIT_HREF = "/administracion/auditoria";
+export const AUDIT_PER_PAGE = 30;
+
+/** Enlace con los filtros: se omiten los valores por defecto para que la URL quede corta. */
+export function auditHref(filter: AuditFilter, area: AuditArea | undefined, page = 1): string {
+  const params = new URLSearchParams();
+  if (filter !== "changes") params.set("accion", auditFilters[filter].slug);
+  if (area) params.set("area", auditAreas[area].slug);
+  if (page > 1) params.set("pagina", String(page));
+  const query = params.toString();
+  return query ? `${AUDIT_HREF}?${query}` : AUDIT_HREF;
+}
+
+export function auditContext(units: Unit[], people: Person[], now: Date): AuditContext {
+  return {
+    units: new Map(units.map((unit) => [unit.id, unit.label])),
+    people: new Map(people.map((person) => [person.id, person.name])),
+    spots: new Map(site.parking.spots.map((spot) => [spot.id, spot.label])),
+    now,
+    locale: site.locale,
+    timeZone: site.timeZone,
+  };
+}
+
+const tones = { INSERT: ["created", "Agregó"], UPDATE: ["updated", "Editó"], DELETE: ["deleted", "Borró"] } as const;
+
+export function auditItems(entries: AuditEntry[], people: Person[], context: AuditContext): AuditItem[] {
+  const byId = new Map(people.map((person) => [person.id, person]));
+  // * Una edición sin cambios visibles (ej: el vínculo de la cuenta, registrado antes de ignorarlo en la base) no aporta.
+  const shown = entries.filter((entry) => entry.action !== "UPDATE" || auditChanges(entry, context).length > 0);
+  return shown.map((entry) => {
+    const actor = entry.actorId ? byId.get(entry.actorId) : undefined;
+    const [tone, toneLabel] = tones[entry.action];
+    return {
+      id: entry.id,
+      // * Con su perfil: deja claro si fue la administración, conserjería o un vecino.
+      actor: actor ? `${actor.name} (${roleLabels[actor.role]})` : entry.actorId ? "Una persona ya eliminada" : "El sistema",
+      sentence: auditSentence(entry),
+      target: auditTarget(entry, context) || undefined,
+      when: formatMoment(new Date(entry.createdAt), context.now, context.locale, context.timeZone),
+      tone,
+      toneLabel,
+      changes: auditChanges(entry, context),
+    };
+  });
+}
+

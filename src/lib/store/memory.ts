@@ -189,6 +189,11 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  // * La auditoría la escriben los triggers de la base: el modo demo no la tiene.
+  async getAuditLog() {
+    return { entries: [], total: 0 };
+  },
+
   async deleteVehicle(vehicleId) {
     store.vehicles = store.vehicles.filter((vehicle) => vehicle.id !== vehicleId);
     return { ok: true };

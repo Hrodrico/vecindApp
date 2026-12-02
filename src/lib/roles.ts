@@ -2,6 +2,7 @@ import type { ResidentRole } from "@/types/content";
 
 /** Acciones que dependen del perfil. Al sumar módulos (muro, eventos) se agregan aquí. */
 export type Permission =
+  | "audit:view"
   | "modules:manage"
   | "parking:view-all"
   | "parking:cancel-any"
@@ -24,6 +25,8 @@ export const roleLabels: Record<ResidentRole, string> = {
 
 // * El super administrador no aparece: tiene todos los permisos por definición.
 const grants: Record<Permission, ResidentRole[]> = {
+  // * Auditoría (quién creó, cambió o borró qué, con datos personales): solo el super administrador.
+  "audit:view": [],
   "modules:manage": ["committee", "admin"],
   // * Ocupación de estacionamientos: quién reservó cada uno (nombres y viviendas). Solo personal del condominio.
   "parking:view-all": ["concierge", "admin"],

@@ -1,0 +1,225 @@
+import { formatMoment } from "@/lib/datetime";
+import { formatPlate } from "@/lib/plate";
+import { relationLabels } from "@/lib/residents";
+import { isRole, roleLabels } from "@/lib/roles";
+import { formatRut } from "@/lib/rut";
+import { visitorKindLabels, visitorParkingLabels } from "@/lib/visitors";
+import { excerpt } from "@/lib/wall";
+import type { AuditAction, AuditEntry, UnitRelation, VisitorKind, VisitorParking } from "@/types/content";
+
+/**
+ * Reglas para mostrar la auditoría (solo el super administrador): agrupar las tablas por área,
+ * redactar cada cambio ("Ana Pérez borró la patente BBCC-12 · Casa 7") y listar qué campos cambiaron,
+ * con viviendas, personas, perfiles y fechas por su nombre y no por su id.
+ */
+
+export type AuditArea = "residents" | "parking" | "visitors" | "wall" | "community" | "settings";
+
+/** `slug`: cómo va en la URL (?area=vecinos), en español como las rutas. */
+export const auditAreas: Record<AuditArea, { slug: string; label: string; tables: string[] }> = {
+  residents: { slug: "vecinos", label: "Vecinos", tables: ["people", "unit_members", "vehicles", "units"] },
+  parking: { slug: "estacionamientos", label: "Estacionamientos", tables: ["parking_reservations", "parking_spots"] },
+  visitors: { slug: "visitas", label: "Visitas", tables: ["visitor_entries"] },
+  wall: { slug: "muro", label: "Muro", tables: ["wall_posts", "wall_photos", "wall_comments", "wall_tags", "upcoming_events"] },
+  community: {
+    slug: "comunidad",
+    label: "Comunidad",
+    tables: ["directory_groups", "directory_contacts", "directory_bank_accounts", "directory_links", "directory_notes"],
+  },
+  settings: { slug: "configuracion", label: "Configuración", tables: ["communities", "community_settings"] },
+};
+
+/** Qué acciones se ven: por defecto, lo que se editó o borró (lo que suele generar dudas). */
+export type AuditFilter = "changes" | "deleted" | "all";
+
+export const auditFilters: Record<AuditFilter, { slug: string; label: string; actions: AuditAction[] }> = {
+  changes: { slug: "cambios", label: "Editó y borró", actions: ["UPDATE", "DELETE"] },
+  deleted: { slug: "borrados", label: "Solo borrados", actions: ["DELETE"] },
+  all: { slug: "todo", label: "Todo", actions: ["INSERT", "UPDATE", "DELETE"] },
+};
+
+/** Filtros de la URL (?accion=cambios&area=vecinos), con valores por defecto si no vienen o no sirven. */
+export function parseAuditParams(params: Record<string, string | string[] | undefined>): { filter: AuditFilter; area?: AuditArea } {
+  const value = (key: string) => (typeof params[key] === "string" ? params[key] : undefined);
+  const bySlug = <K extends string>(options: Record<K, { slug: string }>, slug: string | undefined) =>
+    (Object.keys(options) as K[]).find((key) => options[key].slug === slug);
+  return { filter: bySlug(auditFilters, value("accion")) ?? "changes", area: bySlug(auditAreas, value("area")) };
+}
+
+/** Nombres para mostrar ids y fechas: viviendas, personas y estacionamientos del condominio. */
+export type AuditContext = {
+  units: Map<string, string>;
+  people: Map<string, string>;
+  spots: Map<string, string>;
+  now: Date;
+  locale: string;
+  timeZone: string;
+};
+
+type Data = Record<string, unknown>;
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+/** Qué es cada registro, con artículo: "la patente", "la reserva"… */
+const nouns: Record<string, string> = {
+  people: "a la persona",
+  unit_members: "a una persona en una vivienda",
+  vehicles: "la patente",
+  units: "la vivienda",
+  parking_reservations: "la reserva",
+  parking_spots: "el estacionamiento",
+  visitor_entries: "el ingreso de",
+  wall_posts: "la publicación",
+  wall_photos: "una foto del muro",
+  wall_comments: "un comentario",
+  wall_tags: "la etiqueta",
+  upcoming_events: "el próximo evento",
+  directory_groups: "un grupo del directorio",
+  directory_contacts: "el contacto",
+  directory_bank_accounts: "la cuenta bancaria",
+  directory_links: "el enlace",
+  directory_notes: "la información útil",
+  communities: "el condominio",
+  community_settings: "la configuración",
+};
+
+const verbs: Record<AuditAction, string> = { INSERT: "agregó", UPDATE: "editó", DELETE: "borró" };
+
+/** Verbo del cambio; algunos cambios tienen uno más claro que "editó" (ej: cancelar una reserva). */
+function verbFor(entry: AuditEntry): string {
+  const before = entry.oldData ?? {};
+  const after = entry.newData ?? {};
+  if (entry.action === "UPDATE") {
+    if (entry.table === "parking_reservations" && !before.cancelled_at && after.cancelled_at) return "canceló";
+    if (entry.table === "people" && before.active === true && after.active === false) return "dio de baja";
+    if (entry.table === "people" && before.active === false && after.active === true) return "reactivó";
+    if (entry.table === "visitor_entries" && !before.exited_at && after.exited_at) return "registró la salida de";
+  }
+  if (entry.table === "visitor_entries" && entry.action === "INSERT") return "registró";
+  return verbs[entry.action];
+}
+
+/** Ej: "borró la patente", "canceló la reserva", "registró el ingreso de". */
+export function auditSentence(entry: AuditEntry): string {
+  const verb = verbFor(entry);
+  // * "registró la salida de" ya dice qué es: no se repite "el ingreso de".
+  if (verb === "registró la salida de") return verb;
+  return `${verb} ${nouns[entry.table] ?? `un registro de ${entry.table}`}`;
+}
+
+/** De qué registro se trata, ej: "BBCC-12 · Casa 7" o "Ana Pérez · Casa 12". */
+export function auditTarget(entry: AuditEntry, context: AuditContext): string {
+  const data: Data = { ...entry.oldData, ...entry.newData };
+  const unit = context.units.get(text(data.unit_id));
+  const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" · ");
+  switch (entry.table) {
+    case "people":
+      return text(data.full_name);
+    case "unit_members":
+      return join(context.people.get(text(data.person_id)), unit);
+    case "vehicles":
+      return join(formatPlate(text(data.plate)), unit);
+    case "parking_reservations":
+      return join(context.spots.get(text(data.spot_id)), unit, data.starts_at ? moment(text(data.starts_at), context) : undefined);
+    case "visitor_entries":
+      return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
+    case "wall_comments":
+      return `"${excerpt(text(data.body), 60).text}"`;
+    case "community_settings":
+      return "";
+    default:
+      return text(data.title) || text(data.name) || text(data.label) || text(data.full_name);
+  }
+}
+
+/** Campos que no aportan al leer un cambio (ids internos y las marcas de auditoría). */
+const hidden = new Set(["id", "community_id", "created_at", "created_by", "updated_at", "updated_by", "auth_user_id", "storage_path", "sort_order"]);
+
+const fieldLabels: Record<string, string> = {
+  full_name: "Nombre",
+  name: "Nombre",
+  label: "Nombre",
+  title: "Título",
+  body: "Texto",
+  email: "Correo",
+  phone: "Teléfono",
+  rut: "RUT",
+  foreign_id: "Documento",
+  role: "Perfil",
+  active: "Activo",
+  relation: "Relación con la vivienda",
+  plate: "Patente",
+  unit_id: "Vivienda",
+  person_id: "Persona",
+  author_id: "Autor",
+  spot_id: "Estacionamiento",
+  starts_at: "Desde",
+  ends_at: "Hasta",
+  cancelled_at: "Cancelada",
+  cancelled_by: "Cancelada por",
+  counts_toward_limit: "Cuenta para el límite",
+  first_name: "Nombre",
+  last_name: "Apellido",
+  kind: "Tipo",
+  parking: "Dónde estaciona",
+  entered_at: "Entrada",
+  exited_at: "Salida",
+  notes: "Notas",
+  published_at: "Publicada",
+  tag_id: "Etiqueta",
+  inactive_note: "Nota de mantención",
+  disabled_toggles: "Secciones apagadas",
+  link_url: "Enlace",
+  location: "Lugar",
+};
+
+function moment(iso: string, context: AuditContext): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : formatMoment(date, context.now, context.locale, context.timeZone);
+}
+
+/** Un valor legible: nombres en vez de ids, fechas locales, Sí/No y "—" si está vacío. */
+function formatValue(field: string, value: unknown, context: AuditContext): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Sí" : "No";
+  if (Array.isArray(value)) return value.length ? value.join(", ") : "—";
+  if (typeof value === "object") return JSON.stringify(value);
+  const raw = String(value);
+  if (field === "role" && isRole(raw)) return roleLabels[raw];
+  if (field === "relation" && raw in relationLabels) return relationLabels[raw as UnitRelation];
+  if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
+  if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
+  if (field === "plate") return formatPlate(raw);
+  if (field === "rut") return formatRut(raw);
+  if (field === "unit_id") return context.units.get(raw) ?? raw;
+  if (field === "spot_id") return context.spots.get(raw) ?? raw;
+  if (["person_id", "author_id", "cancelled_by"].includes(field)) return context.people.get(raw) ?? raw;
+  if (field.endsWith("_at")) return moment(raw, context);
+  return raw;
+}
+
+export type AuditChange = { field: string; before?: string; after?: string };
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * Qué cambió: en una edición, solo los campos distintos (antes → después); al agregar, lo que quedó;
+ * al borrar, lo que había.
+ */
+export function auditChanges(entry: AuditEntry, context: AuditContext): AuditChange[] {
+  const before = entry.oldData ?? {};
+  const after = entry.newData ?? {};
+  const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((field) => !hidden.has(field));
+  return fields.flatMap((field): AuditChange[] => {
+    const label = fieldLabels[field] ?? field;
+    if (entry.action === "UPDATE") {
+      return same(before[field], after[field])
+        ? []
+        : [{ field: label, before: formatValue(field, before[field], context), after: formatValue(field, after[field], context) }];
+    }
+    const value = entry.action === "INSERT" ? after[field] : before[field];
+    if (value === null || value === undefined || value === "") return [];
+    const shown = formatValue(field, value, context);
+    return [entry.action === "INSERT" ? { field: label, after: shown } : { field: label, before: shown }];
+  });
+}

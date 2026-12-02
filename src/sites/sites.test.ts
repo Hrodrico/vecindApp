@@ -149,8 +149,8 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       }
     });
 
-    it("tiene una persona por cada perfil (salvo super administrador): los E2E con Supabase entran como ellas", () => {
-      for (const role of roles.filter((role) => role !== "superadmin")) {
+    it("tiene una persona por cada perfil: los E2E con Supabase entran como ellas", () => {
+      for (const role of roles) {
         expect(demo.residents.some((resident) => resident.role === role), role).toBe(true);
       }
     });

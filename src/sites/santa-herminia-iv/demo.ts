@@ -34,6 +34,8 @@ export const vehicles = units.slice(0, 20).map((unit, i) => ({ unitId: unit.id, 
 const staff: Resident[] = [
   { id: "conserjeria-demo", name: "Conserjería demo", email: "conserjeria@demo.invalid", role: "concierge" },
   { id: "administracion-demo", name: "Administración demo", email: "administracion@demo.invalid", role: "admin" },
+  // * Quien mantiene la app; no necesita vivienda. Los E2E con Supabase entran como él (ej: auditoría).
+  { id: "superadmin-demo", name: "Super administrador demo", email: "superadmin@demo.invalid", role: "superadmin" },
 ];
 
 export const residents: Resident[] = [...neighbors, ...staff];
