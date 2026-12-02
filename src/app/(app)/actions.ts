@@ -35,7 +35,7 @@ import {
 } from "@/lib/visitors";
 import { currentForUnit } from "@/lib/parking";
 import { formatPlate, normalizePlate } from "@/lib/plate";
-import { formatRut, normalizeRut } from "@/lib/rut";
+import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { isContractedToggle } from "@/lib/features";
 import { formatMoment, formatRange, localTime, zonedToUtc } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
@@ -165,6 +165,7 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       firstName: field("firstName"),
       lastName: field("lastName"),
       rut: field("rut"),
+      foreignDocument: field("foreignDocument"),
       phone: field("phone"),
       plate: field("plate"),
       foreignPlate: field("foreignPlate"),
@@ -230,20 +231,23 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
   };
 }
 
-/** Datos del último ingreso con esa patente o ese RUT, para no volver a escribirlos (visitas frecuentes). */
-export async function findVisitorAction(query: { plate?: string; rut?: string }): Promise<KnownVisitor | null> {
+/** Datos del último ingreso con esa patente, ese RUT o ese documento, para no volver a escribirlos (visitas frecuentes). */
+export async function findVisitorAction(query: { plate?: string; rut?: string; foreignId?: string }): Promise<KnownVisitor | null> {
   const { resident } = await getSession();
   if (!can(resident.role, "visitors:manage")) return null;
   const plate = query.plate ? (normalizePlate(query.plate) ?? normalizePlate(query.plate, { foreign: true }) ?? undefined) : undefined;
   const rut = query.rut ? (normalizeRut(query.rut) ?? undefined) : undefined;
-  if (!plate && !rut) return null;
-  const last = await findLastVisitor({ plate, rut });
+  const foreignId = query.foreignId ? (normalizeForeignId(query.foreignId) ?? undefined) : undefined;
+  if (!plate && !rut && !foreignId) return null;
+  const last = await findLastVisitor({ plate, rut, foreignId });
   if (!last) return null;
   return {
     kind: last.kind,
     firstName: last.firstName,
     lastName: last.lastName,
-    rut: formatRut(last.rut),
+    // * Un extranjero vuelve con su documento en el mismo campo y la casilla marcada.
+    rut: last.rut ? formatRut(last.rut) : (last.foreignId ?? ""),
+    foreignDocument: Boolean(last.foreignId),
     phone: last.phone ?? "",
     plate: last.plate ? formatPlate(last.plate) : "",
     lastVisit: formatMoment(new Date(last.enteredAt), new Date(), site.locale, site.timeZone),

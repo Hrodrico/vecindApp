@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { normalizeEmail, normalizePhone } from "@/lib/contact";
 import { normalizePlate } from "@/lib/plate";
-import { normalizeRut } from "@/lib/rut";
+import { normalizeForeignId, normalizeRut } from "@/lib/rut";
 
 /**
  * Campos que se repiten en varios formularios (visitas, vecinos): el mismo esquema zod valida en el
@@ -64,13 +64,31 @@ export const optionalMobileSchema = z.string().transform((value, ctx) => {
   return phone;
 });
 
-/** RUT opcional: vacío → undefined. */
-export const optionalRutSchema = z.string().transform((value, ctx) => {
-  if (!value.trim()) return undefined;
-  const parsed = rutSchema.safeParse(value);
-  if (!parsed.success) {
-    ctx.addIssue({ code: "custom", message: parsed.error.issues[0]?.message ?? "El RUT no es válido." });
-    return z.NEVER;
-  }
-  return parsed.data;
-});
+/** Documento de identidad: RUT chileno o, si es extranjera sin RUT, su pasaporte o documento. */
+export type IdentityDocument = { rut?: string; foreignId?: string };
+
+const foreignIdMessage = "Escribe el pasaporte o documento (4 a 20 letras y números).";
+
+/**
+ * Documento según la casilla "Es extranjero (sin RUT)": RUT con dígito verificador válido o pasaporte.
+ * Con `required` (visitas) no puede ir vacío; sin él (vecinos), vacío es "sin documento".
+ */
+export function documentSchema(foreign: boolean, required: boolean) {
+  return z.string().transform((value, ctx): IdentityDocument => {
+    if (!value.trim() && !required) return {};
+    if (foreign) {
+      const foreignId = normalizeForeignId(value);
+      if (!foreignId) {
+        ctx.addIssue({ code: "custom", message: foreignIdMessage });
+        return z.NEVER;
+      }
+      return { foreignId };
+    }
+    const parsed = rutSchema.safeParse(value);
+    if (!parsed.success) {
+      ctx.addIssue({ code: "custom", message: parsed.error.issues[0]?.message ?? "El RUT no es válido." });
+      return z.NEVER;
+    }
+    return { rut: parsed.data };
+  });
+}

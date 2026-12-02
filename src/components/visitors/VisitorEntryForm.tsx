@@ -2,7 +2,7 @@
 
 import { useActionState, useCallback, useState } from "react";
 import { formatPlate, normalizePlate } from "@/lib/plate";
-import { formatRut, normalizeRut } from "@/lib/rut";
+import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { parseVisitorEntry, rutFromIdCardQr, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -33,7 +33,9 @@ export type KnownVisitor = {
   kind: string;
   firstName: string;
   lastName: string;
+  /** RUT con puntos, o el documento si es extranjera (`foreignDocument`). */
   rut: string;
+  foreignDocument: boolean;
   phone: string;
   plate: string;
   /** Ej: "Hoy, 10:15". */
@@ -55,8 +57,8 @@ type Props = {
   idScan: boolean;
   /** Server Action que recibe los campos del formulario. */
   action: (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
-  /** Busca el último ingreso con esa patente o ese RUT. */
-  findAction: (query: { plate?: string; rut?: string }) => Promise<KnownVisitor | null>;
+  /** Busca el último ingreso con esa patente, ese RUT o ese documento extranjero. */
+  findAction: (query: { plate?: string; rut?: string; foreignId?: string }) => Promise<KnownVisitor | null>;
 };
 
 const empty = (kind: string, parking: string): VisitorFormFields => ({
@@ -65,6 +67,7 @@ const empty = (kind: string, parking: string): VisitorFormFields => ({
   firstName: "",
   lastName: "",
   rut: "",
+  foreignDocument: "",
   phone: "",
   plate: "",
   foreignPlate: "",
@@ -98,7 +101,7 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
 
   /** Visita frecuente: completa lo que esté vacío con su último ingreso. */
   const lookup = useCallback(
-    async (query: { plate?: string; rut?: string }) => {
+    async (query: { plate?: string; rut?: string; foreignId?: string }) => {
       const visitor = await findAction(query);
       if (!visitor) return;
       setValues((current) => ({
@@ -107,6 +110,7 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
         firstName: current.firstName || visitor.firstName,
         lastName: current.lastName || visitor.lastName,
         rut: current.rut || visitor.rut,
+        foreignDocument: current.rut ? current.foreignDocument : visitor.foreignDocument ? "on" : "",
         phone: current.phone || visitor.phone,
         plate: current.plate || visitor.plate,
       }));
@@ -149,6 +153,7 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
     !usesOwnReservation &&
     load >= maxPerUnit;
   const unitLabel = units.find((unit) => unit.value === values.unitId)?.label;
+  const foreign = values.foreignDocument === "on";
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
@@ -221,25 +226,47 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
           onBlur={() => validate("lastName")}
         />
         <div>
+          {/* * Un mismo campo: RUT o, si es extranjera sin RUT chileno, su pasaporte o documento. */}
           <TextField
             id="visitor-rut"
             name="rut"
-            label="RUT"
+            label={foreign ? "Pasaporte o documento" : "RUT"}
             autoComplete="off"
-            placeholder="12.345.678-5"
-            hint="Con o sin puntos; se revisa el dígito verificador."
+            placeholder={foreign ? "AAB123456" : "12.345.678-5"}
+            hint={foreign ? "El número de su pasaporte o documento de identidad." : "Con o sin puntos; se revisa el dígito verificador."}
             value={values.rut}
             error={errors.rut}
             onChange={(e) => change("rut", e.target.value)}
             onBlur={() => {
-              const rut = normalizeRut(values.rut);
               validate("rut");
+              if (foreign) {
+                const foreignId = normalizeForeignId(values.rut);
+                if (!foreignId) return;
+                setValues((current) => ({ ...current, rut: foreignId }));
+                if (!values.firstName) lookup({ foreignId });
+                return;
+              }
+              const rut = normalizeRut(values.rut);
               if (!rut) return;
               setValues((current) => ({ ...current, rut: formatRut(rut) }));
               if (!values.firstName) lookup({ rut });
             }}
           />
-          {idScan && (
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="foreignDocument"
+              checked={foreign}
+              onChange={(e) => {
+                const next = { ...values, foreignDocument: e.target.checked ? "on" : "" };
+                setValues(next);
+                if (values.rut) validate("rut", next);
+              }}
+              className="h-5 w-5 accent-primary"
+            />
+            Es extranjero (sin RUT chileno)
+          </label>
+          {idScan && !foreign && (
             <div className="mt-2">
               <IdScanner parse={rutFromIdCardQr} onScan={onScan} />
             </div>

@@ -67,6 +67,7 @@ export async function savePersonAction(_prev: ResidentFormState, formData: FormD
     email: field(formData, "email"),
     phone: field(formData, "phone"),
     rut: field(formData, "rut"),
+    foreignDocument: field(formData, "foreignDocument"),
     role: field(formData, "role"),
   });
   if (!parsed.ok) return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };

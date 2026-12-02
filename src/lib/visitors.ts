@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { overlaps } from "@/lib/parking";
-import { MAX_NAME, plateSchema, requiredText, rutSchema } from "@/lib/form-schemas";
+import { documentSchema, MAX_NAME, plateSchema, requiredText } from "@/lib/form-schemas";
 import { normalizeRut } from "@/lib/rut";
 import { normalizeSearch } from "@/lib/search";
 import type { BusySlot, ParkingReservation, VisitorEntry, VisitorEntryInput, VisitorKind, VisitorParking } from "@/types/content";
@@ -71,7 +71,10 @@ export type VisitorFormFields = {
   kind: string;
   firstName: string;
   lastName: string;
+  /** RUT o, con `foreignDocument`, el pasaporte o documento de una visita extranjera. */
   rut: string;
+  /** "on" si es extranjera sin RUT chileno. */
+  foreignDocument: string;
   phone: string;
   plate: string;
   /** "on" si la patente es extranjera (sin formato chileno). */
@@ -93,7 +96,6 @@ function baseSchema(context: { unitIds: string[] }) {
     kind: z.enum(visitorKinds as [VisitorKind, ...VisitorKind[]], { error: "Elige el tipo de visita." }),
     firstName: nameSchema("nombre"),
     lastName: nameSchema("apellido"),
-    rut: rutSchema,
     phone: phoneSchema,
     parking: z.enum(visitorParkingOptions as [VisitorParking, ...VisitorParking[]], { error: "Indica dónde deja el vehículo." }),
   });
@@ -101,8 +103,8 @@ function baseSchema(context: { unitIds: string[] }) {
 
 /**
  * Valida y normaliza el formulario de ingreso y devuelve el error de cada campo.
- * * La patente y el estacionamiento se validan aparte (dependen de dónde deja el vehículo) y siempre,
- * * aunque haya otros campos inválidos: así cada campo se marca al salir de él.
+ * * El documento, la patente y el estacionamiento se validan aparte (dependen de otra casilla o de
+ * * dónde deja el vehículo) y siempre, aunque haya otros campos inválidos: así cada campo se marca al salir de él.
  */
 export function parseVisitorEntry(fields: VisitorFormFields, context: { unitIds: string[]; spots: ParkingSpot[] }): ParsedVisitor {
   const fieldErrors: FieldErrors = {};
@@ -113,6 +115,10 @@ export function parseVisitorEntry(fields: VisitorFormFields, context: { unitIds:
       if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
     }
   }
+
+  // * Toda visita se identifica: RUT o, si es extranjera, su pasaporte o documento.
+  const document = documentSchema(fields.foreignDocument === "on", true).safeParse(fields.rut);
+  if (!document.success) fieldErrors.rut = document.error.issues[0]?.message;
 
   let plate: string | undefined;
   if (fields.parking !== "none") {
@@ -128,9 +134,9 @@ export function parseVisitorEntry(fields: VisitorFormFields, context: { unitIds:
   }
 
   const first = Object.values(fieldErrors)[0];
-  if (!base.success || first) return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
-  const { unitId, kind, firstName, lastName, rut, phone, parking } = base.data;
-  return { ok: true, input: { unitId, kind, firstName, lastName, rut, phone, plate, parking, spotId } };
+  if (!base.success || !document.success || first) return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
+  const { unitId, kind, firstName, lastName, phone, parking } = base.data;
+  return { ok: true, input: { unitId, kind, firstName, lastName, ...document.data, phone, plate, parking, spotId } };
 }
 
 /**
@@ -255,12 +261,12 @@ export function rutFromIdCardQr(text: string): string | null {
   }
 }
 
-/** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, RUT o vivienda. */
+/** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, RUT, documento o vivienda. */
 export function matchesVisitorQuery(entry: VisitorEntry, unitLabel: string, query: string): boolean {
   const words = normalizeSearch(query).split(" ").filter(Boolean);
   if (words.length === 0) return true;
   const haystack = normalizeSearch(
-    [entry.firstName, entry.lastName, unitLabel, entry.plate ?? "", entry.rut, entry.rut.replace("-", "")].join(" "),
+    [entry.firstName, entry.lastName, unitLabel, entry.plate ?? "", entry.rut ?? "", entry.rut?.replace("-", "") ?? "", entry.foreignId ?? ""].join(" "),
   );
   return words.every((word) => haystack.includes(word.replace(/[.-]/g, "")) || haystack.includes(word));
 }

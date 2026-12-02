@@ -95,7 +95,7 @@ describe("perfiles", () => {
 });
 
 describe("parsePerson", () => {
-  const fields = { name: " Ana Pérez ", email: " Ana@Demo.Invalid ", phone: "912345678", rut: "12.345.678-5", role: "resident" };
+  const fields = { name: " Ana Pérez ", email: " Ana@Demo.Invalid ", phone: "912345678", rut: "12.345.678-5", foreignDocument: "", role: "resident" };
 
   it("normaliza los datos de contacto", () => {
     expect(parsePerson(fields)).toEqual({
@@ -104,12 +104,18 @@ describe("parsePerson", () => {
     });
   });
 
+  it("un residente extranjero guarda su pasaporte en vez del RUT", () => {
+    const parsed = parsePerson({ ...fields, rut: "x 1234567", foreignDocument: "on" });
+    expect(parsed).toMatchObject({ ok: true, input: { foreignId: "X1234567" } });
+    if (parsed.ok) expect(parsed.input.rut).toBeUndefined();
+  });
+
   it("correo, celular y RUT son opcionales", () => {
     expect(parsePerson({ ...fields, email: "", phone: "", rut: "" })).toMatchObject({ ok: true, input: { email: undefined } });
   });
 
   it("marca cada campo inválido", () => {
-    const parsed = parsePerson({ name: "", email: "ana@", phone: "12", rut: "1-1", role: "jefe" });
+    const parsed = parsePerson({ name: "", email: "ana@", phone: "12", rut: "1-1", foreignDocument: "", role: "jefe" });
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(Object.keys(parsed.fieldErrors).toSorted()).toEqual(["email", "name", "phone", "role", "rut"]);
   });

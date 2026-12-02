@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRut, normalizeRut, rutCheckDigit } from "./rut";
+import { formatDocument, formatRut, normalizeForeignId, normalizeRut, rutCheckDigit } from "./rut";
 
 describe("rutCheckDigit", () => {
   it("calcula el dígito verificador, incluidos 0 y K", () => {
@@ -29,5 +29,19 @@ describe("formatRut", () => {
   it("agrega los puntos para mostrarlo", () => {
     expect(formatRut("12345678-5")).toBe("12.345.678-5");
     expect(formatRut("6-K")).toBe("6-K");
+  });
+});
+
+describe("documento extranjero", () => {
+  it("normaliza el pasaporte y rechaza lo que no sirve", () => {
+    expect(normalizeForeignId(" aab-123.456 ")).toBe("AAB123456");
+    expect(normalizeForeignId("ab1")).toBeNull();
+    expect(normalizeForeignId("Ñandú123")).toBeNull();
+  });
+
+  it("muestra RUT o documento", () => {
+    expect(formatDocument({ rut: "12345678-5" })).toBe("RUT 12.345.678-5");
+    expect(formatDocument({ foreignId: "AAB123456" })).toBe("Documento AAB123456");
+    expect(formatDocument({})).toBeUndefined();
   });
 });
