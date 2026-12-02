@@ -171,6 +171,104 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"maintenance_costs": {
+                  Row: {
+                    "amount": number | null,"community_id": string,"created_at": string,"created_by": string | null,"provider": string | null,"request_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"provider"?: string | null,"request_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"provider"?: string | null,"request_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_costs_community_id_request_id_fkey"
+      columns: ["community_id","request_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_requests"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
+                },"maintenance_photos": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"request_id": string,"sort_order": number,"storage_path": string,"updated_at": string,"updated_by": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"request_id": string,"sort_order"?: number,"storage_path": string,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"request_id"?: string,"sort_order"?: number,"storage_path"?: string,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_photos_community_id_request_id_fkey"
+      columns: ["community_id","request_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_requests"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
+                },"maintenance_requests": {
+                  Row: {
+                    "assignee": string | null,"category": string,"community_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"priority": Database["public"]['Enums']["maintenance_priority"],"reporter_id": string | null,"reporter_name": string | null,"resolved_at": string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at": string | null,"status": Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee"?: string | null,"category": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"reporter_name"?: string | null,"resolved_at"?: string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "assignee"?: string | null,"category"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"reporter_name"?: string | null,"resolved_at"?: string | null,"scope"?: Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title"?: string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_requests_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_requests_community_id_unit_id_fkey"
+      columns: ["community_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["community_id","id"]
+    },{
+      foreignKeyName: "maintenance_requests_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"maintenance_updates": {
+                  Row: {
+                    "author_id": string | null,"author_name": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"note": string | null,"request_id": string,"status": Database["public"]['Enums']["maintenance_status"],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"author_name"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"request_id": string,"status": Database["public"]['Enums']["maintenance_status"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "author_id"?: string | null,"author_name"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"request_id"?: string,"status"?: Database["public"]['Enums']["maintenance_status"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_updates_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_updates_community_id_request_id_fkey"
+      columns: ["community_id","request_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_requests"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
                 },"parking_reservations": {
                   Row: {
                     "cancelled_at": string | null,"cancelled_by": string | null,"community_id": string,"counts_toward_limit": boolean,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"person_id": string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -526,6 +624,9 @@ isOneToOne: false
             "cancel_parking_reservation":
 { Args: { "p_id": string }; Returns: boolean
                            },
+"change_maintenance_status":
+{ Args: { "p_amount"?: number,"p_assignee"?: string,"p_id": string,"p_note"?: string,"p_provider"?: string,"p_status": Database["public"]['Enums']["maintenance_status"] }; Returns: undefined
+                           },
 "current_community_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -575,7 +676,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "resident"|"committee"|"events"|"concierge"|"admin"|"superadmin","unit_relation": "owner"|"owner_spouse"|"tenant"|"other","visitor_kind": "visit"|"contractor","visitor_parking": "visitor_spot"|"unit_parking"|"street"|"none"
+            "app_role": "resident"|"committee"|"events"|"concierge"|"admin"|"superadmin","maintenance_priority": "normal"|"urgent","maintenance_scope": "common"|"unit","maintenance_status": "open"|"in_progress"|"resolved"|"discarded","unit_relation": "owner"|"owner_spouse"|"tenant"|"other","visitor_kind": "visit"|"contractor","visitor_parking": "visitor_spot"|"unit_parking"|"street"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -695,7 +796,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["resident", "committee", "events", "concierge", "admin", "superadmin"],"unit_relation": ["owner", "owner_spouse", "tenant", "other"],"visitor_kind": ["visit", "contractor"],"visitor_parking": ["visitor_spot", "unit_parking", "street", "none"]
+            "app_role": ["resident", "committee", "events", "concierge", "admin", "superadmin"],"maintenance_priority": ["normal", "urgent"],"maintenance_scope": ["common", "unit"],"maintenance_status": ["open", "in_progress", "resolved", "discarded"],"unit_relation": ["owner", "owner_spouse", "tenant", "other"],"visitor_kind": ["visit", "contractor"],"visitor_parking": ["visitor_spot", "unit_parking", "street", "none"]
           }
         }
 } as const

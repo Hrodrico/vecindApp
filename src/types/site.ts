@@ -24,7 +24,7 @@ export type ThemeColors = {
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
-export type ModuleKey = "parking" | "wall" | "visitors" | "community";
+export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "maintenance";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
@@ -70,15 +70,32 @@ export type VisitorRules = {
  * Fotos del muro. La app las comprime en el celular antes de subirlas (WebP, o JPEG si el navegador
  * no codifica WebP) y el servidor vuelve a validar cantidad, dimensiones y peso.
  */
-export type WallRules = {
-  /** Fotos por publicación. */
-  maxPhotosPerPost: number;
+/**
+ * Cómo se comprimen y validan las fotos que sube la gente (muro, mantención): el navegador las
+ * comprime (`lib/image-compress.ts`) y el servidor las vuelve a validar (`validatePhoto()`).
+ */
+export type PhotoRules = {
   /** Lado mayor en píxeles: las más grandes se reducen. */
   maxPhotoDimension: number;
   /** Peso máximo por foto ya comprimida, en bytes (tope del bucket: 2 MB). */
   maxPhotoBytes: number;
   /** Calidad inicial de compresión (0 a 1); baja sola si la foto supera el peso máximo. */
   photoQuality: number;
+};
+
+/** Categoría de una solicitud de mantención (ej: "Iluminación"). `id` se guarda en la base: no cambiarlo si ya hay solicitudes. */
+export type MaintenanceCategory = { id: string; label: string };
+
+/** Mantención: categorías del condominio, fotos por solicitud y cuántas se listan por página. */
+export type MaintenanceRules = PhotoRules & {
+  categories: MaintenanceCategory[];
+  maxPhotosPerRequest: number;
+  requestsPerPage: number;
+};
+
+export type WallRules = PhotoRules & {
+  /** Fotos por publicación. */
+  maxPhotosPerPost: number;
   /** Publicaciones por página en el muro (tarjetas). */
   postsPerPage: number;
   /** Caracteres del texto que muestra cada tarjeta; si es más largo se corta y ofrece "Ver más". */
@@ -158,4 +175,5 @@ export type SiteConfig = {
   };
   wall: WallRules;
   visitors: VisitorRules;
+  maintenance: MaintenanceRules;
 };

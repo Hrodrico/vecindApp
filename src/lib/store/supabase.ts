@@ -3,6 +3,7 @@ import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import type {
   AuditAction,
+  MaintenanceRequest,
   AuditEntry,
   ParkingReservation,
   Person,
@@ -16,7 +17,7 @@ import type {
   WallPost,
 } from "@/types/content";
 import type { Database } from "@/types/database";
-import { duplicateMessages, type ChangeResult, type DataStore } from "./types";
+import { duplicateMessages, type ChangeResult, type DataStore, type NewPhoto } from "./types";
 
 /**
  * Almacenamiento en Supabase. Cada consulta va con la sesión del usuario, así que RLS decide qué ve:
@@ -103,7 +104,87 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
 }
 
 const WALL_BUCKET = "wall";
+const MAINTENANCE_BUCKET = "maintenance";
 const extensions = { "image/webp": "webp", "image/jpeg": "jpg" } as const;
+
+type Supabase = Awaited<ReturnType<typeof createSupabaseClient>>;
+
+/**
+ * Sube una foto a `<community>/<folder>/<id>.<ext>` y guarda su fila con `insertRow`. Si la fila no se
+ * guarda (ej: RLS), borra el archivo: sin su fila, la foto quedaría huérfana en el bucket.
+ */
+async function storePhoto(
+  supabase: Supabase,
+  bucket: string,
+  folder: string,
+  photo: NewPhoto,
+  insertRow: (path: string) => PromiseLike<{ error: { message: string } | null }>,
+): Promise<void> {
+  const path = `${communityId}/${folder}/${crypto.randomUUID()}.${extensions[photo.type]}`;
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(path, photo.bytes, { contentType: photo.type, upsert: false });
+  if (uploadError) fail("subir la foto", uploadError);
+  const { error } = await insertRow(path);
+  if (error) {
+    await supabase.storage.from(bucket).remove([path]);
+    fail("guardar la foto", error);
+  }
+}
+
+// * Un solo literal (no concatenado): así supabase-js deduce el tipo de cada fila.
+const MAINTENANCE_COLUMNS =
+  "id, title, description, category, priority, scope, unit_id, reporter_id, reporter_name, status, assignee, created_at, started_at, resolved_at, maintenance_photos(id, width, height, sort_order)";
+const MAINTENANCE_DETAIL_COLUMNS =
+  `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount)` as const;
+
+type MaintenanceRow = Pick<
+  Database["public"]["Tables"]["maintenance_requests"]["Row"],
+  | "id"
+  | "title"
+  | "description"
+  | "category"
+  | "priority"
+  | "scope"
+  | "unit_id"
+  | "reporter_id"
+  | "reporter_name"
+  | "status"
+  | "assignee"
+  | "created_at"
+  | "started_at"
+  | "resolved_at"
+> & { maintenance_photos: { id: string; width: number; height: number; sort_order: number }[] };
+
+function toMaintenance(row: MaintenanceRow): MaintenanceRequest {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    category: row.category,
+    priority: row.priority,
+    scope: row.scope,
+    unitId: row.unit_id ?? undefined,
+    reporterId: row.reporter_id ?? undefined,
+    reporterName: row.reporter_name ?? undefined,
+    status: row.status,
+    assignee: row.assignee ?? undefined,
+    createdAt: iso(row.created_at),
+    startedAt: row.started_at ? iso(row.started_at) : undefined,
+    resolvedAt: row.resolved_at ? iso(row.resolved_at) : undefined,
+    photos: row.maintenance_photos
+      .toSorted((a, b) => a.sort_order - b.sort_order)
+      .map(({ id, width, height, sort_order }) => ({ id, width, height, sortOrder: sort_order })),
+    updates: [],
+  };
+}
+
+/** Descarga una foto ya autorizada (su fila se leyó con RLS). */
+async function downloadPhoto(supabase: Supabase, bucket: string, path: string) {
+  const { data: file } = await supabase.storage.from(bucket).download(path);
+  if (!file) return null;
+  return { bytes: new Uint8Array(await file.arrayBuffer()), type: path.endsWith(".jpg") ? "image/jpeg" : "image/webp" };
+}
 
 type AuthorRow = {
   author_id: string | null;
@@ -343,6 +424,134 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.from("vehicles").insert({ community_id: communityId, unit_id: unitId, plate });
     return error ? changeError("agregar la patente", error) : { ok: true };
+  },
+
+  async getMaintenanceRequests({ statuses, scope, page, perPage }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("maintenance_requests")
+      .select(MAINTENANCE_COLUMNS, { count: "exact" })
+      .eq("community_id", communityId)
+      .in("status", statuses);
+    if (scope) query = query.eq("scope", scope);
+    const from = (page - 1) * perPage;
+    // * Urgentes primero (en el enum, 'urgent' va después de 'normal') y luego las más recientes.
+    const { data, error, count } = await query
+      .order("priority", { ascending: false })
+      .order("created_at", { ascending: false })
+      .range(from, from + perPage - 1);
+    if (error) fail("leer las solicitudes de mantención", error);
+    return { requests: data.map(toMaintenance), total: count ?? 0 };
+  },
+
+  async getMaintenanceRequest(id) {
+    const supabase = await createSupabaseClient();
+    // * Proveedor y costo vienen vacíos para quien no gestiona: RLS de maintenance_costs.
+    const { data } = await supabase
+      .from("maintenance_requests")
+      .select(MAINTENANCE_DETAIL_COLUMNS)
+      .eq("id", id)
+      .maybeSingle();
+    if (!data) return null;
+    // * La relación es por llave compuesta: llega como lista (de 0 o 1).
+    const [cost] = data.maintenance_costs;
+    return {
+      ...toMaintenance(data),
+      updates: data.maintenance_updates
+        .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
+        .map((u) => ({
+          id: u.id,
+          status: u.status,
+          note: u.note ?? undefined,
+          authorName: u.author_name ?? undefined,
+          createdAt: iso(u.created_at),
+        })),
+      cost: cost ? { provider: cost.provider ?? undefined, amount: cost.amount ?? undefined } : undefined,
+    };
+  },
+
+  async createMaintenanceRequest(input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("maintenance_requests")
+      .insert({
+        community_id: communityId,
+        title: input.title,
+        description: input.description,
+        category: input.category,
+        priority: input.priority,
+        scope: input.scope,
+        unit_id: input.unitId ?? null,
+      })
+      .select("id")
+      .single();
+    if (error) fail("reportar el problema", error);
+    return data.id;
+  },
+
+  async addMaintenancePhoto(requestId, photo) {
+    const supabase = await createSupabaseClient();
+    await storePhoto(supabase, MAINTENANCE_BUCKET, requestId, photo, (path) =>
+      supabase.from("maintenance_photos").insert({
+        community_id: communityId,
+        request_id: requestId,
+        storage_path: path,
+        width: photo.width,
+        height: photo.height,
+        sort_order: photo.sortOrder,
+      }),
+    );
+  },
+
+  async getMaintenancePhoto(photoId) {
+    const supabase = await createSupabaseClient();
+    const { data: photo } = await supabase
+      .from("maintenance_photos")
+      .select("storage_path")
+      .eq("id", photoId)
+      .maybeSingle();
+    return photo ? downloadPhoto(supabase, MAINTENANCE_BUCKET, photo.storage_path) : null;
+  },
+
+  async changeMaintenanceStatus(id, change) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("change_maintenance_status", {
+      p_id: id,
+      p_status: change.status,
+      p_note: change.note,
+      p_assignee: change.assignee,
+      p_provider: change.provider,
+      p_amount: change.amount,
+    });
+    return error ? changeError("cambiar el estado", error) : { ok: true };
+  },
+
+  async updateMaintenanceDetails(id, details) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("maintenance_requests")
+      .update({
+        category: details.category,
+        priority: details.priority,
+        scope: details.scope,
+        unit_id: details.scope === "unit" ? (details.unitId ?? null) : null,
+      })
+      .eq("id", id)
+      .select("id");
+    if (error) return changeError("corregir la solicitud", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async countUrgentMaintenance() {
+    const supabase = await createSupabaseClient();
+    const { count, error } = await supabase
+      .from("maintenance_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("community_id", communityId)
+      .eq("priority", "urgent")
+      .in("status", ["open", "in_progress"]);
+    if (error) fail("contar las solicitudes urgentes", error);
+    return count ?? 0;
   },
 
   async getAuditLog({ actions, tables, page, perPage }) {
@@ -696,24 +905,16 @@ export const supabaseStore: DataStore = {
 
   async addWallPhoto(postId, photo) {
     const supabase = await createSupabaseClient();
-    const path = `${communityId}/${postId}/${crypto.randomUUID()}.${extensions[photo.type]}`;
-    const { error: uploadError } = await supabase.storage
-      .from(WALL_BUCKET)
-      .upload(path, photo.bytes, { contentType: photo.type, upsert: false });
-    if (uploadError) fail("subir la foto", uploadError);
-    const { error } = await supabase.from("wall_photos").insert({
-      community_id: communityId,
-      post_id: postId,
-      storage_path: path,
-      width: photo.width,
-      height: photo.height,
-      sort_order: photo.sortOrder,
-    });
-    if (error) {
-      // * Sin su fila, la foto quedaría huérfana en el bucket.
-      await supabase.storage.from(WALL_BUCKET).remove([path]);
-      fail("guardar la foto", error);
-    }
+    await storePhoto(supabase, WALL_BUCKET, postId, photo, (path) =>
+      supabase.from("wall_photos").insert({
+        community_id: communityId,
+        post_id: postId,
+        storage_path: path,
+        width: photo.width,
+        height: photo.height,
+        sort_order: photo.sortOrder,
+      }),
+    );
   },
 
   async publishWallPost(postId) {
@@ -765,13 +966,7 @@ export const supabaseStore: DataStore = {
   async getWallPhoto(photoId) {
     const supabase = await createSupabaseClient();
     const { data: photo } = await supabase.from("wall_photos").select("storage_path").eq("id", photoId).maybeSingle();
-    if (!photo) return null;
-    const { data: file } = await supabase.storage.from(WALL_BUCKET).download(photo.storage_path);
-    if (!file) return null;
-    return {
-      bytes: new Uint8Array(await file.arrayBuffer()),
-      type: photo.storage_path.endsWith(".jpg") ? "image/jpeg" : "image/webp",
-    };
+    return photo ? downloadPhoto(supabase, WALL_BUCKET, photo.storage_path) : null;
   },
 
   async setWallLike(postId, personId, liked) {

@@ -23,6 +23,11 @@ export function buildSeedSql(sites: Record<string, Site>): string {
           `  (${quote(resident.unitId ?? "")}, ${quote(resident.email)}, ${quote(resident.relation ?? "owner")})`,
       );
     const vehicles = (demo.vehicles ?? []).map((vehicle) => `  (${quote(vehicle.unitId)}, ${quote(vehicle.plate)})`);
+    const maintenance = (demo.maintenance ?? []).map(
+      (m) =>
+        `  (${quote(m.title)}, ${quote(m.description)}, ${quote(m.category)}, ${quote(m.priority)}, ${quote(m.scope)}, ` +
+        `${m.unitId ? quote(m.unitId) : "null"}, ${quote(m.reporterEmail)}, ${quote(m.status)}, ${m.assignee ? quote(m.assignee) : "null"})`,
+    );
     const spots = config.parking.spots.map(
       (spot, index) => `  (${c}, ${quote(spot.id)}, ${quote(spot.label)}, ${spot.accessible ?? false}, ${index})`,
     );
@@ -54,6 +59,18 @@ export function buildSeedSql(sites: Record<string, Site>): string {
             `${vehicles.join(",\n")}`,
             ") as v (unit_code, plate)",
             `join public.units u on u.community_id = ${c} and u.code = v.unit_code;`,
+            "",
+          ]
+        : []),
+      ...(maintenance.length
+        ? [
+            "insert into public.maintenance_requests (community_id, title, description, category, priority, scope, unit_id, reporter_id, reporter_name, status, assignee)",
+            `select ${c}, m.title, m.description, m.category, m.priority::public.maintenance_priority, m.scope::public.maintenance_scope, u.id, p.id, p.full_name, m.status::public.maintenance_status, m.assignee`,
+            "from (values",
+            `${maintenance.join(",\n")}`,
+            ") as m (title, description, category, priority, scope, unit_code, email, status, assignee)",
+            `left join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
+            `join public.people p on p.community_id = ${c} and p.email = m.email;`,
             "",
           ]
         : []),

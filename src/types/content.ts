@@ -287,3 +287,59 @@ export type AuditEntry = {
   newData?: Record<string, unknown>;
   createdAt: string;
 };
+
+/** Estado de una solicitud de mantención (mismos valores que `maintenance_status` en la base). */
+export type MaintenanceStatus = "open" | "in_progress" | "resolved" | "discarded";
+
+/** De un espacio común (la ve todo el condominio) o de una vivienda (esa vivienda y la gestión). */
+export type MaintenanceScope = "common" | "unit";
+
+export type MaintenancePriority = "normal" | "urgent";
+
+/** Un cambio de estado en el historial de una solicitud, con su nota. */
+export type MaintenanceUpdate = {
+  id: string;
+  status: MaintenanceStatus;
+  note?: string;
+  authorName?: string;
+  createdAt: string;
+};
+
+export type MaintenancePhoto = { id: string; width: number; height: number; sortOrder: number };
+
+/** Lo que se reporta (ya validado). */
+export type MaintenanceInput = {
+  title: string;
+  description: string;
+  /** Id de una categoría de `config.maintenance.categories`. */
+  category: string;
+  priority: MaintenancePriority;
+  scope: MaintenanceScope;
+  /** Solo en las de una vivienda. */
+  unitId?: string;
+};
+
+export type MaintenanceRequest = MaintenanceInput & {
+  id: string;
+  status: MaintenanceStatus;
+  /** Quien la reportó (su nombre solo lo muestra la gestión). */
+  reporterId?: string;
+  reporterName?: string;
+  assignee?: string;
+  createdAt: string;
+  startedAt?: string;
+  resolvedAt?: string;
+  photos: MaintenancePhoto[];
+  updates: MaintenanceUpdate[];
+  /** Proveedor y costo: solo llegan para la gestión (en la base, RLS los oculta al resto). */
+  cost?: { provider?: string; amount?: number };
+};
+
+/** Cambio de estado que hace la gestión; al resolver, proveedor y costo opcionales. */
+export type MaintenanceStatusChange = {
+  status: MaintenanceStatus;
+  note?: string;
+  assignee?: string;
+  provider?: string;
+  amount?: number;
+};

@@ -1,6 +1,12 @@
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
-import type { PhotoType, PostInput, UpcomingEventInput } from "@/lib/wall";
+import type { PhotoType } from "@/lib/photos";
+import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
+  MaintenanceInput,
+  MaintenanceRequest,
+  MaintenanceScope,
+  MaintenanceStatus,
+  MaintenanceStatusChange,
   AuditAction,
   AuditEntry,
   BusySlot,
@@ -31,7 +37,9 @@ export type WallWriter = { author: WallAuthor; unitId?: string };
 
 export type WallPostQuery = { tagId?: string; offset: number; limit: number; viewerId: string };
 
-export type NewWallPhoto = { bytes: Uint8Array; type: PhotoType; width: number; height: number; sortOrder: number };
+/** Foto ya comprimida y validada, lista para guardar (muro, mantención). */
+export type NewPhoto = { bytes: Uint8Array; type: PhotoType; width: number; height: number; sortOrder: number };
+export type NewWallPhoto = NewPhoto;
 
 /** Ingresos de visitas, del más reciente al más antiguo. */
 export type VisitorEntryQuery = {
@@ -61,6 +69,18 @@ export const duplicateMessages = {
 /** Página de la auditoría, del cambio más reciente al más antiguo. */
 export type AuditQuery = { actions: AuditAction[]; tables?: string[]; page: number; perPage: number };
 
+/** Quién mira mantención: decide qué solicitudes ve (en el modo demo; con Supabase, RLS). */
+export type MaintenanceViewer = { id: string; unitIds: string[]; manager: boolean };
+
+/** Página del listado de mantención: urgentes primero y luego las más recientes. */
+export type MaintenanceQuery = {
+  viewer: MaintenanceViewer;
+  statuses: MaintenanceStatus[];
+  scope?: MaintenanceScope;
+  page: number;
+  perPage: number;
+};
+
 export type PersonMove = { fromUnitId: string; toUnitId: string; vehicleIds: string[]; relation?: UnitRelation };
 
 export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
@@ -89,6 +109,23 @@ export type DataStore = {
   /** Mudanza: mueve a la persona y las patentes elegidas a otra vivienda (y, si se indica, cambia su relación). */
   movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
   addVehicle(unitId: string, plate: string): Promise<ChangeResult>;
+  // * Mantención (con Supabase, RLS: comunes para todos; de vivienda, para esa vivienda y la gestión).
+  getMaintenanceRequests(query: MaintenanceQuery): Promise<{ requests: MaintenanceRequest[]; total: number }>;
+  /** Con su historial y fotos; proveedor y costo solo si `viewer.manager`. null si no existe o no la puede ver. */
+  getMaintenanceRequest(id: string, viewer: MaintenanceViewer): Promise<MaintenanceRequest | null>;
+  /** Devuelve el id. Quien reporta lo pone la base desde la sesión (en el modo demo, `reporter`). */
+  createMaintenanceRequest(input: MaintenanceInput, reporter: { id: string; name: string }): Promise<string>;
+  addMaintenancePhoto(requestId: string, photo: NewPhoto): Promise<void>;
+  getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Estado, nota en el historial, responsable y, al resolver, proveedor y costo (solo la gestión). */
+  changeMaintenanceStatus(id: string, change: MaintenanceStatusChange, author: { name: string }): Promise<ChangeResult>;
+  /** Corrige categoría, prioridad o tipo (solo la gestión). */
+  updateMaintenanceDetails(
+    id: string,
+    details: Pick<MaintenanceInput, "category" | "priority" | "scope" | "unitId">,
+  ): Promise<ChangeResult>;
+  /** Urgentes pendientes, para el aviso de la gestión en el inicio. */
+  countUrgentMaintenance(): Promise<number>;
   /** Auditoría (solo el super administrador; con Supabase, RLS). En modo demo no hay: devuelve vacío. */
   getAuditLog(query: AuditQuery): Promise<{ entries: AuditEntry[]; total: number }>;
   deleteVehicle(vehicleId: string): Promise<ChangeResult>;
