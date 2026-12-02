@@ -148,6 +148,12 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       }
     });
 
+    it("tiene una persona por cada perfil (salvo super administrador): los E2E con Supabase entran como ellas", () => {
+      for (const role of roles.filter((role) => role !== "superadmin")) {
+        expect(demo.residents.some((resident) => resident.role === role), role).toBe(true);
+      }
+    });
+
     it("usa correos de un dominio reservado (no reales)", () => {
       for (const resident of demo.residents) expect(resident.email).toMatch(/@[a-z0-9.-]+\.(invalid|test|example)$/);
     });

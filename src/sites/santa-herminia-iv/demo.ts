@@ -1,4 +1,4 @@
-import type { CommunityDirectory, Resident, Unit } from "@/types/content";
+import type { CommunityDirectory, Resident, ResidentRole, Unit } from "@/types/content";
 
 /**
  * ! Datos ficticios solo para el modo demo (sin login ni base de datos). Las viviendas y
@@ -9,13 +9,18 @@ export const units: Unit[] = Array.from({ length: 50 }, (_, i) => ({
   label: `Casa ${i + 1}`,
 }));
 
+/**
+ * * Perfiles de vecinos con vivienda. En el modo demo el perfil se elige con el selector del header
+ * * (cookie demo_role); con Supabase (seed), los E2E entran como estas personas.
+ */
+const neighborRoles: Partial<Record<number, ResidentRole>> = { 2: "committee", 3: "events" };
+
 const neighbors: Resident[] = units.map((unit, i) => ({
   id: `vecino-${i + 1}`,
   name: `Vecino demo ${i + 1}`,
   email: `vecino${i + 1}@demo.invalid`,
   unitId: unit.id,
-  // * En el modo demo el perfil se elige con el selector del header (cookie demo_role).
-  role: "resident",
+  role: neighborRoles[i + 1] ?? "resident",
 }));
 
 // * Personal sin vivienda: el modo demo los usa al elegir esos perfiles.

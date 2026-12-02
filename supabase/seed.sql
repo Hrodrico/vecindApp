@@ -59,8 +59,8 @@ insert into public.units (community_id, code, label) values
 
 insert into public.people (community_id, full_name, email, role) values
   ('santa-herminia-iv', 'Vecino demo 1', 'vecino1@demo.invalid', 'resident'),
-  ('santa-herminia-iv', 'Vecino demo 2', 'vecino2@demo.invalid', 'resident'),
-  ('santa-herminia-iv', 'Vecino demo 3', 'vecino3@demo.invalid', 'resident'),
+  ('santa-herminia-iv', 'Vecino demo 2', 'vecino2@demo.invalid', 'committee'),
+  ('santa-herminia-iv', 'Vecino demo 3', 'vecino3@demo.invalid', 'events'),
   ('santa-herminia-iv', 'Vecino demo 4', 'vecino4@demo.invalid', 'resident'),
   ('santa-herminia-iv', 'Vecino demo 5', 'vecino5@demo.invalid', 'resident'),
   ('santa-herminia-iv', 'Vecino demo 6', 'vecino6@demo.invalid', 'resident'),
