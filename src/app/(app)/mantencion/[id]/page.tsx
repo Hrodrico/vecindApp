@@ -1,0 +1,157 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getEnabledModules, getMaintenanceRequest, getUnits } from "@/lib/data";
+import { getNow, getSession } from "@/lib/session";
+import { Container } from "@/components/layout/Container";
+import { MaintenanceDetailsForm } from "@/components/maintenance/MaintenanceDetailsForm";
+import { MaintenanceHistory } from "@/components/maintenance/MaintenanceHistory";
+import { MaintenanceStatusForm } from "@/components/maintenance/MaintenanceStatusForm";
+import { StatusBadge } from "@/components/maintenance/StatusBadge";
+import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
+import { ChevronLeftIcon } from "@/components/ui/icons";
+import { ImageGallery } from "@/components/ui/ImageGallery";
+import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
+import { changeMaintenanceStatusAction, updateMaintenanceDetailsAction } from "../actions";
+import { categoryOptions, MAINTENANCE_HREF, maintenanceDetail, maintenanceViewer, statusOptions } from "../view";
+
+// * Sin el título de la solicitud: el metadato se genera sin sesión (puede ser de una vivienda).
+export const metadata: Metadata = {
+  title: site.labels.maintenance,
+};
+
+/**
+ * ! Con Cache Components, una ruta dinámica necesita al menos un parámetro conocido para prerenderizar
+ * ! su esqueleto. Las solicitudes se leen con la sesión: este id de marcador no existe y responde "no encontrada".
+ */
+export function generateStaticParams() {
+  return [{ id: "_" }];
+}
+
+/** Una solicitud: qué pasa, dónde, sus fotos, su avance y, para la gestión, el menú para gestionarla. */
+export default function MaintenanceRequestPage({ params }: PageProps<"/mantencion/[id]">) {
+  if (!site.modules.maintenance) notFound();
+  return (
+    <Container className="max-w-3xl space-y-4 py-6 lg:py-10">
+      <Link
+        href={MAINTENANCE_HREF}
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+      >
+        <ChevronLeftIcon className="h-4 w-4" />
+        Volver a {site.labels.maintenance}
+      </Link>
+      <Suspense fallback={<RequestSkeleton />}>
+        <RequestContent params={params} />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function RequestContent({ params }: Pick<PageProps<"/mantencion/[id]">, "params">) {
+  const [{ id }, session, modules, now] = await Promise.all([params, getSession(), getEnabledModules(), getNow()]);
+  if (!modules.maintenance) notFound();
+  const viewer = maintenanceViewer(session);
+  const [request, units] = await Promise.all([getMaintenanceRequest(id, viewer), getUnits()]);
+  if (!request) notFound();
+  const detail = maintenanceDetail(request, units, now, viewer);
+
+  const actions: MenuAction[] = viewer.manager
+    ? [
+        {
+          id: "status",
+          label: "Cambiar estado",
+          panel: (
+            // * Al cambiar el estado cambian las opciones: el formulario parte de nuevo.
+            <MaintenanceStatusForm
+              key={request.status}
+              requestId={request.id}
+              statusOptions={statusOptions(request)}
+              assignee={request.assignee}
+              action={changeMaintenanceStatusAction}
+            />
+          ),
+        },
+        {
+          id: "details",
+          label: "Corregir datos",
+          panel: (
+            <MaintenanceDetailsForm
+              requestId={request.id}
+              categories={categoryOptions}
+              units={units.map((unit) => ({ value: unit.id, label: unit.label }))}
+              current={request}
+              action={updateMaintenanceDetailsAction}
+            />
+          ),
+        },
+      ]
+    : [];
+
+  return (
+    <div className="space-y-6">
+      <article
+        aria-labelledby="solicitud"
+        className="relative space-y-4 rounded-3xl border border-border bg-background p-4 sm:p-5"
+      >
+        <header className="space-y-2 pr-12">
+          <p className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone={request.status} label={detail.statusLabel} />
+            {request.priority === "urgent" && (
+              <span className="rounded-full border border-danger px-2 py-0.5 text-xs font-semibold text-danger">
+                Urgente
+              </span>
+            )}
+            <span className="text-xs text-muted">{detail.categoryLabel}</span>
+          </p>
+          <h1 id="solicitud" className="text-2xl font-bold tracking-tight">
+            {request.title}
+          </h1>
+          <p className="text-sm text-muted">
+            {detail.placeLabel} · {detail.createdLabel}
+            {detail.reporterLabel && ` · Reportó: ${detail.reporterLabel}`}
+          </p>
+        </header>
+        <ActionMenu label={`Gestionar "${request.title}"`} actions={actions} />
+        {request.description && <p className="whitespace-pre-line">{request.description}</p>}
+        {detail.photos.length > 0 && <ImageGallery images={detail.photos} label={request.title} />}
+        <dl className="grid gap-2 text-sm sm:grid-cols-2">
+          {request.assignee && (
+            <div>
+              <dt className="text-muted">Responsable</dt>
+              <dd className="font-semibold">{request.assignee}</dd>
+            </div>
+          )}
+          {detail.costLabel && (
+            <div>
+              <dt className="text-muted">Proveedor y costo (solo gestión)</dt>
+              <dd className="font-semibold">{detail.costLabel}</dd>
+            </div>
+          )}
+        </dl>
+      </article>
+
+      <section aria-labelledby="avance" className="space-y-3">
+        <h2 id="avance" className="text-lg font-semibold">
+          Avance
+        </h2>
+        <MaintenanceHistory items={detail.history} />
+      </section>
+    </div>
+  );
+}
+
+function RequestSkeleton() {
+  return (
+    <SkeletonPage>
+      <div className="space-y-3 rounded-3xl border border-border p-4 sm:p-5">
+        <Skeleton className="h-5 w-40 rounded" />
+        <Skeleton className="h-8 w-3/4 rounded-lg" />
+        <Skeleton className="h-4 rounded" />
+        <Skeleton className="aspect-video rounded-2xl" />
+      </div>
+      <SkeletonList rows={2} />
+    </SkeletonPage>
+  );
+}

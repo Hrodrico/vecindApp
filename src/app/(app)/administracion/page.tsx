@@ -29,6 +29,8 @@ const moduleDescriptions: Record<ModuleKey, string> = {
     "Conserjería registra quién entra, a qué vivienda y dónde estaciona; cada vivienda ve sus visitas. Apagado, se conserva el registro.",
   community:
     "Contactos del comité, la administración y conserjería, y datos para pagos. Apagado, también se apagan sus secciones.",
+  maintenance:
+    "Vecinos y personal reportan problemas (luminarias, portones, aseo…) y el comité y la administración les hacen seguimiento. Apagado, se conservan.",
 };
 
 export default function AdminPage() {

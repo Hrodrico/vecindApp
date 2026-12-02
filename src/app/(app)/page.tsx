@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
+  countUrgentMaintenance,
   getBusySlots,
   getEnabledModules,
   getParkingReservations,
@@ -15,7 +16,7 @@ import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
-import { BadgeIcon, ChevronRightIcon, ParkingIcon } from "@/components/ui/icons";
+import { BadgeIcon, ChevronRightIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
@@ -23,6 +24,7 @@ import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
 import { reservationListItems } from "./estacionamientos/view";
 import { reservationsFromFor, stayAlerts } from "./visitas/view";
+import { MAINTENANCE_HREF } from "./mantencion/view";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export default function HomePage() {
@@ -49,6 +51,8 @@ async function HomeContent() {
     ? stayAlerts(insideEntries, await getParkingReservations({ from: reservationsFromFor(insideEntries, now) }), now)
     : undefined;
   // * Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado.
+  // * La gestión ve en el inicio las solicitudes urgentes pendientes de mantención.
+  const urgent = modules.maintenance && can(resident.role, "maintenance:manage") ? await countUrgentMaintenance() : 0;
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
     ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
@@ -116,6 +120,22 @@ async function HomeContent() {
             <span className="block text-lg font-semibold">{site.labels.visitors}</span>
             <span className="block text-sm text-muted">
               {inside === 1 ? "1 visita dentro" : `${inside} visitas dentro`} · Registrar ingreso o salida
+            </span>
+          </span>
+          <ChevronRightIcon className="h-6 w-6 shrink-0" />
+        </Link>
+      )}
+
+      {urgent > 0 && (
+        <Link
+          href={MAINTENANCE_HREF}
+          className="flex items-center gap-4 rounded-3xl border border-danger bg-background p-5 transition active:scale-[0.98] motion-reduce:active:scale-100"
+        >
+          <WrenchIcon className="h-10 w-10 shrink-0 text-danger" />
+          <span className="flex-1">
+            <span className="block text-lg font-semibold">{site.labels.maintenance}</span>
+            <span className="block text-sm font-semibold text-danger">
+              {urgent === 1 ? "1 solicitud urgente pendiente" : `${urgent} solicitudes urgentes pendientes`}
             </span>
           </span>
           <ChevronRightIcon className="h-6 w-6 shrink-0" />

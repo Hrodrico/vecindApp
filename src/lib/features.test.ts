@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { isContractedToggle, resolveToggles } from "./features";
 
 const contracted = {
-  modules: { parking: true, wall: true, visitors: true, community: true },
+  modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
   features: { communityDocuments: true, communityInfo: false, visitorsIdScan: true },
 };
 
 describe("resolveToggles", () => {
   it("enciende lo contratado que nadie apagó", () => {
     expect(resolveToggles(contracted, [])).toEqual({
-      modules: { parking: true, wall: true, visitors: true, community: true },
+      modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
       features: { communityDocuments: true, communityInfo: false, visitorsIdScan: true },
     });
   });
@@ -44,7 +44,7 @@ describe("isContractedToggle", () => {
     expect(isContractedToggle(contracted, "communityInfo")).toBe(false);
     expect(
       isContractedToggle(
-        { ...contracted, modules: { parking: true, wall: true, visitors: true, community: false } },
+        { ...contracted, modules: { parking: true, wall: true, visitors: true, community: false, maintenance: false } },
         "communityDocuments",
       ),
     ).toBe(false);
