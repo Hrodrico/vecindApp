@@ -32,7 +32,14 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
         <label htmlFor="edit-title" className={labelClass}>
           Título
         </label>
-        <input id="edit-title" name="title" required maxLength={maxTitle} defaultValue={post.title} className={`${fieldClass} h-12`} />
+        <input
+          id="edit-title"
+          name="title"
+          required
+          maxLength={maxTitle}
+          defaultValue={post.title}
+          className={`${fieldClass} h-12`}
+        />
       </div>
       <div>
         <label htmlFor="edit-body" className={labelClass}>
@@ -79,7 +86,10 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
         >
           {pending ? "Guardando…" : "Guardar cambios"}
         </button>
-        <Link href={cancelHref} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-muted underline">
+        <Link
+          href={cancelHref}
+          className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-muted underline"
+        >
           Cancelar
         </Link>
       </div>

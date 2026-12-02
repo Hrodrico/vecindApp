@@ -3,7 +3,14 @@ import { overlaps } from "@/lib/parking";
 import { documentSchema, MAX_NAME, plateSchema, requiredText } from "@/lib/form-schemas";
 import { normalizeRut } from "@/lib/rut";
 import { normalizeSearch } from "@/lib/search";
-import type { BusySlot, ParkingReservation, VisitorEntry, VisitorEntryInput, VisitorKind, VisitorParking } from "@/types/content";
+import type {
+  BusySlot,
+  ParkingReservation,
+  VisitorEntry,
+  VisitorEntryInput,
+  VisitorKind,
+  VisitorParking,
+} from "@/types/content";
 import type { ParkingSpot } from "@/types/site";
 
 /**
@@ -88,7 +95,8 @@ export type VisitorField = keyof VisitorFormFields;
 /** Mensaje de error de cada campo inválido, para marcarlo en rojo en el formulario. */
 export type FieldErrors = Partial<Record<VisitorField, string>>;
 
-export type ParsedVisitor = { ok: true; input: VisitorEntryInput } | { ok: false; message: string; fieldErrors: FieldErrors };
+export type ParsedVisitor =
+  { ok: true; input: VisitorEntryInput } | { ok: false; message: string; fieldErrors: FieldErrors };
 
 function baseSchema(context: { unitIds: string[] }) {
   return z.object({
@@ -97,7 +105,9 @@ function baseSchema(context: { unitIds: string[] }) {
     firstName: nameSchema("nombre"),
     lastName: nameSchema("apellido"),
     phone: phoneSchema,
-    parking: z.enum(visitorParkingOptions as [VisitorParking, ...VisitorParking[]], { error: "Indica dónde deja el vehículo." }),
+    parking: z.enum(visitorParkingOptions as [VisitorParking, ...VisitorParking[]], {
+      error: "Indica dónde deja el vehículo.",
+    }),
   });
 }
 
@@ -106,7 +116,10 @@ function baseSchema(context: { unitIds: string[] }) {
  * * El documento, la patente y el estacionamiento se validan aparte (dependen de otra casilla o de
  * * dónde deja el vehículo) y siempre, aunque haya otros campos inválidos: así cada campo se marca al salir de él.
  */
-export function parseVisitorEntry(fields: VisitorFormFields, context: { unitIds: string[]; spots: ParkingSpot[] }): ParsedVisitor {
+export function parseVisitorEntry(
+  fields: VisitorFormFields,
+  context: { unitIds: string[]; spots: ParkingSpot[] },
+): ParsedVisitor {
   const fieldErrors: FieldErrors = {};
   const base = baseSchema(context).safeParse(fields);
   if (!base.success) {
@@ -134,7 +147,8 @@ export function parseVisitorEntry(fields: VisitorFormFields, context: { unitIds:
   }
 
   const first = Object.values(fieldErrors)[0];
-  if (!base.success || !document.success || first) return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
+  if (!base.success || !document.success || first)
+    return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
   const { unitId, kind, firstName, lastName, phone, parking } = base.data;
   return { ok: true, input: { unitId, kind, firstName, lastName, ...document.data, phone, plate, parking, spotId } };
 }
@@ -175,7 +189,11 @@ export function visitorOccupancy(
 ): { startsAt: Date; endsAt: Date; shortened: boolean } | null {
   const fullEnd = new Date(now.getTime() + maxHours * 60 * MINUTE);
   const slots = busy.filter((slot) => slot.spotId === spotId);
-  if (slots.some((slot) => overlaps(now, new Date(now.getTime() + MINUTE), new Date(slot.startsAt), new Date(slot.endsAt)))) {
+  if (
+    slots.some((slot) =>
+      overlaps(now, new Date(now.getTime() + MINUTE), new Date(slot.startsAt), new Date(slot.endsAt)),
+    )
+  ) {
     return null;
   }
   const next = slots
@@ -213,7 +231,14 @@ export function overstaySlots(entries: VisitorEntry[], reservations: ParkingRese
   const until = new Date(now.getTime() + OVERSTAY_HOLD_MINUTES * MINUTE).toISOString();
   return entries.flatMap((entry) => {
     const reservation = reservations.find((r) => r.id === entry.reservationId);
-    if (entry.exitedAt || !entry.spotId || !reservation || reservation.cancelledAt || new Date(reservation.endsAt) > now) return [];
+    if (
+      entry.exitedAt ||
+      !entry.spotId ||
+      !reservation ||
+      reservation.cancelledAt ||
+      new Date(reservation.endsAt) > now
+    )
+      return [];
     return [{ spotId: entry.spotId, startsAt: reservation.endsAt, endsAt: until }];
   });
 }
@@ -266,7 +291,15 @@ export function matchesVisitorQuery(entry: VisitorEntry, unitLabel: string, quer
   const words = normalizeSearch(query).split(" ").filter(Boolean);
   if (words.length === 0) return true;
   const haystack = normalizeSearch(
-    [entry.firstName, entry.lastName, unitLabel, entry.plate ?? "", entry.rut ?? "", entry.rut?.replace("-", "") ?? "", entry.foreignId ?? ""].join(" "),
+    [
+      entry.firstName,
+      entry.lastName,
+      unitLabel,
+      entry.plate ?? "",
+      entry.rut ?? "",
+      entry.rut?.replace("-", "") ?? "",
+      entry.foreignId ?? "",
+    ].join(" "),
   );
   return words.every((word) => haystack.includes(word.replace(/[.-]/g, "")) || haystack.includes(word));
 }

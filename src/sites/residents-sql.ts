@@ -30,18 +30,23 @@ export function buildResidentsSql(communityId: string, data: ResidentsImport, sp
   const stats = { units: data.units.length, spots: spots.length, people: 0, withEmail: 0, memberships: 0, vehicles: 0 };
 
   for (const unit of data.units) {
-    if (!/^[a-z0-9-]+$/.test(unit.code)) throw new Error(`Código de vivienda inválido: "${unit.code}" (solo a-z, 0-9 y guiones).`);
+    if (!/^[a-z0-9-]+$/.test(unit.code))
+      throw new Error(`Código de vivienda inválido: "${unit.code}" (solo a-z, 0-9 y guiones).`);
   }
 
   const people = data.people.map((person, index) => {
-    const where = person.units.length ? person.units.map((u) => data.units.find((x) => x.code === u.code)?.label ?? u.code).join(", ") : "sin vivienda";
+    const where = person.units.length
+      ? person.units.map((u) => data.units.find((x) => x.code === u.code)?.label ?? u.code).join(", ")
+      : "sin vivienda";
     const who = `persona #${index + 1} (${where})`;
     if (!person.name.trim()) throw new Error(`${who}: falta el nombre.`);
 
     const email = person.email ? normalizeEmail(person.email) : null;
     if (person.email && !email) warnings.push(`${who}: correo inválido, queda sin correo (no podrá ingresar).`);
-    else if (email && person.email && email !== person.email.trim().toLowerCase()) warnings.push(`${who}: se corrigió el formato del correo, revísalo.`);
-    if (email && emails.has(email)) throw new Error(`${who}: correo repetido. Une a la persona en una sola entrada con todas sus viviendas.`);
+    else if (email && person.email && email !== person.email.trim().toLowerCase())
+      warnings.push(`${who}: se corrigió el formato del correo, revísalo.`);
+    if (email && emails.has(email))
+      throw new Error(`${who}: correo repetido. Une a la persona en una sola entrada con todas sus viviendas.`);
     if (!email) warnings.push(`${who}: sin correo, no podrá ingresar hasta que se agregue.`);
     if (email) emails.add(email);
 
@@ -57,7 +62,8 @@ export function buildResidentsSql(communityId: string, data: ResidentsImport, sp
     if (person.phone && !phone) warnings.push(`${who}: teléfono con formato desconocido, queda sin teléfono.`);
 
     const memberships = person.units.filter((membership, i, all) => {
-      if (!unitCodes.has(membership.code)) throw new Error(`${who}: la vivienda "${membership.code}" no está en units.`);
+      if (!unitCodes.has(membership.code))
+        throw new Error(`${who}: la vivienda "${membership.code}" no está en units.`);
       return all.findIndex((other) => other.code === membership.code) === i;
     });
 
@@ -77,7 +83,15 @@ export function buildResidentsSql(communityId: string, data: ResidentsImport, sp
     if (email) stats.withEmail++;
     stats.memberships += memberships.length;
     stats.vehicles += vehicles.length;
-    return { name: person.name.trim(), email, rut, phone, role: person.role ?? ("resident" satisfies ResidentRole), memberships, vehicles };
+    return {
+      name: person.name.trim(),
+      email,
+      rut,
+      phone,
+      role: person.role ?? ("resident" satisfies ResidentRole),
+      memberships,
+      vehicles,
+    };
   });
 
   const unitId = (code: string) => `(select id from public.units where community_id = ${c} and code = ${quote(code)})`;
@@ -87,10 +101,12 @@ export function buildResidentsSql(communityId: string, data: ResidentsImport, sp
       `    values (${c}, ${quote(person.name)}, ${optional(person.email)}, ${optional(person.rut)}, ${optional(person.phone)}, ${quote(person.role)})`,
       "    returning id into p;",
       ...person.memberships.map(
-        (m) => `  insert into public.unit_members (community_id, unit_id, person_id, relation) values (${c}, ${unitId(m.code)}, p, ${quote(m.relation)});`,
+        (m) =>
+          `  insert into public.unit_members (community_id, unit_id, person_id, relation) values (${c}, ${unitId(m.code)}, p, ${quote(m.relation)});`,
       ),
       ...person.vehicles.map(
-        (v) => `  insert into public.vehicles (community_id, unit_id, plate) values (${c}, ${unitId(v.unitCode)}, ${quote(v.plate)});`,
+        (v) =>
+          `  insert into public.vehicles (community_id, unit_id, plate) values (${c}, ${unitId(v.unitCode)}, ${quote(v.plate)});`,
       ),
     ].join("\n"),
   );

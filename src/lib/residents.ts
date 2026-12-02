@@ -33,7 +33,11 @@ export function assignableRoles(actor: ResidentRole): ResidentRole[] {
  * ¿Puede `actor` dejar a `target` con el perfil `role`? Sin cambio, siempre. Nadie cambia su propio
  * perfil (ni se lo sube ni se deja sin acceso), y solo se pasa entre perfiles que `actor` puede asignar.
  */
-export function canAssignRole(actor: { id: string; role: ResidentRole }, target: { id: string; role: ResidentRole }, role: ResidentRole): boolean {
+export function canAssignRole(
+  actor: { id: string; role: ResidentRole },
+  target: { id: string; role: ResidentRole },
+  role: ResidentRole,
+): boolean {
   if (role === target.role) return true;
   if (actor.id === target.id) return false;
   const allowed = assignableRoles(actor.role);
@@ -64,7 +68,9 @@ export function neighborUnits(units: Unit[], people: Person[], vehicles: Vehicle
     return {
       unit,
       people: members,
-      vehicles: vehicles.filter((vehicle) => vehicle.unitId === unit.id).toSorted((a, b) => a.plate.localeCompare(b.plate)),
+      vehicles: vehicles
+        .filter((vehicle) => vehicle.unitId === unit.id)
+        .toSorted((a, b) => a.plate.localeCompare(b.plate)),
       rented: members.some((person) => person.relation === "tenant"),
     };
   });
@@ -80,7 +86,9 @@ export function peopleWithoutUnit(people: Person[]): Person[] {
 
 /** Vecinos dados de baja, para reactivarlos si vuelven. El personal y el super administrador se manejan aparte. */
 export function inactiveNeighbors(people: Person[]): Person[] {
-  return people.filter((person) => !person.active && requiresUnit(person.role)).toSorted((a, b) => a.name.localeCompare(b.name, "es"));
+  return people
+    .filter((person) => !person.active && requiresUnit(person.role))
+    .toSorted((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
 /** Texto buscable de una vivienda (para `matchesSearch`): vivienda, nombres, correos, teléfonos y patentes. */
@@ -95,10 +103,18 @@ export function neighborSearchText(neighbor: NeighborUnit): string {
 }
 
 /** `rut`: RUT o, con `foreignDocument` ("on"), el pasaporte o documento de una persona extranjera. */
-export type PersonFormFields = { name: string; email: string; phone: string; rut: string; foreignDocument: string; role: string };
+export type PersonFormFields = {
+  name: string;
+  email: string;
+  phone: string;
+  rut: string;
+  foreignDocument: string;
+  role: string;
+};
 export type PersonField = keyof PersonFormFields;
 export type PersonFieldErrors = Partial<Record<PersonField, string>>;
-export type ParsedPerson = { ok: true; input: PersonInput } | { ok: false; message: string; fieldErrors: PersonFieldErrors };
+export type ParsedPerson =
+  { ok: true; input: PersonInput } | { ok: false; message: string; fieldErrors: PersonFieldErrors };
 
 export const MAX_PERSON_NAME = 100;
 
@@ -124,7 +140,8 @@ export function parsePerson(fields: PersonFormFields): ParsedPerson {
     }
   }
   if (!document.success) fieldErrors.rut = document.error.issues[0]?.message;
-  if (!parsed.success || !document.success) return { ok: false, message: Object.values(fieldErrors)[0] ?? "Revisa los datos.", fieldErrors };
+  if (!parsed.success || !document.success)
+    return { ok: false, message: Object.values(fieldErrors)[0] ?? "Revisa los datos.", fieldErrors };
   return { ok: true, input: { ...parsed.data, ...document.data } };
 }
 
@@ -134,5 +151,10 @@ export function parseRelation(value: string): UnitRelation | null {
 
 /** La vivienda de destino de una mudanza debe existir y ser otra. */
 export function isValidMove(memberships: Membership[], from: string, to: string, unitIds: string[]): boolean {
-  return from !== to && unitIds.includes(to) && memberships.some((m) => m.unitId === from) && !memberships.some((m) => m.unitId === to);
+  return (
+    from !== to &&
+    unitIds.includes(to) &&
+    memberships.some((m) => m.unitId === from) &&
+    !memberships.some((m) => m.unitId === to)
+  );
 }

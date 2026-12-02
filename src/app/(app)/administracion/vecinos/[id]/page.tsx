@@ -42,7 +42,10 @@ export function generateStaticParams() {
 export default function NeighborUnitPage({ params }: PageProps<"/administracion/vecinos/[id]">) {
   return (
     <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
-      <Link href={NEIGHBORS_HREF} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
+      <Link
+        href={NEIGHBORS_HREF}
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+      >
         <ChevronLeftIcon className="h-4 w-4" />
         Volver a Vecinos
       </Link>
@@ -67,7 +70,11 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
     <div className="space-y-8">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{unit.label}</h1>
-        {neighbor.rented && <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground">Arrendada</span>}
+        {neighbor.rented && (
+          <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground">
+            Arrendada
+          </span>
+        )}
       </header>
 
       <section aria-labelledby="personas" className="space-y-3">
@@ -106,7 +113,15 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         <PersonForm
           action={savePersonAction}
           extra={{ intent: "create", unitId: unit.id }}
-          initial={{ name: "", email: "", phone: "", rut: "", foreignDocument: "", role: "resident", relation: "owner" }}
+          initial={{
+            name: "",
+            email: "",
+            phone: "",
+            rut: "",
+            foreignDocument: "",
+            role: "resident",
+            relation: "owner",
+          }}
           roleOptions={roleOptions(resident)}
           relationOptions={relationOptions}
           submitLabel="Agregar persona"
@@ -114,8 +129,15 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         />
         {withoutUnit.length > 0 && (
           <div className="space-y-3 border-t border-border pt-4">
-            <p className="text-sm text-muted">¿Ya está en la app pero sin vivienda? Agrégalo sin volver a escribir sus datos.</p>
-            <AssignPersonForm unitId={unit.id} people={withoutUnit} relationOptions={relationOptions} action={assignUnitAction} />
+            <p className="text-sm text-muted">
+              ¿Ya está en la app pero sin vivienda? Agrégalo sin volver a escribir sus datos.
+            </p>
+            <AssignPersonForm
+              unitId={unit.id}
+              people={withoutUnit}
+              relationOptions={relationOptions}
+              action={assignUnitAction}
+            />
           </div>
         )}
       </section>
@@ -124,7 +146,13 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         <h2 id="patentes" className="text-lg font-semibold">
           Patentes
         </h2>
-        <VehicleList unitId={unit.id} unitLabel={unit.label} plates={plates} addAction={addVehicleAction} deleteAction={deleteVehicleAction} />
+        <VehicleList
+          unitId={unit.id}
+          unitLabel={unit.label}
+          plates={plates}
+          addAction={addVehicleAction}
+          deleteAction={deleteVehicleAction}
+        />
       </section>
     </div>
   );

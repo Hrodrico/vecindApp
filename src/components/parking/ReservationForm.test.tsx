@@ -62,10 +62,12 @@ describe("ReservationForm", () => {
 
 describe("ReservationForm al enviar", () => {
   it("envía los campos elegidos a la acción", async () => {
-    const action = vi.fn<(state: ReservationFormState, formData: FormData) => Promise<ReservationFormState>>(async () => ({
-      status: "success",
-      message: "Reservado: Estacionamiento 2.",
-    }));
+    const action = vi.fn<(state: ReservationFormState, formData: FormData) => Promise<ReservationFormState>>(
+      async () => ({
+        status: "success",
+        message: "Reservado: Estacionamiento 2.",
+      }),
+    );
     render(
       <ReservationForm
         spots={spots}
@@ -80,6 +82,11 @@ describe("ReservationForm al enviar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Reservado: Estacionamiento 2.");
     const formData = action.mock.calls[0][1];
-    expect(Object.fromEntries(formData)).toMatchObject({ date: "2026-12-01", start: "12:00", duration: "120", spotId: "2" });
+    expect(Object.fromEntries(formData)).toMatchObject({
+      date: "2026-12-01",
+      start: "12:00",
+      duration: "120",
+      spotId: "2",
+    });
   });
 });

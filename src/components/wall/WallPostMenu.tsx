@@ -61,7 +61,17 @@ export function WallPostMenu({
       id: "order-photos",
       label: "Ordenar fotos",
       // * Si cambian las fotos (se agregó o quitó una), el orden parte de nuevo.
-      panel: <PhotoOrderForm key={photos.map((photo) => photo.id).toSorted().join()} postId={postId} photos={photos} action={reorderPhotosAction} />,
+      panel: (
+        <PhotoOrderForm
+          key={photos
+            .map((photo) => photo.id)
+            .toSorted()
+            .join()}
+          postId={postId}
+          photos={photos}
+          action={reorderPhotosAction}
+        />
+      ),
     });
   }
   if (canManagePhotos && deletePhotosAction && photos.length > 0) {

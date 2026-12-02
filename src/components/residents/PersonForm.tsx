@@ -30,7 +30,16 @@ type Props = {
  * Datos de una persona y su relación con la vivienda. Valida cada campo al salir de él con el mismo
  * esquema que el servidor (lib/residents.ts). El correo es lo que le permite ingresar con su código.
  */
-export function PersonForm({ action, extra, initial, roleOptions, relationOptions, roleLockedReason, submitLabel, idPrefix }: Props) {
+export function PersonForm({
+  action,
+  extra,
+  initial,
+  roleOptions,
+  relationOptions,
+  roleLockedReason,
+  submitLabel,
+  idPrefix,
+}: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const check = (values: Fields): Partial<Record<Field, string>> => {
     const parsed = parsePerson(values);
@@ -38,7 +47,11 @@ export function PersonForm({ action, extra, initial, roleOptions, relationOption
     if (!parseRelation(values.relation)) errors.relation = "Elige la relación con la vivienda.";
     return errors;
   };
-  const { values, setValues, errors, validate, change, submitTo } = useValidatedFields<Fields, Field>(initial, check, state);
+  const { values, setValues, errors, validate, change, submitTo } = useValidatedFields<Fields, Field>(
+    initial,
+    check,
+    state,
+  );
   const foreign = values.foreignDocument === "on";
   const id = (field: Field) => `${idPrefix}-${field}`;
 

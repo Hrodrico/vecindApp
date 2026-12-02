@@ -1,6 +1,14 @@
 import { formatPlate } from "@/lib/plate";
 import { formatRut } from "@/lib/rut";
-import { assignableRoles, canAssignRole, neighborSearchText, relationLabels, relations, type NeighborUnit, type UnitPerson } from "@/lib/residents";
+import {
+  assignableRoles,
+  canAssignRole,
+  neighborSearchText,
+  relationLabels,
+  relations,
+  type NeighborUnit,
+  type UnitPerson,
+} from "@/lib/residents";
 import { requiresUnit, roleLabels } from "@/lib/roles";
 import type { Resident, ResidentRole, Unit } from "@/types/content";
 import type { NeighborUnitItem } from "@/components/residents/NeighborDirectory";
@@ -38,7 +46,10 @@ export function neighborUnitItems(neighbors: NeighborUnit[]): NeighborUnitItem[]
   }));
 }
 
-export const relationOptions: Option[] = relations.map((relation) => ({ value: relation, label: relationLabels[relation] }));
+export const relationOptions: Option[] = relations.map((relation) => ({
+  value: relation,
+  label: relationLabels[relation],
+}));
 
 /** Perfiles que se ofrecen en esta pantalla: los de vecinos que `actor` puede asignar (más el actual, si es otro). */
 export function roleOptions(actor: Resident, current?: ResidentRole): Option[] {
@@ -49,7 +60,9 @@ export function roleOptions(actor: Resident, current?: ResidentRole): Option[] {
 
 export function unitPersonItem(person: UnitPerson, actor: Resident): UnitPersonItem {
   const isSelf = person.id === actor.id;
-  const locked = !assignableRoles(actor.role).filter(requiresUnit).some((role) => canAssignRole(actor, person, role) && role !== person.role);
+  const locked = !assignableRoles(actor.role)
+    .filter(requiresUnit)
+    .some((role) => canAssignRole(actor, person, role) && role !== person.role);
   return {
     id: person.id,
     name: person.name,
@@ -66,7 +79,11 @@ export function unitPersonItem(person: UnitPerson, actor: Resident): UnitPersonI
       foreignDocument: person.foreignId ? "on" : "",
       role: person.role,
     },
-    roleLockedReason: isSelf ? "No puedes cambiar tu propio perfil." : locked ? "Solo el super administrador cambia este perfil." : undefined,
+    roleLockedReason: isSelf
+      ? "No puedes cambiar tu propio perfil."
+      : locked
+        ? "Solo el super administrador cambia este perfil."
+        : undefined,
     isSelf,
   };
 }

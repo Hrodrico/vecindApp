@@ -52,8 +52,7 @@ export function useSwipeTrack({ count, index, onIndexChange, loop = false, reduc
   // La posición inicial va en el HTML del servidor; después solo la mueve el DOM.
   const [initialIndex] = useState(index);
 
-  const offsetOf = (slide: number, position: number) =>
-    loop ? wrapOffset(slide - position, count) : slide - position;
+  const offsetOf = (slide: number, position: number) => (loop ? wrapOffset(slide - position, count) : slide - position);
 
   const paint = (position: number) => {
     viewportRef.current?.querySelectorAll<HTMLElement>("[data-slide]").forEach((slide, i) => {

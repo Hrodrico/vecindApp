@@ -16,106 +16,113 @@ function fixtureFor(projectName: string) {
 test.describe("muro", () => {
   test.skip(!config.modules.wall, "El condominio no tiene el muro.");
 
-  test("el comité publica con foto; un vecino da me gusta, comenta y borra su comentario", { tag: CRITICAL }, async ({ page }, testInfo) => {
-    const { tag, unit } = fixtureFor(testInfo.project.name);
-    const title = `Adornos ${tag}`;
-    await actAs(page, { role: "committee" });
-    await page.goto("/");
-    await goToSection(page, config.labels.wall);
-    await expect(page).toHaveURL(/\/muro$/);
+  test(
+    "el comité publica con foto; un vecino da me gusta, comenta y borra su comentario",
+    { tag: CRITICAL },
+    async ({ page }, testInfo) => {
+      const { tag, unit } = fixtureFor(testInfo.project.name);
+      const title = `Adornos ${tag}`;
+      await actAs(page, { role: "committee" });
+      await page.goto("/");
+      await goToSection(page, config.labels.wall);
+      await expect(page).toHaveURL(/\/muro$/);
 
-    await page.getByText("Nueva publicación").click();
-    await page.getByLabel("Título").fill(title);
-    await page.getByLabel(/^Texto/).fill("La conserjería ya está con *adornos*.");
-    // * Un PNG real: el navegador lo comprime (WebP) antes de subirlo y el servidor lo valida.
-    await page.getByLabel("Agregar fotos").setInputFiles("public/logos/santa-herminia-mark.png");
-    await expect(page.getByRole("img", { name: "Foto 1", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Publicar" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Publicado en el muro." })).toBeVisible();
+      await page.getByText("Nueva publicación").click();
+      await page.getByLabel("Título").fill(title);
+      await page.getByLabel(/^Texto/).fill("La conserjería ya está con *adornos*.");
+      // * Un PNG real: el navegador lo comprime (WebP) antes de subirlo y el servidor lo valida.
+      await page.getByLabel("Agregar fotos").setInputFiles("public/logos/santa-herminia-mark.png");
+      await expect(page.getByRole("img", { name: "Foto 1", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Publicar" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Publicado en el muro." })).toBeVisible();
 
-    // * En el muro aparece como tarjeta; al tocarla se abre completa.
-    const grid = page.getByRole("list", { name: "Publicaciones" });
-    await expect(grid.getByRole("img", { name: `Foto de ${title}` })).toBeVisible();
-    await grid.getByRole("link", { name: title }).click();
-    await expect(page).toHaveURL(/\/muro\/[\w-]+$/);
-    const post = page.getByRole("article", { name: title });
-    await expect(post.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(post).toContainText("Comité");
-    await expect(post.locator("strong")).toHaveText("adornos");
+      // * En el muro aparece como tarjeta; al tocarla se abre completa.
+      const grid = page.getByRole("list", { name: "Publicaciones" });
+      await expect(grid.getByRole("img", { name: `Foto de ${title}` })).toBeVisible();
+      await grid.getByRole("link", { name: title }).click();
+      await expect(page).toHaveURL(/\/muro\/[\w-]+$/);
+      const post = page.getByRole("article", { name: title });
+      await expect(post.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      await expect(post).toContainText("Comité");
+      await expect(post.locator("strong")).toHaveText("adornos");
 
-    // * Su autor la edita: el título y el texto cambian; las fotos se mantienen.
-    await post.getByRole("button", { name: `Opciones de la publicación "${title}"` }).click();
-    await post.getByRole("link", { name: "Editar" }).click();
-    await expect(page.getByRole("heading", { name: "Editar publicación" })).toBeVisible();
-    await page.getByRole("textbox", { name: /^Texto/ }).fill("La conserjería ya está con **adornos navideños**.");
-    await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(post.locator("strong")).toHaveText("adornos navideños");
-    const postUrl = page.url();
-    const photo = post.getByRole("img", { name: `Foto 1 de 1: ${title}` }).first();
-    await expect(photo).toBeVisible();
-    const src = await photo.getAttribute("src");
-    const response = await page.request.get(src ?? "");
-    expect(response.headers()["content-type"]).toBe("image/webp");
+      // * Su autor la edita: el título y el texto cambian; las fotos se mantienen.
+      await post.getByRole("button", { name: `Opciones de la publicación "${title}"` }).click();
+      await post.getByRole("link", { name: "Editar" }).click();
+      await expect(page.getByRole("heading", { name: "Editar publicación" })).toBeVisible();
+      await page.getByRole("textbox", { name: /^Texto/ }).fill("La conserjería ya está con **adornos navideños**.");
+      await page.getByRole("button", { name: "Guardar cambios" }).click();
+      await expect(post.locator("strong")).toHaveText("adornos navideños");
+      const postUrl = page.url();
+      const photo = post.getByRole("img", { name: `Foto 1 de 1: ${title}` }).first();
+      await expect(photo).toBeVisible();
+      const src = await photo.getAttribute("src");
+      const response = await page.request.get(src ?? "");
+      expect(response.headers()["content-type"]).toBe("image/webp");
 
-    // * Como vecino de otra casa.
-    await actAs(page, { role: "resident", unitId: unit.id });
-    await page.goto("/muro");
-    await expect(page.getByText("Nueva publicación")).toHaveCount(0);
-    await page.goto(postUrl);
-    const seen = page.getByRole("article", { name: title });
-    // * Un vecino no tiene acciones sobre una publicación ajena: no ve el menú ⋮.
-    await expect(seen.getByRole("button", { name: /^Opciones de la publicación/ })).toHaveCount(0);
+      // * Como vecino de otra casa.
+      await actAs(page, { role: "resident", unitId: unit.id });
+      await page.goto("/muro");
+      await expect(page.getByText("Nueva publicación")).toHaveCount(0);
+      await page.goto(postUrl);
+      const seen = page.getByRole("article", { name: title });
+      // * Un vecino no tiene acciones sobre una publicación ajena: no ve el menú ⋮.
+      await expect(seen.getByRole("button", { name: /^Opciones de la publicación/ })).toHaveCount(0);
 
-    await seen.getByRole("button", { name: "Me gusta (0)" }).click();
-    await expect(seen.getByRole("button", { name: "Me gusta (1)" })).toHaveAttribute("aria-pressed", "true");
+      await seen.getByRole("button", { name: "Me gusta (0)" }).click();
+      await expect(seen.getByRole("button", { name: "Me gusta (1)" })).toHaveAttribute("aria-pressed", "true");
 
-    await seen.getByLabel("Escribe un comentario").fill(`Qué lindo ${tag}`);
-    await seen.getByRole("button", { name: "Comentar" }).click();
-    const comments = seen.getByRole("list", { name: "Comentarios" });
-    await expect(comments).toContainText(`Qué lindo ${tag}`);
-    // * En el muro no se muestra la casa de quien escribe.
-    await expect(comments).not.toContainText(unit.label);
-    await expect(comments).toContainText("Vecino");
+      await seen.getByLabel("Escribe un comentario").fill(`Qué lindo ${tag}`);
+      await seen.getByRole("button", { name: "Comentar" }).click();
+      const comments = seen.getByRole("list", { name: "Comentarios" });
+      await expect(comments).toContainText(`Qué lindo ${tag}`);
+      // * En el muro no se muestra la casa de quien escribe.
+      await expect(comments).not.toContainText(unit.label);
+      await expect(comments).toContainText("Vecino");
 
-    await comments.getByRole("button", { name: /^Borrar el comentario de/ }).click();
-    await expect(seen.getByRole("list", { name: "Comentarios" })).toHaveCount(0);
+      await comments.getByRole("button", { name: /^Borrar el comentario de/ }).click();
+      await expect(seen.getByRole("list", { name: "Comentarios" })).toHaveCount(0);
 
-    // * Una familia pide sacar la foto: la administración (no es la autora) la quita y la publicación sigue.
-    await actAs(page, { role: "admin" });
-    await page.goto(postUrl);
-    const moderated = page.getByRole("article", { name: title });
-    const options = moderated.getByRole("button", { name: `Opciones de la publicación "${title}"` });
-    await options.click();
-    await moderated.getByRole("button", { name: "Quitar fotos" }).click();
-    await moderated.getByRole("checkbox", { name: /Foto 1$/ }).check();
-    await moderated.getByRole("button", { name: "Quitar 1 foto" }).click();
-    await expect(moderated.getByRole("img", { name: `Foto 1 de 1: ${title}` })).toHaveCount(0);
-    await expect(moderated.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      // * Una familia pide sacar la foto: la administración (no es la autora) la quita y la publicación sigue.
+      await actAs(page, { role: "admin" });
+      await page.goto(postUrl);
+      const moderated = page.getByRole("article", { name: title });
+      const options = moderated.getByRole("button", { name: `Opciones de la publicación "${title}"` });
+      await options.click();
+      await moderated.getByRole("button", { name: "Quitar fotos" }).click();
+      await moderated.getByRole("checkbox", { name: /Foto 1$/ }).check();
+      await moderated.getByRole("button", { name: "Quitar 1 foto" }).click();
+      await expect(moderated.getByRole("img", { name: `Foto 1 de 1: ${title}` })).toHaveCount(0);
+      await expect(moderated.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
-    // * Y agrega dos (ej: el autor las olvidó): se comprimen en el navegador y quedan en la publicación.
-    await options.click();
-    await moderated.getByRole("button", { name: "Agregar fotos" }).click();
-    const panel = moderated.getByRole("region", { name: "Agregar fotos" });
-    const png = await readFile("public/logos/santa-herminia-mark.png");
-    await panel.getByLabel("Elegir fotos").setInputFiles([
-      { name: "a.png", mimeType: "image/png", buffer: png },
-      { name: "b.png", mimeType: "image/png", buffer: png },
-    ]);
-    await panel.getByRole("button", { name: "Subir 2 fotos" }).click();
-    await expect(panel.getByRole("status")).toHaveText("Se agregaron 2 fotos.");
-    const second = moderated.getByRole("button", { name: `Ver imagen 2: Foto 2 de 2: ${title}` });
-    await expect(second).toBeVisible();
+      // * Y agrega dos (ej: el autor las olvidó): se comprimen en el navegador y quedan en la publicación.
+      await options.click();
+      await moderated.getByRole("button", { name: "Agregar fotos" }).click();
+      const panel = moderated.getByRole("region", { name: "Agregar fotos" });
+      const png = await readFile("public/logos/santa-herminia-mark.png");
+      await panel.getByLabel("Elegir fotos").setInputFiles([
+        { name: "a.png", mimeType: "image/png", buffer: png },
+        { name: "b.png", mimeType: "image/png", buffer: png },
+      ]);
+      await panel.getByRole("button", { name: "Subir 2 fotos" }).click();
+      await expect(panel.getByRole("status")).toHaveText("Se agregaron 2 fotos.");
+      const second = moderated.getByRole("button", { name: `Ver imagen 2: Foto 2 de 2: ${title}` });
+      await expect(second).toBeVisible();
 
-    // * Y las ordena: la segunda pasa a ser la primera (la portada).
-    const secondSrc = await second.locator("img").getAttribute("src");
-    await options.click();
-    await moderated.getByRole("button", { name: "Ordenar fotos" }).click();
-    const order = moderated.getByRole("region", { name: "Ordenar fotos" });
-    await order.getByRole("button", { name: "Subir la foto de la posición 2" }).click();
-    await order.getByRole("button", { name: "Guardar orden" }).click();
-    await expect(order.getByRole("status")).toHaveText("Orden guardado.");
-    await expect(moderated.getByRole("img", { name: `Foto 1 de 2: ${title}` }).first()).toHaveAttribute("src", secondSrc ?? "");
-  });
+      // * Y las ordena: la segunda pasa a ser la primera (la portada).
+      const secondSrc = await second.locator("img").getAttribute("src");
+      await options.click();
+      await moderated.getByRole("button", { name: "Ordenar fotos" }).click();
+      const order = moderated.getByRole("region", { name: "Ordenar fotos" });
+      await order.getByRole("button", { name: "Subir la foto de la posición 2" }).click();
+      await order.getByRole("button", { name: "Guardar orden" }).click();
+      await expect(order.getByRole("status")).toHaveText("Orden guardado.");
+      await expect(moderated.getByRole("img", { name: `Foto 1 de 2: ${title}` }).first()).toHaveAttribute(
+        "src",
+        secondSrc ?? "",
+      );
+    },
+  );
 
   test("el encargado de eventos anuncia el próximo evento y el vecino puede ocultarlo", async ({ page }, testInfo) => {
     const { tag, unit } = fixtureFor(testInfo.project.name);
@@ -136,7 +143,10 @@ test.describe("muro", () => {
     await page.goto("/");
     const card = page.getByRole("region", { name: title });
     await expect(card).toContainText("Plaza");
-    await expect(card.getByRole("link", { name: "Inscribirse o más información" })).toHaveAttribute("href", "https://forms.example.com/navidad");
+    await expect(card.getByRole("link", { name: "Inscribirse o más información" })).toHaveAttribute(
+      "href",
+      "https://forms.example.com/navidad",
+    );
     await card.getByRole("button", { name: `Ocultar el aviso de ${title}` }).click();
     await expect(page.getByRole("region", { name: title })).toHaveCount(0);
   });
@@ -191,7 +201,9 @@ test.describe("muro paginado", () => {
       await expect(page.getByRole("status").filter({ hasText: "Publicado en el muro." })).toBeVisible();
       await page.goto("/muro");
     }
-    await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem")).toHaveCount(config.wall.postsPerPage);
+    await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem")).toHaveCount(
+      config.wall.postsPerPage,
+    );
     // * Mientras carga la otra página, la grilla muestra su esqueleto (se retrasa la respuesta para verlo).
     await page.route(/\/muro\?pagina=2/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1000));

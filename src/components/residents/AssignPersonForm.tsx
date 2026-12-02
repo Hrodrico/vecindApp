@@ -21,7 +21,13 @@ export function AssignPersonForm({ unitId, people, relationOptions, action }: Pr
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="unitId" value={unitId} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField id={`assign-${unitId}-person`} name="personId" label="Vecino sin vivienda" defaultValue="" required>
+        <SelectField
+          id={`assign-${unitId}-person`}
+          name="personId"
+          label="Vecino sin vivienda"
+          defaultValue=""
+          required
+        >
           <option value="" disabled>
             Elige a la persona
           </option>
@@ -31,7 +37,12 @@ export function AssignPersonForm({ unitId, people, relationOptions, action }: Pr
             </option>
           ))}
         </SelectField>
-        <SelectField id={`assign-${unitId}-relation`} name="relation" label="Relación con la vivienda" defaultValue="owner">
+        <SelectField
+          id={`assign-${unitId}-relation`}
+          name="relation"
+          label="Relación con la vivienda"
+          defaultValue="owner"
+        >
           {relationOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

@@ -123,8 +123,8 @@ async function ParkingContent() {
             <h2 id="mis-reservas" className="text-lg font-semibold">
               Reservas de {unit.label}{" "}
               <span className="font-normal text-muted">
-                {/* * La ocupación de un servicio no cuenta para el límite. */}
-                ({currentForUnit(mine, unit.id, now).length} de {rules.maxActivePerUnit})
+                {/* * La ocupación de un servicio no cuenta para el límite. */}(
+                {currentForUnit(mine, unit.id, now).length} de {rules.maxActivePerUnit})
               </span>
             </h2>
             <ReservationList

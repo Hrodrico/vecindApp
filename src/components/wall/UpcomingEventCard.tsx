@@ -50,7 +50,11 @@ export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props)
           {dismissAction && (
             <form action={dismissAction}>
               <input type="hidden" name="id" value={event.id} />
-              <button type="submit" aria-label={`Ocultar el aviso de ${event.title}`} className="min-h-11 px-3 text-sm font-semibold text-muted underline">
+              <button
+                type="submit"
+                aria-label={`Ocultar el aviso de ${event.title}`}
+                className="min-h-11 px-3 text-sm font-semibold text-muted underline"
+              >
                 Ocultar
               </button>
             </form>
@@ -58,7 +62,11 @@ export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props)
           {deleteAction && (
             <form action={deleteAction}>
               <input type="hidden" name="id" value={event.id} />
-              <button type="submit" aria-label={`Quitar el aviso de ${event.title} para todos`} className="min-h-11 px-3 text-sm font-semibold text-muted underline">
+              <button
+                type="submit"
+                aria-label={`Quitar el aviso de ${event.title} para todos`}
+                className="min-h-11 px-3 text-sm font-semibold text-muted underline"
+              >
                 Quitar para todos
               </button>
             </form>

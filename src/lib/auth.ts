@@ -38,14 +38,18 @@ export async function requestLoginCode(email: string): Promise<AuthResult> {
       data: { community_name: site.name },
     },
   });
-  return error ? { ok: false, message: authMessage(error, "No pudimos enviar el código. Inténtalo de nuevo.") } : { ok: true };
+  return error
+    ? { ok: false, message: authMessage(error, "No pudimos enviar el código. Inténtalo de nuevo.") }
+    : { ok: true };
 }
 
 export async function verifyLoginCode(email: string, code: string): Promise<AuthResult> {
   if (!/^\d{6}$/.test(code)) return { ok: false, message: "El código tiene 6 dígitos." };
   const supabase = await createSupabaseClient();
   const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
-  return error ? { ok: false, message: authMessage(error, "No pudimos verificar el código. Inténtalo de nuevo.") } : { ok: true };
+  return error
+    ? { ok: false, message: authMessage(error, "No pudimos verificar el código. Inténtalo de nuevo.") }
+    : { ok: true };
 }
 
 export async function signOut(): Promise<void> {

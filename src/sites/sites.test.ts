@@ -85,7 +85,8 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
     });
 
     it("limita las fotos del muro dentro del tope del bucket (2 MB)", () => {
-      const { maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, photoQuality, postsPerPage, excerptLength } = config.wall;
+      const { maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, photoQuality, postsPerPage, excerptLength } =
+        config.wall;
       for (const value of [maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, postsPerPage, excerptLength]) {
         expect(Number.isInteger(value)).toBe(true);
         expect(value).toBeGreaterThan(0);
@@ -145,13 +146,19 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
 
     it("tiene un usuario demo para cada perfil de personal", () => {
       for (const role of roles.filter(isStaff)) {
-        expect(demo.residents.some((resident) => resident.role === role && !resident.unitId), role).toBe(true);
+        expect(
+          demo.residents.some((resident) => resident.role === role && !resident.unitId),
+          role,
+        ).toBe(true);
       }
     });
 
     it("tiene una persona por cada perfil: los E2E con Supabase entran como ellas", () => {
       for (const role of roles) {
-        expect(demo.residents.some((resident) => resident.role === role), role).toBe(true);
+        expect(
+          demo.residents.some((resident) => resident.role === role),
+          role,
+        ).toBe(true);
       }
     });
 

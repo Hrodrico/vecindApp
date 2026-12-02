@@ -49,7 +49,8 @@ export function IdScanner({ parse, onScan }: Props) {
       video.srcObject = stream;
       await video.play().catch(() => {});
 
-      const Detector = (globalThis as { BarcodeDetector?: new (options: { formats: string[] }) => DetectorLike }).BarcodeDetector;
+      const Detector = (globalThis as { BarcodeDetector?: new (options: { formats: string[] }) => DetectorLike })
+        .BarcodeDetector;
       const detector = Detector ? new Detector({ formats: ["qr_code"] }) : null;
       const jsQR = detector ? null : (await import("jsqr")).default;
 
@@ -111,11 +112,23 @@ export function IdScanner({ parse, onScan }: Props) {
           <h2 id="id-scanner-title" className="font-semibold">
             Escanear cédula
           </h2>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Cerrar"
+            className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface"
+          >
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
-        {open && <video ref={videoRef} muted playsInline className="aspect-[4/3] w-full rounded-2xl bg-foreground object-cover" />}
+        {open && (
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            className="aspect-[4/3] w-full rounded-2xl bg-foreground object-cover"
+          />
+        )}
         <p role="status" className="mt-3 text-sm">
           {message}
         </p>

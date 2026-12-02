@@ -59,11 +59,19 @@ const demoPeople = (): Person[] =>
     active: true,
     memberships: resident.unitId ? [{ unitId: resident.unitId, relation: resident.relation ?? "owner" }] : [],
   }));
-const demoVehicles = (): Vehicle[] => (demo.vehicles ?? []).map((vehicle, i) => ({ id: `vehiculo-${i + 1}`, ...vehicle }));
+const demoVehicles = (): Vehicle[] =>
+  (demo.vehicles ?? []).map((vehicle, i) => ({ id: `vehiculo-${i + 1}`, ...vehicle }));
 
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
 const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
-const emptyWall = (): Store["wall"] => ({ tags: [], posts: [], photos: new Map(), likes: new Set(), comments: [], upcoming: [] });
+const emptyWall = (): Store["wall"] => ({
+  tags: [],
+  posts: [],
+  photos: new Map(),
+  likes: new Set(),
+  comments: [],
+  upcoming: [],
+});
 const store: Store = (globalStore.__vecindappStore ??= {
   reservations: [],
   visitorEntries: [],
@@ -81,9 +89,12 @@ store.vehicles ??= demoVehicles();
 /** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
 function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null {
   const others = store.people.filter((person) => person.id !== exceptId);
-  if (input.email && others.some((person) => person.email === input.email)) return { ok: false, message: duplicateMessages.email };
-  if (input.rut && others.some((person) => person.rut === input.rut)) return { ok: false, message: duplicateMessages.rut };
-  if (input.foreignId && others.some((person) => person.foreignId === input.foreignId)) return { ok: false, message: duplicateMessages.foreign_id };
+  if (input.email && others.some((person) => person.email === input.email))
+    return { ok: false, message: duplicateMessages.email };
+  if (input.rut && others.some((person) => person.rut === input.rut))
+    return { ok: false, message: duplicateMessages.rut };
+  if (input.foreignId && others.some((person) => person.foreignId === input.foreignId))
+    return { ok: false, message: duplicateMessages.foreign_id };
   return null;
 }
 
@@ -150,7 +161,13 @@ export const memoryStore: DataStore = {
     const duplicate = duplicateOf(input, personId);
     if (duplicate) return duplicate;
     // * Los campos opcionales que no vienen se borran (ej: pasó de RUT a pasaporte), como en la base.
-    Object.assign(findPerson(personId), { email: undefined, phone: undefined, rut: undefined, foreignId: undefined, ...input });
+    Object.assign(findPerson(personId), {
+      email: undefined,
+      phone: undefined,
+      rut: undefined,
+      foreignId: undefined,
+      ...input,
+    });
     return { ok: true };
   },
 
@@ -173,7 +190,8 @@ export const memoryStore: DataStore = {
 
   async movePerson(personId, move) {
     const person = findPerson(personId);
-    if (person.memberships.some((m) => m.unitId === move.toUnitId)) return { ok: false, message: duplicateMessages.membership };
+    if (person.memberships.some((m) => m.unitId === move.toUnitId))
+      return { ok: false, message: duplicateMessages.membership };
     person.memberships = person.memberships.map((m) =>
       m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
     );
@@ -184,7 +202,8 @@ export const memoryStore: DataStore = {
   },
 
   async addVehicle(unitId, plate) {
-    if (store.vehicles.some((vehicle) => vehicle.plate === plate)) return { ok: false, message: duplicateMessages.plate };
+    if (store.vehicles.some((vehicle) => vehicle.plate === plate))
+      return { ok: false, message: duplicateMessages.plate };
     store.vehicles.push({ id: crypto.randomUUID(), unitId, plate });
     return { ok: true };
   },
@@ -273,7 +292,12 @@ export const memoryStore: DataStore = {
   async findLastVisitor({ plate, rut, foreignId }) {
     return (
       store.visitorEntries
-        .filter((entry) => (plate && entry.plate === plate) || (rut && entry.rut === rut) || (foreignId && entry.foreignId === foreignId))
+        .filter(
+          (entry) =>
+            (plate && entry.plate === plate) ||
+            (rut && entry.rut === rut) ||
+            (foreignId && entry.foreignId === foreignId),
+        )
         .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))[0] ?? null
     );
   },
@@ -310,7 +334,10 @@ export const memoryStore: DataStore = {
     // * Solo la reserva en curso: una futura no se toca (la visita podría volver).
     const reservation = store.reservations.find((r) => r.id === entry.reservationId);
     const ongoing =
-      reservation && !reservation.cancelledAt && new Date(reservation.startsAt) <= now && new Date(reservation.endsAt) > now;
+      reservation &&
+      !reservation.cancelledAt &&
+      new Date(reservation.startsAt) <= now &&
+      new Date(reservation.endsAt) > now;
     if (ongoing) reservation.endsAt = now.toISOString();
     return { released: Boolean(ongoing) };
   },
@@ -321,7 +348,11 @@ export const memoryStore: DataStore = {
     if (!entry || entry.exitedAt || !reservation || reservation.cancelledAt || until <= now) return "not-found";
     const start = new Date(reservation.startsAt);
     const taken = store.reservations.some(
-      (r) => r.id !== reservation.id && !r.cancelledAt && r.spotId === reservation.spotId && overlaps(start, until, new Date(r.startsAt), new Date(r.endsAt)),
+      (r) =>
+        r.id !== reservation.id &&
+        !r.cancelledAt &&
+        r.spotId === reservation.spotId &&
+        overlaps(start, until, new Date(r.startsAt), new Date(r.endsAt)),
     );
     if (taken) return "taken";
     reservation.endsAt = until.toISOString();
@@ -357,7 +388,10 @@ export const memoryStore: DataStore = {
     const published = store.wall.posts
       .filter((post) => post.publishedAt && (tagId === undefined || post.tagId === tagId))
       .toSorted((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
-    return { posts: published.slice(offset, offset + limit).map((post) => withActivity(post, viewerId)), total: published.length };
+    return {
+      posts: published.slice(offset, offset + limit).map((post) => withActivity(post, viewerId)),
+      total: published.length,
+    };
   },
 
   async getWallPost(postId, viewerId) {
@@ -438,7 +472,13 @@ export const memoryStore: DataStore = {
   },
 
   async addWallComment(postId, body, writer) {
-    store.wall.comments.push({ id: crypto.randomUUID(), postId, author: writer.author, body, createdAt: new Date().toISOString() });
+    store.wall.comments.push({
+      id: crypto.randomUUID(),
+      postId,
+      author: writer.author,
+      body,
+      createdAt: new Date().toISOString(),
+    });
   },
 
   async deleteWallComment(commentId) {

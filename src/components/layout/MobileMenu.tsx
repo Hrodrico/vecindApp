@@ -5,7 +5,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { NavIcon, NavItem } from "@/lib/navigation";
 import { isActiveHref } from "@/lib/navigation";
-import { BadgeIcon, CloseIcon, HomeIcon, MenuIcon, ParkingIcon, SettingsIcon, UsersIcon, WallIcon } from "@/components/ui/icons";
+import {
+  BadgeIcon,
+  CloseIcon,
+  HomeIcon,
+  MenuIcon,
+  ParkingIcon,
+  SettingsIcon,
+  UsersIcon,
+  WallIcon,
+} from "@/components/ui/icons";
 
 type Props = {
   items: NavItem[];

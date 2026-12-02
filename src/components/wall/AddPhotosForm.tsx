@@ -52,7 +52,8 @@ export function AddPhotosForm({ postId, remaining, rules, action }: Props) {
     } catch (error) {
       // * Las que alcanzaron a subir quedan en la publicación; se quitan de la selección.
       setFiles((current) => current.slice(added));
-      const reason = error instanceof Error && error.message ? error.message : "No se pudo subir la foto. Inténtalo de nuevo.";
+      const reason =
+        error instanceof Error && error.message ? error.message : "No se pudo subir la foto. Inténtalo de nuevo.";
       setStatus({ status: "error", message: added ? `Se agregaron ${added}, pero falló una: ${reason}` : reason });
     }
   }
@@ -66,7 +67,9 @@ export function AddPhotosForm({ postId, remaining, rules, action }: Props) {
         files={files}
         onChange={setFiles}
         max={remaining}
-        onOverflow={() => setStatus({ status: "error", message: `Solo caben ${remaining} fotos más en esta publicación.` })}
+        onOverflow={() =>
+          setStatus({ status: "error", message: `Solo caben ${remaining} fotos más en esta publicación.` })
+        }
         disabled={working}
         label="Elegir fotos"
       />

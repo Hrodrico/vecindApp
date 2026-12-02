@@ -16,7 +16,11 @@ export const MAX_ATTEMPTS = 10;
 /** Primer intento: el lado mayor al máximo permitido (sin agrandar fotos chicas) y la calidad de la config. */
 export function firstAttempt(width: number, height: number, rules: WallRules): CompressionAttempt {
   const scale = Math.min(1, rules.maxPhotoDimension / Math.max(width, height));
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)), quality: rules.photoQuality };
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+    quality: rules.photoQuality,
+  };
 }
 
 /** Si la foto aún pesa de más: primero baja la calidad; al llegar al mínimo, achica la foto. */

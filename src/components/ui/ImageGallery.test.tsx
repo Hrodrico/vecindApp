@@ -38,10 +38,7 @@ describe("ImageGallery", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Ver imagen 2: Segunda foto" }));
     expect(stage()).toHaveAccessibleName("Ver en pantalla completa: Segunda foto");
-    expect(screen.getByRole("button", { name: "Ver imagen 2: Segunda foto" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Ver imagen 2: Segunda foto" })).toHaveAttribute("aria-current", "true");
   });
 
   it("no da la vuelta en los extremos", () => {

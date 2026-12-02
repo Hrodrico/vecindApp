@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useState, useTransition, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useTransition,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 
 /**
  * Filtros y paginadores que cambian solo la URL de la misma página (ej: /muro?etiqueta=…): Next deja
@@ -27,7 +35,9 @@ export function PendingNavigation({ children }: { children: ReactNode }) {
     startTransition(() => router.push(href));
   };
 
-  return <NavigationContext value={{ pending, target: pending ? target : null, navigate }}>{children}</NavigationContext>;
+  return (
+    <NavigationContext value={{ pending, target: pending ? target : null, navigate }}>{children}</NavigationContext>
+  );
 }
 
 /** Destino que se está cargando (para marcarlo activo antes de que llegue), o null. */
@@ -42,7 +52,16 @@ export function PendingLink({ href, onClick, ...props }: Omit<ComponentProps<typ
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
     // * Abrir en otra pestaña (Ctrl/Cmd/Shift-clic o clic del medio) sigue siendo del navegador.
-    if (!navigation || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (
+      !navigation ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     navigation.navigate(href);
   }

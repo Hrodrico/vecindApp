@@ -45,7 +45,12 @@ describe("UnitPersonCard", () => {
   });
 
   it("la propia cuenta no se quita ni se da de baja", () => {
-    render(<UnitPersonCard {...props} person={{ ...person, isSelf: true, roleLockedReason: "No puedes cambiar tu propio perfil." }} />);
+    render(
+      <UnitPersonCard
+        {...props}
+        person={{ ...person, isSelf: true, roleLockedReason: "No puedes cambiar tu propio perfil." }}
+      />,
+    );
     openMenu();
     expect(screen.queryByRole("button", { name: "Dar de baja" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Editar datos" }));

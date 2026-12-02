@@ -29,10 +29,7 @@ const files = existsSync(imagesDir) ? (await listImages(imagesDir)).sort() : [];
 const placeholders = {};
 
 for (const file of files) {
-  const buffer = await sharp(file)
-    .resize(SIZE, SIZE, { fit: "inside" })
-    .webp({ quality: 60 })
-    .toBuffer();
+  const buffer = await sharp(file).resize(SIZE, SIZE, { fit: "inside" }).webp({ quality: 60 }).toBuffer();
   const src = `/${relative(join(root, "public"), file).split(sep).join("/")}`;
   placeholders[src] = `data:image/webp;base64,${buffer.toString("base64")}`;
 }

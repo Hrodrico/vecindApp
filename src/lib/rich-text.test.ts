@@ -26,7 +26,14 @@ describe("parseRichText", () => {
   });
 
   it("deja tal cual lo que no es formato", () => {
-    for (const text of ["archivo_final_v2", "correo_de@demo.invalid", "2 * 3 * 4", "* suelto *", "*sin cerrar", "*una\nlínea*"]) {
+    for (const text of [
+      "archivo_final_v2",
+      "correo_de@demo.invalid",
+      "2 * 3 * 4",
+      "* suelto *",
+      "*sin cerrar",
+      "*una\nlínea*",
+    ]) {
       expect(parseRichText(text)).toEqual([{ text }]);
     }
   });

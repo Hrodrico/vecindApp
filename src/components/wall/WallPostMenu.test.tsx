@@ -88,7 +88,10 @@ describe("WallPostMenu", () => {
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Ordenar fotos" }));
     const list = screen.getByRole("list", { name: "Orden de las fotos" });
-    const alts = () => within(list).getAllByRole("img").map((img) => img.getAttribute("alt"));
+    const alts = () =>
+      within(list)
+        .getAllByRole("img")
+        .map((img) => img.getAttribute("alt"));
     expect(alts()).toEqual(["Foto 1 de 2: Navidad", "Foto 2 de 2: Navidad"]);
     expect(screen.getByRole("button", { name: "Guardar orden" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Subir la foto de la posición 1" })).toBeDisabled();

@@ -28,9 +28,7 @@ export type VisitorEntryItem = {
 };
 
 export type VisitorExitState =
-  | { status: "idle" }
-  | { status: "error"; message: string }
-  | { status: "success"; message: string };
+  { status: "idle" } | { status: "error"; message: string } | { status: "success"; message: string };
 
 type Props = {
   items: VisitorEntryItem[];
@@ -56,7 +54,15 @@ const stayStyles: Record<StayStatus, string> = {
 const noAction = async (state: VisitorExitState) => state;
 
 /** Ingresos de visitas: quién vino, a qué vivienda, en qué vehículo y cuándo entró y salió. */
-export function VisitorEntryList({ items, emptyText, exitAction, searchLabel, extendAction, extendOptions = [], maxNoteLength = 200 }: Props) {
+export function VisitorEntryList({
+  items,
+  emptyText,
+  exitAction,
+  searchLabel,
+  extendAction,
+  extendOptions = [],
+  maxNoteLength = 200,
+}: Props) {
   const [state, formAction, pending] = useActionState(exitAction ?? noAction, { status: "idle" });
   const [query, setQuery] = useState("");
   const words = searchWords(query);
@@ -71,7 +77,9 @@ export function VisitorEntryList({ items, emptyText, exitAction, searchLabel, ex
       )}
 
       {shown.length === 0 ? (
-        <p className="text-sm text-muted">{items.length === 0 ? emptyText : "Ninguna visita coincide con la búsqueda."}</p>
+        <p className="text-sm text-muted">
+          {items.length === 0 ? emptyText : "Ninguna visita coincide con la búsqueda."}
+        </p>
       ) : (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-background">
           {shown.map((item) => (
@@ -100,7 +108,13 @@ export function VisitorEntryList({ items, emptyText, exitAction, searchLabel, ex
                   </p>
                 ))}
                 {extendAction && item.stay && extendOptions.length > 0 && (
-                  <ExtendStayForm id={item.id} name={item.name} action={extendAction} options={extendOptions} maxNoteLength={maxNoteLength} />
+                  <ExtendStayForm
+                    id={item.id}
+                    name={item.name}
+                    action={extendAction}
+                    options={extendOptions}
+                    maxNoteLength={maxNoteLength}
+                  />
                 )}
               </div>
               {exitAction && !item.exitedLabel && (
@@ -110,7 +124,7 @@ export function VisitorEntryList({ items, emptyText, exitAction, searchLabel, ex
                     type="submit"
                     disabled={pending}
                     aria-label={`Registrar salida de ${item.name}`}
-                    className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100 disabled:opacity-50"
+                    className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface active:scale-95 disabled:opacity-50 motion-reduce:active:scale-100"
                   >
                     Registrar salida
                   </button>

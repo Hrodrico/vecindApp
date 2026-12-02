@@ -9,7 +9,14 @@ vi.mock("@/lib/image-compress", () => ({
   compressPhoto: vi.fn(async () => ({ blob: new Blob(["webp"], { type: "image/webp" }), width: 800, height: 600 })),
 }));
 
-const rules: WallRules = { maxPhotosPerPost: 2, maxPhotoDimension: 1600, maxPhotoBytes: 500_000, photoQuality: 0.8, postsPerPage: 6, excerptLength: 120 };
+const rules: WallRules = {
+  maxPhotosPerPost: 2,
+  maxPhotoDimension: 1600,
+  maxPhotoBytes: 500_000,
+  photoQuality: 0.8,
+  postsPerPage: 6,
+  excerptLength: 120,
+};
 const photo = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 
 function setup(overrides: Partial<Parameters<typeof WallComposer>[0]> = {}) {
@@ -18,7 +25,11 @@ function setup(overrides: Partial<Parameters<typeof WallComposer>[0]> = {}) {
     rules,
     maxTitle: 120,
     maxBody: 4000,
-    startAction: vi.fn(async (): Promise<FormState & { postId?: string }> => ({ status: "success", message: "", postId: "p1" })),
+    startAction: vi.fn(async (): Promise<FormState & { postId?: string }> => ({
+      status: "success",
+      message: "",
+      postId: "p1",
+    })),
     uploadAction: vi.fn(async (): Promise<FormState> => ({ status: "success", message: "" })),
     publishAction: vi.fn(async (): Promise<FormState> => ({ status: "success", message: "Publicado en el muro." })),
     discardAction: vi.fn(async () => {}),
@@ -36,7 +47,9 @@ beforeEach(() => {
 describe("WallComposer", () => {
   it("no deja elegir más fotos que el máximo", () => {
     setup();
-    fireEvent.change(screen.getByLabelText("Agregar fotos"), { target: { files: [photo("a.jpg"), photo("b.jpg"), photo("c.jpg")] } });
+    fireEvent.change(screen.getByLabelText("Agregar fotos"), {
+      target: { files: [photo("a.jpg"), photo("b.jpg"), photo("c.jpg")] },
+    });
     expect(screen.getAllByRole("img")).toHaveLength(2);
     expect(screen.getByRole("alert")).toHaveTextContent("hasta 2 fotos");
     expect(screen.queryByLabelText("Agregar fotos")).not.toBeInTheDocument();
@@ -59,7 +72,10 @@ describe("WallComposer", () => {
 
   it("si una foto falla, descarta el borrador y avisa", async () => {
     const props = setup({
-      uploadAction: vi.fn(async (): Promise<FormState> => ({ status: "error", message: "La foto pesa más de 500 KB." })),
+      uploadAction: vi.fn(async (): Promise<FormState> => ({
+        status: "error",
+        message: "La foto pesa más de 500 KB.",
+      })),
     });
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Adornos" } });
     fireEvent.change(screen.getByLabelText("Agregar fotos"), { target: { files: [photo("a.jpg")] } });

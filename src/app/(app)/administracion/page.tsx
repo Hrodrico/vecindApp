@@ -42,7 +42,8 @@ const features: Record<FeatureKey, { label: string; description: string }> = {
   },
   visitorsIdScan: {
     label: "Escanear cédula",
-    description: "Al registrar una visita, conserjería escanea el QR de la cédula con la cámara y el RUT se llena solo.",
+    description:
+      "Al registrar una visita, conserjería escanea el QR de la cédula con la cámara y el RUT se llena solo.",
   },
 };
 
@@ -85,7 +86,9 @@ async function AdminContent() {
           >
             <span>
               <span className="block font-semibold">Quién cambió o borró qué</span>
-              <span className="block text-sm text-muted">Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves.</span>
+              <span className="block text-sm text-muted">
+                Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves.
+              </span>
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
           </Link>
@@ -102,7 +105,9 @@ async function AdminContent() {
           >
             <span>
               <span className="block font-semibold">Personas, viviendas y patentes</span>
-              <span className="block text-sm text-muted">Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas.</span>
+              <span className="block text-sm text-muted">
+                Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas.
+              </span>
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
           </Link>

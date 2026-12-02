@@ -12,8 +12,18 @@ const post: WallPostItem = {
   likeCount: 2,
   likedByMe: false,
   comments: [
-    { id: "c1", author: { name: "Ana Demo", roleLabel: "Vecino", dateLabel: "Hoy, 11:00" }, body: "¡Qué lindo!", canDelete: true },
-    { id: "c2", author: { name: "Conserjería Demo", roleLabel: "Conserjería", dateLabel: "Hoy, 11:05" }, body: "Gracias", canDelete: false },
+    {
+      id: "c1",
+      author: { name: "Ana Demo", roleLabel: "Vecino", dateLabel: "Hoy, 11:00" },
+      body: "¡Qué lindo!",
+      canDelete: true,
+    },
+    {
+      id: "c2",
+      author: { name: "Conserjería Demo", roleLabel: "Conserjería", dateLabel: "Hoy, 11:05" },
+      body: "Gracias",
+      canDelete: false,
+    },
   ],
   canDelete: false,
   canManagePhotos: false,
@@ -42,7 +52,9 @@ describe("WallPostCard", () => {
     const comments = screen.getByRole("list", { name: "Comentarios" });
     expect(within(comments).getByText("Conserjería")).toBeInTheDocument();
     expect(within(comments).getByRole("button", { name: "Borrar el comentario de Ana Demo" })).toBeInTheDocument();
-    expect(within(comments).queryByRole("button", { name: "Borrar el comentario de Conserjería Demo" })).not.toBeInTheDocument();
+    expect(
+      within(comments).queryByRole("button", { name: "Borrar el comentario de Conserjería Demo" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Opciones de la publicación/ })).not.toBeInTheDocument();
   });
 
@@ -63,6 +75,8 @@ describe("WallPostCard", () => {
     const like = screen.getByRole("button", { name: "Me gusta (2)" });
     expect(like).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(like);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Me gusta (3)" })).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Me gusta (3)" })).toHaveAttribute("aria-pressed", "true"),
+    );
   });
 });

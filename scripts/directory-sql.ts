@@ -26,5 +26,8 @@ if (!Array.isArray(directory.groups) || !Array.isArray(directory.links) || !Arra
 }
 
 const output = join(folder, "directory.sql");
-await writeFile(output, ["begin;", communityGuardSql(siteId), buildDirectorySql(siteId, directory), "commit;", ""].join("\n"));
+await writeFile(
+  output,
+  ["begin;", communityGuardSql(siteId), buildDirectorySql(siteId, directory), "commit;", ""].join("\n"),
+);
 console.log(`Listo: ${output}. Pégalo en el SQL Editor del proyecto de Supabase.`);

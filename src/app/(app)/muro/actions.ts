@@ -31,10 +31,25 @@ import {
 import { moduleHrefs, WALL_TAGS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getSession, type Session } from "@/lib/session";
-import { DISMISSED_EVENTS_COOKIE, isPhotoOrder, nextPhotoSortOrder, parseComment, photosOfPost, parsePost, parseTagName, parseUpcomingEvent, validatePhoto } from "@/lib/wall";
+import {
+  DISMISSED_EVENTS_COOKIE,
+  isPhotoOrder,
+  nextPhotoSortOrder,
+  parseComment,
+  photosOfPost,
+  parsePost,
+  parseTagName,
+  parseUpcomingEvent,
+  validatePhoto,
+} from "@/lib/wall";
 import type { FormState } from "@/components/wall/types";
 
-const cookieOptions = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+} as const;
 
 async function wallSession(): Promise<Session | null> {
   const [session, modules] = await Promise.all([getSession(), getEnabledModules()]);
@@ -42,7 +57,10 @@ async function wallSession(): Promise<Session | null> {
 }
 
 function writer({ resident, unit }: Session): WallWriter {
-  return { author: { id: resident.id, name: resident.name, role: resident.role, unitLabel: unit?.label }, unitId: unit?.id };
+  return {
+    author: { id: resident.id, name: resident.name, role: resident.role, unitLabel: unit?.label },
+    unitId: unit?.id,
+  };
 }
 
 /** Agregar, quitar y ordenar fotos: su autor (si aún publica) o la moderación. */
@@ -84,7 +102,12 @@ export async function uploadWallPhotoAction(formData: FormData): Promise<FormSta
   const postId = String(formData.get("postId") ?? "");
   const sortOrder = Number(formData.get("sortOrder"));
   const file = formData.get("photo");
-  if (!(file instanceof Blob) || !Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder >= site.wall.maxPhotosPerPost) {
+  if (
+    !(file instanceof Blob) ||
+    !Number.isInteger(sortOrder) ||
+    sortOrder < 0 ||
+    sortOrder >= site.wall.maxPhotosPerPost
+  ) {
     return { status: "error", message: "La foto no llegó bien. Inténtalo de nuevo." };
   }
   // * Solo a un borrador propio (con Supabase, RLS lo vuelve a exigir).
@@ -92,7 +115,13 @@ export async function uploadWallPhotoAction(formData: FormData): Promise<FormSta
   const bytes = new Uint8Array(await file.arrayBuffer());
   const photo = validatePhoto(bytes, site.wall);
   if (!photo.ok) return { status: "error", message: photo.message };
-  await addWallPhoto(postId, { bytes, type: photo.info.type, width: photo.info.width, height: photo.info.height, sortOrder });
+  await addWallPhoto(postId, {
+    bytes,
+    type: photo.info.type,
+    width: photo.info.width,
+    height: photo.info.height,
+    sortOrder,
+  });
   return { status: "success", message: "" };
 }
 
@@ -122,9 +151,14 @@ export async function updateWallPostAction(_prev: FormState, formData: FormData)
   if (!can(session.resident.role, "wall:publish")) return forbidden;
   const postId = String(formData.get("id") ?? "");
   const post = await getWallPost(postId, session.resident.id);
-  if (!post || post.author.id !== session.resident.id) return { status: "error", message: "Solo quien la publicó puede editarla." };
+  if (!post || post.author.id !== session.resident.id)
+    return { status: "error", message: "Solo quien la publicó puede editarla." };
   const parsed = parsePost(
-    { title: String(formData.get("title") ?? ""), body: String(formData.get("body") ?? ""), tagId: String(formData.get("tagId") ?? "") },
+    {
+      title: String(formData.get("title") ?? ""),
+      body: String(formData.get("body") ?? ""),
+      tagId: String(formData.get("tagId") ?? ""),
+    },
     await getWallTags(),
     post.tagId,
   );
@@ -163,7 +197,10 @@ export async function reorderWallPhotosAction(_prev: FormState, formData: FormDa
   if (!canManagePhotos(session, post.author.id)) return forbidden;
   const order = formData.getAll("photoId").map(String);
   if (!isPhotoOrder(post.photos, order)) {
-    return { status: "error", message: "Las fotos cambiaron mientras ordenabas. Recarga la página e inténtalo de nuevo." };
+    return {
+      status: "error",
+      message: "Las fotos cambiaron mientras ordenabas. Recarga la página e inténtalo de nuevo.",
+    };
   }
   await reorderWallPhotos(post.id, order);
   revalidatePath(moduleHrefs.wall, "layout");
@@ -293,7 +330,9 @@ export async function manageWallTagAction(_prev: FormState, formData: FormData):
       refreshTags();
       return {
         status: "success",
-        message: active ? `"${tag.name}" se puede usar de nuevo.` : `"${tag.name}" ya no se ofrece al publicar; las publicaciones antiguas la conservan.`,
+        message: active
+          ? `"${tag.name}" se puede usar de nuevo.`
+          : `"${tag.name}" ya no se ofrece al publicar; las publicaciones antiguas la conservan.`,
       };
     }
     case "delete": {
@@ -302,7 +341,9 @@ export async function manageWallTagAction(_prev: FormState, formData: FormData):
       refreshTags();
       return {
         status: "success",
-        message: used ? `"${tag.name}" se eliminó; ${used === 1 ? "1 publicación quedó" : `${used} publicaciones quedaron`} sin etiqueta.` : `"${tag.name}" se eliminó.`,
+        message: used
+          ? `"${tag.name}" se eliminó; ${used === 1 ? "1 publicación quedó" : `${used} publicaciones quedaron`} sin etiqueta.`
+          : `"${tag.name}" se eliminó.`,
       };
     }
     default:
@@ -316,7 +357,14 @@ export async function createUpcomingEventAction(_prev: FormState, formData: Form
   if (!can(session.resident.role, "wall:publish")) return forbidden;
   const field = (name: string) => String(formData.get(name) ?? "");
   const parsed = parseUpcomingEvent(
-    { title: field("title"), date: field("date"), time: field("time"), location: field("location"), linkUrl: field("linkUrl"), note: field("note") },
+    {
+      title: field("title"),
+      date: field("date"),
+      time: field("time"),
+      location: field("location"),
+      linkUrl: field("linkUrl"),
+      note: field("note"),
+    },
     { now: new Date(), timeZone: site.timeZone },
   );
   if (!parsed.ok) return { status: "error", message: parsed.message };

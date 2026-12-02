@@ -25,7 +25,16 @@ import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
-import type { AuditQuery, ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter } from "./store/types";
+import type {
+  AuditQuery,
+  ChangeResult,
+  NewWallPhoto,
+  PersonMove,
+  ReserveResult,
+  VisitorEntryQuery,
+  WallPostQuery,
+  WallWriter,
+} from "./store/types";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
@@ -35,7 +44,16 @@ import type { AuditQuery, ChangeResult, NewWallPhoto, PersonMove, ReserveResult,
  */
 const store = demoMode ? memoryStore : supabaseStore;
 
-export type { AuditQuery, ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter };
+export type {
+  AuditQuery,
+  ChangeResult,
+  NewWallPhoto,
+  PersonMove,
+  ReserveResult,
+  VisitorEntryQuery,
+  WallPostQuery,
+  WallWriter,
+};
 
 export function getUnits(): Promise<Unit[]> {
   return store.getUnits();
@@ -155,7 +173,11 @@ export function registerVisitorEntry(
 }
 
 /** Último ingreso con esa patente o ese RUT: para completar los datos de una visita frecuente. */
-export function findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null> {
+export function findLastVisitor(query: {
+  plate?: string;
+  rut?: string;
+  foreignId?: string;
+}): Promise<VisitorEntry | null> {
   return store.findLastVisitor(query);
 }
 
@@ -183,7 +205,12 @@ export function registerVisitorExit(id: string, now: Date): Promise<{ released: 
  * Extiende el plazo de una visita que sigue dentro (la reserva que ocupa termina en `until`).
  * Quien llama valida el permiso `visitors:manage` y calcula `until` con `extendedStay()`.
  */
-export function extendVisitorStay(id: string, until: Date, note: string | undefined, now: Date): Promise<"ok" | "taken" | "not-found"> {
+export function extendVisitorStay(
+  id: string,
+  until: Date,
+  note: string | undefined,
+  now: Date,
+): Promise<"ok" | "taken" | "not-found"> {
   return store.extendVisitorStay(id, until, note, now);
 }
 

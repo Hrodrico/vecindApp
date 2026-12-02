@@ -17,7 +17,14 @@ import {
 } from "./wall";
 
 // * Reglas propias del test: no dependen de la config de ningún condominio.
-const rules: WallRules = { maxPhotosPerPost: 3, maxPhotoDimension: 1600, maxPhotoBytes: 500_000, photoQuality: 0.8, postsPerPage: 6, excerptLength: 120 };
+const rules: WallRules = {
+  maxPhotosPerPost: 3,
+  maxPhotoDimension: 1600,
+  maxPhotoBytes: 500_000,
+  photoQuality: 0.8,
+  postsPerPage: 6,
+  excerptLength: 120,
+};
 
 const text = (value: string) => [...value].map((c) => c.charCodeAt(0));
 const le24 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff];
@@ -25,7 +32,25 @@ const le24 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff];
 /** Cabecera de un WebP extendido (VP8X) con esas dimensiones. */
 function webpVp8x(width: number, height: number, size = 64) {
   const bytes = new Uint8Array(size);
-  bytes.set([...text("RIFF"), 0, 0, 0, 0, ...text("WEBP"), ...text("VP8X"), 10, 0, 0, 0, 0, 0, 0, 0, ...le24(width - 1), ...le24(height - 1)]);
+  bytes.set([
+    ...text("RIFF"),
+    0,
+    0,
+    0,
+    0,
+    ...text("WEBP"),
+    ...text("VP8X"),
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    ...le24(width - 1),
+    ...le24(height - 1),
+  ]);
   return bytes;
 }
 
@@ -39,7 +64,30 @@ function webpVp8(width: number, height: number) {
 
 /** JPEG mínimo: SOI, un segmento APP0 y el SOF0 con las dimensiones. */
 function jpeg(width: number, height: number) {
-  return new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, height >> 8, height & 0xff, width >> 8, width & 0xff, 0x03, 0, 0, 0, 0]);
+  return new Uint8Array([
+    0xff,
+    0xd8,
+    0xff,
+    0xe0,
+    0x00,
+    0x04,
+    0x00,
+    0x00,
+    0xff,
+    0xc0,
+    0x00,
+    0x11,
+    0x08,
+    height >> 8,
+    height & 0xff,
+    width >> 8,
+    width & 0xff,
+    0x03,
+    0,
+    0,
+    0,
+    0,
+  ]);
 }
 
 describe("photoInfo", () => {
@@ -85,8 +133,14 @@ describe("validatePhoto", () => {
   });
 
   it("rechaza dimensiones o peso sobre el máximo", () => {
-    expect(validatePhoto(webpVp8x(1601, 900), rules)).toMatchObject({ ok: false, message: expect.stringContaining("1600 píxeles") });
-    expect(validatePhoto(webpVp8x(800, 600, 500_001), rules)).toMatchObject({ ok: false, message: expect.stringContaining("500 KB") });
+    expect(validatePhoto(webpVp8x(1601, 900), rules)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("1600 píxeles"),
+    });
+    expect(validatePhoto(webpVp8x(800, 600, 500_001), rules)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("500 KB"),
+    });
   });
 });
 
@@ -141,7 +195,10 @@ describe("próximo evento", () => {
   const fields = { title: "Navidad", date: "2026-12-20", time: "19:00", location: "Plaza", linkUrl: "", note: "" };
 
   it("guarda la fecha en UTC según la zona del condominio", () => {
-    expect(parseUpcomingEvent(fields, context)).toMatchObject({ ok: true, input: { startsAt: "2026-12-20T22:00:00.000Z" } });
+    expect(parseUpcomingEvent(fields, context)).toMatchObject({
+      ok: true,
+      input: { startsAt: "2026-12-20T22:00:00.000Z" },
+    });
   });
 
   it("rechaza fechas pasadas y enlaces que no son https", () => {

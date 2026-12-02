@@ -10,7 +10,8 @@ type FieldProps = {
   className?: string;
 };
 
-const base = "h-12 w-full rounded-xl border bg-background px-3 text-base transition focus-visible:outline-2 focus-visible:outline-offset-1";
+const base =
+  "h-12 w-full rounded-xl border bg-background px-3 text-base transition focus-visible:outline-2 focus-visible:outline-offset-1";
 
 /** Clases del control: borde y anillo rojos (token danger) si hay error. */
 export function controlClass(error?: string): string {
@@ -41,13 +42,26 @@ function FieldText({ id, error, hint }: Pick<FieldProps, "id" | "error" | "hint"
 const labelClass = "mb-1 block text-sm font-semibold";
 
 /** Campo de texto con etiqueta, ayuda y error (borde rojo). */
-export function TextField({ id, label, error, hint, className, ...input }: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "id">) {
+export function TextField({
+  id,
+  label,
+  error,
+  hint,
+  className,
+  ...input
+}: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "id">) {
   return (
     <div className={className}>
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
-      <input id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, error, hint)} className={controlClass(error)} {...input} />
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, error, hint)}
+        className={controlClass(error)}
+        {...input}
+      />
       <FieldText id={id} error={error} hint={hint} />
     </div>
   );
@@ -68,7 +82,13 @@ export function SelectField({
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
-      <select id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, error, hint)} className={controlClass(error)} {...select}>
+      <select
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, error, hint)}
+        className={controlClass(error)}
+        {...select}
+      >
         {children}
       </select>
       <FieldText id={id} error={error} hint={hint} />

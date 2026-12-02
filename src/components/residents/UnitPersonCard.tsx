@@ -43,10 +43,21 @@ type Props = {
   setActiveAction: ResidentAction;
 };
 
-const confirmButton = "min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto";
+const confirmButton =
+  "min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto";
 
 /** Confirmación de una acción con su resultado (ej: quitar de la vivienda, dar de baja). */
-function ConfirmForm({ action, fields, text, button }: { action: ResidentAction; fields: Record<string, string>; text: string; button: string }) {
+function ConfirmForm({
+  action,
+  fields,
+  text,
+  button,
+}: {
+  action: ResidentAction;
+  fields: Record<string, string>;
+  text: string;
+  button: string;
+}) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   return (
     <form action={formAction} className="space-y-3">
@@ -147,7 +158,9 @@ export function UnitPersonCard({
         <p className="font-semibold">{person.name}</p>
         <p className="text-sm">
           <span className="text-muted">{person.relationLabel}</span>
-          {person.roleLabel && <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">{person.roleLabel}</span>}
+          {person.roleLabel && (
+            <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">{person.roleLabel}</span>
+          )}
         </p>
         <p className="text-sm break-all text-muted">{person.contact}</p>
       </div>

@@ -2,7 +2,13 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBusySlots, getEnabledModules, getParkingReservations, getUpcomingEvents, getVisitorEntries } from "@/lib/data";
+import {
+  getBusySlots,
+  getEnabledModules,
+  getParkingReservations,
+  getUpcomingEvents,
+  getVisitorEntries,
+} from "@/lib/data";
 import { moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { spotStatus } from "@/lib/parking";
 import { can, roleLabels } from "@/lib/roles";
@@ -36,7 +42,8 @@ async function HomeContent() {
     ? await Promise.all([getBusySlots(now), unit ? getParkingReservations({ from: now, unitId: unit.id }) : []])
     : [[], []];
   // * Conserjería ve en el inicio cuántas visitas siguen dentro y cuántas tienen el plazo vencido o por vencer.
-  const insideEntries = modules.visitors && can(resident.role, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
+  const insideEntries =
+    modules.visitors && can(resident.role, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
   const inside = insideEntries?.length;
   const alerts = insideEntries
     ? stayAlerts(insideEntries, await getParkingReservations({ from: reservationsFromFor(insideEntries, now) }), now)
@@ -44,7 +51,9 @@ async function HomeContent() {
   // * Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado.
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
-    ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter((event) => !dismissed.includes(event.id))
+    ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
+        (event) => !dismissed.includes(event.id),
+      )
     : [];
   const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
 
@@ -57,7 +66,11 @@ async function HomeContent() {
       </header>
 
       {events.map((event) => (
-        <UpcomingEventCard key={event.id} event={upcomingEventItem(event, now)} dismissAction={dismissUpcomingEventAction} />
+        <UpcomingEventCard
+          key={event.id}
+          event={upcomingEventItem(event, now)}
+          dismissAction={dismissUpcomingEventAction}
+        />
       ))}
 
       {modules.parking && (

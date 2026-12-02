@@ -23,7 +23,10 @@ export function FormMessage({ state, variant = "inline", small = false, reserveS
   return (
     <div aria-live="polite" className={reserveSpace ? "min-h-6" : undefined}>
       {visible && (
-        <p role={error ? "alert" : "status"} className={`font-semibold ${small || variant === "boxed" ? "text-sm" : ""} ${tone} ${box}`}>
+        <p
+          role={error ? "alert" : "status"}
+          className={`font-semibold ${small || variant === "boxed" ? "text-sm" : ""} ${tone} ${box}`}
+        >
           {state.message}
         </p>
       )}

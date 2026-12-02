@@ -53,7 +53,12 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
   const [units, people, { entries, total }] = await Promise.all([
     getUnits(),
     getPeople(),
-    getAuditLog({ actions: auditFilters[filter].actions, tables: area ? auditAreas[area].tables : undefined, page: requested, perPage: AUDIT_PER_PAGE }),
+    getAuditLog({
+      actions: auditFilters[filter].actions,
+      tables: area ? auditAreas[area].tables : undefined,
+      page: requested,
+      perPage: AUDIT_PER_PAGE,
+    }),
   ]);
   const pages = pageCount(total, AUDIT_PER_PAGE);
   const filters = Object.keys(auditFilters) as AuditFilter[];
@@ -64,24 +69,44 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
       <div className="space-y-3">
         <nav aria-label="Filtrar por acción" className="flex gap-2 overflow-x-auto pb-1">
           {filters.map((key) => (
-            <PendingLink key={key} href={auditHref(key, area)} aria-current={key === filter ? "page" : undefined} className={chip(key === filter)}>
+            <PendingLink
+              key={key}
+              href={auditHref(key, area)}
+              aria-current={key === filter ? "page" : undefined}
+              className={chip(key === filter)}
+            >
               {auditFilters[key].label}
             </PendingLink>
           ))}
         </nav>
         <nav aria-label="Filtrar por área" className="flex gap-2 overflow-x-auto pb-1">
-          <PendingLink href={auditHref(filter, undefined)} aria-current={!area ? "page" : undefined} className={chip(!area)}>
+          <PendingLink
+            href={auditHref(filter, undefined)}
+            aria-current={!area ? "page" : undefined}
+            className={chip(!area)}
+          >
             Todas las áreas
           </PendingLink>
           {areas.map((key) => (
-            <PendingLink key={key} href={auditHref(filter, key)} aria-current={key === area ? "page" : undefined} className={chip(key === area)}>
+            <PendingLink
+              key={key}
+              href={auditHref(filter, key)}
+              aria-current={key === area ? "page" : undefined}
+              className={chip(key === area)}
+            >
               {auditAreas[key].label}
             </PendingLink>
           ))}
         </nav>
       </div>
 
-      <PendingContent fallback={<SkeletonPage label="Cargando cambios…"><SkeletonList rows={6} /></SkeletonPage>}>
+      <PendingContent
+        fallback={
+          <SkeletonPage label="Cargando cambios…">
+            <SkeletonList rows={6} />
+          </SkeletonPage>
+        }
+      >
         <AuditList
           items={auditItems(entries, people, auditContext(units, people, now))}
           emptyText={
@@ -92,7 +117,11 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
         />
       </PendingContent>
 
-      <Pagination page={Math.min(requested, pages)} pageCount={pages} hrefFor={(page) => auditHref(filter, area, page)} />
+      <Pagination
+        page={Math.min(requested, pages)}
+        pageCount={pages}
+        hrefFor={(page) => auditHref(filter, area, page)}
+      />
     </PendingNavigation>
   );
 }

@@ -49,11 +49,13 @@ export function buildDirectorySql(communityId: string, directory: CommunityDirec
         ]
       : []),
     ...(links.length
-      ? ["insert into public.directory_links (community_id, label, url, description, sort_order) values", `${links.join(",\n")};`]
+      ? [
+          "insert into public.directory_links (community_id, label, url, description, sort_order) values",
+          `${links.join(",\n")};`,
+        ]
       : []),
     ...(notes.length
       ? ["insert into public.directory_notes (community_id, title, body, sort_order) values", `${notes.join(",\n")};`]
       : []),
   ].join("\n");
 }
-

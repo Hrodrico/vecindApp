@@ -37,7 +37,9 @@ test.describe("auditoría", () => {
     await actAs(page, { role: "superadmin" });
     await page.goto("/administracion/auditoria?accion=borrados&area=vecinos");
     const change = page.getByRole("list", { name: "Cambios" }).getByRole("listitem").filter({ hasText: shown });
-    await expect(change).toContainText(`Administración demo (Administración) borró la patente ${shown} · ${unit.label}`);
+    await expect(change).toContainText(
+      `Administración demo (Administración) borró la patente ${shown} · ${unit.label}`,
+    );
     await change.getByText(/^Ver cambios/).click();
     await expect(change).toContainText(unit.label);
   });

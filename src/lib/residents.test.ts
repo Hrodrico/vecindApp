@@ -27,7 +27,12 @@ const person = (over: Partial<Person>): Person => ({
 });
 
 const people: Person[] = [
-  person({ id: "ana", name: "Ana Pérez", email: "ana@demo.invalid", memberships: [{ unitId: "u1", relation: "tenant" }] }),
+  person({
+    id: "ana",
+    name: "Ana Pérez",
+    email: "ana@demo.invalid",
+    memberships: [{ unitId: "u1", relation: "tenant" }],
+  }),
   person({ id: "beto", name: "Beto Soto", memberships: [{ unitId: "u1", relation: "owner" }] }),
   person({ id: "caro", name: "Caro Díaz", memberships: [{ unitId: "u2", relation: "owner" }] }),
   person({ id: "dani", name: "Dani Baja", active: false, memberships: [{ unitId: "u2", relation: "tenant" }] }),
@@ -56,7 +61,8 @@ describe("neighborUnits", () => {
   });
 
   it("busca por vivienda, nombre sin tildes, correo y patente con o sin guion", () => {
-    const found = (neighbor: typeof casa1, query: string) => matchesSearch(neighborSearchText(neighbor), searchWords(query));
+    const found = (neighbor: typeof casa1, query: string) =>
+      matchesSearch(neighborSearchText(neighbor), searchWords(query));
     expect(found(casa1, "perez")).toBe(true);
     expect(found(casa1, "bbcc-12")).toBe(true);
     expect(found(casa1, "BBCC12")).toBe(true);
@@ -96,12 +102,25 @@ describe("perfiles", () => {
 });
 
 describe("parsePerson", () => {
-  const fields = { name: " Ana Pérez ", email: " Ana@Demo.Invalid ", phone: "912345678", rut: "12.345.678-5", foreignDocument: "", role: "resident" };
+  const fields = {
+    name: " Ana Pérez ",
+    email: " Ana@Demo.Invalid ",
+    phone: "912345678",
+    rut: "12.345.678-5",
+    foreignDocument: "",
+    role: "resident",
+  };
 
   it("normaliza los datos de contacto", () => {
     expect(parsePerson(fields)).toEqual({
       ok: true,
-      input: { name: "Ana Pérez", email: "ana@demo.invalid", phone: "+56 9 1234 5678", rut: "12345678-5", role: "resident" },
+      input: {
+        name: "Ana Pérez",
+        email: "ana@demo.invalid",
+        phone: "+56 9 1234 5678",
+        rut: "12345678-5",
+        role: "resident",
+      },
     });
   });
 
@@ -112,13 +131,17 @@ describe("parsePerson", () => {
   });
 
   it("correo, celular y RUT son opcionales", () => {
-    expect(parsePerson({ ...fields, email: "", phone: "", rut: "" })).toMatchObject({ ok: true, input: { email: undefined } });
+    expect(parsePerson({ ...fields, email: "", phone: "", rut: "" })).toMatchObject({
+      ok: true,
+      input: { email: undefined },
+    });
   });
 
   it("marca cada campo inválido", () => {
     const parsed = parsePerson({ name: "", email: "ana@", phone: "12", rut: "1-1", foreignDocument: "", role: "jefe" });
     expect(parsed.ok).toBe(false);
-    if (!parsed.ok) expect(Object.keys(parsed.fieldErrors).toSorted()).toEqual(["email", "name", "phone", "role", "rut"]);
+    if (!parsed.ok)
+      expect(Object.keys(parsed.fieldErrors).toSorted()).toEqual(["email", "name", "phone", "role", "rut"]);
   });
 });
 

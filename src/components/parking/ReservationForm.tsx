@@ -9,9 +9,7 @@ import { AccessibleIcon } from "@/components/ui/icons";
 import { FormMessage } from "@/components/ui/FormMessage";
 
 export type ReservationFormState =
-  | { status: "idle" }
-  | { status: "error"; message: string }
-  | { status: "success"; message: string };
+  { status: "idle" } | { status: "error"; message: string } | { status: "success"; message: string };
 
 type Props = {
   spots: ParkingSpot[];
@@ -74,7 +72,13 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
           <label htmlFor="reservation-date" className="mb-1 block text-sm font-semibold">
             Día
           </label>
-          <select id="reservation-date" name="date" value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass}>
+          <select
+            id="reservation-date"
+            name="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={fieldClass}
+          >
             {days.map((day) => (
               <option key={day} value={day}>
                 {dayLabel(day, today, locale)}
@@ -86,7 +90,13 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
           <label htmlFor="reservation-start" className="mb-1 block text-sm font-semibold">
             Desde
           </label>
-          <select id="reservation-start" name="start" value={start} onChange={(e) => setStart(e.target.value)} className={fieldClass}>
+          <select
+            id="reservation-start"
+            name="start"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            className={fieldClass}
+          >
             {starts.map((time) => (
               <option key={time} value={time}>
                 {time}
@@ -125,7 +135,9 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
               <label
                 key={spot.id}
                 className={`relative flex h-12 items-center justify-center rounded-xl border text-base font-bold transition has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary ${
-                  available ? "cursor-pointer border-border bg-background active:scale-95" : "cursor-not-allowed border-dashed border-border bg-surface text-muted line-through"
+                  available
+                    ? "cursor-pointer border-border bg-background active:scale-95"
+                    : "cursor-not-allowed border-dashed border-border bg-surface text-muted line-through"
                 }`}
               >
                 <input
@@ -148,7 +160,12 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
 
       {selectedSpot?.accessible && (
         <label className="flex items-start gap-3 rounded-xl border border-accent bg-accent/20 p-3 text-sm">
-          <input type="checkbox" name="acceptsAccessibleTerms" required className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+          <input
+            type="checkbox"
+            name="acceptsAccessibleTerms"
+            required
+            className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+          />
           <span>
             {selectedSpot.label} es para personas con discapacidad. Me comprometo a mover mi vehículo si llega alguien
             que lo necesite.

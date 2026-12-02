@@ -3,9 +3,30 @@ import { describe, expect, it, vi } from "vitest";
 import { AllReservationsList, type AllReservationsItem, type StaffReservationState } from "./AllReservationsList";
 
 const items: AllReservationsItem[] = [
-  { id: "a", spotLabel: "Estac. 3", unitLabel: "Casa 5", residentName: "Ana Demo", rangeLabel: "Hoy, 10:00 – 12:00", status: "ongoing" },
-  { id: "b", spotLabel: "Estac. 4", unitLabel: "Casa 6", residentName: "Juan Demo", rangeLabel: "Hoy, 08:00 – 09:00", status: "finished" },
-  { id: "c", spotLabel: "Estac. 5", unitLabel: "Casa 7", residentName: "Rosa Demo", rangeLabel: "Mañana, 10:00 – 11:00", status: "upcoming" },
+  {
+    id: "a",
+    spotLabel: "Estac. 3",
+    unitLabel: "Casa 5",
+    residentName: "Ana Demo",
+    rangeLabel: "Hoy, 10:00 – 12:00",
+    status: "ongoing",
+  },
+  {
+    id: "b",
+    spotLabel: "Estac. 4",
+    unitLabel: "Casa 6",
+    residentName: "Juan Demo",
+    rangeLabel: "Hoy, 08:00 – 09:00",
+    status: "finished",
+  },
+  {
+    id: "c",
+    spotLabel: "Estac. 5",
+    unitLabel: "Casa 7",
+    residentName: "Rosa Demo",
+    rangeLabel: "Mañana, 10:00 – 11:00",
+    status: "upcoming",
+  },
 ];
 
 describe("AllReservationsList", () => {
@@ -29,10 +50,12 @@ describe("AllReservationsList", () => {
   });
 
   it("con acción permite liberar la en curso y cancelar la próxima con advertencia", async () => {
-    const action = vi.fn<(state: StaffReservationState, formData: FormData) => Promise<StaffReservationState>>(async () => ({
-      status: "success",
-      message: "Cancelada la reserva del Estac. 5.",
-    }));
+    const action = vi.fn<(state: StaffReservationState, formData: FormData) => Promise<StaffReservationState>>(
+      async () => ({
+        status: "success",
+        message: "Cancelada la reserva del Estac. 5.",
+      }),
+    );
     render(<AllReservationsList items={items} emptyText="" action={action} />);
 
     expect(screen.getByRole("button", { name: "Liberar Estac. 3 de Casa 5" })).toBeInTheDocument();

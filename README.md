@@ -6,30 +6,30 @@ App privada para los residentes de un condominio: estacionamientos de visitas y 
 
 ## Estado
 
-| Módulo | Estado |
-| --- | --- |
-| Base: navegación móvil, modo claro/oscuro, PWA | ✅ |
-| Estacionamientos de visitas | ✅ en modo demo (datos en memoria) |
-| Ocupación de estacionamientos para conserjería y administración: liberar o cancelar reservas (con aviso por correo) | ✅ |
-| Registro de visitas: conserjería anota ingresos y salidas (con validación al escribir, visitas frecuentes, escaneo del QR de la cédula, historial y búsqueda); cada vivienda ve las suyas | ✅ |
-| Perfiles y administración: encender o apagar módulos | ✅ en modo demo |
-| Comunidad: contactos, cuenta del condominio, documentos | ✅ (datos reales solo en local, ver abajo) |
-| Login con código al correo, solo correos habilitados (Supabase Auth) | ✅ en código; falta configurarlo en el proyecto remoto |
-| Base de datos (Supabase Postgres): reservas, módulos, privacidad y auditoría | ✅ en código; faltan los datos reales |
-| Muro: publicaciones con fotos, etiquetas (Navidad, Avisos…), me gusta, comentarios moderados y aviso del próximo evento | ✅ |
-| Mantención y proyectos | Pendiente |
+| Módulo                                                                                                                                                                                    | Estado                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Base: navegación móvil, modo claro/oscuro, PWA                                                                                                                                            | ✅                                                     |
+| Estacionamientos de visitas                                                                                                                                                               | ✅ en modo demo (datos en memoria)                     |
+| Ocupación de estacionamientos para conserjería y administración: liberar o cancelar reservas (con aviso por correo)                                                                       | ✅                                                     |
+| Registro de visitas: conserjería anota ingresos y salidas (con validación al escribir, visitas frecuentes, escaneo del QR de la cédula, historial y búsqueda); cada vivienda ve las suyas | ✅                                                     |
+| Perfiles y administración: encender o apagar módulos                                                                                                                                      | ✅ en modo demo                                        |
+| Comunidad: contactos, cuenta del condominio, documentos                                                                                                                                   | ✅ (datos reales solo en local, ver abajo)             |
+| Login con código al correo, solo correos habilitados (Supabase Auth)                                                                                                                      | ✅ en código; falta configurarlo en el proyecto remoto |
+| Base de datos (Supabase Postgres): reservas, módulos, privacidad y auditoría                                                                                                              | ✅ en código; faltan los datos reales                  |
+| Muro: publicaciones con fotos, etiquetas (Navidad, Avisos…), me gusta, comentarios moderados y aviso del próximo evento                                                                   | ✅                                                     |
+| Mantención y proyectos                                                                                                                                                                    | Pendiente                                              |
 
 ## Reglas de estacionamientos
 
 Se configuran por condominio en `src/sites/<id>/config.ts` → `parking`:
 
-| Regla | Santa Herminia IV |
-| --- | --- |
-| Estacionamientos | 13 (1 y 2 para personas con discapacidad) |
-| Duración máxima por reserva | 8 h |
-| Reservas vigentes por **vivienda** (no por persona) | 4 |
-| Anticipación máxima | 1 día |
-| Bloques | 1 h |
+| Regla                                               | Santa Herminia IV                         |
+| --------------------------------------------------- | ----------------------------------------- |
+| Estacionamientos                                    | 13 (1 y 2 para personas con discapacidad) |
+| Duración máxima por reserva                         | 8 h                                       |
+| Reservas vigentes por **vivienda** (no por persona) | 4                                         |
+| Anticipación máxima                                 | 1 día                                     |
+| Bloques                                             | 1 h                                       |
 
 Los estacionamientos para personas con discapacidad los puede reservar cualquiera si acepta mover su vehículo cuando llegue alguien que lo necesite.
 
@@ -68,14 +68,14 @@ El repo es público: los contactos del comité, la administración y la cuenta d
 
 Para desarrollar sin base de datos, la app entra sin login y guarda las reservas **en memoria** (se pierden al reiniciar). En el header, el panel **Demo** cambia la vivienda y el perfil con que navegas, para probar los límites por vivienda y los permisos.
 
-| Perfil | Quién es | Qué puede hacer hoy |
-| --- | --- | --- |
-| Vecino | Residente | Reservar y cancelar las reservas de su vivienda (sin ver las de otras), ver las visitas que llegaron a su casa y comentar o dar me gusta en el muro |
-| Comité | Super usuario de la comunidad | Lo del vecino + encender o apagar módulos en **Administración**, publicar en el muro y moderarlo |
-| Encargado de eventos | Vecino que organiza las actividades | Lo del vecino + publicar en el muro, sus etiquetas y el próximo evento |
-| Conserjería | Personal de conserjería (sin vivienda) | **Ocupación de estacionamientos** (liberar o cancelar reservas) y **Visitas** (registrar ingresos y salidas) |
-| Administración | Administración del condominio (sin vivienda) | Encender o apagar módulos + lo de conserjería |
-| Super administrador | Quien mantiene la app (con o sin vivienda) | Todo |
+| Perfil               | Quién es                                     | Qué puede hacer hoy                                                                                                                                 |
+| -------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vecino               | Residente                                    | Reservar y cancelar las reservas de su vivienda (sin ver las de otras), ver las visitas que llegaron a su casa y comentar o dar me gusta en el muro |
+| Comité               | Super usuario de la comunidad                | Lo del vecino + encender o apagar módulos en **Administración**, publicar en el muro y moderarlo                                                    |
+| Encargado de eventos | Vecino que organiza las actividades          | Lo del vecino + publicar en el muro, sus etiquetas y el próximo evento                                                                              |
+| Conserjería          | Personal de conserjería (sin vivienda)       | **Ocupación de estacionamientos** (liberar o cancelar reservas) y **Visitas** (registrar ingresos y salidas)                                        |
+| Administración       | Administración del condominio (sin vivienda) | Encender o apagar módulos + lo de conserjería                                                                                                       |
+| Super administrador  | Quien mantiene la app (con o sin vivienda)   | Todo                                                                                                                                                |
 
 - En `npm run dev` y en los tests está activo, salvo con `DEMO_MODE=false`.
 - En un build de producción solo con `DEMO_MODE=true` (E2E, vistas previas y la demo publicada). Sin él, la app usa Supabase y pide ingresar.

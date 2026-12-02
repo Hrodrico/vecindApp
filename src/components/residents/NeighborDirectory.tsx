@@ -44,10 +44,20 @@ export function NeighborDirectory({ items }: Props) {
 
   return (
     <div className="space-y-4">
-      <SearchField id="neighbor-search" label="Buscar por casa, nombre, correo o patente" value={query} onChange={setQuery} />
+      <SearchField
+        id="neighbor-search"
+        label="Buscar por casa, nombre, correo o patente"
+        value={query}
+        onChange={setQuery}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-          <input type="checkbox" checked={onlyRented} onChange={(event) => setOnlyRented(event.target.checked)} className="h-5 w-5 accent-primary" />
+          <input
+            type="checkbox"
+            checked={onlyRented}
+            onChange={(event) => setOnlyRented(event.target.checked)}
+            className="h-5 w-5 accent-primary"
+          />
           Solo arrendadas ({rentedCount})
         </label>
         <p aria-live="polite" className="text-sm text-muted">
@@ -65,7 +75,9 @@ export function NeighborDirectory({ items }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-semibold">{item.label}</h3>
                   {item.rented && (
-                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Arrendada</span>
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                      Arrendada
+                    </span>
                   )}
                 </div>
                 <Link
@@ -85,7 +97,9 @@ export function NeighborDirectory({ items }: Props) {
                         <span className="font-semibold">{person.name}</span>
                         <span className="text-muted"> · {person.relationLabel}</span>
                         {person.roleLabel && (
-                          <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">{person.roleLabel}</span>
+                          <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">
+                            {person.roleLabel}
+                          </span>
                         )}
                       </p>
                       {person.contact && <p className="break-all text-muted">{person.contact}</p>}
@@ -99,7 +113,10 @@ export function NeighborDirectory({ items }: Props) {
               {item.plates.length > 0 && (
                 <ul aria-label={`Patentes de ${item.label}`} className="flex flex-wrap gap-2">
                   {item.plates.map((plate) => (
-                    <li key={plate} className="rounded-lg border border-border px-2 py-1 font-mono text-sm font-semibold">
+                    <li
+                      key={plate}
+                      className="rounded-lg border border-border px-2 py-1 font-mono text-sm font-semibold"
+                    >
                       {plate}
                     </li>
                   ))}

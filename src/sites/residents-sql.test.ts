@@ -44,20 +44,34 @@ describe("buildResidentsSql", () => {
     const data: ResidentsImport = {
       units,
       people: [
-        { name: "Ana Demo", rut: "12.345.678-9", phone: "123", units: [{ code: "casa-1", relation: "owner" }], plates: [{ unitCode: "casa-1", plate: "MOTO" }] },
+        {
+          name: "Ana Demo",
+          rut: "12.345.678-9",
+          phone: "123",
+          units: [{ code: "casa-1", relation: "owner" }],
+          plates: [{ unitCode: "casa-1", plate: "MOTO" }],
+        },
       ],
     };
     const { sql, warnings } = buildResidentsSql("test-condo", data, spots);
     expect(sql).toContain("'Ana Demo', null, null, null, 'resident'");
     expect(warnings).toHaveLength(4);
-    expect(warnings.every((warning) => warning.startsWith("persona #1 (Casa 1)") && !warning.includes("Ana"))).toBe(true);
+    expect(warnings.every((warning) => warning.startsWith("persona #1 (Casa 1)") && !warning.includes("Ana"))).toBe(
+      true,
+    );
   });
 
   it("no acepta un correo repetido ni una vivienda que no existe", () => {
     const person = { name: "Ana", email: "ana@demo.invalid", units: [{ code: "casa-1", relation: "owner" as const }] };
-    expect(() => buildResidentsSql("test-condo", { units, people: [person, person] }, spots)).toThrow("correo repetido");
+    expect(() => buildResidentsSql("test-condo", { units, people: [person, person] }, spots)).toThrow(
+      "correo repetido",
+    );
     expect(() =>
-      buildResidentsSql("test-condo", { units, people: [{ ...person, units: [{ code: "casa-9", relation: "owner" }] }] }, spots),
+      buildResidentsSql(
+        "test-condo",
+        { units, people: [{ ...person, units: [{ code: "casa-9", relation: "owner" }] }] },
+        spots,
+      ),
     ).toThrow('"casa-9"');
   });
 });

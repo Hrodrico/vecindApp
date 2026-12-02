@@ -4,9 +4,7 @@ import { Media } from "./Media";
 
 describe("Media", () => {
   it("muestra la imagen con su alt", () => {
-    render(
-      <Media image={{ src: "/foto.jpg", alt: "Cocina terminada" }} fallbackLabel="Cocina" sizes="100vw" />,
-    );
+    render(<Media image={{ src: "/foto.jpg", alt: "Cocina terminada" }} fallbackLabel="Cocina" sizes="100vw" />);
     expect(screen.getByRole("img", { name: "Cocina terminada" })).toBeInTheDocument();
   });
 
