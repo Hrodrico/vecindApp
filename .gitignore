@@ -28,6 +28,9 @@
 .DS_Store
 *.pem
 
+# editor: configuración local de cada persona (colores, formatear al guardar…); no se versiona
+.vscode/
+
 # debug
 npm-debug.log*
 yarn-debug.log*
