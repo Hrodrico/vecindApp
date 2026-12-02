@@ -174,7 +174,17 @@ test.describe("visitas: mejoras", () => {
     await expect(item.getByRole("status")).toContainText("Plazo extendido hasta las");
     await expect(item).toContainText("Nota: Autoriza la administración");
 
+    // * El vecino de esa vivienda también ve el plazo de su visita (sin las notas de conserjería).
+    await useCookie(page, "demo_role", "resident");
+    await useCookie(page, "demo_unit", otherUnit.id);
+    await page.goto("/visitas");
+    const own = page.getByRole("listitem").filter({ hasText: `${visitor}Auto Prueba` });
+    await expect(own).toContainText("Plazo hasta las");
+    await expect(own).not.toContainText("Autoriza la administración");
+
     // * Al registrar la salida se libera.
+    await useCookie(page, "demo_role", "concierge");
+    await page.goto("/visitas");
     await page.getByRole("button", { name: `Registrar salida de ${visitor}Auto Prueba` }).click();
     await expect(page.getByRole("status").filter({ hasText: "quedó libre" })).toBeVisible();
     await page.goto("/estacionamientos/ocupacion");

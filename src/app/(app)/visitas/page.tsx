@@ -74,6 +74,9 @@ async function VisitorsContent() {
     getVisitorEntries({ unitId: unit.id, from: new Date(now.getTime() - RESIDENT_HISTORY_DAYS * DAY) }),
     getUnits(),
   ]);
+  // * Las reservas que ocupan sus visitas son de su vivienda: con ellas ve el plazo de quienes siguen dentro.
+  const inside = entries.filter((entry) => !entry.exitedAt);
+  const reservations = await getParkingReservations({ unitId: unit.id, from: reservationsFromFor(inside, now) });
   return (
     <section aria-labelledby="visitas-vivienda" className="space-y-3">
       <h2 id="visitas-vivienda" className="text-lg font-semibold">
@@ -81,7 +84,7 @@ async function VisitorsContent() {
       </h2>
       <p className="text-sm text-muted">Las registradas por conserjería en los últimos {RESIDENT_HISTORY_DAYS} días.</p>
       <VisitorEntryList
-        items={visitorEntryItems(entries, units, now, { withRut: false })}
+        items={visitorEntryItems(entries, units, now, { withRut: false, reservations, audience: "resident" })}
         emptyText="Conserjería no ha registrado visitas a tu vivienda en estos días."
       />
     </section>

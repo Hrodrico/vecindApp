@@ -58,15 +58,19 @@ export function unitLoads(units: Unit[], reservations: ParkingReservation[], now
   return Object.fromEntries(units.map((unit) => [unit.id, currentForUnit(reservations, unit.id, now).length]));
 }
 
+/** Quién lee el plazo: el personal avisa a la vivienda o a la administración; el vecino, a su visita. */
+export type StayAudience = "staff" | "resident";
+
 /**
  * Convierte los ingresos en lo que muestra la lista. `withRut`: solo para el personal. Con
- * `reservations`, agrega el plazo de cada visita y ordena primero las vencidas y las por vencer.
+ * `reservations`, agrega el plazo de cada visita (con los textos de `audience`) y ordena primero
+ * las vencidas y las por vencer.
  */
 export function visitorEntryItems(
   entries: VisitorEntry[],
   units: Unit[],
   now: Date,
-  options: { withRut: boolean; reservations?: ParkingReservation[] },
+  options: { withRut: boolean; reservations?: ParkingReservation[]; audience?: StayAudience },
 ): VisitorEntryItem[] {
   const stayOf = options.reservations ? stays(entries, options.reservations, now) : new Map<string, never>();
   const sorted = entries.toSorted(
@@ -87,7 +91,7 @@ export function visitorEntryItems(
       enteredLabel: `Entró: ${moment(entry.enteredAt, now)}`,
       exitedLabel: entry.exitedAt ? `Salió: ${moment(entry.exitedAt, now)}` : undefined,
       rutLabel: options.withRut ? formatRut(entry.rut) : undefined,
-      stay: stayItem(stayOf.get(entry.id), now),
+      stay: stayItem(stayOf.get(entry.id), now, options.audience ?? "staff"),
       notes: options.withRut && entry.notes ? entry.notes.split("\n") : undefined,
       // * Patente y RUT con y sin separadores: se encuentran como sea que se escriban.
       searchText: options.withRut
@@ -97,16 +101,28 @@ export function visitorEntryItems(
   });
 }
 
-function stayItem(stay: { endsAt: Date; status: StayStatus } | undefined, now: Date): VisitorEntryItem["stay"] {
+function stayItem(
+  stay: { endsAt: Date; status: StayStatus } | undefined,
+  now: Date,
+  audience: StayAudience,
+): VisitorEntryItem["stay"] {
   if (!stay) return undefined;
   const time = localTime(stay.endsAt, site.timeZone);
-  const minutes = Math.max(1, Math.round(Math.abs(stay.endsAt.getTime() - now.getTime()) / MINUTE));
-  const label = {
-    ok: `Plazo hasta las ${time}`,
-    soon: `Vence en ${formatDuration(minutes)} (${time}): avisa a la vivienda`,
-    overdue: `Plazo vencido hace ${formatDuration(minutes)} (${time}): avisa a la administración`,
-  }[stay.status];
-  return { status: stay.status, label };
+  const minutes = formatDuration(Math.max(1, Math.round(Math.abs(stay.endsAt.getTime() - now.getTime()) / MINUTE)));
+  const labels: Record<StayAudience, Record<StayStatus, string>> = {
+    staff: {
+      ok: `Plazo hasta las ${time}`,
+      soon: `Vence en ${minutes} (${time}): avisa a la vivienda`,
+      overdue: `Plazo vencido hace ${minutes} (${time}): avisa a la administración`,
+    },
+    // * El vecino es quien le avisa a su visita; más tiempo lo da conserjería.
+    resident: {
+      ok: `Plazo hasta las ${time}`,
+      soon: `Vence en ${minutes} (${time}): si necesita más tiempo, pídelo a conserjería`,
+      overdue: `Plazo vencido hace ${minutes} (${time}): debe retirar el vehículo o pedir más tiempo a conserjería`,
+    },
+  };
+  return { status: stay.status, label: labels[audience][stay.status] };
 }
 
 /**
