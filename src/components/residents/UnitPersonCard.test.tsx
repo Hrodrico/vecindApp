@@ -1,0 +1,74 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { UnitPersonCard, type UnitPersonItem } from "./UnitPersonCard";
+
+const person: UnitPersonItem = {
+  id: "ana",
+  name: "Ana Pérez",
+  relation: "tenant",
+  relationLabel: "Arrendatario",
+  contact: "ana@demo.invalid",
+  fields: { name: "Ana Pérez", email: "ana@demo.invalid", phone: "", rut: "", role: "resident" },
+  isSelf: false,
+};
+
+const ok = vi.fn(async () => ({ status: "success" as const, message: "Listo." }));
+const props = {
+  person,
+  unitId: "u77",
+  unitLabel: "Casa 77",
+  roleOptions: [
+    { value: "resident", label: "Vecino" },
+    { value: "committee", label: "Comité" },
+  ],
+  relationOptions: [
+    { value: "owner", label: "Propietario" },
+    { value: "tenant", label: "Arrendatario" },
+  ],
+  moveOptions: [{ value: "u14", label: "Casa 14" }],
+  plates: [{ value: "v1", label: "BBCC-12" }],
+  saveAction: ok,
+  moveAction: ok,
+  removeAction: ok,
+  setActiveAction: ok,
+};
+
+const openMenu = () => fireEvent.click(screen.getByRole("button", { name: "Opciones de Ana Pérez" }));
+
+describe("UnitPersonCard", () => {
+  it("ofrece editar, cambiar de vivienda, quitar y dar de baja", () => {
+    render(<UnitPersonCard {...props} />);
+    openMenu();
+    for (const name of ["Editar datos", "Cambiar de vivienda", "Quitar de esta vivienda", "Dar de baja"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("la propia cuenta no se quita ni se da de baja", () => {
+    render(<UnitPersonCard {...props} person={{ ...person, isSelf: true, roleLockedReason: "No puedes cambiar tu propio perfil." }} />);
+    openMenu();
+    expect(screen.queryByRole("button", { name: "Dar de baja" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Editar datos" }));
+    expect(screen.getByLabelText("Perfil en la app")).toBeDisabled();
+  });
+
+  it("la mudanza elige la vivienda nueva y las patentes que se lleva", () => {
+    render(<UnitPersonCard {...props} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar de vivienda" }));
+    const panel = screen.getByRole("region", { name: "Cambiar de vivienda" });
+    expect(within(panel).getByRole("option", { name: "Casa 14" })).toBeInTheDocument();
+    expect(within(panel).getByRole("checkbox", { name: "BBCC-12" })).not.toBeChecked();
+  });
+
+  it("al editar, marca en rojo un correo inválido al salir del campo", () => {
+    render(<UnitPersonCard {...props} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Editar datos" }));
+    const email = screen.getByLabelText(/^Correo/);
+    fireEvent.change(email, { target: { value: "ana@" } });
+    fireEvent.blur(email);
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(/El correo no es válido/)).toBeInTheDocument();
+  });
+});

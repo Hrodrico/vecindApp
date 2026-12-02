@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getPeople, getUnits, getVehicles } from "@/lib/data";
+import { formatPlate } from "@/lib/plate";
+import { neighborUnits, peopleWithoutUnit } from "@/lib/residents";
+import { can } from "@/lib/roles";
+import { getSession } from "@/lib/session";
+import { Container } from "@/components/layout/Container";
+import { AssignPersonForm } from "@/components/residents/AssignPersonForm";
+import { PersonForm } from "@/components/residents/PersonForm";
+import { UnitPersonCard } from "@/components/residents/UnitPersonCard";
+import { VehicleList } from "@/components/residents/VehicleList";
+import { ChevronLeftIcon } from "@/components/ui/icons";
+import { Skeleton, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import {
+  addVehicleAction,
+  assignUnitAction,
+  deleteVehicleAction,
+  movePersonAction,
+  removeFromUnitAction,
+  savePersonAction,
+  setPersonActiveAction,
+} from "../actions";
+import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonItem } from "../view";
+
+// * Sin el nombre de la vivienda: el metadato se genera sin sesión.
+export const metadata: Metadata = {
+  title: "Vivienda",
+};
+
+/**
+ * ! Con Cache Components, una ruta dinámica necesita al menos un parámetro conocido para prerenderizar
+ * ! su esqueleto. Las viviendas se leen con la sesión: este id de marcador no existe y responde "no encontrada".
+ */
+export function generateStaticParams() {
+  return [{ id: "_" }];
+}
+
+/** Una vivienda: sus personas (editar, mudar, quitar, dar de baja), agregar a alguien y sus patentes. */
+export default function NeighborUnitPage({ params }: PageProps<"/administracion/vecinos/[id]">) {
+  return (
+    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+      <Link href={NEIGHBORS_HREF} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
+        <ChevronLeftIcon className="h-4 w-4" />
+        Volver a Vecinos
+      </Link>
+      <Suspense fallback={<UnitSkeleton />}>
+        <UnitContent params={params} />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[id]">, "params">) {
+  const [{ id }, { resident }] = await Promise.all([params, getSession()]);
+  if (!can(resident.role, "residents:manage")) notFound();
+  const [units, people, vehicles] = await Promise.all([getUnits(), getPeople(), getVehicles()]);
+  const unit = units.find((u) => u.id === id);
+  if (!unit) notFound();
+  const [neighbor] = neighborUnits([unit], people, vehicles);
+  const plates = neighbor.vehicles.map((vehicle) => ({ value: vehicle.id, label: formatPlate(vehicle.plate) }));
+  const withoutUnit = peopleWithoutUnit(people).map((person) => ({ value: person.id, label: person.name }));
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{unit.label}</h1>
+        {neighbor.rented && <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground">Arrendada</span>}
+      </header>
+
+      <section aria-labelledby="personas" className="space-y-3">
+        <h2 id="personas" className="text-lg font-semibold">
+          Personas
+        </h2>
+        {neighbor.people.length ? (
+          neighbor.people.map((person) => {
+            const memberships = people.find((p) => p.id === person.id)?.memberships.map((m) => m.unitId) ?? [];
+            return (
+              <UnitPersonCard
+                key={person.id}
+                person={unitPersonItem(person, resident)}
+                unitId={unit.id}
+                unitLabel={unit.label}
+                roleOptions={roleOptions(resident, person.role)}
+                relationOptions={relationOptions}
+                moveOptions={moveOptions(units, memberships)}
+                plates={plates}
+                saveAction={savePersonAction}
+                moveAction={movePersonAction}
+                removeAction={removeFromUnitAction}
+                setActiveAction={setPersonActiveAction}
+              />
+            );
+          })
+        ) : (
+          <p className="text-sm text-muted">Nadie vive aquí según la app.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="agregar-persona" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
+        <h2 id="agregar-persona" className="text-lg font-semibold">
+          Agregar persona
+        </h2>
+        <PersonForm
+          action={savePersonAction}
+          extra={{ intent: "create", unitId: unit.id }}
+          initial={{ name: "", email: "", phone: "", rut: "", role: "resident", relation: "owner" }}
+          roleOptions={roleOptions(resident)}
+          relationOptions={relationOptions}
+          submitLabel="Agregar persona"
+          idPrefix="new-person"
+        />
+        {withoutUnit.length > 0 && (
+          <div className="space-y-3 border-t border-border pt-4">
+            <p className="text-sm text-muted">¿Ya está en la app pero sin vivienda? Agrégalo sin volver a escribir sus datos.</p>
+            <AssignPersonForm unitId={unit.id} people={withoutUnit} relationOptions={relationOptions} action={assignUnitAction} />
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="patentes" className="space-y-3">
+        <h2 id="patentes" className="text-lg font-semibold">
+          Patentes
+        </h2>
+        <VehicleList unitId={unit.id} unitLabel={unit.label} plates={plates} addAction={addVehicleAction} deleteAction={deleteVehicleAction} />
+      </section>
+    </div>
+  );
+}
+
+function UnitSkeleton() {
+  return (
+    <SkeletonPage>
+      <Skeleton className="h-8 w-40 rounded-lg" />
+      <SkeletonSection>
+        <SkeletonList rows={2} />
+      </SkeletonSection>
+      <SkeletonSection card>
+        <SkeletonForm fields={4} />
+      </SkeletonSection>
+    </SkeletonPage>
+  );
+}

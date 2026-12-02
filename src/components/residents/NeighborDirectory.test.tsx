@@ -1,0 +1,47 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { NeighborDirectory, type NeighborUnitItem } from "./NeighborDirectory";
+
+const items: NeighborUnitItem[] = [
+  {
+    id: "u7",
+    label: "Casa 7",
+    href: "/administracion/vecinos/u7",
+    rented: true,
+    people: [{ id: "a", name: "Ana Pérez", relationLabel: "Arrendatario", contact: "ana@demo.invalid" }],
+    plates: ["BBCC-12"],
+    searchText: "casa 7 ana perez ana@demo.invalid bbcc12",
+  },
+  {
+    id: "u8",
+    label: "Casa 8",
+    href: "/administracion/vecinos/u8",
+    rented: false,
+    people: [{ id: "b", name: "Beto Soto", relationLabel: "Propietario", roleLabel: "Comité" }],
+    plates: [],
+    searchText: "casa 8 beto soto",
+  },
+];
+
+describe("NeighborDirectory", () => {
+  it("muestra cada vivienda con sus personas, patentes y el chip de arrendada", () => {
+    render(<NeighborDirectory items={items} />);
+    const list = screen.getByRole("list", { name: "Viviendas" });
+    expect(within(list).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Casa 7", "Casa 8"]);
+    expect(within(list).getByText("Arrendada")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Patentes de Casa 7" })).toHaveTextContent("BBCC-12");
+    expect(screen.getByText("Comité")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Editar Casa 7" })).toHaveAttribute("href", "/administracion/vecinos/u7");
+  });
+
+  it("filtra las arrendadas y busca por patente con guion", () => {
+    render(<NeighborDirectory items={items} />);
+    fireEvent.click(screen.getByLabelText("Solo arrendadas (1)"));
+    expect(screen.queryByText("Casa 8")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Solo arrendadas (1)"));
+    fireEvent.change(screen.getByLabelText("Buscar por casa, nombre, correo o patente"), { target: { value: "bbcc-12" } });
+    expect(screen.getByText("Casa 7")).toBeInTheDocument();
+    expect(screen.queryByText("Casa 8")).not.toBeInTheDocument();
+    expect(screen.getByText("1 de 2 viviendas")).toBeInTheDocument();
+  });
+});
