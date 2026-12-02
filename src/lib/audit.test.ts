@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import type { AuditEntry } from "@/types/content";
+import { auditChanges, auditSentence, auditTarget, parseAuditParams, type AuditContext } from "./audit";
+
+const context: AuditContext = {
+  units: new Map([["u7", "Casa 7"], ["u14", "Casa 14"]]),
+  people: new Map([["p1", "Ana Pérez"]]),
+  spots: new Map([["3", "Estacionamiento 3"]]),
+  now: new Date("2026-12-02T15:00:00Z"),
+  locale: "es-CL",
+  timeZone: "America/Santiago",
+};
+
+const entry = (over: Partial<AuditEntry>): AuditEntry => ({
+  id: "1",
+  table: "vehicles",
+  action: "DELETE",
+  createdAt: "2026-12-02T14:00:00Z",
+  ...over,
+});
+
+describe("auditSentence y auditTarget", () => {
+  it("redacta qué se hizo y sobre qué registro, con nombres y no ids", () => {
+    const deleted = entry({ oldData: { id: "v1", unit_id: "u7", plate: "BBCC12" } });
+    expect(auditSentence(deleted)).toBe("borró la patente");
+    expect(auditTarget(deleted, context)).toBe("BBCC-12 · Casa 7");
+  });
+
+  it("usa un verbo más claro para cancelar, dar de baja o registrar una salida", () => {
+    expect(auditSentence(entry({ table: "parking_reservations", action: "UPDATE", oldData: { cancelled_at: null }, newData: { cancelled_at: "2026-12-02T14:00:00Z" } }))).toBe(
+      "canceló la reserva",
+    );
+    expect(auditSentence(entry({ table: "people", action: "UPDATE", oldData: { active: true }, newData: { active: false } }))).toBe("dio de baja a la persona");
+    expect(auditSentence(entry({ table: "visitor_entries", action: "UPDATE", oldData: { exited_at: null }, newData: { exited_at: "x" } }))).toBe(
+      "registró la salida de",
+    );
+  });
+
+  it("una persona en una vivienda se muestra con su nombre y su casa", () => {
+    expect(auditTarget(entry({ table: "unit_members", action: "INSERT", newData: { person_id: "p1", unit_id: "u14" } }), context)).toBe("Ana Pérez · Casa 14");
+  });
+});
+
+describe("auditChanges", () => {
+  it("en una edición, solo lo que cambió, legible (perfil, vivienda) y sin campos internos", () => {
+    const changes = auditChanges(
+      entry({
+        table: "people",
+        action: "UPDATE",
+        oldData: { id: "p1", full_name: "Ana Pérez", role: "resident", phone: null, updated_at: "a" },
+        newData: { id: "p1", full_name: "Ana Pérez", role: "committee", phone: "+56 9 1234 5678", updated_at: "b" },
+      }),
+      context,
+    );
+    expect(changes).toEqual([
+      { field: "Perfil", before: "Vecino", after: "Comité" },
+      { field: "Teléfono", before: "—", after: "+56 9 1234 5678" },
+    ]);
+  });
+
+  it("al borrar, muestra lo que había (vivienda por su nombre)", () => {
+    expect(auditChanges(entry({ oldData: { id: "v1", unit_id: "u7", plate: "BBCC12" } }), context)).toEqual([
+      { field: "Vivienda", before: "Casa 7" },
+      { field: "Patente", before: "BBCC-12" },
+    ]);
+  });
+});
+
+describe("parseAuditParams", () => {
+  it("por defecto muestra lo editado y borrado; ignora valores desconocidos", () => {
+    expect(parseAuditParams({})).toEqual({ filter: "changes", area: undefined });
+    expect(parseAuditParams({ accion: "todo", area: "estacionamientos" })).toEqual({ filter: "all", area: "parking" });
+    expect(parseAuditParams({ accion: "x", area: "y" })).toEqual({ filter: "changes", area: undefined });
+  });
+});
