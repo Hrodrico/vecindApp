@@ -2,6 +2,7 @@ import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { PhotoType, PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
   BusySlot,
+  CommunityDirectory,
   Member,
   ParkingReservation,
   Resident,
@@ -110,6 +111,8 @@ export type DataStore = {
   getUpcomingEvents(): Promise<UpcomingEvent[]>;
   createUpcomingEvent(input: UpcomingEventInput): Promise<void>;
   deleteUpcomingEvent(id: string): Promise<void>;
+  /** Directorio de la comunidad (contactos, cuenta para pagos, documentos e información útil). */
+  getCommunityDirectory(): Promise<CommunityDirectory>;
   getDisabledToggles(): Promise<readonly string[]>;
   setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void>;
 };

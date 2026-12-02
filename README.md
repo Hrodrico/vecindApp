@@ -62,7 +62,7 @@ El código de ingreso llega a Mailpit (http://127.0.0.1:54324). `npm run db:seed
 
 ### Datos reales de la comunidad
 
-El repo es público: los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, la app muestra un directorio ficticio. En producción vendrán de Supabase.
+El repo es público: los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, el modo demo muestra un directorio ficticio. En producción se leen de Supabase: `SITE_ID=<id> npm run db:directory` convierte ese archivo en `private/<SITE_ID>/directory.sql`, que se pega en el SQL Editor del proyecto.
 
 ### Modo demo
 

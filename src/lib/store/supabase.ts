@@ -590,6 +590,60 @@ export const supabaseStore: DataStore = {
     if (error) fail("borrar el evento", error);
   },
 
+  async getCommunityDirectory() {
+    const supabase = await createSupabaseClient();
+    const [groups, contacts, account, links, notes] = await Promise.all([
+      supabase.from("directory_groups").select("id, title, email, phone").eq("community_id", communityId).order("sort_order"),
+      supabase
+        .from("directory_contacts")
+        .select("group_id, name, role_title, unit_label, phone, email")
+        .eq("community_id", communityId)
+        .order("sort_order"),
+      supabase
+        .from("directory_bank_accounts")
+        .select("holder, tax_id, bank, account_type, account_number")
+        .eq("community_id", communityId)
+        .maybeSingle(),
+      supabase.from("directory_links").select("id, label, url, description").eq("community_id", communityId).order("sort_order"),
+      supabase.from("directory_notes").select("id, title, body").eq("community_id", communityId).order("sort_order"),
+    ]);
+    const error = groups.error ?? contacts.error ?? account.error ?? links.error ?? notes.error;
+    if (error) fail("leer el directorio", error);
+    return {
+      groups: (groups.data ?? []).map((group) => ({
+        id: group.id,
+        title: group.title,
+        email: group.email ?? undefined,
+        phone: group.phone ?? undefined,
+        contacts: (contacts.data ?? [])
+          .filter((contact) => contact.group_id === group.id)
+          .map((contact) => ({
+            name: contact.name,
+            role: contact.role_title ?? undefined,
+            unitLabel: contact.unit_label ?? undefined,
+            phone: contact.phone ?? undefined,
+            email: contact.email ?? undefined,
+          })),
+      })),
+      bankAccount: account.data
+        ? {
+            holder: account.data.holder,
+            taxId: account.data.tax_id,
+            bank: account.data.bank,
+            accountType: account.data.account_type,
+            accountNumber: account.data.account_number,
+          }
+        : undefined,
+      links: (links.data ?? []).map((link) => ({
+        id: link.id,
+        label: link.label,
+        url: link.url,
+        description: link.description ?? undefined,
+      })),
+      notes: (notes.data ?? []).map((note) => ({ id: note.id, title: note.title, text: note.body })),
+    };
+  },
+
   async getDisabledToggles() {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
