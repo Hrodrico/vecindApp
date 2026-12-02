@@ -1,7 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { cache } from "react";
-import { activeSite, activeSiteId } from "@/sites";
+import { activeSite } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
@@ -241,19 +239,10 @@ export function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void
 
 /**
  * Directorio de la comunidad: contactos, cuenta para pagos, enlaces e información útil.
- *
- * ! Los datos reales tienen nombres, teléfonos y la cuenta bancaria: no se versionan porque el
- * ! repo es público. Se leen de `private/<SITE_ID>/directory.json` (ignorado por git) si existe;
- * ! si no, se usa el directorio ficticio del modo demo.
- * TODO: leerlo de Supabase (tablas con RLS, editables por comité y administración).
+ * ! Tiene nombres, teléfonos y la cuenta bancaria: con Supabase, solo lo leen los miembros del condominio.
  */
-export async function getCommunityDirectory(): Promise<CommunityDirectory> {
-  try {
-    const file = join(process.cwd(), "private", activeSiteId, "directory.json");
-    return JSON.parse(await readFile(file, "utf8")) as CommunityDirectory;
-  } catch {
-    return activeSite.demo.directory;
-  }
+export function getCommunityDirectory(): Promise<CommunityDirectory> {
+  return store.getCommunityDirectory();
 }
 
 export { demoDefaultResident, demoResidentByUnit, demoStaffMember } from "./store/memory";

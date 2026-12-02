@@ -71,6 +71,106 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"directory_bank_accounts": {
+                  Row: {
+                    "account_number": string,"account_type": string,"bank": string,"community_id": string,"created_at": string,"created_by": string | null,"holder": string,"tax_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_number": string,"account_type": string,"bank": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"holder": string,"tax_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "account_number"?: string,"account_type"?: string,"bank"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"holder"?: string,"tax_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "directory_bank_accounts_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: true
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"directory_contacts": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"email": string | null,"group_id": string,"id": string,"name": string,"phone": string | null,"role_title": string | null,"sort_order": number,"unit_label": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"group_id": string,"id"?: string,"name": string,"phone"?: string | null,"role_title"?: string | null,"sort_order"?: number,"unit_label"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"group_id"?: string,"id"?: string,"name"?: string,"phone"?: string | null,"role_title"?: string | null,"sort_order"?: number,"unit_label"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "directory_contacts_community_id_group_id_fkey"
+      columns: ["community_id","group_id"]
+isOneToOne: false
+      referencedRelation: "directory_groups"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
+                },"directory_groups": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"phone": string | null,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"phone"?: string | null,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"phone"?: string | null,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "directory_groups_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"directory_links": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"label": string,"sort_order": number,"updated_at": string,"updated_by": string | null,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"label": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null,"url": string
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"label"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "directory_links_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"directory_notes": {
+                  Row: {
+                    "body": string,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "directory_notes_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"parking_reservations": {
                   Row: {
                     "cancelled_at": string | null,"cancelled_by": string | null,"community_id": string,"counts_toward_limit": boolean,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"person_id": string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at": string,"updated_by": string | null

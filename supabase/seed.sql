@@ -182,3 +182,36 @@ insert into public.parking_spots (community_id, id, label, accessible, sort_orde
   ('santa-herminia-iv', '11', 'Estacionamiento 11', false, 10),
   ('santa-herminia-iv', '12', 'Estacionamiento 12', false, 11),
   ('santa-herminia-iv', '13', 'Estacionamiento 13', false, 12);
+
+-- * Directorio de santa-herminia-iv
+delete from public.directory_groups where community_id = 'santa-herminia-iv';
+delete from public.directory_bank_accounts where community_id = 'santa-herminia-iv';
+delete from public.directory_links where community_id = 'santa-herminia-iv';
+delete from public.directory_notes where community_id = 'santa-herminia-iv';
+do $directory$
+declare
+  g uuid;
+begin
+  insert into public.directory_groups (community_id, title, email, phone, sort_order)
+    values ('santa-herminia-iv', 'Comité', 'comite@demo.invalid', null, 0)
+    returning id into g;
+  insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
+    ('santa-herminia-iv', g, 'Vecina demo 1', 'Presidenta', 'Casa 1', null, null, 0),
+    ('santa-herminia-iv', g, 'Vecino demo 2', 'Tesorero', 'Casa 2', null, null, 1),
+    ('santa-herminia-iv', g, 'Vecino demo 3', 'Secretario', 'Casa 3', null, null, 2);
+  insert into public.directory_groups (community_id, title, email, phone, sort_order)
+    values ('santa-herminia-iv', 'Administración', null, null, 1)
+    returning id into g;
+  insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
+    ('santa-herminia-iv', g, 'Administrador demo', null, null, '+56 9 0000 0001', 'administracion@demo.invalid', 0);
+  insert into public.directory_groups (community_id, title, email, phone, sort_order)
+    values ('santa-herminia-iv', 'Conserjería', null, '+56 9 0000 0002', 2)
+    returning id into g;
+end;
+$directory$;
+insert into public.directory_bank_accounts (community_id, holder, tax_id, bank, account_type, account_number) values
+  ('santa-herminia-iv', 'Condominio demo', '11.111.111-1', 'Banco demo', 'Cuenta corriente', '000-000-000');
+insert into public.directory_links (community_id, label, url, description, sort_order) values
+  ('santa-herminia-iv', 'Reglamento', 'https://example.com/reglamento', 'Documentos del condominio', 0);
+insert into public.directory_notes (community_id, title, body, sort_order) values
+  ('santa-herminia-iv', 'Certificado de residencia', 'Solicítalo por correo a la administración, con copia al comité. Es gratuito.', 0);

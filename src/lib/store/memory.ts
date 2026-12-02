@@ -1,7 +1,9 @@
-import { activeSite } from "@/sites";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
 import { overstaySlots } from "@/lib/visitors";
-import type { ParkingReservation, Resident, UpcomingEvent, VisitorEntry, WallComment, WallPost, WallTag } from "@/types/content";
+import type { CommunityDirectory, ParkingReservation, Resident, UpcomingEvent, VisitorEntry, WallComment, WallPost, WallTag } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import type { DataStore } from "./types";
 
@@ -304,6 +306,20 @@ export const memoryStore: DataStore = {
 
   async deleteUpcomingEvent(id) {
     store.wall.upcoming = store.wall.upcoming.filter((e) => e.id !== id);
+  },
+
+  /**
+   * ! El directorio real (nombres, teléfonos, cuenta bancaria) no se versiona: para verlo en
+   * ! desarrollo se lee de `private/<SITE_ID>/directory.json` (ignorado por git) si existe; si no
+   * ! (CI, la demo publicada), el ficticio de `demo.ts`.
+   */
+  async getCommunityDirectory() {
+    try {
+      const file = join(process.cwd(), "private", activeSiteId, "directory.json");
+      return JSON.parse(await readFile(file, "utf8")) as CommunityDirectory;
+    } catch {
+      return demo.directory;
+    }
   },
 
   async getDisabledToggles() {
