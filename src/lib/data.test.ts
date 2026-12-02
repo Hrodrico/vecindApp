@@ -29,6 +29,12 @@ import {
   getWallTags,
   publishWallPost,
   setWallLike,
+  createPerson,
+  updatePerson,
+  getPeople,
+  movePerson,
+  addVehicle,
+  getVehicles,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -321,5 +327,41 @@ describe("plazo de una visita", () => {
     expect(await extendVisitorStay(entry.id, new Date("2026-12-01T19:30:00Z"), undefined, now)).toBe("taken");
     await registerVisitorExit(entry.id, now);
     expect(await extendVisitorStay(entry.id, until, undefined, now)).toBe("not-found");
+  });
+});
+
+describe("mantención de vecinos (almacenamiento en memoria)", () => {
+  beforeEach(() => resetStoreForTests());
+  const base = { name: "Lucía Gómez", role: "resident" as const };
+
+  it("pasar de RUT a pasaporte borra el RUT (nunca los dos)", async () => {
+    const created = await createPerson({ ...base, rut: "12345678-5" }, { unitId: unitA.id, relation: "tenant" });
+    expect(created.ok).toBe(true);
+    await updatePerson(created.id ?? "", { ...base, foreignId: "AAB123456" });
+    const person = (await getPeople()).find((p) => p.id === created.id);
+    expect(person).toMatchObject({ foreignId: "AAB123456", rut: undefined });
+  });
+
+  it("no repite correo, RUT, pasaporte ni patente", async () => {
+    await createPerson({ ...base, email: "lucia@demo.invalid", foreignId: "AAB123456" }, { unitId: unitA.id, relation: "owner" });
+    expect(await createPerson({ ...base, email: "lucia@demo.invalid" }, { unitId: unitB.id, relation: "owner" })).toMatchObject({ ok: false });
+    expect(await createPerson({ ...base, foreignId: "AAB123456" }, { unitId: unitB.id, relation: "owner" })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("pasaporte"),
+    });
+    expect(await addVehicle(unitA.id, "ZZZZ99")).toEqual({ ok: true });
+    expect(await addVehicle(unitB.id, "ZZZZ99")).toMatchObject({ ok: false });
+  });
+
+  it("la mudanza lleva a la persona y solo las patentes elegidas", async () => {
+    const created = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+    await addVehicle(unitA.id, "ZZZZ98");
+    await addVehicle(unitA.id, "ZZZZ97");
+    const take = (await getVehicles()).find((v) => v.plate === "ZZZZ98");
+    expect(await movePerson(created.id ?? "", { fromUnitId: unitA.id, toUnitId: unitB.id, vehicleIds: [take?.id ?? ""], relation: "owner" })).toEqual({ ok: true });
+    expect((await getPeople()).find((p) => p.id === created.id)?.memberships).toEqual([{ unitId: unitB.id, relation: "owner" }]);
+    const plates = await getVehicles();
+    expect(plates.find((v) => v.plate === "ZZZZ98")?.unitId).toBe(unitB.id);
+    expect(plates.find((v) => v.plate === "ZZZZ97")?.unitId).toBe(unitA.id);
   });
 });

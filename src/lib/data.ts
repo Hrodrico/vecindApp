@@ -149,7 +149,7 @@ export function registerVisitorEntry(
 }
 
 /** Último ingreso con esa patente o ese RUT: para completar los datos de una visita frecuente. */
-export function findLastVisitor(query: { plate?: string; rut?: string }): Promise<VisitorEntry | null> {
+export function findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null> {
   return store.findLastVisitor(query);
 }
 

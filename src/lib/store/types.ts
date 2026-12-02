@@ -51,6 +51,7 @@ export type ChangeResult = { ok: true } | { ok: false; message: string };
 export const duplicateMessages = {
   email: "Ya hay una persona con ese correo.",
   rut: "Ya hay una persona con ese RUT.",
+  foreign_id: "Ya hay una persona con ese pasaporte o documento.",
   plate: "Esa patente ya está registrada en una vivienda.",
   membership: "La persona ya está en esa vivienda.",
 } as const;
@@ -95,7 +96,7 @@ export type DataStore = {
   getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]>;
   registerVisitorEntry(input: VisitorEntryInput & { reservationId?: string }, now: Date): Promise<VisitorEntry>;
   /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
-  findLastVisitor(query: { plate?: string; rut?: string }): Promise<VisitorEntry | null>;
+  findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;
   /**
    * Personal: ocupación de una visita sin reserva (reserva de la vivienda a nombre de quien la
    * registra). "taken" si el estacionamiento se ocupó entretanto.
