@@ -1,0 +1,31 @@
+# * Generados: se reescriben con su comando (formatearlos haría fallar format:check al regenerarlos).
+src/types/database.ts
+src/generated/
+supabase/seed.sql
+next-env.d.ts
+package-lock.json
+
+# * Salidas de build y pruebas.
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# * Locales (no se versionan) o de herramientas externas.
+private/
+graphify-out/
+supabase/.temp/
+supabase/.branches/
+.claude/
+CLAUDE.md
+.vscode/
+
+# * La plantilla del correo se copia tal cual en el panel de Supabase: cambiar sus espacios puede alterar el correo.
+supabase/templates/
+# * La genera y actualiza la CLI de Supabase.
+supabase/config.jsonc
+
+# * AGENTS.md lo escribe `next dev`: formatearlo deja un cambio que vuelve a aparecer.
+AGENTS.md
