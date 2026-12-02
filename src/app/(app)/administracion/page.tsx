@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -8,8 +9,10 @@ import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
+import { NEIGHBORS_HREF } from "./vecinos/view";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
@@ -69,32 +72,51 @@ async function AdminContent() {
   const featureKeys = (Object.keys(site.features) as FeatureKey[]).filter((key) => site.features[key]);
 
   return (
-    <section aria-labelledby="modulos" className="space-y-3">
-      <h2 id="modulos" className="text-lg font-semibold">
-        Módulos
-      </h2>
-      <p className="text-sm text-muted">Ingresaste como {roleLabels[resident.role]}.</p>
-      <ModuleToggleList
-        items={keys.flatMap((key) => [
-          {
-            key,
-            label: site.labels[key],
-            description: moduleDescriptions[key],
-            enabled: enabled[key],
-          },
-          ...featureKeys
-            .filter((feature) => featureParents[feature] === key)
-            .map((feature) => ({
-              key: feature,
-              ...features[feature],
-              enabled: enabledFeatures[feature],
-              parentLabel: site.labels[key],
-              locked: !enabled[key],
-            })),
-        ])}
-        toggleAction={setModuleEnabledAction}
-      />
-    </section>
+    <div className="space-y-8">
+      {can(resident.role, "residents:manage") && (
+        <section aria-labelledby="vecinos" className="space-y-3">
+          <h2 id="vecinos" className="text-lg font-semibold">
+            Vecinos
+          </h2>
+          <Link
+            href={NEIGHBORS_HREF}
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+          >
+            <span>
+              <span className="block font-semibold">Personas, viviendas y patentes</span>
+              <span className="block text-sm text-muted">Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas.</span>
+            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+          </Link>
+        </section>
+      )}
+      <section aria-labelledby="modulos" className="space-y-3">
+        <h2 id="modulos" className="text-lg font-semibold">
+          Módulos
+        </h2>
+        <p className="text-sm text-muted">Ingresaste como {roleLabels[resident.role]}.</p>
+        <ModuleToggleList
+          items={keys.flatMap((key) => [
+            {
+              key,
+              label: site.labels[key],
+              description: moduleDescriptions[key],
+              enabled: enabled[key],
+            },
+            ...featureKeys
+              .filter((feature) => featureParents[feature] === key)
+              .map((feature) => ({
+                key: feature,
+                ...features[feature],
+                enabled: enabledFeatures[feature],
+                parentLabel: site.labels[key],
+                locked: !enabled[key],
+              })),
+          ])}
+          toggleAction={setModuleEnabledAction}
+        />
+      </section>
+    </div>
   );
 }
 
