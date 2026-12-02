@@ -18,7 +18,8 @@ export function buildSeedSql(sites: Record<string, Site>): string {
     );
     const members = demo.residents
       .filter((resident) => resident.unitId)
-      .map((resident) => `  (${quote(resident.unitId ?? "")}, ${quote(resident.email)})`);
+      .map((resident) => `  (${quote(resident.unitId ?? "")}, ${quote(resident.email)}, ${quote(resident.relation ?? "owner")})`);
+    const vehicles = (demo.vehicles ?? []).map((vehicle) => `  (${quote(vehicle.unitId)}, ${quote(vehicle.plate)})`);
     const spots = config.parking.spots.map(
       (spot, index) => `  (${c}, ${quote(spot.id)}, ${quote(spot.label)}, ${spot.accessible ?? false}, ${index})`,
     );
@@ -35,13 +36,24 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       `${people.join(",\n")};`,
       "",
       "insert into public.unit_members (community_id, unit_id, person_id, relation)",
-      `select ${c}, u.id, p.id, 'owner'`,
+      `select ${c}, u.id, p.id, m.relation::public.unit_relation`,
       "from (values",
       `${members.join(",\n")}`,
-      ") as m (unit_code, email)",
+      ") as m (unit_code, email, relation)",
       `join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
       `join public.people p on p.community_id = ${c} and p.email = m.email;`,
       "",
+      ...(vehicles.length
+        ? [
+            "insert into public.vehicles (community_id, unit_id, plate)",
+            `select ${c}, u.id, v.plate`,
+            "from (values",
+            `${vehicles.join(",\n")}`,
+            ") as v (unit_code, plate)",
+            `join public.units u on u.community_id = ${c} and u.code = v.unit_code;`,
+            "",
+          ]
+        : []),
       "insert into public.parking_spots (community_id, id, label, accessible, sort_order) values",
       `${spots.join(",\n")};`,
       "",

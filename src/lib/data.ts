@@ -7,10 +7,14 @@ import type {
   BusySlot,
   CommunityDirectory,
   Member,
+  Membership,
   ParkingReservation,
+  Person,
+  PersonInput,
   Resident,
   Unit,
   UpcomingEvent,
+  Vehicle,
   VisitorEntry,
   VisitorEntryInput,
   WallPost,
@@ -20,7 +24,7 @@ import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
-import type { NewWallPhoto, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter } from "./store/types";
+import type { ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter } from "./store/types";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
@@ -30,7 +34,7 @@ import type { NewWallPhoto, ReserveResult, VisitorEntryQuery, WallPostQuery, Wal
  */
 const store = demoMode ? memoryStore : supabaseStore;
 
-export type { NewWallPhoto, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter };
+export type { ChangeResult, NewWallPhoto, PersonMove, ReserveResult, VisitorEntryQuery, WallPostQuery, WallWriter };
 
 export function getUnits(): Promise<Unit[]> {
   return store.getUnits();
@@ -43,6 +47,48 @@ export function getUnit(id: string): Promise<Unit | undefined> {
 /** Residentes y personal del condominio. Con Supabase, solo el personal los ve todos. */
 export function getResidents(): Promise<Resident[]> {
   return store.getResidents();
+}
+
+// * Mantención de vecinos (administración y super administrador). Las reglas viven en lib/residents.ts.
+
+export function getPeople(): Promise<Person[]> {
+  return store.getPeople();
+}
+
+export function getVehicles(): Promise<Vehicle[]> {
+  return store.getVehicles();
+}
+
+export function createPerson(input: PersonInput, membership: Membership): Promise<ChangeResult & { id?: string }> {
+  return store.createPerson(input, membership);
+}
+
+export function updatePerson(personId: string, input: PersonInput): Promise<ChangeResult> {
+  return store.updatePerson(personId, input);
+}
+
+export function setPersonActive(personId: string, active: boolean): Promise<ChangeResult> {
+  return store.setPersonActive(personId, active);
+}
+
+export function setMembership(personId: string, membership: Membership): Promise<ChangeResult> {
+  return store.setMembership(personId, membership);
+}
+
+export function removeMembership(personId: string, unitId: string): Promise<ChangeResult> {
+  return store.removeMembership(personId, unitId);
+}
+
+export function movePerson(personId: string, move: PersonMove): Promise<ChangeResult> {
+  return store.movePerson(personId, move);
+}
+
+export function addVehicle(unitId: string, plate: string): Promise<ChangeResult> {
+  return store.addVehicle(unitId, plate);
+}
+
+export function deleteVehicle(vehicleId: string): Promise<ChangeResult> {
+  return store.deleteVehicle(vehicleId);
 }
 
 /** Quién inició sesión y sus viviendas. Una vez por petición: varias partes de la página lo piden. */

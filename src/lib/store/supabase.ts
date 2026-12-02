@@ -1,9 +1,9 @@
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
-import type { ParkingReservation, Resident, Unit, VisitorEntry, WallAuthor, WallComment, WallPost } from "@/types/content";
+import type { ParkingReservation, Person, PersonInput, Resident, Unit, Vehicle, VisitorEntry, WallAuthor, WallComment, WallPost } from "@/types/content";
 import type { Database } from "@/types/database";
-import type { DataStore } from "./types";
+import { duplicateMessages, type ChangeResult, type DataStore } from "./types";
 
 /**
  * Almacenamiento en Supabase. Cada consulta va con la sesión del usuario, así que RLS decide qué ve:
@@ -143,6 +143,28 @@ function fail(what: string, error: { message: string }): never {
   throw new Error(`No se pudo ${what}: ${error.message}`);
 }
 
+const notAllowed: ChangeResult = { ok: false, message: "No se encontró o no tienes permiso para cambiarlo." };
+
+function personRow(input: PersonInput) {
+  return { full_name: input.name, email: input.email ?? null, phone: input.phone ?? null, rut: input.rut ?? null, role: input.role };
+}
+
+/**
+ * Error de un cambio de vecinos → mensaje para la administración. Los datos repetidos y los permisos
+ * se informan; lo inesperado se lanza (lo registra el servidor).
+ * * Los 42501 del trigger guard_people_changes ya traen un mensaje en español; los de RLS, no.
+ */
+function changeError(what: string, error: { code?: string; message: string }): ChangeResult {
+  if (error.code === "23505") {
+    const field = (["email", "rut", "plate"] as const).find((name) => error.message.includes(name));
+    return { ok: false, message: field ? duplicateMessages[field] : duplicateMessages.membership };
+  }
+  if (error.code === "42501") {
+    return { ok: false, message: error.message.includes("row-level security") ? `No tienes permiso para ${what}.` : error.message };
+  }
+  fail(what, error);
+}
+
 const rejected: ReservationError = {
   code: "rejected",
   message: "No se pudo reservar: el estacionamiento no está disponible o tu vivienda no puede reservar.",
@@ -179,6 +201,105 @@ export const supabaseStore: DataStore = {
         role: person.role,
       }),
     );
+  },
+
+  async getPeople() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("people")
+      .select("id, full_name, email, phone, rut, role, active, unit_members(unit_id, relation)")
+      .eq("community_id", communityId);
+    if (error) fail("leer las personas", error);
+    return data.map(
+      (person): Person => ({
+        id: person.id,
+        name: person.full_name,
+        email: person.email ?? undefined,
+        phone: person.phone ?? undefined,
+        rut: person.rut ?? undefined,
+        role: person.role,
+        active: person.active,
+        memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
+      }),
+    );
+  },
+
+  async getVehicles() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("vehicles").select("id, unit_id, plate").eq("community_id", communityId);
+    if (error) fail("leer las patentes", error);
+    return data.map((vehicle): Vehicle => ({ id: vehicle.id, unitId: vehicle.unit_id, plate: vehicle.plate }));
+  },
+
+  async createPerson(input, membership) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("people")
+      .insert({ community_id: communityId, ...personRow(input) })
+      .select("id")
+      .single();
+    if (error) return changeError("agregar a la persona", error);
+    const linked = await this.setMembership(data.id, membership);
+    if (!linked.ok) {
+      // * Sin vivienda quedaría suelta: se deshace para que se pueda reintentar.
+      await supabase.from("people").delete().eq("id", data.id);
+      return linked;
+    }
+    return { ok: true, id: data.id };
+  },
+
+  async updatePerson(personId, input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("people").update(personRow(input)).eq("id", personId).select("id");
+    if (error) return changeError("guardar los datos", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async setPersonActive(personId, active) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("people").update({ active }).eq("id", personId).select("id");
+    if (error) return changeError(active ? "reactivar a la persona" : "dar de baja a la persona", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async setMembership(personId, membership) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase
+      .from("unit_members")
+      .upsert({ community_id: communityId, person_id: personId, unit_id: membership.unitId, relation: membership.relation });
+    return error ? changeError("guardar la vivienda", error) : { ok: true };
+  },
+
+  async removeMembership(personId, unitId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("unit_members").delete().eq("person_id", personId).eq("unit_id", unitId).select("person_id");
+    if (error) return changeError("quitar a la persona de la vivienda", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async movePerson(personId, move) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("move_person", {
+      p_person_id: personId,
+      p_from_unit: move.fromUnitId,
+      p_to_unit: move.toUnitId,
+      p_vehicle_ids: move.vehicleIds,
+      p_relation: move.relation,
+    });
+    return error ? changeError("cambiar de vivienda", error) : { ok: true };
+  },
+
+  async addVehicle(unitId, plate) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("vehicles").insert({ community_id: communityId, unit_id: unitId, plate });
+    return error ? changeError("agregar la patente", error) : { ok: true };
+  },
+
+  async deleteVehicle(vehicleId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("vehicles").delete().eq("id", vehicleId).select("id");
+    if (error) return changeError("quitar la patente", error);
+    return data.length ? { ok: true } : notAllowed;
   },
 
   async getCurrentMember() {

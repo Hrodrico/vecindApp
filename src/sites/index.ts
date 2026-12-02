@@ -11,6 +11,8 @@ export type Site = {
     residents: Resident[];
     /** Directorio ficticio. El real se lee de `private/<id>/directory.json` (ver lib/data.ts). */
     directory: CommunityDirectory;
+    /** Patentes ficticias por vivienda (sin guion, ej: "BBCC12"). */
+    vehicles?: { unitId: string; plate: string }[];
   };
 };
 
