@@ -5,6 +5,7 @@ import { compressPhoto } from "@/lib/image-compress";
 import type { WallRules } from "@/types/site";
 import { PhotoPicker } from "./PhotoPicker";
 import type { FormState } from "./types";
+import { FormMessage } from "@/components/ui/FormMessage";
 
 type Props = {
   postId: string;
@@ -69,13 +70,7 @@ export function AddPhotosForm({ postId, remaining, rules, action }: Props) {
         disabled={working}
         label="Elegir fotos"
       />
-      <div aria-live="polite" className="min-h-6">
-        {status.status !== "idle" && (
-          <p role={status.status === "error" ? "alert" : "status"} className={status.status === "error" ? "font-semibold" : "font-semibold text-primary"}>
-            {status.message}
-          </p>
-        )}
-      </div>
+      <FormMessage state={status} reserveSpace />
       {files.length > 0 && (
         <button
           type="submit"

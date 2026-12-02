@@ -6,6 +6,7 @@ import { availableSpots, bookingDays, durationOptions, startTimeOptions } from "
 import type { ParkingReservation } from "@/types/content";
 import type { ParkingRules, ParkingSpot } from "@/types/site";
 import { AccessibleIcon } from "@/components/ui/icons";
+import { FormMessage } from "@/components/ui/FormMessage";
 
 export type ReservationFormState =
   | { status: "idle" }
@@ -155,13 +156,7 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
         </label>
       )}
 
-      <div aria-live="polite" className="min-h-6">
-        {state.status !== "idle" && (
-          <p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "font-semibold text-foreground" : "font-semibold text-primary"}>
-            {state.message}
-          </p>
-        )}
-      </div>
+      <FormMessage state={state} reserveSpace />
 
       <button
         type="submit"

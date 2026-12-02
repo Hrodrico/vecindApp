@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useActionState, useState } from "react";
+import { FormMessage } from "@/components/ui/FormMessage";
 import { ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
 import type { FormState } from "./types";
 
@@ -78,11 +79,7 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
         {moved}
       </p>
       {/* * "Orden guardado" se oculta al volver a mover una foto; un error queda hasta corregirlo. */}
-      {(state.status === "error" || (state.status === "success" && !changed)) && (
-        <p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "font-semibold" : "font-semibold text-primary"}>
-          {state.message}
-        </p>
-      )}
+      <FormMessage state={state.status === "error" || !changed ? state : { status: "idle" }} />
       <button
         type="submit"
         disabled={!changed || pending}

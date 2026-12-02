@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { FormMessage } from "@/components/ui/FormMessage";
 
 export type ReservationStatus = "ongoing" | "upcoming" | "finished";
 
@@ -48,16 +49,7 @@ export function AllReservationsList({ items, emptyText, action }: Props) {
 
   return (
     <div className="space-y-3">
-      <div aria-live="polite">
-        {state.status !== "idle" && (
-          <p
-            role={state.status === "error" ? "alert" : "status"}
-            className={`rounded-2xl border p-3 text-sm font-semibold ${state.status === "error" ? "border-border text-foreground" : "border-primary text-primary"}`}
-          >
-            {state.message}
-          </p>
-        )}
-      </div>
+      <FormMessage state={state} variant="boxed" />
 
       {items.length === 0 ? (
         <p className="text-sm text-muted">{emptyText}</p>

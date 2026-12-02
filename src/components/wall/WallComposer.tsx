@@ -6,6 +6,7 @@ import type { WallRules } from "@/types/site";
 import { FormatHint } from "./FormatHint";
 import { PhotoPicker } from "./PhotoPicker";
 import type { FormState } from "./types";
+import { FormMessage } from "@/components/ui/FormMessage";
 
 type Option = { value: string; label: string };
 
@@ -137,13 +138,7 @@ export function WallComposer({ tags, rules, maxTitle, maxBody, startAction, uplo
         />
       </fieldset>
 
-      <div aria-live="polite" className="min-h-6">
-        {status.status !== "idle" && (
-          <p role={status.status === "error" ? "alert" : "status"} className={status.status === "error" ? "font-semibold" : "font-semibold text-primary"}>
-            {status.message}
-          </p>
-        )}
-      </div>
+      <FormMessage state={status} reserveSpace />
 
       <button
         type="submit"
