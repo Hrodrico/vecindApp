@@ -1,4 +1,5 @@
 import type { CommunityDirectory } from "@/types/content";
+import { optional, quote } from "./sql.ts";
 
 /**
  * SQL que reemplaza el directorio de un condominio en la base. Lo usan el seed (directorio ficticio
@@ -56,10 +57,3 @@ export function buildDirectorySql(communityId: string, directory: CommunityDirec
   ].join("\n");
 }
 
-export function quote(value: string): string {
-  return `'${value.replaceAll("'", "''")}'`;
-}
-
-function optional(value: string | undefined): string {
-  return value ? quote(value) : "null";
-}

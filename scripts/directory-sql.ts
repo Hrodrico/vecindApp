@@ -9,6 +9,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildDirectorySql } from "../src/sites/directory-sql.ts";
+import { communityGuardSql } from "../src/sites/sql.ts";
 import type { CommunityDirectory } from "../src/types/content.ts";
 
 const siteId = process.env.SITE_ID;
@@ -24,20 +25,6 @@ if (!Array.isArray(directory.groups) || !Array.isArray(directory.links) || !Arra
   process.exit(1);
 }
 
-/**
- * ! En el remoto el condominio no viene del seed: si aún no existe, se detiene con un mensaje claro
- * ! en vez del error de clave foránea.
- */
-const guard = [
-  "do $guard$",
-  "begin",
-  `  if not exists (select 1 from public.communities where id = '${siteId}') then`,
-  `    raise exception 'Primero crea el condominio ${siteId} en public.communities y public.community_settings.';`,
-  "  end if;",
-  "end;",
-  "$guard$;",
-];
-
 const output = join(folder, "directory.sql");
-await writeFile(output, ["begin;", ...guard, buildDirectorySql(siteId, directory), "commit;", ""].join("\n"));
+await writeFile(output, ["begin;", communityGuardSql(siteId), buildDirectorySql(siteId, directory), "commit;", ""].join("\n"));
 console.log(`Listo: ${output}. Pégalo en el SQL Editor del proyecto de Supabase.`);

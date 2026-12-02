@@ -214,3 +214,27 @@ export type CommunityDirectory = {
   links: CommunityLink[];
   notes: CommunityNote[];
 };
+
+/** Relación de una persona con su vivienda (mismos valores que `unit_relation` en la base). */
+export type UnitRelation = "owner" | "owner_spouse" | "tenant" | "other";
+
+/**
+ * Carga inicial de un condominio (`private/<id>/residents.json`, `npm run db:residents`): viviendas
+ * y personas con sus viviendas y patentes. Los datos vienen como en la planilla: el script valida
+ * y normaliza RUT, correo, teléfono y patentes, y avisa lo que descarta.
+ */
+export type ResidentsImport = {
+  units: { code: string; label: string }[];
+  people: {
+    name: string;
+    email?: string;
+    rut?: string;
+    phone?: string;
+    /** Por defecto, vecino. */
+    role?: ResidentRole;
+    /** Viviendas por su `code`. El personal (conserjería, administración) no tiene. */
+    units: { code: string; relation: UnitRelation }[];
+    /** Patentes de la vivienda, tal como vienen (ej: "BBCC-12"). */
+    plates?: { unitCode: string; plate: string }[];
+  }[];
+};

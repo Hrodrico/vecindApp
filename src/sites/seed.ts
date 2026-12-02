@@ -1,5 +1,6 @@
 import type { Site } from "@/sites";
-import { buildDirectorySql, quote } from "./directory-sql";
+import { buildDirectorySql } from "./directory-sql";
+import { quote } from "./sql";
 
 /**
  * Genera `supabase/seed.sql` desde la config y los datos demo de cada condominio: así la base local
