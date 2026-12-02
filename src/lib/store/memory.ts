@@ -3,9 +3,21 @@ import { join } from "node:path";
 import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
 import { overstaySlots } from "@/lib/visitors";
-import type { CommunityDirectory, ParkingReservation, Resident, UpcomingEvent, VisitorEntry, WallComment, WallPost, WallTag } from "@/types/content";
+import type {
+  CommunityDirectory,
+  ParkingReservation,
+  Person,
+  PersonInput,
+  Resident,
+  UpcomingEvent,
+  Vehicle,
+  VisitorEntry,
+  WallComment,
+  WallPost,
+  WallTag,
+} from "@/types/content";
 import type { ToggleKey } from "@/types/site";
-import type { DataStore } from "./types";
+import { duplicateMessages, type ChangeResult, type DataStore } from "./types";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
 
@@ -28,17 +40,57 @@ type Store = {
   };
   /** Módulos y secciones apagados desde la app. Lo que no aparece, sigue encendido. */
   disabledToggles: ToggleKey[];
+  /**
+   * Mantención de vecinos: copia editable de las personas y patentes de demo.ts.
+   * ! La sesión del modo demo sigue leyendo demo.ts (panel "Demo"): estos cambios no la afectan.
+   */
+  people: Person[];
+  vehicles: Vehicle[];
 };
+
+const { config, demo } = activeSite;
+
+const demoPeople = (): Person[] =>
+  demo.residents.map((resident) => ({
+    id: resident.id,
+    name: resident.name,
+    email: resident.email,
+    role: resident.role,
+    active: true,
+    memberships: resident.unitId ? [{ unitId: resident.unitId, relation: resident.relation ?? "owner" }] : [],
+  }));
+const demoVehicles = (): Vehicle[] => (demo.vehicles ?? []).map((vehicle, i) => ({ id: `vehiculo-${i + 1}`, ...vehicle }));
 
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
 const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
 const emptyWall = (): Store["wall"] => ({ tags: [], posts: [], photos: new Map(), likes: new Set(), comments: [], upcoming: [] });
-const store: Store = (globalStore.__vecindappStore ??= { reservations: [], visitorEntries: [], wall: emptyWall(), disabledToggles: [] });
+const store: Store = (globalStore.__vecindappStore ??= {
+  reservations: [],
+  visitorEntries: [],
+  wall: emptyWall(),
+  disabledToggles: [],
+  people: demoPeople(),
+  vehicles: demoVehicles(),
+});
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
 store.wall ??= emptyWall();
+store.people ??= demoPeople();
+store.vehicles ??= demoVehicles();
 
-const { config, demo } = activeSite;
+/** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
+function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null {
+  const others = store.people.filter((person) => person.id !== exceptId);
+  if (input.email && others.some((person) => person.email === input.email)) return { ok: false, message: duplicateMessages.email };
+  if (input.rut && others.some((person) => person.rut === input.rut)) return { ok: false, message: duplicateMessages.rut };
+  return null;
+}
+
+function findPerson(personId: string): Person {
+  const person = store.people.find((p) => p.id === personId);
+  if (!person) throw new Error("La persona no existe.");
+  return person;
+}
 
 function current(options: { from: Date; unitId?: string }): ParkingReservation[] {
   return store.reservations
@@ -75,6 +127,69 @@ export const memoryStore: DataStore = {
 
   async getResidents() {
     return demo.residents;
+  },
+
+  async getPeople() {
+    return structuredClone(store.people);
+  },
+
+  async getVehicles() {
+    return [...store.vehicles];
+  },
+
+  async createPerson(input, membership) {
+    const duplicate = duplicateOf(input);
+    if (duplicate) return duplicate;
+    const id = crypto.randomUUID();
+    store.people.push({ ...input, id, active: true, memberships: [membership] });
+    return { ok: true, id };
+  },
+
+  async updatePerson(personId, input) {
+    const duplicate = duplicateOf(input, personId);
+    if (duplicate) return duplicate;
+    Object.assign(findPerson(personId), input);
+    return { ok: true };
+  },
+
+  async setPersonActive(personId, active) {
+    findPerson(personId).active = active;
+    return { ok: true };
+  },
+
+  async setMembership(personId, membership) {
+    const person = findPerson(personId);
+    person.memberships = [...person.memberships.filter((m) => m.unitId !== membership.unitId), membership];
+    return { ok: true };
+  },
+
+  async removeMembership(personId, unitId) {
+    const person = findPerson(personId);
+    person.memberships = person.memberships.filter((m) => m.unitId !== unitId);
+    return { ok: true };
+  },
+
+  async movePerson(personId, move) {
+    const person = findPerson(personId);
+    if (person.memberships.some((m) => m.unitId === move.toUnitId)) return { ok: false, message: duplicateMessages.membership };
+    person.memberships = person.memberships.map((m) =>
+      m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
+    );
+    for (const vehicle of store.vehicles) {
+      if (move.vehicleIds.includes(vehicle.id) && vehicle.unitId === move.fromUnitId) vehicle.unitId = move.toUnitId;
+    }
+    return { ok: true };
+  },
+
+  async addVehicle(unitId, plate) {
+    if (store.vehicles.some((vehicle) => vehicle.plate === plate)) return { ok: false, message: duplicateMessages.plate };
+    store.vehicles.push({ id: crypto.randomUUID(), unitId, plate });
+    return { ok: true };
+  },
+
+  async deleteVehicle(vehicleId) {
+    store.vehicles = store.vehicles.filter((vehicle) => vehicle.id !== vehicleId);
+    return { ok: true };
   },
 
   // * En el modo demo nadie inicia sesión: el perfil se elige con el panel Demo (ver lib/session.ts).
@@ -380,4 +495,6 @@ export function resetMemoryStore() {
   store.visitorEntries = [];
   store.wall = emptyWall();
   store.disabledToggles = [];
+  store.people = demoPeople();
+  store.vehicles = demoVehicles();
 }

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { normalizePlate } from "@/lib/plate";
 import { isStaff, requiresUnit, roles } from "@/lib/roles";
 import { sites } from "./index";
 
@@ -151,6 +152,16 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
     it("tiene una persona por cada perfil (salvo super administrador): los E2E con Supabase entran como ellas", () => {
       for (const role of roles.filter((role) => role !== "superadmin")) {
         expect(demo.residents.some((resident) => resident.role === role), role).toBe(true);
+      }
+    });
+
+    it("tiene patentes demo válidas, sin repetir y de viviendas existentes", () => {
+      const ids = new Set(demo.units.map((unit) => unit.id));
+      const plates = (demo.vehicles ?? []).map((vehicle) => vehicle.plate);
+      expect(new Set(plates).size).toBe(plates.length);
+      for (const vehicle of demo.vehicles ?? []) {
+        expect(ids).toContain(vehicle.unitId);
+        expect(normalizePlate(vehicle.plate), vehicle.plate).toBe(vehicle.plate);
       }
     });
 

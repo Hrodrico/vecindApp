@@ -544,6 +544,9 @@ isOneToOne: false
 "is_unit_member":
 { Args: { "p_unit_id": string }; Returns: boolean
                            },
+"move_person":
+{ Args: { "p_from_unit": string,"p_person_id": string,"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
+                           },
 "parking_busy_slots":
 { Args: { "p_from": string }; Returns: {
               "ends_at": string,"spot_id": string,"starts_at": string
