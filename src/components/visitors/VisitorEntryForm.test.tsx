@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { VisitorEntryForm, type KnownVisitor, type VisitorFormState } from "./VisitorEntryForm";
+import { notify } from "@/components/ui/notify";
+
+vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
 type Action = (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
 type Find = (query: { plate?: string; rut?: string }) => Promise<KnownVisitor | null>;
@@ -153,9 +156,7 @@ describe("VisitorEntryForm", () => {
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
 
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent("Ingreso registrado: Juan Pérez a Casa 2."),
-    );
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Ingreso registrado: Juan Pérez a Casa 2."));
     expect(Object.fromEntries(action.mock.calls[0]?.[1] ?? [])).toMatchObject({
       unitId: "u2",
       kind: "visit",

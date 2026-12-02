@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { demo } from "./site";
+import { demo, notification } from "./site";
 
 /**
  * * Cada proyecto (móvil y escritorio) usa sus propias viviendas, patente y persona: corren en paralelo
@@ -53,6 +53,7 @@ test.describe("vecinos", () => {
       await page.getByLabel("Agregar patente").fill(withDash(newPlate));
       await page.getByRole("button", { name: "Agregar patente" }).click();
       await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).toContainText(withDash(newPlate));
+      await expect(notification(page, `Patente ${withDash(newPlate)} agregada.`)).toBeVisible();
 
       // * Llega un arrendatario: la casa pasa a ser arrendada.
       const add = page.getByRole("region", { name: "Agregar persona" });
@@ -60,7 +61,7 @@ test.describe("vecinos", () => {
       await add.getByLabel(/^Correo/).fill(`nuevo-${tag.toLowerCase()}@demo.invalid`);
       await add.getByLabel("Relación con la vivienda").selectOption({ label: "Arrendatario" });
       await add.getByRole("button", { name: "Agregar persona" }).click();
-      await expect(add.getByRole("status")).toHaveText(`${newcomer} quedó en ${unit.label}.`);
+      await expect(notification(page, `${newcomer} quedó en ${unit.label}.`)).toBeVisible();
       await expect(page.getByRole("article", { name: newcomer })).toBeVisible();
       await expect(page.getByRole("banner").or(page.getByRole("main")).getByText("Arrendada").first()).toBeVisible();
 

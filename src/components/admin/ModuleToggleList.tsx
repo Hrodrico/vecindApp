@@ -1,3 +1,6 @@
+import { ActionForm } from "@/components/ui/ActionForm";
+import type { ResultAction } from "@/components/ui/action-result";
+
 export type ModuleToggleItem = {
   key: string;
   label: string;
@@ -12,7 +15,7 @@ export type ModuleToggleItem = {
 type Props = {
   items: ModuleToggleItem[];
   /** Server Action que recibe `key` y `enabled` ("true" o "false": el estado al que se cambia). */
-  toggleAction: (formData: FormData) => Promise<void>;
+  toggleAction: ResultAction;
 };
 
 /** Interruptores para encender o apagar los módulos de la app y sus secciones. */
@@ -40,7 +43,7 @@ export function ModuleToggleList({ items, toggleAction }: Props) {
                     : "Apagado"}
               </p>
             </div>
-            <form action={toggleAction}>
+            <ActionForm action={toggleAction}>
               <input type="hidden" name="key" value={item.key} />
               <input type="hidden" name="enabled" value={String(!item.enabled)} />
               {/* * Interruptor: un botón que envía el estado contrario, así funciona sin JavaScript. */}
@@ -61,7 +64,7 @@ export function ModuleToggleList({ items, toggleAction }: Props) {
                   }`}
                 />
               </button>
-            </form>
+            </ActionForm>
           </li>
         );
       })}

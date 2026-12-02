@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { idle, type ResultAction } from "@/components/ui/action-result";
+import { useResultAction } from "@/components/ui/useNotifyResult";
 
 type Photo = { id: string; src: string; alt: string };
 
@@ -9,12 +11,14 @@ type Props = {
   postId: string;
   photos: Photo[];
   /** Recibe `postId` y un `photoId` por cada foto marcada. */
-  action: (formData: FormData) => Promise<void>;
+  action: ResultAction;
 };
 
 /** Marca una o varias fotos y las quita de una vez (ej: una familia pide sacar las de su hijo o hija). */
 export function RemovePhotosForm({ postId, photos, action }: Props) {
   const [checked, setChecked] = useState<string[]>([]);
+  // * Antes del retorno temprano: al quitar la última foto, el formulario desaparece y el aviso igual sale.
+  const [, formAction] = useResultAction(action, idle, { errors: true });
   // * Al quitarlas, la publicación se actualiza y las que ya no existen salen de la selección.
   const selected = checked.filter((id) => photos.some((photo) => photo.id === id));
 
@@ -25,7 +29,7 @@ export function RemovePhotosForm({ postId, photos, action }: Props) {
   if (!photos.length) return <p className="font-semibold">La publicación ya no tiene fotos.</p>;
 
   return (
-    <form action={action} className="space-y-3">
+    <form action={formAction} className="space-y-3">
       <input type="hidden" name="postId" value={postId} />
       <p>Marca las que quieras quitar. Se borran para siempre; el resto de la publicación queda igual.</p>
       <ul aria-label="Fotos de la publicación" className="grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
-import type { Option, ResidentAction } from "./types";
+import type { Option, ResidentAction, ResidentFormState } from "./types";
+import { useResultAction } from "@/components/ui/useNotifyResult";
 
 type Props = {
   personId: string;
@@ -33,7 +33,8 @@ export function MovePersonForm({
   plates,
   action,
 }: Props) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
+  const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
   const id = `move-${personId}-${fromUnitId}`;
 
   return (

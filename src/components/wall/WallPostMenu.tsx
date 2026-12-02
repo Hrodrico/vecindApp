@@ -6,6 +6,7 @@ import { AddPhotosForm } from "./AddPhotosForm";
 import { PhotoOrderForm } from "./PhotoOrderForm";
 import { RemovePhotosForm } from "./RemovePhotosForm";
 import type { FormState } from "./types";
+import type { ResultAction } from "@/components/ui/action-result";
 
 type Photo = { id: string; src: string; alt: string };
 
@@ -23,7 +24,7 @@ type Props = {
   photoRules?: WallRules;
   deletePostAction: (formData: FormData) => Promise<void>;
   /** Recibe `postId` y un `photoId` por cada foto. */
-  deletePhotosAction?: (formData: FormData) => Promise<void>;
+  deletePhotosAction?: ResultAction;
   /** Recibe `postId` y `photo`. */
   addPhotoAction?: (formData: FormData) => Promise<FormState>;
   /** Recibe `postId` y cada `photoId` en el orden nuevo. */

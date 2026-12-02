@@ -7,9 +7,10 @@ import type { ParkingReservation } from "@/types/content";
 import type { ParkingRules, ParkingSpot } from "@/types/site";
 import { AccessibleIcon } from "@/components/ui/icons";
 import { FormMessage } from "@/components/ui/FormMessage";
+import type { ActionResult } from "@/components/ui/action-result";
 
-export type ReservationFormState =
-  { status: "idle" } | { status: "error"; message: string } | { status: "success"; message: string };
+/** Resultado de reservar (ver `ActionResult`). */
+export type ReservationFormState = ActionResult;
 
 type Props = {
   spots: ParkingSpot[];

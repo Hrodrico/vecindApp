@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { config, demo, goToSection } from "./site";
+import { config, demo, goToSection, notification } from "./site";
 
 /**
  * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto
@@ -34,7 +34,7 @@ test.describe("muro", () => {
       await page.getByLabel("Agregar fotos").setInputFiles("public/logos/santa-herminia-mark.png");
       await expect(page.getByRole("img", { name: "Foto 1", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Publicar" }).click();
-      await expect(page.getByRole("status").filter({ hasText: "Publicado en el muro." })).toBeVisible();
+      await expect(notification(page, "Publicado en el muro.")).toBeVisible();
 
       // * En el muro aparece como tarjeta; al tocarla se abre completa.
       const grid = page.getByRole("list", { name: "Publicaciones" });
@@ -52,6 +52,8 @@ test.describe("muro", () => {
       await expect(page.getByRole("heading", { name: "Editar publicación" })).toBeVisible();
       await page.getByRole("textbox", { name: /^Texto/ }).fill("La conserjería ya está con **adornos navideños**.");
       await page.getByRole("button", { name: "Guardar cambios" }).click();
+      // * Redirige a la publicación: el aviso sobrevive a la navegación (lib/flash.ts).
+      await expect(notification(page, "Cambios guardados.")).toBeVisible();
       await expect(post.locator("strong")).toHaveText("adornos navideños");
       const postUrl = page.url();
       const photo = post.getByRole("img", { name: `Foto 1 de 1: ${title}` }).first();
@@ -81,6 +83,7 @@ test.describe("muro", () => {
       await expect(comments).toContainText("Vecino");
 
       await comments.getByRole("button", { name: /^Borrar el comentario de/ }).click();
+      await expect(notification(page, "Comentario borrado.")).toBeVisible();
       await expect(seen.getByRole("list", { name: "Comentarios" })).toHaveCount(0);
 
       // * Una familia pide sacar la foto: la administración (no es la autora) la quita y la publicación sigue.
@@ -105,7 +108,7 @@ test.describe("muro", () => {
         { name: "b.png", mimeType: "image/png", buffer: png },
       ]);
       await panel.getByRole("button", { name: "Subir 2 fotos" }).click();
-      await expect(panel.getByRole("status")).toHaveText("Se agregaron 2 fotos.");
+      await expect(notification(page, "Se agregaron 2 fotos.")).toBeVisible();
       const second = moderated.getByRole("button", { name: `Ver imagen 2: Foto 2 de 2: ${title}` });
       await expect(second).toBeVisible();
 
@@ -116,7 +119,7 @@ test.describe("muro", () => {
       const order = moderated.getByRole("region", { name: "Ordenar fotos" });
       await order.getByRole("button", { name: "Subir la foto de la posición 2" }).click();
       await order.getByRole("button", { name: "Guardar orden" }).click();
-      await expect(order.getByRole("status")).toHaveText("Orden guardado.");
+      await expect(notification(page, "Orden guardado.")).toBeVisible();
       await expect(moderated.getByRole("img", { name: `Foto 1 de 2: ${title}` }).first()).toHaveAttribute(
         "src",
         secondSrc ?? "",
@@ -137,7 +140,7 @@ test.describe("muro", () => {
     await page.getByLabel(/^Lugar/).fill("Plaza");
     await page.getByLabel(/^Enlace/).fill("https://forms.example.com/navidad");
     await page.getByRole("button", { name: "Anunciar en el inicio" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "aparecerá en el inicio" })).toBeVisible();
+    await expect(notification(page, "aparecerá en el inicio")).toBeVisible();
 
     await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/");
@@ -166,13 +169,13 @@ test.describe("muro", () => {
     await page.goto("/muro/etiquetas");
     await page.getByLabel("Nueva etiqueta").fill(name);
     await page.getByRole("button", { name: "Crear" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "creada" })).toBeVisible();
+    await expect(notification(page, "creada")).toBeVisible();
 
     const list = page.getByRole("list", { name: "Etiquetas" });
     await list.getByLabel(`Editar el nombre de ${name}`).click();
     await list.getByLabel(`Nuevo nombre de ${name}`).fill(`${name} Patrias`);
     await list.getByRole("button", { name: "Guardar" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "ahora se llama" })).toBeVisible();
+    await expect(notification(page, "ahora se llama")).toBeVisible();
 
     const renamed = `${name} Patrias`;
     await list.getByRole("button", { name: `Desactivar la etiqueta ${renamed}` }).click();
@@ -181,7 +184,7 @@ test.describe("muro", () => {
     await list.getByLabel(`Eliminar la etiqueta ${renamed}`).click();
     await expect(list).toContainText("Ninguna publicación la usa.");
     await list.getByRole("button", { name: "Eliminar etiqueta" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "se eliminó" })).toBeVisible();
+    await expect(notification(page, "se eliminó")).toBeVisible();
     await expect(page.getByText(renamed, { exact: true })).toHaveCount(0);
   });
 });
@@ -198,7 +201,7 @@ test.describe("muro paginado", () => {
       await page.getByText("Nueva publicación").click();
       await page.getByLabel("Título").fill(`Pagina ${tag} ${i}`);
       await page.getByRole("button", { name: "Publicar" }).click();
-      await expect(page.getByRole("status").filter({ hasText: "Publicado en el muro." })).toBeVisible();
+      await expect(notification(page, "Publicado en el muro.")).toBeVisible();
       await page.goto("/muro");
     }
     await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem")).toHaveCount(
@@ -221,6 +224,7 @@ test.describe("muro paginado", () => {
     await page.getByRole("button", { name: `Opciones de la publicación "${last}"` }).click();
     await page.getByRole("button", { name: "Borrar publicación" }).click();
     await page.getByRole("button", { name: "Sí, borrar" }).click();
+    await expect(notification(page, "Publicación borrada.")).toBeVisible();
     await expect(page).toHaveURL(/\/muro$/);
     await expect(page.getByRole("link", { name: last })).toHaveCount(0);
   });

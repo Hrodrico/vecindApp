@@ -52,6 +52,8 @@ import {
   getSession,
   LOGIN_PATH,
 } from "@/lib/session";
+import type { ActionResult } from "@/components/ui/action-result";
+import { toggleLabel } from "./administracion/toggles";
 
 const MINUTE = 60_000;
 const cookieOptions = {
@@ -105,11 +107,24 @@ export async function reserveParkingAction(
 }
 
 /** Cancela (o libera, si está en curso) una reserva de la propia vivienda. */
-export async function cancelReservationAction(formData: FormData): Promise<void> {
+export async function cancelReservationAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const { unit } = await getSession();
-  if (!unit) return;
-  await cancelParkingReservation(String(formData.get("id") ?? ""), unit.id, new Date());
+  if (!unit) return { status: "error", message: "Tu perfil no tiene vivienda para reservar." };
+  const now = new Date();
+  const id = String(formData.get("id") ?? "");
+  const reservation = (await getParkingReservations({ from: now, unitId: unit.id })).find((r) => r.id === id);
+  if (!reservation || !(await cancelParkingReservation(id, unit.id, now))) {
+    return { status: "error", message: "La reserva ya no existe o ya terminó." };
+  }
   refresh();
+  const spot = site.parking.spots.find((s) => s.id === reservation.spotId)?.label ?? reservation.spotId;
+  const startsAt = new Date(reservation.startsAt);
+  return startsAt <= now
+    ? { status: "success", message: `${spot} liberado desde ahora.` }
+    : {
+        status: "success",
+        message: `Reserva cancelada: ${spot}, ${formatRange(startsAt, new Date(reservation.endsAt), now, site.locale, site.timeZone)}.`,
+      };
 }
 
 /**
@@ -349,14 +364,20 @@ export async function extendVisitorStayAction(_prev: VisitorExitState, formData:
 }
 
 /** Enciende o apaga un módulo o una sección. Solo comité, administración y super administrador. */
-export async function setModuleEnabledAction(formData: FormData): Promise<void> {
+export async function setModuleEnabledAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const { resident } = await getSession();
-  if (!can(resident.role, "modules:manage")) return;
+  if (!can(resident.role, "modules:manage"))
+    return { status: "error", message: "Tu perfil no puede cambiar los módulos." };
   const key = String(formData.get("key") ?? "");
-  if (!isContractedToggle(site, key)) return;
-  await setToggleEnabled(key, formData.get("enabled") === "true");
+  if (!isContractedToggle(site, key)) return { status: "error", message: "Ese módulo no está contratado." };
+  const enabled = formData.get("enabled") === "true";
+  await setToggleEnabled(key, enabled);
   // * refresh() no basta: el cambio afecta al layout (la navegación), no solo a la página actual.
   revalidatePath("/", "layout");
+  return {
+    status: "success",
+    message: `${toggleLabel(key)} ${enabled ? "encendido" : "apagado"} para toda la comunidad.`,
+  };
 }
 
 /** Modo demo: cambia la vivienda y el perfil con que se navega, para probar límites y permisos. */

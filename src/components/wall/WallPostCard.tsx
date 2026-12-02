@@ -8,6 +8,8 @@ import { CommentForm } from "./CommentForm";
 import { LikeButton } from "./LikeButton";
 import { WallPostMenu } from "./WallPostMenu";
 import type { FormState } from "./types";
+import { ActionForm } from "@/components/ui/ActionForm";
+import type { ResultAction } from "@/components/ui/action-result";
 
 export type WallCommentItem = { id: string; author: AuthorLineProps; body: string; canDelete: boolean };
 
@@ -37,10 +39,10 @@ type Props = {
   likeAction: (formData: FormData) => Promise<void>;
   commentAction: (state: FormState, formData: FormData) => Promise<FormState>;
   /** Reciben `id`. */
-  deleteCommentAction: (formData: FormData) => Promise<void>;
+  deleteCommentAction: ResultAction;
   deletePostAction: (formData: FormData) => Promise<void>;
   /** Recibe `postId` y un `photoId` por cada foto. Sin ella, no se ofrece quitar fotos. */
-  deletePhotosAction?: (formData: FormData) => Promise<void>;
+  deletePhotosAction?: ResultAction;
   /** Recibe `postId` y cada `photoId` en el orden nuevo. Sin ella, no se ofrece ordenar fotos. */
   reorderPhotosAction?: (state: FormState, formData: FormData) => Promise<FormState>;
   /** Recibe `postId` y `photo`. Sin ella (o sin `photoRules`), no se ofrece agregar fotos. */
@@ -121,7 +123,7 @@ export function WallPostCard({
               <AuthorLine {...comment.author} />
               <RichText text={comment.body} className="mt-1" />
               {comment.canDelete && (
-                <form action={deleteCommentAction}>
+                <ActionForm action={deleteCommentAction}>
                   <input type="hidden" name="id" value={comment.id} />
                   <button
                     type="submit"
@@ -130,7 +132,7 @@ export function WallPostCard({
                   >
                     Borrar
                   </button>
-                </form>
+                </ActionForm>
               )}
             </li>
           ))}

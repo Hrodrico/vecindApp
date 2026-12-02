@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AllReservationsList, type AllReservationsItem, type StaffReservationState } from "./AllReservationsList";
+import { notify } from "@/components/ui/notify";
+
+vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
 const items: AllReservationsItem[] = [
   {
@@ -67,7 +70,7 @@ describe("AllReservationsList", () => {
     fireEvent.change(within(upcoming).getByLabelText(/Motivo/), { target: { value: "La visita no viene" } });
     fireEvent.click(within(upcoming).getByRole("button", { name: "Cancelar reserva y avisar" }));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Cancelada la reserva del Estac. 5."));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Cancelada la reserva del Estac. 5."));
     const formData = action.mock.calls[0]?.[1];
     expect(formData?.get("id")).toBe("c");
     expect(formData?.get("reason")).toBe("La visita no viene");

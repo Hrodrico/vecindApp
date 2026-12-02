@@ -33,7 +33,7 @@ const actions = {
   commentMaxLength: 1000,
   likeAction: vi.fn(async () => {}),
   commentAction: vi.fn(async () => ({ status: "idle" as const })),
-  deleteCommentAction: vi.fn(async () => {}),
+  deleteCommentAction: vi.fn(async () => ({ status: "success" as const, message: "Comentario borrado." })),
   deletePostAction: vi.fn(async () => {}),
 };
 

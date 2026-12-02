@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
 import type { PersonFormFields } from "@/lib/residents";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { MovePersonForm } from "./MovePersonForm";
 import { PersonForm } from "./PersonForm";
-import type { Option, ResidentAction } from "./types";
+import type { Option, ResidentAction, ResidentFormState } from "./types";
+import { useResultAction } from "@/components/ui/useNotifyResult";
 
 export type UnitPersonItem = {
   id: string;
@@ -58,7 +58,8 @@ function ConfirmForm({
   text: string;
   button: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
+  const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
   return (
     <form action={formAction} className="space-y-3">
       {Object.entries(fields).map(([name, value]) => (

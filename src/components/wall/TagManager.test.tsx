@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import { TagManager, type TagManagerItem } from "./TagManager";
 import type { FormState } from "./types";
+import { notify } from "@/components/ui/notify";
+
+vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
 const tags: TagManagerItem[] = [
   { id: "t1", name: "Navidad", active: true, postCount: 3 },
@@ -42,7 +45,7 @@ describe("TagManager", () => {
     fireEvent.change(screen.getByLabelText("Nuevo nombre de Navidad"), { target: { value: "Navidad y Año Nuevo" } });
     fireEvent.click(within(screen.getAllByRole("listitem")[0]).getByRole("button", { name: "Guardar" }));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("ahora se llama"));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith(expect.stringContaining("ahora se llama")));
     expect(Object.fromEntries(manageAction.mock.calls[0]?.[1] ?? [])).toEqual({
       id: "t1",
       intent: "rename",

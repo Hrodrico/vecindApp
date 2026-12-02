@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
-import type { Option, ResidentAction } from "./types";
+import type { Option, ResidentAction, ResidentFormState } from "./types";
+import { useResultAction } from "@/components/ui/useNotifyResult";
 
 type Props = {
   unitId: string;
@@ -16,7 +16,8 @@ type Props = {
 
 /** Deja en esta vivienda a un vecino que quedó sin vivienda (ej: se le quitó por error). */
 export function AssignPersonForm({ unitId, people, relationOptions, action }: Props) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  // * Si era el último sin vivienda, este formulario desaparece con el éxito: se notifica al responder.
+  const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="unitId" value={unitId} />

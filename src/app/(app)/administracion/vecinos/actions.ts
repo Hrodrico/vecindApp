@@ -99,7 +99,7 @@ export async function savePersonAction(_prev: ResidentFormState, formData: FormD
     const linked = await setMembership(person.id, { unitId: unit.id, relation });
     if (!linked.ok) return { status: "error", message: linked.message };
   }
-  return done(updated, "Datos guardados.");
+  return done(updated, `Datos de ${input.name} guardados.`);
 }
 
 /** Deja en la vivienda a un vecino que quedó sin vivienda. */
@@ -171,12 +171,6 @@ export async function setPersonActiveAction(_prev: ResidentFormState, formData: 
   );
 }
 
-/** Para el botón "Reactivar" de la lista de bajas (sin mensaje: la persona vuelve al listado). */
-export async function reactivatePersonAction(formData: FormData): Promise<void> {
-  formData.set("active", "true");
-  await setPersonActiveAction({ status: "idle" }, formData);
-}
-
 export async function addVehicleAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
   if (!actor) return forbidden;
@@ -194,5 +188,5 @@ export async function deleteVehicleAction(_prev: ResidentFormState, formData: Fo
     (v) => v.id === field(formData, "vehicleId") && v.unitId === field(formData, "unitId"),
   );
   if (!vehicle) return { status: "error", message: "La patente ya no existe." };
-  return done(await deleteVehicle(vehicle.id), `Patente ${formatPlate(vehicle.plate)} quitada.`);
+  return done(await deleteVehicle(vehicle.id), `Patente ${formatPlate(vehicle.plate)} eliminada.`);
 }

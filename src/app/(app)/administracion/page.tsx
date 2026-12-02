@@ -14,6 +14,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
 import { AUDIT_HREF } from "./auditoria/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
+import { features } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
@@ -28,23 +29,6 @@ const moduleDescriptions: Record<ModuleKey, string> = {
     "Conserjería registra quién entra, a qué vivienda y dónde estaciona; cada vivienda ve sus visitas. Apagado, se conserva el registro.",
   community:
     "Contactos del comité, la administración y conserjería, y datos para pagos. Apagado, también se apagan sus secciones.",
-};
-
-/** Nombre y efecto de cada sección; se muestran bajo su módulo. */
-const features: Record<FeatureKey, { label: string; description: string }> = {
-  communityDocuments: {
-    label: "Documentos y formularios",
-    description: "Enlaces al reglamento, censos y formularios.",
-  },
-  communityInfo: {
-    label: "Información útil",
-    description: "Trámites y avisos prácticos, como el certificado de residencia.",
-  },
-  visitorsIdScan: {
-    label: "Escanear cédula",
-    description:
-      "Al registrar una visita, conserjería escanea el QR de la cédula con la cámara y el RUT se llena solo.",
-  },
 };
 
 export default function AdminPage() {

@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ParkingRules, ParkingSpot } from "@/types/site";
 import { ReservationForm, type ReservationFormState } from "./ReservationForm";
+import { notify } from "@/components/ui/notify";
+
+vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
 const rules: ParkingRules = { maxHours: 8, maxActivePerUnit: 4, bookingWindowDays: 2, slotMinutes: 30 };
 const spots: ParkingSpot[] = [
@@ -80,7 +83,7 @@ describe("ReservationForm al enviar", () => {
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Reservado: Estacionamiento 2.");
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Reservado: Estacionamiento 2."));
     const formData = action.mock.calls[0][1];
     expect(Object.fromEntries(formData)).toMatchObject({
       date: "2026-12-01",

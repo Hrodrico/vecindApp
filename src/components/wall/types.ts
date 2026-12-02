@@ -1,3 +1,4 @@
-/** Resultado de un formulario del muro (publicar, comentar, etiquetas, próximo evento). */
-export type FormState =
-  { status: "idle" } | { status: "error"; message: string } | { status: "success"; message: string };
+import type { ActionResult } from "@/components/ui/action-result";
+
+/** Resultado de un formulario del muro (publicar, comentar, etiquetas, próximo evento): ver `ActionResult`. */
+export type FormState = ActionResult;
