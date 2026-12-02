@@ -109,7 +109,8 @@ insert into public.people (community_id, full_name, email, role) values
   ('santa-herminia-iv', 'Vecino demo 49', 'vecino49@demo.invalid', 'resident'),
   ('santa-herminia-iv', 'Vecino demo 50', 'vecino50@demo.invalid', 'resident'),
   ('santa-herminia-iv', 'Conserjería demo', 'conserjeria@demo.invalid', 'concierge'),
-  ('santa-herminia-iv', 'Administración demo', 'administracion@demo.invalid', 'admin');
+  ('santa-herminia-iv', 'Administración demo', 'administracion@demo.invalid', 'admin'),
+  ('santa-herminia-iv', 'Super administrador demo', 'superadmin@demo.invalid', 'superadmin');
 
 insert into public.unit_members (community_id, unit_id, person_id, relation)
 select 'santa-herminia-iv', u.id, p.id, m.relation::public.unit_relation

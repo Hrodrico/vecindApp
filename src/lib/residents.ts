@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { documentSchema, optionalEmailSchema, optionalMobileSchema, requiredText } from "@/lib/form-schemas";
-import { isStaff, requiresUnit, roles } from "@/lib/roles";
+import { requiresUnit, roles } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
 import type { Membership, Person, PersonInput, ResidentRole, Unit, UnitRelation, Vehicle } from "@/types/content";
 
@@ -70,14 +70,17 @@ export function neighborUnits(units: Unit[], people: Person[], vehicles: Vehicle
   });
 }
 
-/** Vecinos activos sin vivienda (ej: se quitó la última): quedan a la vista para asignarles una. */
+/**
+ * Vecinos activos sin vivienda (ej: se quitó la última): quedan a la vista para asignarles una.
+ * * Solo perfiles de vecinos: el personal y el super administrador pueden no vivir en el condominio.
+ */
 export function peopleWithoutUnit(people: Person[]): Person[] {
-  return people.filter((person) => person.active && !isStaff(person.role) && person.memberships.length === 0);
+  return people.filter((person) => person.active && requiresUnit(person.role) && person.memberships.length === 0);
 }
 
-/** Vecinos dados de baja, para reactivarlos si vuelven. El personal se maneja aparte. */
+/** Vecinos dados de baja, para reactivarlos si vuelven. El personal y el super administrador se manejan aparte. */
 export function inactiveNeighbors(people: Person[]): Person[] {
-  return people.filter((person) => !person.active && !isStaff(person.role)).toSorted((a, b) => a.name.localeCompare(b.name, "es"));
+  return people.filter((person) => !person.active && requiresUnit(person.role)).toSorted((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
 /** Texto buscable de una vivienda (para `matchesSearch`): vivienda, nombres, correos, teléfonos y patentes. */

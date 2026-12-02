@@ -1,7 +1,7 @@
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
-import type { ParkingReservation, Person, PersonInput, Resident, Unit, Vehicle, VisitorEntry, WallAuthor, WallComment, WallPost } from "@/types/content";
+import type { AuditAction, AuditEntry, ParkingReservation, Person, PersonInput, Resident, Unit, Vehicle, VisitorEntry, WallAuthor, WallComment, WallPost } from "@/types/content";
 import type { Database } from "@/types/database";
 import { duplicateMessages, type ChangeResult, type DataStore } from "./types";
 
@@ -303,6 +303,34 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.from("vehicles").insert({ community_id: communityId, unit_id: unitId, plate });
     return error ? changeError("agregar la patente", error) : { ok: true };
+  },
+
+  async getAuditLog({ actions, tables, page, perPage }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("audit_log")
+      .select("id, table_name, record_id, action, actor_person_id, old_data, new_data, created_at", { count: "exact" })
+      .eq("community_id", communityId)
+      .in("action", actions);
+    if (tables?.length) query = query.in("table_name", tables);
+    const from = (page - 1) * perPage;
+    const { data, error, count } = await query.order("created_at", { ascending: false }).range(from, from + perPage - 1);
+    if (error) fail("leer la auditoría", error);
+    return {
+      total: count ?? 0,
+      entries: data.map(
+        (row): AuditEntry => ({
+          id: String(row.id),
+          table: row.table_name,
+          recordId: row.record_id ?? undefined,
+          action: row.action as AuditAction,
+          actorId: row.actor_person_id ?? undefined,
+          oldData: (row.old_data as Record<string, unknown> | null) ?? undefined,
+          newData: (row.new_data as Record<string, unknown> | null) ?? undefined,
+          createdAt: iso(row.created_at),
+        }),
+      ),
+    };
   },
 
   async deleteVehicle(vehicleId) {
