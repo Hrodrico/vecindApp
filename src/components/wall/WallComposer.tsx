@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { compressPhoto } from "@/lib/image-compress";
 import type { WallRules } from "@/types/site";
+import { FormatHint } from "./FormatHint";
 import type { FormState } from "./types";
 
 type Option = { value: string; label: string };
@@ -116,7 +117,8 @@ export function WallComposer({ tags, rules, maxTitle, maxBody, startAction, uplo
         <label htmlFor="post-body" className={labelClass}>
           Texto <span className="font-normal text-muted">(opcional)</span>
         </label>
-        <textarea id="post-body" name="body" rows={4} maxLength={maxBody} className={`${fieldClass} py-3`} />
+        <textarea id="post-body" name="body" rows={4} maxLength={maxBody} aria-describedby="post-body-hint" className={`${fieldClass} py-3`} />
+        <FormatHint id="post-body-hint" />
       </div>
       <div>
         <label htmlFor="post-tag" className={labelClass}>

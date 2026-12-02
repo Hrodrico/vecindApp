@@ -99,12 +99,16 @@ export type DataStore = {
   createWallPost(input: PostInput, writer: WallWriter): Promise<string>;
   addWallPhoto(postId: string, photo: NewWallPhoto): Promise<void>;
   publishWallPost(postId: string): Promise<void>;
+  /** Cambia título, texto y etiqueta (las fotos no). Con Supabase, solo su autor (RLS). */
+  updateWallPost(postId: string, input: PostInput): Promise<void>;
   /** Autor de una publicación (también en borrador, para su autor). null si no existe o no la puede ver. */
   getWallPostAuthorId(postId: string): Promise<string | null>;
   getWallCommentAuthorId(commentId: string): Promise<string | null>;
   /** Borra la publicación con sus fotos, me gusta y comentarios. */
   deleteWallPost(postId: string): Promise<void>;
   getWallPhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Borra una foto de una publicación (registro y archivo). Con Supabase: su autor o la moderación (RLS). */
+  deleteWallPhoto(photoId: string): Promise<void>;
   setWallLike(postId: string, personId: string, liked: boolean): Promise<void>;
   addWallComment(postId: string, body: string, writer: WallWriter): Promise<void>;
   deleteWallComment(commentId: string): Promise<void>;

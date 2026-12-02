@@ -84,14 +84,15 @@ export function formatBytes(bytes: number): string {
 
 export type PostInput = { title: string; body: string; tagId?: string };
 
-export function parsePost(fields: { title: string; body: string; tagId: string }, tags: WallTag[]) {
+/** `currentTagId`: al editar, la publicación conserva su etiqueta aunque ya esté desactivada. */
+export function parsePost(fields: { title: string; body: string; tagId: string }, tags: WallTag[], currentTagId?: string) {
   const title = fields.title.trim();
   const body = fields.body.trim();
   if (!title) return { ok: false as const, message: "Escribe un título." };
   if (title.length > MAX_TITLE) return { ok: false as const, message: `El título tiene como máximo ${MAX_TITLE} caracteres.` };
   if (body.length > MAX_BODY) return { ok: false as const, message: `El texto tiene como máximo ${MAX_BODY} caracteres.` };
   // * Solo etiquetas activas: las desactivadas se conservan en publicaciones antiguas, pero no se usan en nuevas.
-  if (fields.tagId && !tags.some((tag) => tag.id === fields.tagId && tag.active)) {
+  if (fields.tagId && !tags.some((tag) => tag.id === fields.tagId && (tag.active || tag.id === currentTagId))) {
     return { ok: false as const, message: "Elige una etiqueta de la lista." };
   }
   return { ok: true as const, input: { title, body, tagId: fields.tagId || undefined } satisfies PostInput };
@@ -178,6 +179,17 @@ export function parsePage(value: string | string[] | undefined, pages: number): 
  * Extracto del texto para la tarjeta: hasta `max` caracteres, cortado en una palabra completa y con
  * "…". `truncated` indica si quedó texto afuera (la tarjeta ofrece "Ver más").
  */
+/**
+ * Nombre corto para el muro: primer nombre y primer apellido. En Chile el nombre completo suele
+ * ser "Nombre(s) Apellido1 Apellido2": con cuatro palabras o más se toma la penúltima; con tres,
+ * la segunda ("Juan Pérez Soto" → "Juan Pérez").
+ */
+export function shortName(fullName: string): string {
+  const words = fullName.trim().split(/\s+/);
+  if (words.length <= 2) return words.join(" ");
+  return `${words[0]} ${words.length === 3 ? words[1] : words[words.length - 2]}`;
+}
+
 export function excerpt(text: string, max: number): { text: string; truncated: boolean } {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return { text: clean, truncated: false };

@@ -13,14 +13,17 @@ import {
   deleteUpcomingEvent,
   deleteWallTag,
   deleteWallComment,
+  deleteWallPhoto,
   deleteWallPost,
   getEnabledModules,
   getWallCommentAuthorId,
   getWallPostAuthorId,
   getWallTagUsage,
+  getWallPost,
   getWallTags,
   publishWallPost,
   setWallLike,
+  updateWallPost,
   updateWallTag,
   type WallWriter,
 } from "@/lib/data";
@@ -101,6 +104,46 @@ export async function discardWallDraftAction(postId: string): Promise<void> {
   const session = await wallSession();
   if (!session || (await getWallPostAuthorId(postId)) !== session.resident.id) return;
   await deleteWallPost(postId);
+}
+
+/**
+ * Edita título, texto y etiqueta de una publicación. Solo su autor: la moderación puede borrar,
+ * pero no escribir a nombre de otro (la publicación muestra el nombre del autor).
+ */
+export async function updateWallPostAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await wallSession();
+  if (!session) return off;
+  if (!can(session.resident.role, "wall:publish")) return forbidden;
+  const postId = String(formData.get("id") ?? "");
+  const post = await getWallPost(postId, session.resident.id);
+  if (!post || post.author.id !== session.resident.id) return { status: "error", message: "Solo quien la publicó puede editarla." };
+  const parsed = parsePost(
+    { title: String(formData.get("title") ?? ""), body: String(formData.get("body") ?? ""), tagId: String(formData.get("tagId") ?? "") },
+    await getWallTags(),
+    post.tagId,
+  );
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+  await updateWallPost(postId, parsed.input);
+  revalidatePath(moduleHrefs.wall, "layout");
+  redirect(`${moduleHrefs.wall}/${postId}`);
+}
+
+/**
+ * Quita una foto de una publicación, ej: cuando una familia pide sacar la foto de su hijo o hija.
+ * Su autor o la moderación (comité y administración), igual que borrar la publicación.
+ */
+export async function deleteWallPhotoAction(formData: FormData): Promise<void> {
+  const session = await wallSession();
+  if (!session) return;
+  const postId = String(formData.get("postId") ?? "");
+  const photoId = String(formData.get("photoId") ?? "");
+  const post = await getWallPost(postId, session.resident.id);
+  if (!post || !post.photos.some((photo) => photo.id === photoId)) return;
+  if (post.author.id !== session.resident.id && !can(session.resident.role, "wall:moderate")) return;
+  await deleteWallPhoto(photoId);
+  // * También la portada de la tarjeta en la grilla del muro.
+  revalidatePath(moduleHrefs.wall, "layout");
+  refresh();
 }
 
 /** Borra una publicación: su autor o la moderación (comité y administración). */

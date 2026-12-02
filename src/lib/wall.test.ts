@@ -7,6 +7,7 @@ import {
   parseComment,
   parsePage,
   parsePost,
+  shortName,
   parseTagName,
   parseUpcomingEvent,
   photoInfo,
@@ -64,6 +65,15 @@ describe("validatePhoto", () => {
   });
 });
 
+describe("shortName", () => {
+  it("toma el primer nombre y el primer apellido", () => {
+    expect(shortName("Rodrigo Andrés Raggi Palma")).toBe("Rodrigo Raggi");
+    expect(shortName("Juan Pérez Soto")).toBe("Juan Pérez");
+    expect(shortName("  Ana   Demo ")).toBe("Ana Demo");
+    expect(shortName("Conserjería")).toBe("Conserjería");
+  });
+});
+
 describe("parsePost", () => {
   const tags: WallTag[] = [
     { id: "navidad", name: "Navidad", active: true },
@@ -80,6 +90,8 @@ describe("parsePost", () => {
   it("pide título y no usa etiquetas desactivadas", () => {
     expect(parsePost({ title: " ", body: "", tagId: "" }, tags).ok).toBe(false);
     expect(parsePost({ title: "Hola", body: "", tagId: "vieja" }, tags).ok).toBe(false);
+    // * Al editar, la publicación conserva la etiqueta desactivada que ya tenía.
+    expect(parsePost({ title: "Hola", body: "", tagId: "vieja" }, tags, "vieja").ok).toBe(true);
   });
 });
 

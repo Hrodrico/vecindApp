@@ -257,6 +257,12 @@ export const memoryStore: DataStore = {
     post.photos.push({ id, width: photo.width, height: photo.height });
   },
 
+  async updateWallPost(postId, input) {
+    const post = store.wall.posts.find((p) => p.id === postId);
+    if (!post) throw new Error("La publicación no existe.");
+    Object.assign(post, { title: input.title, body: input.body, tagId: input.tagId });
+  },
+
   async publishWallPost(postId) {
     const post = store.wall.posts.find((p) => p.id === postId);
     if (post) post.publishedAt = new Date().toISOString();
@@ -275,6 +281,14 @@ export const memoryStore: DataStore = {
     store.wall.comments = store.wall.comments.filter((c) => c.postId !== postId);
     for (const [id, photo] of store.wall.photos) if (photo.postId === postId) store.wall.photos.delete(id);
     for (const key of store.wall.likes) if (key.startsWith(`${postId}:`)) store.wall.likes.delete(key);
+  },
+
+  async deleteWallPhoto(photoId) {
+    const photo = store.wall.photos.get(photoId);
+    if (!photo) return;
+    store.wall.photos.delete(photoId);
+    const post = store.wall.posts.find((p) => p.id === photo.postId);
+    if (post) post.photos = post.photos.filter((p) => p.id !== photoId);
   },
 
   async getWallPhoto(photoId) {

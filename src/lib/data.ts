@@ -179,6 +179,14 @@ export function publishWallPost(postId: string): Promise<void> {
   return store.publishWallPost(postId);
 }
 
+export function updateWallPost(postId: string, input: PostInput): Promise<void> {
+  return store.updateWallPost(postId, input);
+}
+
+export function deleteWallPhoto(photoId: string): Promise<void> {
+  return store.deleteWallPhoto(photoId);
+}
+
 export function getWallPostAuthorId(postId: string): Promise<string | null> {
   return store.getWallPostAuthorId(postId);
 }

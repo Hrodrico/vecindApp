@@ -1,5 +1,8 @@
+import Image from "next/image";
+import Link from "next/link";
 import type { ImageAsset } from "@/types/content";
 import { ImageGallery } from "@/components/ui/ImageGallery";
+import { RichText } from "@/components/ui/RichText";
 import { CommentIcon } from "@/components/ui/icons";
 import { AuthorLine, type AuthorLineProps } from "./AuthorLine";
 import { CommentForm } from "./CommentForm";
@@ -14,12 +17,14 @@ export type WallPostItem = {
   body: string;
   tagLabel?: string;
   author: AuthorLineProps;
-  photos: ImageAsset[];
+  photos: (ImageAsset & { id: string })[];
   likeCount: number;
   likedByMe: boolean;
   comments: WallCommentItem[];
   /** Su autor o la moderación (comité y administración). */
   canDelete: boolean;
+  /** Página para editarla: solo su autor (la moderación borra, pero no escribe a nombre de otro). */
+  editHref?: string;
 };
 
 type Props = {
@@ -32,13 +37,24 @@ type Props = {
   /** Reciben `id`. */
   deleteCommentAction: (formData: FormData) => Promise<void>;
   deletePostAction: (formData: FormData) => Promise<void>;
+  /** Recibe `postId` y `photoId`. Sin ella, no se ofrece quitar fotos. */
+  deletePhotoAction?: (formData: FormData) => Promise<void>;
 };
 
 const smallButton =
   "min-h-11 rounded-full px-3 text-sm font-semibold text-muted underline transition hover:text-foreground disabled:opacity-50";
 
 /** Publicación del muro: texto, fotos, me gusta y comentarios. */
-export function WallPostCard({ post, headingLevel = 2, commentMaxLength, likeAction, commentAction, deleteCommentAction, deletePostAction }: Props) {
+export function WallPostCard({
+  post,
+  headingLevel = 2,
+  commentMaxLength,
+  likeAction,
+  commentAction,
+  deleteCommentAction,
+  deletePostAction,
+  deletePhotoAction,
+}: Props) {
   const titleId = `post-${post.id}`;
   const Heading = headingLevel === 1 ? "h1" : "h2";
 
@@ -56,9 +72,41 @@ export function WallPostCard({ post, headingLevel = 2, commentMaxLength, likeAct
         )}
       </header>
 
-      {post.body && <p className="whitespace-pre-line">{post.body}</p>}
+      {post.body && <RichText text={post.body} />}
 
       {post.photos.length > 0 && <ImageGallery images={post.photos} label={post.title} />}
+
+      {/* * Ej: una familia pide sacar la foto de su hijo o hija. Lo hacen su autor o la moderación. */}
+      {post.canDelete && deletePhotoAction && post.photos.length > 0 && (
+        <details>
+          <summary className={`${smallButton} inline-flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden`}>
+            Quitar una foto…
+          </summary>
+          <div className="mt-2 space-y-3 rounded-2xl border border-accent bg-accent/20 p-3 text-sm">
+            <p>Por ejemplo, si una familia pide sacar una foto. La foto se borra para siempre; el resto de la publicación queda igual.</p>
+            <ul aria-label="Fotos de la publicación" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {post.photos.map((photo, index) => (
+                <li key={photo.id} className="space-y-2">
+                  <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-surface">
+                    <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 640px) 200px, 45vw" unoptimized className="object-cover" />
+                  </div>
+                  <form action={deletePhotoAction}>
+                    <input type="hidden" name="postId" value={post.id} />
+                    <input type="hidden" name="photoId" value={photo.id} />
+                    <button
+                      type="submit"
+                      aria-label={`Quitar la foto ${index + 1} de ${post.photos.length}`}
+                      className="min-h-11 w-full rounded-full bg-primary px-3 font-semibold text-primary-foreground"
+                    >
+                      Quitar esta foto
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
+      )}
 
       <div className="flex items-center gap-2 border-t border-border pt-2">
         <LikeButton postId={post.id} count={post.likeCount} liked={post.likedByMe} action={likeAction} />
@@ -66,8 +114,13 @@ export function WallPostCard({ post, headingLevel = 2, commentMaxLength, likeAct
           <CommentIcon className="h-5 w-5" aria-hidden />
           {post.comments.length === 1 ? "1 comentario" : `${post.comments.length} comentarios`}
         </span>
+        {post.editHref && (
+          <Link href={post.editHref} aria-label={`Editar la publicación "${post.title}"`} className={`${smallButton} ml-auto inline-flex items-center`}>
+            Editar
+          </Link>
+        )}
         {post.canDelete && (
-          <details className="ml-auto">
+          <details className={post.editHref ? "" : "ml-auto"}>
             <summary
               aria-label={`Borrar la publicación "${post.title}"`}
               className={`${smallButton} inline-flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden`}
@@ -90,7 +143,7 @@ export function WallPostCard({ post, headingLevel = 2, commentMaxLength, likeAct
           {post.comments.map((comment) => (
             <li key={comment.id} className="rounded-2xl bg-surface p-3">
               <AuthorLine {...comment.author} />
-              <p className="mt-1 whitespace-pre-line">{comment.body}</p>
+              <RichText text={comment.body} className="mt-1" />
               {comment.canDelete && (
                 <form action={deleteCommentAction}>
                   <input type="hidden" name="id" value={comment.id} />

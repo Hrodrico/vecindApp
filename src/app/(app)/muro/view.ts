@@ -1,6 +1,7 @@
 import { site } from "@/lib/site";
 import { formatMoment } from "@/lib/datetime";
-import { excerpt } from "@/lib/wall";
+import { stripRichText } from "@/lib/rich-text";
+import { excerpt, shortName } from "@/lib/wall";
 import { can, roleLabels } from "@/lib/roles";
 import type { Resident, UpcomingEvent, WallAuthor, WallPost, WallTag } from "@/types/content";
 import type { AuthorLineProps } from "@/components/wall/AuthorLine";
@@ -15,8 +16,8 @@ export const wallPhotoSrc = (id: string) => `/muro/fotos/${id}`;
 
 function author(person: WallAuthor, iso: string | undefined, now: Date): AuthorLineProps {
   return {
-    name: person.name,
-    unitLabel: person.unitLabel,
+    // * Sin nombre completo ni casa: en el muro basta con saber quién es y con qué perfil escribe.
+    name: shortName(person.name),
     roleLabel: roleLabels[person.role],
     dateLabel: iso ? formatMoment(new Date(iso), now, site.locale, site.timeZone) : "Borrador",
   };
@@ -31,6 +32,7 @@ export function wallPostItems(posts: WallPost[], tags: WallTag[], viewer: Reside
     tagLabel: tags.find((tag) => tag.id === post.tagId)?.name,
     author: author(post.author, post.publishedAt, now),
     photos: post.photos.map((photo, index) => ({
+      id: photo.id,
       src: wallPhotoSrc(photo.id),
       alt: `Foto ${index + 1} de ${post.photos.length}: ${post.title}`,
       // * Privadas (se leen con la sesión) y ya comprimidas en el celular.
@@ -45,17 +47,20 @@ export function wallPostItems(posts: WallPost[], tags: WallTag[], viewer: Reside
       canDelete: moderator || comment.author.id === viewer.id,
     })),
     canDelete: moderator || post.author.id === viewer.id,
+    editHref: post.author.id === viewer.id && can(viewer.role, "wall:publish") ? wallPostEditHref(post.id) : undefined,
   }));
 }
 
 /** Página de una publicación completa. */
 export const wallPostHref = (id: string) => `/muro/${id}`;
+export const wallPostEditHref = (id: string) => `/muro/${id}/editar`;
 
 /** Tarjetas compactas de la grilla del muro. */
 export function wallPostTileItems(posts: WallPost[], tags: WallTag[], now: Date): WallPostTileItem[] {
   return posts.map((post) => {
     const [first] = post.photos;
-    const summary = excerpt(post.body, site.wall.excerptLength);
+    // * El extracto va sin las marcas de formato (*negrita*…): en la tarjeta se ve texto plano.
+    const summary = excerpt(stripRichText(post.body), site.wall.excerptLength);
     return {
       id: post.id,
       href: wallPostHref(post.id),

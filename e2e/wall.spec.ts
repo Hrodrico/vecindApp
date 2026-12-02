@@ -27,7 +27,7 @@ test.describe("muro", () => {
 
     await page.getByText("Nueva publicación").click();
     await page.getByLabel("Título").fill(title);
-    await page.getByLabel(/^Texto/).fill("La conserjería ya está con adornos.");
+    await page.getByLabel(/^Texto/).fill("La conserjería ya está con *adornos*.");
     // * Un PNG real: el navegador lo comprime (WebP) antes de subirlo y el servidor lo valida.
     await page.getByLabel("Agregar fotos").setInputFiles("public/logos/santa-herminia-mark.png");
     await expect(page.getByRole("img", { name: "Foto 1", exact: true })).toBeVisible();
@@ -42,6 +42,14 @@ test.describe("muro", () => {
     const post = page.getByRole("article", { name: title });
     await expect(post.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(post).toContainText("Comité");
+    await expect(post.locator("strong")).toHaveText("adornos");
+
+    // * Su autor la edita: el título y el texto cambian; las fotos se mantienen.
+    await post.getByRole("link", { name: `Editar la publicación "${title}"` }).click();
+    await expect(page.getByRole("heading", { name: "Editar publicación" })).toBeVisible();
+    await page.getByRole("textbox", { name: /^Texto/ }).fill("La conserjería ya está con **adornos navideños**.");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(post.locator("strong")).toHaveText("adornos navideños");
     const postUrl = page.url();
     const photo = post.getByRole("img", { name: `Foto 1 de 1: ${title}` }).first();
     await expect(photo).toBeVisible();
@@ -65,11 +73,21 @@ test.describe("muro", () => {
     await seen.getByRole("button", { name: "Comentar" }).click();
     const comments = seen.getByRole("list", { name: "Comentarios" });
     await expect(comments).toContainText(`Qué lindo ${tag}`);
-    await expect(comments).toContainText(unit.label);
+    // * En el muro no se muestra la casa de quien escribe.
+    await expect(comments).not.toContainText(unit.label);
     await expect(comments).toContainText("Vecino");
 
     await comments.getByRole("button", { name: /^Borrar el comentario de/ }).click();
     await expect(seen.getByRole("list", { name: "Comentarios" })).toHaveCount(0);
+
+    // * Una familia pide sacar la foto: la administración (no es la autora) la quita y la publicación sigue.
+    await useCookie(page, "demo_role", "admin");
+    await page.goto(postUrl);
+    const moderated = page.getByRole("article", { name: title });
+    await moderated.getByText("Quitar una foto…").click();
+    await moderated.getByRole("button", { name: "Quitar la foto 1 de 1" }).click();
+    await expect(moderated.getByRole("img", { name: `Foto 1 de 1: ${title}` })).toHaveCount(0);
+    await expect(moderated.getByRole("heading", { level: 1, name: title })).toBeVisible();
   });
 
   test("el encargado de eventos anuncia el próximo evento y el vecino puede ocultarlo", async ({ page }, testInfo) => {
