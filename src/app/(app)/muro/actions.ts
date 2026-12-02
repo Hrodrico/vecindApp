@@ -13,7 +13,7 @@ import {
   deleteUpcomingEvent,
   deleteWallTag,
   deleteWallComment,
-  deleteWallPhoto,
+  deleteWallPhotos,
   deleteWallPost,
   getEnabledModules,
   getWallCommentAuthorId,
@@ -22,6 +22,7 @@ import {
   getWallPost,
   getWallTags,
   publishWallPost,
+  reorderWallPhotos,
   setWallLike,
   updateWallPost,
   updateWallTag,
@@ -30,7 +31,7 @@ import {
 import { moduleHrefs, WALL_TAGS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getSession, type Session } from "@/lib/session";
-import { DISMISSED_EVENTS_COOKIE, parseComment, parsePost, parseTagName, parseUpcomingEvent, validatePhoto } from "@/lib/wall";
+import { DISMISSED_EVENTS_COOKIE, isPhotoOrder, nextPhotoSortOrder, parseComment, photosOfPost, parsePost, parseTagName, parseUpcomingEvent, validatePhoto } from "@/lib/wall";
 import type { FormState } from "@/components/wall/types";
 
 const cookieOptions = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
@@ -42,6 +43,11 @@ async function wallSession(): Promise<Session | null> {
 
 function writer({ resident, unit }: Session): WallWriter {
   return { author: { id: resident.id, name: resident.name, role: resident.role, unitLabel: unit?.label }, unitId: unit?.id };
+}
+
+/** Agregar, quitar y ordenar fotos: su autor (si aún publica) o la moderación. */
+function canManagePhotos({ resident }: Session, authorId: string): boolean {
+  return (authorId === resident.id && can(resident.role, "wall:publish")) || can(resident.role, "wall:moderate");
 }
 
 const off: FormState = { status: "error", message: "El muro está desactivado por la administración." };
@@ -129,21 +135,72 @@ export async function updateWallPostAction(_prev: FormState, formData: FormData)
 }
 
 /**
- * Quita una foto de una publicación, ej: cuando una familia pide sacar la foto de su hijo o hija.
+ * Quita una o varias fotos de una publicación, ej: cuando una familia pide sacar las de su hijo o hija.
  * Su autor o la moderación (comité y administración), igual que borrar la publicación.
  */
-export async function deleteWallPhotoAction(formData: FormData): Promise<void> {
+export async function deleteWallPhotosAction(formData: FormData): Promise<void> {
   const session = await wallSession();
   if (!session) return;
-  const postId = String(formData.get("postId") ?? "");
-  const photoId = String(formData.get("photoId") ?? "");
-  const post = await getWallPost(postId, session.resident.id);
-  if (!post || !post.photos.some((photo) => photo.id === photoId)) return;
-  if (post.author.id !== session.resident.id && !can(session.resident.role, "wall:moderate")) return;
-  await deleteWallPhoto(photoId);
+  const post = await getWallPost(String(formData.get("postId") ?? ""), session.resident.id);
+  if (!post || !canManagePhotos(session, post.author.id)) return;
+  const photoIds = photosOfPost(post.photos, formData.getAll("photoId").map(String));
+  if (!photoIds.length) return;
+  await deleteWallPhotos(photoIds);
   // * También la portada de la tarjeta en la grilla del muro.
   revalidatePath(moduleHrefs.wall, "layout");
   refresh();
+}
+
+/**
+ * Cambia el orden de las fotos, ej: se subieron desordenadas y se quiere el orden en que pasó el
+ * evento. Recibe cada `photoId` en el orden nuevo. Su autor o la moderación.
+ */
+export async function reorderWallPhotosAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await wallSession();
+  if (!session) return off;
+  const post = await getWallPost(String(formData.get("postId") ?? ""), session.resident.id);
+  if (!post) return { status: "error", message: "La publicación ya no existe." };
+  if (!canManagePhotos(session, post.author.id)) return forbidden;
+  const order = formData.getAll("photoId").map(String);
+  if (!isPhotoOrder(post.photos, order)) {
+    return { status: "error", message: "Las fotos cambiaron mientras ordenabas. Recarga la página e inténtalo de nuevo." };
+  }
+  await reorderWallPhotos(post.id, order);
+  revalidatePath(moduleHrefs.wall, "layout");
+  refresh();
+  return { status: "success", message: "Orden guardado." };
+}
+
+/**
+ * Agrega una foto (ya comprimida) a una publicación publicada, ej: si su autor olvidó una.
+ * Su autor o la moderación, igual que quitarlas. Las fotos llegan de a una, como al publicar.
+ */
+export async function addWallPhotoAction(formData: FormData): Promise<FormState> {
+  const session = await wallSession();
+  if (!session) return off;
+  const postId = String(formData.get("postId") ?? "");
+  const file = formData.get("photo");
+  if (!(file instanceof Blob)) return { status: "error", message: "La foto no llegó bien. Inténtalo de nuevo." };
+  const post = await getWallPost(postId, session.resident.id);
+  if (!post) return { status: "error", message: "La publicación ya no existe." };
+  if (!canManagePhotos(session, post.author.id)) return forbidden;
+  if (post.photos.length >= site.wall.maxPhotosPerPost) {
+    return { status: "error", message: `La publicación ya tiene el máximo de ${site.wall.maxPhotosPerPost} fotos.` };
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const photo = validatePhoto(bytes, site.wall);
+  if (!photo.ok) return { status: "error", message: photo.message };
+  await addWallPhoto(postId, {
+    bytes,
+    type: photo.info.type,
+    width: photo.info.width,
+    height: photo.info.height,
+    sortOrder: nextPhotoSortOrder(post.photos),
+  });
+  // * También la portada y el contador de fotos de la tarjeta en la grilla del muro.
+  revalidatePath(moduleHrefs.wall, "layout");
+  refresh();
+  return { status: "success", message: "" };
 }
 
 /** Borra una publicación: su autor o la moderación (comité y administración). */

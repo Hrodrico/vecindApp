@@ -16,6 +16,7 @@ const post: WallPostItem = {
     { id: "c2", author: { name: "Conserjería Demo", roleLabel: "Conserjería", dateLabel: "Hoy, 11:05" }, body: "Gracias", canDelete: false },
   ],
   canDelete: false,
+  canManagePhotos: false,
 };
 
 const actions = {
@@ -42,30 +43,19 @@ describe("WallPostCard", () => {
     expect(within(comments).getByText("Conserjería")).toBeInTheDocument();
     expect(within(comments).getByRole("button", { name: "Borrar el comentario de Ana Demo" })).toBeInTheDocument();
     expect(within(comments).queryByRole("button", { name: "Borrar el comentario de Conserjería Demo" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Borrar…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Opciones de la publicación/ })).not.toBeInTheDocument();
   });
 
-  it("solo su autor ve Editar, y el texto se muestra con su formato", () => {
-    const { container, rerender } = render(<WallPostCard post={{ ...post, body: "*Importante*: mañana" }} {...actions} />);
-    expect(screen.queryByRole("link", { name: /^Editar la publicación/ })).not.toBeInTheDocument();
+  it("el texto se muestra con su formato", () => {
+    const { container } = render(<WallPostCard post={{ ...post, body: "*Importante*: mañana" }} {...actions} />);
     expect(container.querySelector("strong")).toHaveTextContent("Importante");
-    rerender(<WallPostCard post={{ ...post, editHref: "/muro/p1/editar" }} {...actions} />);
-    expect(screen.getByRole("link", { name: /^Editar la publicación/ })).toHaveAttribute("href", "/muro/p1/editar");
   });
 
-  it("quien puede borrar la publicación puede quitar una foto sola", () => {
-    const deletePhotoAction = vi.fn();
-    const { rerender } = render(<WallPostCard post={post} {...actions} deletePhotoAction={deletePhotoAction} />);
-    expect(screen.queryByText("Quitar una foto…")).not.toBeInTheDocument();
-    rerender(<WallPostCard post={{ ...post, canDelete: true }} {...actions} deletePhotoAction={deletePhotoAction} />);
-    expect(screen.getByText("Quitar una foto…")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Quitar la foto 1 de 1", hidden: true })).toBeInTheDocument();
-  });
-
-  it("quien puede borrar la publicación ve la confirmación", () => {
-    render(<WallPostCard post={{ ...post, canDelete: true }} {...actions} />);
-    expect(screen.getByLabelText('Borrar la publicación "Así quedó la conserjería"')).toBeInTheDocument();
-    expect(screen.getByText(/No se puede deshacer/)).toBeInTheDocument();
+  it("las acciones de la publicación van en su menú ⋮", () => {
+    render(<WallPostCard post={{ ...post, canDelete: true, editHref: "/muro/p1/editar" }} {...actions} />);
+    fireEvent.click(screen.getByRole("button", { name: 'Opciones de la publicación "Así quedó la conserjería"' }));
+    expect(screen.getByRole("link", { name: "Editar" })).toHaveAttribute("href", "/muro/p1/editar");
+    expect(screen.getByRole("button", { name: "Borrar publicación" })).toBeInTheDocument();
   });
 
   it("el me gusta cambia al tocarlo, antes de que responda el servidor", async () => {

@@ -183,8 +183,12 @@ export function updateWallPost(postId: string, input: PostInput): Promise<void> 
   return store.updateWallPost(postId, input);
 }
 
-export function deleteWallPhoto(photoId: string): Promise<void> {
-  return store.deleteWallPhoto(photoId);
+export function deleteWallPhotos(photoIds: string[]): Promise<void> {
+  return store.deleteWallPhotos(photoIds);
+}
+
+export function reorderWallPhotos(postId: string, photoIds: string[]): Promise<void> {
+  return store.reorderWallPhotos(postId, photoIds);
 }
 
 export function getWallPostAuthorId(postId: string): Promise<string | null> {
