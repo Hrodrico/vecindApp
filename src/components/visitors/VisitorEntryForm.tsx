@@ -5,6 +5,7 @@ import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { parseVisitorEntry, rutFromIdCardQr, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
+import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { IdScanner } from "./IdScanner";
 
@@ -381,14 +382,7 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
           </p>
         )}
         {known && <p className="text-sm font-semibold text-accent-text">{known}</p>}
-        {state.status !== "idle" && (
-          <p
-            role={state.status === "error" ? "alert" : "status"}
-            className={state.status === "error" ? "font-semibold text-danger" : "font-semibold text-primary"}
-          >
-            {state.message}
-          </p>
-        )}
+        <FormMessage state={state} />
       </div>
 
       <button

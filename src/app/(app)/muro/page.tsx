@@ -12,6 +12,7 @@ import { Container } from "@/components/layout/Container";
 import { TagFilter } from "@/components/wall/TagFilter";
 import { WallComposer } from "@/components/wall/WallComposer";
 import { Pagination } from "@/components/ui/Pagination";
+import { PendingContent, PendingNavigation } from "@/components/ui/PendingNavigation";
 import { WallPostTile } from "@/components/wall/WallPostTile";
 import { discardWallDraftAction, publishWallPostAction, startWallPostAction, uploadWallPhotoAction } from "./actions";
 import { wallPostTileItems } from "./view";
@@ -107,28 +108,33 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
         </details>
       )}
 
-      {filterTags.length > 0 && (
-        <TagFilter
-          items={[
-            { href: moduleHrefs.wall, label: "Todo", current: !tag },
-            ...filterTags.map((t) => ({ href: `${moduleHrefs.wall}?etiqueta=${t.id}`, label: t.name, current: t.id === tag?.id })),
-          ]}
-        />
-      )}
+      {/* * Al cambiar de etiqueta o de página, la grilla muestra su esqueleto mientras carga (PendingNavigation). */}
+      <PendingNavigation>
+        {filterTags.length > 0 && (
+          <TagFilter
+            items={[
+              { href: moduleHrefs.wall, label: "Todo", current: !tag },
+              ...filterTags.map((t) => ({ href: `${moduleHrefs.wall}?etiqueta=${t.id}`, label: t.name, current: t.id === tag?.id })),
+            ]}
+          />
+        )}
 
-      {posts.length === 0 ? (
-        <p className="text-muted">{tag ? `Aún no hay publicaciones de ${tag.name}.` : "Aún no hay publicaciones en el muro."}</p>
-      ) : (
-        <ul aria-label="Publicaciones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {wallPostTileItems(posts, tags, now).map((item) => (
-            <li key={item.id}>
-              <WallPostTile item={item} />
-            </li>
-          ))}
-        </ul>
-      )}
+        <PendingContent fallback={<WallGridSkeleton />}>
+          {posts.length === 0 ? (
+            <p className="text-muted">{tag ? `Aún no hay publicaciones de ${tag.name}.` : "Aún no hay publicaciones en el muro."}</p>
+          ) : (
+            <ul aria-label="Publicaciones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {wallPostTileItems(posts, tags, now).map((item) => (
+                <li key={item.id}>
+                  <WallPostTile item={item} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </PendingContent>
 
-      <Pagination page={page} pageCount={pages} hrefFor={hrefFor} />
+        <Pagination page={page} pageCount={pages} hrefFor={hrefFor} />
+      </PendingNavigation>
     </>
   );
 }
@@ -142,7 +148,15 @@ function WallSkeleton() {
           <Skeleton key={i} className="h-9 w-20 rounded-full" />
         ))}
       </div>
-      <SkeletonGrid items={6} />
+      <SkeletonGrid items={site.wall.postsPerPage} />
+    </SkeletonPage>
+  );
+}
+
+function WallGridSkeleton() {
+  return (
+    <SkeletonPage label="Cargando publicaciones…">
+      <SkeletonGrid items={site.wall.postsPerPage} />
     </SkeletonPage>
   );
 }

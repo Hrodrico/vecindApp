@@ -192,8 +192,16 @@ test.describe("muro paginado", () => {
       await page.goto("/muro");
     }
     await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem")).toHaveCount(config.wall.postsPerPage);
+    // * Mientras carga la otra página, la grilla muestra su esqueleto (se retrasa la respuesta para verlo).
+    await page.route(/\/muro\?pagina=2/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    });
     await page.getByRole("navigation", { name: "Páginas" }).getByRole("link", { name: "Página siguiente" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Cargando publicaciones…" })).toBeVisible();
     await expect(page).toHaveURL(/pagina=2/);
+    await expect(page.getByRole("list", { name: "Publicaciones" })).toBeVisible();
+    await page.unroute(/\/muro\?pagina=2/);
 
     await page.goto("/muro");
     const last = `Pagina ${tag} ${config.wall.postsPerPage + 1}`;

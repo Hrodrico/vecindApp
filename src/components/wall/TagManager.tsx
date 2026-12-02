@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { FormState } from "./types";
+import { FormMessage } from "@/components/ui/FormMessage";
 
 export type TagManagerItem = {
   id: string;
@@ -37,20 +38,6 @@ const secondaryButton =
 
 const posts = (count: number) => (count === 1 ? "1 publicación" : `${count} publicaciones`);
 
-function Message({ state }: { state: FormState }) {
-  return (
-    <div aria-live="polite">
-      {state.status !== "idle" && (
-        <p
-          role={state.status === "error" ? "alert" : "status"}
-          className={`rounded-2xl border p-3 text-sm font-semibold ${state.status === "error" ? "border-border" : "border-primary text-primary"}`}
-        >
-          {state.message}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * Mantenedor de etiquetas del muro (Navidad, Fiestas Patrias, Avisos…): crear, renombrar, activar o
@@ -75,7 +62,7 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
         </div>
       </form>
 
-      <Message state={state} />
+      <FormMessage state={state} variant="boxed" />
 
       {tags.length === 0 ? (
         <p className="text-sm text-muted">Aún no hay etiquetas.</p>

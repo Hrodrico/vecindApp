@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { FormState } from "./types";
+import { FormMessage } from "@/components/ui/FormMessage";
 
 type Props = {
   /** Fecha mínima (hoy, en la zona del condominio), "AAAA-MM-DD". */
@@ -58,13 +59,7 @@ export function UpcomingEventForm({ minDate, action }: Props) {
         </label>
         <textarea id="event-note" name="note" rows={2} maxLength={500} className="w-full rounded-xl border border-border bg-background p-3 text-base" />
       </div>
-      <div aria-live="polite" className="min-h-6">
-        {state.status !== "idle" && (
-          <p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "font-semibold" : "font-semibold text-primary"}>
-            {state.message}
-          </p>
-        )}
-      </div>
+      <FormMessage state={state} reserveSpace />
       <button
         type="submit"
         disabled={pending}

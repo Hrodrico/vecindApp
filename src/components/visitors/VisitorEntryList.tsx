@@ -3,6 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { matchesSearch, searchWords } from "@/lib/search";
 import type { StayStatus } from "@/lib/visitors";
+import { FormMessage } from "@/components/ui/FormMessage";
 import { SearchField } from "@/components/ui/SearchField";
 
 export type VisitorEntryItem = {
@@ -63,16 +64,7 @@ export function VisitorEntryList({ items, emptyText, exitAction, searchLabel, ex
 
   return (
     <div className="space-y-3">
-      <div aria-live="polite">
-        {state.status !== "idle" && (
-          <p
-            role={state.status === "error" ? "alert" : "status"}
-            className={`rounded-2xl border p-3 text-sm font-semibold ${state.status === "error" ? "border-border text-foreground" : "border-primary text-primary"}`}
-          >
-            {state.message}
-          </p>
-        )}
-      </div>
+      <FormMessage state={state} variant="boxed" />
 
       {searchLabel && items.length > 0 && (
         <SearchField id="visitor-search" label={searchLabel} value={query} onChange={setQuery} />
@@ -191,13 +183,7 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
         >
           {pending ? "Extendiendo…" : "Extender"}
         </button>
-        <div aria-live="polite">
-          {state.status !== "idle" && (
-            <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-semibold ${state.status === "error" ? "text-danger" : "text-primary"}`}>
-              {state.message}
-            </p>
-          )}
-        </div>
+        <FormMessage state={state} small />
       </form>
     </details>
   );
