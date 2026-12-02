@@ -68,7 +68,8 @@ export function LoginForm({ action }: Props) {
             pattern="[0-9]{6}"
             maxLength={6}
             aria-describedby="login-code-help"
-            className={`${fieldClass} tracking-[0.5em]`}
+            // * Centrado y grande como en el correo. El indent compensa el espacio que deja el tracking tras el último dígito.
+            className="h-14 w-full rounded-xl border border-border bg-background px-3 text-center indent-[0.5em] text-2xl font-bold tracking-[0.5em] tabular-nums"
           />
         </div>
       )}
