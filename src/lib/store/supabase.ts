@@ -465,6 +465,18 @@ export const supabaseStore: DataStore = {
     return data.id;
   },
 
+  async updateWallPost(postId, input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("wall_posts")
+      .update({ title: input.title, body: input.body, tag_id: input.tagId ?? null })
+      .eq("id", postId)
+      .select("id");
+    if (error) fail("editar la publicación", error);
+    // * RLS no da error si no es su autor: simplemente no actualiza ninguna fila.
+    if (!data.length) throw new Error("No se pudo editar la publicación: no existe o no eres su autor.");
+  },
+
   async addWallPhoto(postId, photo) {
     const supabase = await createSupabaseClient();
     const path = `${communityId}/${postId}/${crypto.randomUUID()}.${extensions[photo.type]}`;
@@ -512,6 +524,16 @@ export const supabaseStore: DataStore = {
     if (photos?.length) await supabase.storage.from(WALL_BUCKET).remove(photos.map((p) => p.storage_path));
     const { error } = await supabase.from("wall_posts").delete().eq("id", postId);
     if (error) fail("borrar la publicación", error);
+  },
+
+  async deleteWallPhoto(photoId) {
+    const supabase = await createSupabaseClient();
+    // * Primero el registro: si RLS no lo permite no borra nada y el archivo queda intacto.
+    const { data, error } = await supabase.from("wall_photos").delete().eq("id", photoId).select("storage_path");
+    if (error) fail("borrar la foto", error);
+    if (!data.length) throw new Error("No se pudo borrar la foto: no existe o no tienes permiso.");
+    const { error: storageError } = await supabase.storage.from(WALL_BUCKET).remove(data.map((p) => p.storage_path));
+    if (storageError) fail("borrar el archivo de la foto", storageError);
   },
 
   async getWallPhoto(photoId) {

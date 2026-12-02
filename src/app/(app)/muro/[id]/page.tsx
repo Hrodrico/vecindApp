@@ -10,7 +10,7 @@ import { MAX_COMMENT } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { WallPostCard } from "@/components/wall/WallPostCard";
-import { addWallCommentAction, deleteWallCommentAction, deleteWallPostAction, setWallLikeAction } from "../actions";
+import { addWallCommentAction, deleteWallCommentAction, deleteWallPhotoAction, deleteWallPostAction, setWallLikeAction } from "../actions";
 import { wallPostItems } from "../view";
 
 // * Sin el título de la publicación: el metadato se genera sin sesión y la publicación es privada.
@@ -60,6 +60,7 @@ async function PostContent({ params }: Pick<PageProps<"/muro/[id]">, "params">) 
       commentAction={addWallCommentAction}
       deleteCommentAction={deleteWallCommentAction}
       deletePostAction={deleteWallPostAction}
+      deletePhotoAction={deleteWallPhotoAction}
     />
   );
 }
