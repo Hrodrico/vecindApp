@@ -39,7 +39,7 @@ jobs:
         site: [santa-herminia-iv]
     env:
       SITE_ID: ${{ matrix.site }}
-      # Sin login aún: el build de los E2E usa el modo demo.
+      # Set completo en modo demo (datos en memoria); los flujos críticos además corren contra Supabase (e2e-supabase).
       DEMO_MODE: "true"
     steps:
       - uses: actions/checkout@v7
@@ -55,6 +55,53 @@ jobs:
         if: failure()
         with:
           name: playwright-report-${{ matrix.site }}
+          path: playwright-report/
+          retention-days: 7
+
+  # * Flujos críticos (tests @critico) contra Supabase local: login con código, RLS, Storage y funciones
+  # * reales. Solo en celular y solo esos tests, para no alargar el CI (el set completo corre en modo demo).
+  e2e-supabase:
+    name: E2E con Supabase (${{ matrix.site }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [santa-herminia-iv]
+    env:
+      SITE_ID: ${{ matrix.site }}
+      E2E_BACKEND: supabase
+      DEMO_MODE: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      # Se levanta en segundo plano mientras se instalan dependencias y el navegador.
+      # Lo necesario: Postgres, Auth, API, Storage y Mailpit (los códigos de ingreso).
+      - name: Levantar Supabase (en segundo plano)
+        run: nohup supabase start -x realtime,studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta > supabase-start.log 2>&1 &
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Esperar a Supabase y exponer su URL y key
+        run: |
+          for i in $(seq 1 90); do
+            if supabase status -o env > supabase.env 2>/dev/null; then break; fi
+            sleep 2
+          done
+          cat supabase-start.log
+          supabase status -o env > supabase.env
+          grep -E '^(API_URL|PUBLISHABLE_KEY)=' supabase.env | sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/' | tr -d '"' >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-supabase-${{ matrix.site }}
           path: playwright-report/
           retention-days: 7
 
@@ -77,7 +124,7 @@ jobs:
   ci-complete:
     name: CI completo
     if: always()
-    needs: [quality, e2e, db]
+    needs: [quality, e2e, e2e-supabase, db]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
