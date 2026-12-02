@@ -45,7 +45,14 @@ const now = new Date("2026-12-01T15:10:00Z");
 
 function reserve(unitId: string, startsAt: string, endsAt: string) {
   return reserveParkingSpot(
-    { spotId: spot.id, unitId, residentId: "r", startsAt: new Date(startsAt), endsAt: new Date(endsAt), acceptsAccessibleTerms: true },
+    {
+      spotId: spot.id,
+      unitId,
+      residentId: "r",
+      startsAt: new Date(startsAt),
+      endsAt: new Date(endsAt),
+      acceptsAccessibleTerms: true,
+    },
     now,
   );
 }
@@ -120,7 +127,9 @@ describe("módulos", () => {
     await setToggleEnabled("community", false);
     const features = await getEnabledFeatures();
     // * Solo las secciones de Comunidad (ej: "Escanear cédula" es de Visitas).
-    const communityFeatures = (Object.keys(featureParents) as FeatureKey[]).filter((key) => featureParents[key] === "community");
+    const communityFeatures = (Object.keys(featureParents) as FeatureKey[]).filter(
+      (key) => featureParents[key] === "community",
+    );
     expect(communityFeatures.every((key) => !features[key])).toBe(true);
     await setToggleEnabled("community", true);
     expect(await getEnabledFeatures()).toEqual(activeSite.config.features);
@@ -188,7 +197,8 @@ describe("visitas", () => {
 
 describe("muro", () => {
   const writer = { author: { id: "eva", name: "Eva Demo", role: "events" as const, unitLabel: "Casa 3" } };
-  const feed = async (viewerId = "ana", tagId?: string) => (await getWallPosts({ offset: 0, limit: 30, viewerId, tagId })).posts;
+  const feed = async (viewerId = "ana", tagId?: string) =>
+    (await getWallPosts({ offset: 0, limit: 30, viewerId, tagId })).posts;
 
   it("un borrador no aparece hasta publicarlo", async () => {
     const id = await createWallPost({ title: "Adornos", body: "" }, writer);
@@ -258,7 +268,10 @@ describe("visitas frecuentes y ocupación", () => {
 
   it("encuentra el último ingreso por patente o RUT", async () => {
     await registerVisitorEntry({ ...visitor, plate: "BBCC12", parking: "street" }, new Date("2026-12-01T10:00:00Z"));
-    await registerVisitorEntry({ ...visitor, firstName: "Juanito", plate: "BBCC12", parking: "street" }, new Date("2026-12-01T12:00:00Z"));
+    await registerVisitorEntry(
+      { ...visitor, firstName: "Juanito", plate: "BBCC12", parking: "street" },
+      new Date("2026-12-01T12:00:00Z"),
+    );
     expect(await findLastVisitor({ plate: "BBCC12" })).toMatchObject({ firstName: "Juanito" });
     expect(await findLastVisitor({ rut: "12345678-5" })).toMatchObject({ firstName: "Juanito" });
     expect(await findLastVisitor({ rut: "11111111-1" })).toBeNull();
@@ -277,7 +290,14 @@ describe("visitas frecuentes y ocupación", () => {
   it("la ocupación de un servicio no cuenta para el límite de la vivienda", async () => {
     const startsAt = new Date("2026-12-01T15:10:00Z");
     const endsAt = new Date("2026-12-01T23:10:00Z");
-    await createVisitorOccupancy({ unitId: unitA.id, spotId: spot.id, personId: "conserje", startsAt, endsAt, countsTowardLimit: false });
+    await createVisitorOccupancy({
+      unitId: unitA.id,
+      spotId: spot.id,
+      personId: "conserje",
+      startsAt,
+      endsAt,
+      countsTowardLimit: false,
+    });
     const [reservation] = await getParkingReservations({ from: now, unitId: unitA.id });
     expect(reservation.countsTowardLimit).toBe(false);
   });
@@ -286,7 +306,14 @@ describe("visitas frecuentes y ocupación", () => {
 describe("plazo de una visita", () => {
   const entered = new Date("2026-12-01T07:00:00Z");
   const due = new Date("2026-12-01T15:00:00Z");
-  const visitor = { unitId: unitA.id, kind: "visit", firstName: "Juan", lastName: "Pérez", rut: "12345678-5", plate: "BBCC12" } as const;
+  const visitor = {
+    unitId: unitA.id,
+    kind: "visit",
+    firstName: "Juan",
+    lastName: "Pérez",
+    rut: "12345678-5",
+    plate: "BBCC12",
+  } as const;
 
   async function overdueVisitor() {
     const created = await createVisitorOccupancy({
@@ -298,12 +325,17 @@ describe("plazo de una visita", () => {
       countsTowardLimit: true,
     });
     if (!created.ok) throw new Error("no se creó la ocupación");
-    return registerVisitorEntry({ ...visitor, parking: "visitor_spot", spotId: spot.id, reservationId: created.reservationId }, entered);
+    return registerVisitorEntry(
+      { ...visitor, parking: "visitor_spot", spotId: spot.id, reservationId: created.reservationId },
+      entered,
+    );
   }
 
   it("pasado el plazo, el estacionamiento sigue ocupado mientras la visita no salga", async () => {
     const entry = await overdueVisitor();
-    expect(await getBusySlots(now)).toEqual([{ spotId: spot.id, startsAt: due.toISOString(), endsAt: "2026-12-01T16:10:00.000Z" }]);
+    expect(await getBusySlots(now)).toEqual([
+      { spotId: spot.id, startsAt: due.toISOString(), endsAt: "2026-12-01T16:10:00.000Z" },
+    ]);
     await registerVisitorExit(entry.id, now);
     expect(await getBusySlots(now)).toEqual([]);
   });
@@ -343,9 +375,16 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
   });
 
   it("no repite correo, RUT, pasaporte ni patente", async () => {
-    await createPerson({ ...base, email: "lucia@demo.invalid", foreignId: "AAB123456" }, { unitId: unitA.id, relation: "owner" });
-    expect(await createPerson({ ...base, email: "lucia@demo.invalid" }, { unitId: unitB.id, relation: "owner" })).toMatchObject({ ok: false });
-    expect(await createPerson({ ...base, foreignId: "AAB123456" }, { unitId: unitB.id, relation: "owner" })).toMatchObject({
+    await createPerson(
+      { ...base, email: "lucia@demo.invalid", foreignId: "AAB123456" },
+      { unitId: unitA.id, relation: "owner" },
+    );
+    expect(
+      await createPerson({ ...base, email: "lucia@demo.invalid" }, { unitId: unitB.id, relation: "owner" }),
+    ).toMatchObject({ ok: false });
+    expect(
+      await createPerson({ ...base, foreignId: "AAB123456" }, { unitId: unitB.id, relation: "owner" }),
+    ).toMatchObject({
       ok: false,
       message: expect.stringContaining("pasaporte"),
     });
@@ -358,8 +397,17 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     await addVehicle(unitA.id, "ZZZZ98");
     await addVehicle(unitA.id, "ZZZZ97");
     const take = (await getVehicles()).find((v) => v.plate === "ZZZZ98");
-    expect(await movePerson(created.id ?? "", { fromUnitId: unitA.id, toUnitId: unitB.id, vehicleIds: [take?.id ?? ""], relation: "owner" })).toEqual({ ok: true });
-    expect((await getPeople()).find((p) => p.id === created.id)?.memberships).toEqual([{ unitId: unitB.id, relation: "owner" }]);
+    expect(
+      await movePerson(created.id ?? "", {
+        fromUnitId: unitA.id,
+        toUnitId: unitB.id,
+        vehicleIds: [take?.id ?? ""],
+        relation: "owner",
+      }),
+    ).toEqual({ ok: true });
+    expect((await getPeople()).find((p) => p.id === created.id)?.memberships).toEqual([
+      { unitId: unitB.id, relation: "owner" },
+    ]);
     const plates = await getVehicles();
     expect(plates.find((v) => v.plate === "ZZZZ98")?.unitId).toBe(unitB.id);
     expect(plates.find((v) => v.plate === "ZZZZ97")?.unitId).toBe(unitA.id);

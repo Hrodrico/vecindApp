@@ -37,7 +37,8 @@ export function useValidatedFields<F extends Record<K, string>, K extends Extrac
   }
 
   /** Valida un campo (al salir de él, o al escribir si ya estaba en rojo). */
-  const validate = (field: K, next: F = values) => setErrors((current) => ({ ...current, [field]: check(next)[field] }));
+  const validate = (field: K, next: F = values) =>
+    setErrors((current) => ({ ...current, [field]: check(next)[field] }));
 
   const change = (field: K, value: string) => {
     const next = { ...values, [field]: value };
@@ -50,19 +51,21 @@ export function useValidatedFields<F extends Record<K, string>, K extends Extrac
    * `formAction`, en una transición, sin el reinicio automático del formulario de React 19; si no,
    * marca los errores y enfoca el primero.
    */
-  const submitTo = (formAction: (formData: FormData) => void, extra: Record<string, string> = {}) => (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const found = check(values);
-    const first = Object.keys(found).find((field) => found[field as K]);
-    if (first) {
-      setErrors(found);
-      event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
-      return;
-    }
-    const formData = new FormData();
-    for (const [key, value] of Object.entries({ ...extra, ...values })) formData.set(key, value as string);
-    startTransition(() => formAction(formData));
-  };
+  const submitTo =
+    (formAction: (formData: FormData) => void, extra: Record<string, string> = {}) =>
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const found = check(values);
+      const first = Object.keys(found).find((field) => found[field as K]);
+      if (first) {
+        setErrors(found);
+        event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+        return;
+      }
+      const formData = new FormData();
+      for (const [key, value] of Object.entries({ ...extra, ...values })) formData.set(key, value as string);
+      startTransition(() => formAction(formData));
+    };
 
   return { values, setValues, errors, setErrors, validate, change, submitTo };
 }

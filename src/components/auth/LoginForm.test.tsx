@@ -27,7 +27,10 @@ describe("LoginForm", () => {
   });
 
   it("muestra el error como alerta", async () => {
-    const action = vi.fn(async (): Promise<LoginFormState> => ({ step: "email", error: "Este correo no está habilitado." }));
+    const action = vi.fn(async (): Promise<LoginFormState> => ({
+      step: "email",
+      error: "Este correo no está habilitado.",
+    }));
     render(<LoginForm action={action} />);
     fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "otro@ejemplo.invalid" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));

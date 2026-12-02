@@ -9,7 +9,8 @@ type Props = {
   hrefFor: (page: number) => string;
 };
 
-const itemClass = "inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition";
+const itemClass =
+  "inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition";
 
 /**
  * Paginador: Anterior · 1 2 3 · Siguiente. Con una sola página no se muestra.

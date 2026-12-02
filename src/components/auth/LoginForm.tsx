@@ -13,7 +13,10 @@ export type LoginFormState = {
 /** Qué hizo la persona: pedir (o volver a pedir) el código, ingresarlo o cambiar de correo. */
 export type LoginIntent = "request" | "verify" | "reset";
 
-const intent = { request: "request", verify: "verify", reset: "reset" } as const satisfies Record<LoginIntent, LoginIntent>;
+const intent = { request: "request", verify: "verify", reset: "reset" } as const satisfies Record<
+  LoginIntent,
+  LoginIntent
+>;
 
 type Props = {
   /** Server Action que recibe `intent`, `email` y `code`. Al verificar el código, redirige. */
@@ -99,10 +102,24 @@ export function LoginForm({ action }: Props) {
           </button>
           <div className="flex flex-wrap justify-center gap-2">
             {/* * formNoValidate: reenviar o cambiar de correo no exige haber escrito el código. */}
-            <button type="submit" name="intent" value={intent.request} formNoValidate disabled={pending} className={linkButton}>
+            <button
+              type="submit"
+              name="intent"
+              value={intent.request}
+              formNoValidate
+              disabled={pending}
+              className={linkButton}
+            >
               Enviar otro código
             </button>
-            <button type="submit" name="intent" value={intent.reset} formNoValidate disabled={pending} className={linkButton}>
+            <button
+              type="submit"
+              name="intent"
+              value={intent.reset}
+              formNoValidate
+              disabled={pending}
+              className={linkButton}
+            >
               Usar otro correo
             </button>
           </div>

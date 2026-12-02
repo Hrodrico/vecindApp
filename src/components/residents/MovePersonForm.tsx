@@ -23,7 +23,16 @@ type Props = {
  * Mudanza dentro del condominio (ej: de la Casa 77 a la 14): la persona conserva su cuenta, su correo
  * y su historial. Las patentes son de la vivienda, por eso se elige cuáles se lleva.
  */
-export function MovePersonForm({ personId, personName, fromUnitId, unitOptions, relationOptions, currentRelation, plates, action }: Props) {
+export function MovePersonForm({
+  personId,
+  personName,
+  fromUnitId,
+  unitOptions,
+  relationOptions,
+  currentRelation,
+  plates,
+  action,
+}: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const id = `move-${personId}-${fromUnitId}`;
 
@@ -43,7 +52,12 @@ export function MovePersonForm({ personId, personName, fromUnitId, unitOptions, 
             </option>
           ))}
         </SelectField>
-        <SelectField id={`${id}-relation`} name="relation" label="Relación con la nueva vivienda" defaultValue={currentRelation}>
+        <SelectField
+          id={`${id}-relation`}
+          name="relation"
+          label="Relación con la nueva vivienda"
+          defaultValue={currentRelation}
+        >
           {relationOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

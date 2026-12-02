@@ -25,9 +25,24 @@ const now = new Date("2026-12-01T15:10:00Z"); // 12:10 en Santiago (verano, UTC-
 const at = (iso: string) => new Date(iso);
 
 let counter = 0;
-function reservation(spotId: string, unitId: string, startsAt: string, endsAt: string, extra: Partial<ParkingReservation> = {}): ParkingReservation {
+function reservation(
+  spotId: string,
+  unitId: string,
+  startsAt: string,
+  endsAt: string,
+  extra: Partial<ParkingReservation> = {},
+): ParkingReservation {
   counter += 1;
-  return { id: `r${counter}`, spotId, unitId, residentId: "x", startsAt, endsAt, createdAt: now.toISOString(), ...extra };
+  return {
+    id: `r${counter}`,
+    spotId,
+    unitId,
+    residentId: "x",
+    startsAt,
+    endsAt,
+    createdAt: now.toISOString(),
+    ...extra,
+  };
 }
 
 function request(overrides: Partial<ReservationRequest> = {}): ReservationRequest {
@@ -46,11 +61,15 @@ const validate = (req: ReservationRequest, reservations: ParkingReservation[] = 
 
 describe("overlaps", () => {
   it("detecta rangos que se cruzan", () => {
-    expect(overlaps(at("2026-12-01T10:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T11:00Z"), at("2026-12-01T13:00Z"))).toBe(true);
+    expect(
+      overlaps(at("2026-12-01T10:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T11:00Z"), at("2026-12-01T13:00Z")),
+    ).toBe(true);
   });
 
   it("permite reservas seguidas (una termina cuando empieza la otra)", () => {
-    expect(overlaps(at("2026-12-01T10:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T13:00Z"))).toBe(false);
+    expect(
+      overlaps(at("2026-12-01T10:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T12:00Z"), at("2026-12-01T13:00Z")),
+    ).toBe(false);
   });
 });
 
@@ -86,7 +105,9 @@ describe("validateReservation", () => {
 
   it("rechaza reservas fuera de la ventana de días", () => {
     expect(validate(request({ startsAt: at("2026-12-04T15:00:00Z"), endsAt: at("2026-12-04T16:00:00Z") }))).toBeNull();
-    expect(validate(request({ startsAt: at("2026-12-04T15:30:00Z"), endsAt: at("2026-12-04T16:00:00Z") }))).toBe("too-far");
+    expect(validate(request({ startsAt: at("2026-12-04T15:30:00Z"), endsAt: at("2026-12-04T16:00:00Z") }))).toBe(
+      "too-far",
+    );
   });
 
   it("exige aceptar mover el vehículo en un estacionamiento accesible", () => {
@@ -101,7 +122,9 @@ describe("validateReservation", () => {
   });
 
   it("ignora reservas canceladas al ver si está ocupado", () => {
-    const cancelled = [reservation("2", "casa-9", "2026-12-01T17:00:00Z", "2026-12-01T19:00:00Z", { cancelledAt: now.toISOString() })];
+    const cancelled = [
+      reservation("2", "casa-9", "2026-12-01T17:00:00Z", "2026-12-01T19:00:00Z", { cancelledAt: now.toISOString() }),
+    ];
     expect(validate(request(), cancelled)).toBeNull();
   });
 

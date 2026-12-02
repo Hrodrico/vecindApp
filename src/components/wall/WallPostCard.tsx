@@ -69,10 +69,16 @@ export function WallPostCard({
   const Heading = headingLevel === 1 ? "h1" : "h2";
 
   return (
-    <article aria-labelledby={titleId} className="relative space-y-3 rounded-3xl border border-border bg-background p-4 sm:p-5">
+    <article
+      aria-labelledby={titleId}
+      className="relative space-y-3 rounded-3xl border border-border bg-background p-4 sm:p-5"
+    >
       <header className="space-y-1 pr-10">
         <AuthorLine {...post.author} />
-        <Heading id={titleId} className={headingLevel === 1 ? "text-2xl font-bold tracking-tight" : "text-lg font-semibold"}>
+        <Heading
+          id={titleId}
+          className={headingLevel === 1 ? "text-2xl font-bold tracking-tight" : "text-lg font-semibold"}
+        >
           {post.title}
         </Heading>
         {post.tagLabel && (
@@ -117,7 +123,11 @@ export function WallPostCard({
               {comment.canDelete && (
                 <form action={deleteCommentAction}>
                   <input type="hidden" name="id" value={comment.id} />
-                  <button type="submit" aria-label={`Borrar el comentario de ${comment.author.name}`} className={smallButton}>
+                  <button
+                    type="submit"
+                    aria-label={`Borrar el comentario de ${comment.author.name}`}
+                    className={smallButton}
+                  >
                     Borrar
                   </button>
                 </form>

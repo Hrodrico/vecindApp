@@ -25,7 +25,14 @@ export function UpcomingEventForm({ minDate, action }: Props) {
         <label htmlFor="event-title" className={labelClass}>
           Evento
         </label>
-        <input id="event-title" name="title" required maxLength={120} placeholder="Ej: Navidad en la plaza" className={fieldClass} />
+        <input
+          id="event-title"
+          name="title"
+          required
+          maxLength={120}
+          placeholder="Ej: Navidad en la plaza"
+          className={fieldClass}
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -51,13 +58,26 @@ export function UpcomingEventForm({ minDate, action }: Props) {
         <label htmlFor="event-link" className={labelClass}>
           Enlace al formulario o grupo {optional}
         </label>
-        <input id="event-link" name="linkUrl" type="url" maxLength={500} placeholder="https://" className={fieldClass} />
+        <input
+          id="event-link"
+          name="linkUrl"
+          type="url"
+          maxLength={500}
+          placeholder="https://"
+          className={fieldClass}
+        />
       </div>
       <div>
         <label htmlFor="event-note" className={labelClass}>
           Nota {optional}
         </label>
-        <textarea id="event-note" name="note" rows={2} maxLength={500} className="w-full rounded-xl border border-border bg-background p-3 text-base" />
+        <textarea
+          id="event-note"
+          name="note"
+          rows={2}
+          maxLength={500}
+          className="w-full rounded-xl border border-border bg-background p-3 text-base"
+        />
       </div>
       <FormMessage state={state} reserveSpace />
       <button

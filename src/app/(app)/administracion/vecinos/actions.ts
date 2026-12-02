@@ -76,7 +76,11 @@ export async function savePersonAction(_prev: ResidentFormState, formData: FormD
   const unit = (await getUnits()).find((u) => u.id === field(formData, "unitId"));
   if (!unit) return { status: "error", message: "La vivienda no existe." };
   const input = parsed.input;
-  const roleError: ResidentFormState = { status: "error", message: "No puedes asignar ese perfil.", fieldErrors: { role: "No puedes asignar ese perfil." } };
+  const roleError: ResidentFormState = {
+    status: "error",
+    message: "No puedes asignar ese perfil.",
+    fieldErrors: { role: "No puedes asignar ese perfil." },
+  };
 
   if (field(formData, "intent") === "create") {
     // * Aquí solo perfiles de vecinos: el personal no vive en el condominio.
@@ -86,7 +90,8 @@ export async function savePersonAction(_prev: ResidentFormState, formData: FormD
 
   const person = await editablePerson(actor, field(formData, "personId"));
   if (!person) return notFound;
-  if (!canAssignRole(actor, person, input.role) || (input.role !== person.role && !requiresUnit(input.role))) return roleError;
+  if (!canAssignRole(actor, person, input.role) || (input.role !== person.role && !requiresUnit(input.role)))
+    return roleError;
   const updated = await updatePerson(person.id, input);
   if (!updated.ok) return { status: "error", message: updated.message };
   const membership = person.memberships.find((m) => m.unitId === unit.id);
@@ -119,12 +124,24 @@ export async function movePersonAction(_prev: ResidentFormState, formData: FormD
   const from = field(formData, "fromUnitId");
   const to = units.find((u) => u.id === field(formData, "toUnitId"));
   const relation = parseRelation(field(formData, "relation"));
-  if (!to || !relation || !isValidMove(person.memberships, from, to.id, units.map((u) => u.id))) {
+  if (
+    !to ||
+    !relation ||
+    !isValidMove(
+      person.memberships,
+      from,
+      to.id,
+      units.map((u) => u.id),
+    )
+  ) {
     return { status: "error", message: "Elige otra vivienda donde la persona aún no esté." };
   }
   const requested = formData.getAll("vehicleId").map(String);
   const vehicleIds = vehicles.filter((v) => v.unitId === from && requested.includes(v.id)).map((v) => v.id);
-  return done(await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, vehicleIds, relation }), `${person.name} se cambió a ${to.label}.`);
+  return done(
+    await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, vehicleIds, relation }),
+    `${person.name} se cambió a ${to.label}.`,
+  );
 }
 
 /** Quita a la persona de una vivienda; sigue en la app (si se fue del condominio, se da de baja). */
@@ -134,7 +151,10 @@ export async function removeFromUnitAction(_prev: ResidentFormState, formData: F
   const person = await editablePerson(actor, field(formData, "personId"));
   if (!person) return notFound;
   if (person.id === actor.id) return { status: "error", message: "No puedes quitarte de tu propia vivienda." };
-  return done(await removeMembership(person.id, field(formData, "unitId")), `${person.name} ya no está en esta vivienda.`);
+  return done(
+    await removeMembership(person.id, field(formData, "unitId")),
+    `${person.name} ya no está en esta vivienda.`,
+  );
 }
 
 /** Da de baja (`active=false`) o reactiva a una persona. Nadie se da de baja a sí mismo. */
@@ -145,7 +165,10 @@ export async function setPersonActiveAction(_prev: ResidentFormState, formData: 
   if (!person) return notFound;
   const active = field(formData, "active") === "true";
   if (!active && person.id === actor.id) return { status: "error", message: "No puedes darte de baja a ti mismo." };
-  return done(await setPersonActive(person.id, active), active ? `${person.name} está activo de nuevo.` : `${person.name} quedó dado de baja.`);
+  return done(
+    await setPersonActive(person.id, active),
+    active ? `${person.name} está activo de nuevo.` : `${person.name} quedó dado de baja.`,
+  );
 }
 
 /** Para el botón "Reactivar" de la lista de bajas (sin mensaje: la persona vuelve al listado). */
@@ -167,7 +190,9 @@ export async function addVehicleAction(_prev: ResidentFormState, formData: FormD
 export async function deleteVehicleAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
   if (!actor) return forbidden;
-  const vehicle = (await getVehicles()).find((v) => v.id === field(formData, "vehicleId") && v.unitId === field(formData, "unitId"));
+  const vehicle = (await getVehicles()).find(
+    (v) => v.id === field(formData, "vehicleId") && v.unitId === field(formData, "unitId"),
+  );
   if (!vehicle) return { status: "error", message: "La patente ya no existe." };
   return done(await deleteVehicle(vehicle.id), `Patente ${formatPlate(vehicle.plate)} quitada.`);
 }

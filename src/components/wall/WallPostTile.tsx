@@ -27,7 +27,7 @@ export type WallPostTileItem = {
  */
 export function WallPostTile({ item }: { item: WallPostTileItem }) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-background transition duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/15 focus-within:-translate-y-1 focus-within:border-primary/40 focus-within:shadow-xl focus-within:shadow-primary/15 active:translate-y-0 active:scale-[0.99] active:shadow-md motion-reduce:transform-none motion-reduce:transition-none dark:bg-foreground/5">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-background transition duration-300 focus-within:-translate-y-1 focus-within:border-primary/40 focus-within:shadow-xl focus-within:shadow-primary/15 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/15 active:translate-y-0 active:scale-[0.99] active:shadow-md motion-reduce:transform-none motion-reduce:transition-none dark:bg-foreground/5">
       {/* * 16:9 y no 4:3: en celular (una columna) la tarjeta no ocupa toda la pantalla. */}
       <Media
         image={item.cover}

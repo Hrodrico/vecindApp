@@ -69,7 +69,9 @@ export function wallPostTileItems(posts: WallPost[], tags: WallTag[], now: Date)
       excerpt: summary.text,
       truncated: summary.truncated,
       tagLabel: tags.find((tag) => tag.id === post.tagId)?.name,
-      dateLabel: post.publishedAt ? formatMoment(new Date(post.publishedAt), now, site.locale, site.timeZone) : "Borrador",
+      dateLabel: post.publishedAt
+        ? formatMoment(new Date(post.publishedAt), now, site.locale, site.timeZone)
+        : "Borrador",
       cover: first ? { src: wallPhotoSrc(first.id), alt: `Foto de ${post.title}`, unoptimized: true } : undefined,
       photoCount: post.photos.length,
       likeCount: post.likeCount,

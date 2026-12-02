@@ -24,6 +24,7 @@ Next.js 16 (App Router, `cacheComponents` + `partialPrefetching`), React 19, Typ
 npm run dev                      # condominio por defecto, en modo demo
 SITE_ID=<id> npm run dev         # otro condominio de src/sites
 npm run lint
+npm run format                   # formatea con Prettier (el CI lo revisa con format:check)
 npm test                         # unitarios (Vitest)
 npx vitest run src/lib/contact.test.ts   # un solo archivo (o: npx vitest run -t "nombre del test")
 npm run test:watch
@@ -43,7 +44,7 @@ DEMO_MODE=false npm run dev      # app contra Supabase local (URL y publishable 
 
 Si `supabase start` falla porque no existe la imagen de PostgREST, es la versión que la CLI copió del proyecto remoto en `supabase/.temp/rest-version`: borra ese archivo (es estado local) y la CLI usa la suya.
 
-Toda tarea termina con `npm run lint`, `npm test` y `npm run build` sin errores (y `npm run test:e2e` si toca rutas, layouts o páginas). Si hay más de un condominio en `src/sites/`, ejecuta también el build y los E2E con cada `SITE_ID`. La primera vez, `npx playwright install chromium`.
+Toda tarea termina con `npm run format`, `npm run lint`, `npm test` y `npm run build` sin errores (y `npm run test:e2e` si toca rutas, layouts o páginas). Si hay más de un condominio en `src/sites/`, ejecuta también el build y los E2E con cada `SITE_ID`. La primera vez, `npx playwright install chromium`.
 
 ### Tests
 
@@ -165,13 +166,13 @@ Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modul
 
 ## Cómo crecer
 
-| Necesidad | Cómo hacerlo |
-| --- | --- |
-| Otro condominio | Carpeta `src/sites/<id>/` con `config.ts` y `demo.ts`, entrada en `sites` de `src/sites/index.ts`, agregarlo a la matriz `site` del CI y desplegar con `SITE_ID=<id>`. En el remoto, por el SQL Editor y en este orden: crear el condominio (`private/<id>/community.sql`: fila en `communities` y `community_settings`; el seed nunca se aplica al remoto), la carga inicial (`npm run db:residents`) y el directorio (`npm run db:directory`). |
-| Nuevo módulo (muro, eventos, mantención) | Tipos en `types/content.ts` → reglas puras en `lib/<modulo>.ts` con tests → funciones en `lib/data.ts` → componentes en `components/<modulo>/` → clave en `ModuleKey`, `modules` y `labels` → página en `(app)/<ruta>/` con `notFound()` si no está contratado y aviso si está apagado (`getEnabledModules()`) → descripción en `moduleDescriptions` de `(app)/administracion/page.tsx` → `moduleHrefs` e ícono en `lib/navigation.ts`. |
-| Dato nuevo en la base | Migración en `supabase/migrations/` (con RLS y en el arreglo de auditoría) + test pgTAP → `npm run db:types` → método en `DataStore` (`lib/store/types.ts`) implementado en `memory.ts` y `supabase.ts` → función en `lib/data.ts`. Si el modo demo lo necesita, datos en `demo.ts` y `npm run db:seed`. |
-| Sección que alguna comunidad no tiene | Clave en `FeatureKey` → módulo padre en `featureParents` (`lib/features.ts`) → valor en `features` de cada `config.ts` → nombre y descripción en `features` de `(app)/administracion/page.tsx` → mostrarla solo si `getEnabledFeatures()` la da encendida. |
-| Recurso externo (script, iframe, API) | Agregar el dominio a la directiva de `contentSecurityPolicy` en `next.config.ts`. |
+| Necesidad                                | Cómo hacerlo                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Otro condominio                          | Carpeta `src/sites/<id>/` con `config.ts` y `demo.ts`, entrada en `sites` de `src/sites/index.ts`, agregarlo a la matriz `site` del CI y desplegar con `SITE_ID=<id>`. En el remoto, por el SQL Editor y en este orden: crear el condominio (`private/<id>/community.sql`: fila en `communities` y `community_settings`; el seed nunca se aplica al remoto), la carga inicial (`npm run db:residents`) y el directorio (`npm run db:directory`). |
+| Nuevo módulo (muro, eventos, mantención) | Tipos en `types/content.ts` → reglas puras en `lib/<modulo>.ts` con tests → funciones en `lib/data.ts` → componentes en `components/<modulo>/` → clave en `ModuleKey`, `modules` y `labels` → página en `(app)/<ruta>/` con `notFound()` si no está contratado y aviso si está apagado (`getEnabledModules()`) → descripción en `moduleDescriptions` de `(app)/administracion/page.tsx` → `moduleHrefs` e ícono en `lib/navigation.ts`.          |
+| Dato nuevo en la base                    | Migración en `supabase/migrations/` (con RLS y en el arreglo de auditoría) + test pgTAP → `npm run db:types` → método en `DataStore` (`lib/store/types.ts`) implementado en `memory.ts` y `supabase.ts` → función en `lib/data.ts`. Si el modo demo lo necesita, datos en `demo.ts` y `npm run db:seed`.                                                                                                                                         |
+| Sección que alguna comunidad no tiene    | Clave en `FeatureKey` → módulo padre en `featureParents` (`lib/features.ts`) → valor en `features` de cada `config.ts` → nombre y descripción en `features` de `(app)/administracion/page.tsx` → mostrarla solo si `getEnabledFeatures()` la da encendida.                                                                                                                                                                                       |
+| Recurso externo (script, iframe, API)    | Agregar el dominio a la directiva de `contentSecurityPolicy` en `next.config.ts`.                                                                                                                                                                                                                                                                                                                                                                |
 
 ## Variables de entorno y secretos
 
@@ -207,6 +208,7 @@ Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modul
     ```
   - Los comentarios existentes se migran a esta sintaxis solo cuando se toca ese archivo.
 - **Dependencias:** agregar o quitar solo con `npm install <paquete>` / `npm uninstall <paquete>`, sin editar `package.json` a mano, para que `package-lock.json` quede consistente.
+- **Formato con Prettier** (`prettier.config.mjs`): ancho 120, opciones por defecto y clases de Tailwind ordenadas solas (`prettier-plugin-tailwindcss`, que lee los tokens de `globals.css`). No se formatea a mano ni se discute el formato: `npm run format` (o el editor al guardar) y el CI lo exige con `format:check`. `eslint-config-prettier` apaga las reglas de ESLint que chocarían. Lo generado (`src/types/database.ts`, `supabase/seed.sql`) y la plantilla del correo quedan fuera (`.prettierignore`). Un commit que solo reformatea va en `.git-blame-ignore-revs` (`git config blame.ignoreRevsFile .git-blame-ignore-revs`).
 - Commits pequeños y descriptivos; no commitear sin que `npm run build` pase.
 - **Mensajes de commit con [Conventional Commits](https://www.conventionalcommits.org/es/):** `<type>(<scope opcional>): <qué se hizo>`. El `type` va en inglés y en minúscula; la descripción, en español, en presente o imperativo, sin punto final y en menos de 72 caracteres. Si hace falta más detalle, va en el cuerpo, separado por una línea en blanco.
   - Tipos: `feat` (funcionalidad nueva), `fix` (corrección), `style` (cambios visuales o de formato sin cambiar la lógica), `refactor`, `perf`, `test`, `docs`, `build` (dependencias, Next.js, Node), `ci` (GitHub Actions, rulesets) y `chore` (mantención, contenido, imágenes).

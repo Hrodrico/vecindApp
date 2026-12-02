@@ -95,7 +95,16 @@ export function visitorEntryItems(
       notes: options.withRut && entry.notes ? entry.notes.split("\n") : undefined,
       // * Patente y RUT con y sin separadores (o el documento extranjero): se encuentran como sea que se escriban.
       searchText: options.withRut
-        ? normalizeSearch([name, unitLabel, entry.plate ?? "", entry.rut?.replace("-", "") ?? "", entry.rut ?? "", entry.foreignId ?? ""].join(" "))
+        ? normalizeSearch(
+            [
+              name,
+              unitLabel,
+              entry.plate ?? "",
+              entry.rut?.replace("-", "") ?? "",
+              entry.rut ?? "",
+              entry.foreignId ?? "",
+            ].join(" "),
+          )
         : undefined,
     };
   });

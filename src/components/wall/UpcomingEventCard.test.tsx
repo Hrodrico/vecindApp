@@ -14,7 +14,9 @@ const event = {
 describe("UpcomingEventCard", () => {
   it("muestra cuándo, dónde y el enlace para inscribirse fuera de la app", () => {
     render(<UpcomingEventCard event={event} />);
-    expect(screen.getByRole("region", { name: "Navidad en la plaza" })).toHaveTextContent("sáb 20 dic, 19:00 · Plaza central");
+    expect(screen.getByRole("region", { name: "Navidad en la plaza" })).toHaveTextContent(
+      "sáb 20 dic, 19:00 · Plaza central",
+    );
     const link = screen.getByRole("link", { name: "Inscribirse o más información" });
     expect(link).toHaveAttribute("href", event.linkUrl);
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -24,7 +26,9 @@ describe("UpcomingEventCard", () => {
     const { rerender } = render(<UpcomingEventCard event={event} dismissAction={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Ocultar el aviso de Navidad en la plaza" })).toBeInTheDocument();
     rerender(<UpcomingEventCard event={event} deleteAction={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Quitar el aviso de Navidad en la plaza para todos" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Quitar el aviso de Navidad en la plaza para todos" }),
+    ).toBeInTheDocument();
   });
 });
 

@@ -44,13 +44,28 @@ import type { ReservationFormState } from "@/components/parking/ReservationForm"
 import type { StaffReservationState } from "@/components/parking/AllReservationsList";
 import type { KnownVisitor, VisitorFormState } from "@/components/visitors/VisitorEntryForm";
 import type { VisitorExitState } from "@/components/visitors/VisitorEntryList";
-import { ACTIVE_UNIT_COOKIE, DEMO_ROLE_COOKIE, DEMO_UNIT_COOKIE, demoMode, getSession, LOGIN_PATH } from "@/lib/session";
+import {
+  ACTIVE_UNIT_COOKIE,
+  DEMO_ROLE_COOKIE,
+  DEMO_UNIT_COOKIE,
+  demoMode,
+  getSession,
+  LOGIN_PATH,
+} from "@/lib/session";
 
 const MINUTE = 60_000;
-const cookieOptions = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+} as const;
 
 /** Reserva un estacionamiento para la vivienda del residente. Las reglas se validan en el servidor. */
-export async function reserveParkingAction(_prev: ReservationFormState, formData: FormData): Promise<ReservationFormState> {
+export async function reserveParkingAction(
+  _prev: ReservationFormState,
+  formData: FormData,
+): Promise<ReservationFormState> {
   const { resident, unit } = await getSession();
   if (!unit) return { status: "error", message: "Las reservas son por vivienda y tu perfil no tiene una asignada." };
   if (!(await getEnabledModules()).parking) {
@@ -107,13 +122,15 @@ export async function staffReservationAction(
   formData: FormData,
 ): Promise<StaffReservationState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "parking:cancel-any")) return { status: "error", message: "Tu perfil no puede cancelar reservas de otras viviendas." };
+  if (!can(resident.role, "parking:cancel-any"))
+    return { status: "error", message: "Tu perfil no puede cancelar reservas de otras viviendas." };
   if (!(await getEnabledModules()).parking) {
     return { status: "error", message: "Las reservas de estacionamientos están desactivadas por la administración." };
   }
   const now = new Date();
   const before = await staffCancelParkingReservation(String(formData.get("id") ?? ""), now);
-  if (!before) return { status: "error", message: "La reserva ya no está vigente: puede que alguien la haya cancelado antes." };
+  if (!before)
+    return { status: "error", message: "La reserva ya no está vigente: puede que alguien la haya cancelado antes." };
   refresh();
 
   const spotLabel = site.parking.spots.find((spot) => spot.id === before.spotId)?.label ?? before.spotId;
@@ -152,7 +169,8 @@ export async function staffReservationAction(
  */
 export async function registerVisitorAction(_prev: VisitorFormState, formData: FormData): Promise<VisitorFormState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage")) return { status: "error", message: "Tu perfil no puede registrar visitas." };
+  if (!can(resident.role, "visitors:manage"))
+    return { status: "error", message: "Tu perfil no puede registrar visitas." };
   if (!(await getEnabledModules()).visitors) {
     return { status: "error", message: "El registro de visitas está desactivado por la administración." };
   }
@@ -191,7 +209,11 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       note = ` Ocupa el ${spotLabel} con la reserva de la vivienda hasta las ${time(new Date(reservation.endsAt))}.`;
     } else {
       const occupancy = visitorOccupancy(await getBusySlots(now), input.spotId, now, site.parking.rules.maxHours);
-      const taken = { status: "error" as const, message: "Revisa los campos marcados.", fieldErrors: { spotId: `El ${spotLabel} está ocupado ahora. Elige otro.` } };
+      const taken = {
+        status: "error" as const,
+        message: "Revisa los campos marcados.",
+        fieldErrors: { spotId: `El ${spotLabel} está ocupado ahora. Elige otro.` },
+      };
       if (!occupancy) return taken;
       // * Un servicio no cuenta para el límite de la vivienda; una visita sí, pero entra igual aunque lo pase.
       const countsTowardLimit = visitorKindCountsTowardLimit[input.kind];
@@ -207,7 +229,9 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       reservationId = created.reservationId;
       note =
         ` Ocupa el ${spotLabel} hasta las ${time(occupancy.endsAt)}` +
-        (occupancy.shortened ? ": desde esa hora lo tiene reservado otra vivienda." : ` (${site.parking.rules.maxHours} h).`);
+        (occupancy.shortened
+          ? ": desde esa hora lo tiene reservado otra vivienda."
+          : ` (${site.parking.rules.maxHours} h).`);
       const { maxActivePerUnit } = site.parking.rules;
       const load = currentForUnit(unitReservations, input.unitId, now).length;
       if (countsTowardLimit && load >= maxActivePerUnit) {
@@ -232,10 +256,16 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
 }
 
 /** Datos del último ingreso con esa patente, ese RUT o ese documento, para no volver a escribirlos (visitas frecuentes). */
-export async function findVisitorAction(query: { plate?: string; rut?: string; foreignId?: string }): Promise<KnownVisitor | null> {
+export async function findVisitorAction(query: {
+  plate?: string;
+  rut?: string;
+  foreignId?: string;
+}): Promise<KnownVisitor | null> {
   const { resident } = await getSession();
   if (!can(resident.role, "visitors:manage")) return null;
-  const plate = query.plate ? (normalizePlate(query.plate) ?? normalizePlate(query.plate, { foreign: true }) ?? undefined) : undefined;
+  const plate = query.plate
+    ? (normalizePlate(query.plate) ?? normalizePlate(query.plate, { foreign: true }) ?? undefined)
+    : undefined;
   const rut = query.rut ? (normalizeRut(query.rut) ?? undefined) : undefined;
   const foreignId = query.foreignId ? (normalizeForeignId(query.foreignId) ?? undefined) : undefined;
   if (!plate && !rut && !foreignId) return null;
@@ -255,9 +285,13 @@ export async function findVisitorAction(query: { plate?: string; rut?: string; f
 }
 
 /** Registra la salida de una visita y libera la reserva en curso que ocupaba. */
-export async function registerVisitorExitAction(_prev: VisitorExitState, formData: FormData): Promise<VisitorExitState> {
+export async function registerVisitorExitAction(
+  _prev: VisitorExitState,
+  formData: FormData,
+): Promise<VisitorExitState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage")) return { status: "error", message: "Tu perfil no puede registrar salidas." };
+  if (!can(resident.role, "visitors:manage"))
+    return { status: "error", message: "Tu perfil no puede registrar salidas." };
   const result = await registerVisitorExit(String(formData.get("id") ?? ""), new Date());
   if (!result) return { status: "error", message: "Esa visita ya tenía su salida registrada." };
   refresh();
@@ -273,14 +307,17 @@ export async function registerVisitorExitAction(_prev: VisitorExitState, formDat
  */
 export async function extendVisitorStayAction(_prev: VisitorExitState, formData: FormData): Promise<VisitorExitState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage")) return { status: "error", message: "Tu perfil no puede extender plazos." };
+  if (!can(resident.role, "visitors:manage"))
+    return { status: "error", message: "Tu perfil no puede extender plazos." };
   if (!(await getEnabledModules()).visitors) {
     return { status: "error", message: "El registro de visitas está desactivado por la administración." };
   }
   const hours = Number(formData.get("hours"));
-  if (!site.visitors.extendHourOptions.includes(hours)) return { status: "error", message: "Elige cuántas horas extender." };
+  if (!site.visitors.extendHourOptions.includes(hours))
+    return { status: "error", message: "Elige cuántas horas extender." };
   const note = String(formData.get("note") ?? "").trim();
-  if (note.length > MAX_VISITOR_NOTE) return { status: "error", message: `La nota puede tener como máximo ${MAX_VISITOR_NOTE} caracteres.` };
+  if (note.length > MAX_VISITOR_NOTE)
+    return { status: "error", message: `La nota puede tener como máximo ${MAX_VISITOR_NOTE} caracteres.` };
 
   const now = new Date();
   const id = String(formData.get("id") ?? "");

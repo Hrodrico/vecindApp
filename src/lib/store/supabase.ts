@@ -1,7 +1,20 @@
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
-import type { AuditAction, AuditEntry, ParkingReservation, Person, PersonInput, Resident, Unit, Vehicle, VisitorEntry, WallAuthor, WallComment, WallPost } from "@/types/content";
+import type {
+  AuditAction,
+  AuditEntry,
+  ParkingReservation,
+  Person,
+  PersonInput,
+  Resident,
+  Unit,
+  Vehicle,
+  VisitorEntry,
+  WallAuthor,
+  WallComment,
+  WallPost,
+} from "@/types/content";
 import type { Database } from "@/types/database";
 import { duplicateMessages, type ChangeResult, type DataStore } from "./types";
 
@@ -16,10 +29,19 @@ const communityId = activeSiteId;
 
 type ReservationRow = Pick<
   Database["public"]["Tables"]["parking_reservations"]["Row"],
-  "id" | "spot_id" | "unit_id" | "person_id" | "starts_at" | "ends_at" | "created_at" | "cancelled_at" | "counts_toward_limit"
+  | "id"
+  | "spot_id"
+  | "unit_id"
+  | "person_id"
+  | "starts_at"
+  | "ends_at"
+  | "created_at"
+  | "cancelled_at"
+  | "counts_toward_limit"
 >;
 
-const RESERVATION_COLUMNS = "id, spot_id, unit_id, person_id, starts_at, ends_at, created_at, cancelled_at, counts_toward_limit";
+const RESERVATION_COLUMNS =
+  "id, spot_id, unit_id, person_id, starts_at, ends_at, created_at, cancelled_at, counts_toward_limit";
 
 // * Postgres devuelve "2026-12-01 16:00:00+00"; la app trabaja con ISO en UTC ("…Z").
 const iso = (value: string) => new Date(value).toISOString();
@@ -130,11 +152,19 @@ async function withLikes(
     body: post.body,
     tagId: post.tag_id ?? undefined,
     publishedAt: iso(post.published_at),
-    photos: post.wall_photos.toSorted((a, b) => a.sort_order - b.sort_order).map(({ id, width, height, sort_order }) => ({ id, width, height, sortOrder: sort_order })),
+    photos: post.wall_photos
+      .toSorted((a, b) => a.sort_order - b.sort_order)
+      .map(({ id, width, height, sort_order }) => ({ id, width, height, sortOrder: sort_order })),
     likeCount: likes.filter((like) => like.post_id === post.id).length,
     likedByMe: likes.some((like) => like.post_id === post.id && like.person_id === viewerId),
     comments: post.wall_comments
-      .map((c): WallComment => ({ id: c.id, postId: c.post_id, author: toAuthor(c), body: c.body, createdAt: iso(c.created_at) }))
+      .map((c): WallComment => ({
+        id: c.id,
+        postId: c.post_id,
+        author: toAuthor(c),
+        body: c.body,
+        createdAt: iso(c.created_at),
+      }))
       .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
   }));
 }
@@ -169,7 +199,10 @@ function changeError(what: string, error: { code?: string; message: string }): C
     return { ok: false, message: field ? duplicateMessages[field] : duplicateMessages.membership };
   }
   if (error.code === "42501") {
-    return { ok: false, message: error.message.includes("row-level security") ? `No tienes permiso para ${what}.` : error.message };
+    return {
+      ok: false,
+      message: error.message.includes("row-level security") ? `No tienes permiso para ${what}.` : error.message,
+    };
   }
   fail(what, error);
 }
@@ -201,15 +234,13 @@ export const supabaseStore: DataStore = {
       .select("id, full_name, email, role, unit_members(unit_id)")
       .eq("community_id", communityId);
     if (error) fail("leer los residentes", error);
-    return data.map(
-      (person): Resident => ({
-        id: person.id,
-        name: person.full_name,
-        email: person.email ?? "",
-        unitId: person.unit_members[0]?.unit_id,
-        role: person.role,
-      }),
-    );
+    return data.map((person): Resident => ({
+      id: person.id,
+      name: person.full_name,
+      email: person.email ?? "",
+      unitId: person.unit_members[0]?.unit_id,
+      role: person.role,
+    }));
   },
 
   async getPeople() {
@@ -219,24 +250,25 @@ export const supabaseStore: DataStore = {
       .select("id, full_name, email, phone, rut, foreign_id, role, active, unit_members(unit_id, relation)")
       .eq("community_id", communityId);
     if (error) fail("leer las personas", error);
-    return data.map(
-      (person): Person => ({
-        id: person.id,
-        name: person.full_name,
-        email: person.email ?? undefined,
-        phone: person.phone ?? undefined,
-        rut: person.rut ?? undefined,
-        foreignId: person.foreign_id ?? undefined,
-        role: person.role,
-        active: person.active,
-        memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
-      }),
-    );
+    return data.map((person): Person => ({
+      id: person.id,
+      name: person.full_name,
+      email: person.email ?? undefined,
+      phone: person.phone ?? undefined,
+      rut: person.rut ?? undefined,
+      foreignId: person.foreign_id ?? undefined,
+      role: person.role,
+      active: person.active,
+      memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
+    }));
   },
 
   async getVehicles() {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.from("vehicles").select("id, unit_id, plate").eq("community_id", communityId);
+    const { data, error } = await supabase
+      .from("vehicles")
+      .select("id, unit_id, plate")
+      .eq("community_id", communityId);
     if (error) fail("leer las patentes", error);
     return data.map((vehicle): Vehicle => ({ id: vehicle.id, unitId: vehicle.unit_id, plate: vehicle.plate }));
   },
@@ -274,15 +306,23 @@ export const supabaseStore: DataStore = {
 
   async setMembership(personId, membership) {
     const supabase = await createSupabaseClient();
-    const { error } = await supabase
-      .from("unit_members")
-      .upsert({ community_id: communityId, person_id: personId, unit_id: membership.unitId, relation: membership.relation });
+    const { error } = await supabase.from("unit_members").upsert({
+      community_id: communityId,
+      person_id: personId,
+      unit_id: membership.unitId,
+      relation: membership.relation,
+    });
     return error ? changeError("guardar la vivienda", error) : { ok: true };
   },
 
   async removeMembership(personId, unitId) {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.from("unit_members").delete().eq("person_id", personId).eq("unit_id", unitId).select("person_id");
+    const { data, error } = await supabase
+      .from("unit_members")
+      .delete()
+      .eq("person_id", personId)
+      .eq("unit_id", unitId)
+      .select("person_id");
     if (error) return changeError("quitar a la persona de la vivienda", error);
     return data.length ? { ok: true } : notAllowed;
   },
@@ -314,22 +354,22 @@ export const supabaseStore: DataStore = {
       .in("action", actions);
     if (tables?.length) query = query.in("table_name", tables);
     const from = (page - 1) * perPage;
-    const { data, error, count } = await query.order("created_at", { ascending: false }).range(from, from + perPage - 1);
+    const { data, error, count } = await query
+      .order("created_at", { ascending: false })
+      .range(from, from + perPage - 1);
     if (error) fail("leer la auditoría", error);
     return {
       total: count ?? 0,
-      entries: data.map(
-        (row): AuditEntry => ({
-          id: String(row.id),
-          table: row.table_name,
-          recordId: row.record_id ?? undefined,
-          action: row.action as AuditAction,
-          actorId: row.actor_person_id ?? undefined,
-          oldData: (row.old_data as Record<string, unknown> | null) ?? undefined,
-          newData: (row.new_data as Record<string, unknown> | null) ?? undefined,
-          createdAt: iso(row.created_at),
-        }),
-      ),
+      entries: data.map((row): AuditEntry => ({
+        id: String(row.id),
+        table: row.table_name,
+        recordId: row.record_id ?? undefined,
+        action: row.action as AuditAction,
+        actorId: row.actor_person_id ?? undefined,
+        oldData: (row.old_data as Record<string, unknown> | null) ?? undefined,
+        newData: (row.new_data as Record<string, unknown> | null) ?? undefined,
+        createdAt: iso(row.created_at),
+      })),
     };
   },
 
@@ -426,7 +466,10 @@ export const supabaseStore: DataStore = {
         const spot = config.parking.spots.find((s) => s.id === request.spotId);
         return {
           ok: false,
-          error: { code: "spot-taken", message: `${spot?.label ?? "El estacionamiento"} ya está reservado en ese horario.` },
+          error: {
+            code: "spot-taken",
+            message: `${spot?.label ?? "El estacionamiento"} ya está reservado en ese horario.`,
+          },
         };
       }
       // * 42501: RLS lo rechazó (estacionamiento inactivo o vivienda ajena).
@@ -446,7 +489,11 @@ export const supabaseStore: DataStore = {
   // * La base verifica el perfil (conserjería, administración o super administrador) y usa su propio "ahora".
   async staffCancelParkingReservation(id) {
     const supabase = await createSupabaseClient();
-    const { data: before } = await supabase.from("parking_reservations").select(RESERVATION_COLUMNS).eq("id", id).maybeSingle();
+    const { data: before } = await supabase
+      .from("parking_reservations")
+      .select(RESERVATION_COLUMNS)
+      .eq("id", id)
+      .maybeSingle();
     if (!before) return null;
     const { data: done, error } = await supabase.rpc("cancel_parking_reservation", { p_id: id });
     return !error && done === true ? toReservation(before) : null;
@@ -536,7 +583,11 @@ export const supabaseStore: DataStore = {
   // * La base verifica el perfil y usa su propio "ahora"; la restricción de exclusión evita el choque.
   async extendVisitorStay(id, until, note) {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.rpc("extend_visitor_stay", { p_id: id, p_until: until.toISOString(), p_note: note });
+    const { data, error } = await supabase.rpc("extend_visitor_stay", {
+      p_id: id,
+      p_until: until.toISOString(),
+      p_note: note,
+    });
     if (error?.code === "23P01") return "taken";
     if (error?.code === "22023") return "not-found";
     if (error) fail("extender el plazo de la visita", error);
@@ -571,7 +622,11 @@ export const supabaseStore: DataStore = {
 
   async getWallTagUsage() {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.from("wall_posts").select("tag_id").eq("community_id", communityId).not("tag_id", "is", null);
+    const { data, error } = await supabase
+      .from("wall_posts")
+      .select("tag_id")
+      .eq("community_id", communityId)
+      .not("tag_id", "is", null);
     if (error) fail("contar las publicaciones por etiqueta", error);
     const usage: Record<string, number> = {};
     for (const { tag_id } of data) if (tag_id) usage[tag_id] = (usage[tag_id] ?? 0) + 1;
@@ -663,7 +718,10 @@ export const supabaseStore: DataStore = {
 
   async publishWallPost(postId) {
     const supabase = await createSupabaseClient();
-    const { error } = await supabase.from("wall_posts").update({ published_at: new Date().toISOString() }).eq("id", postId);
+    const { error } = await supabase
+      .from("wall_posts")
+      .update({ published_at: new Date().toISOString() })
+      .eq("id", postId);
     if (error) fail("publicar", error);
   },
 
@@ -710,16 +768,21 @@ export const supabaseStore: DataStore = {
     if (!photo) return null;
     const { data: file } = await supabase.storage.from(WALL_BUCKET).download(photo.storage_path);
     if (!file) return null;
-    return { bytes: new Uint8Array(await file.arrayBuffer()), type: photo.storage_path.endsWith(".jpg") ? "image/jpeg" : "image/webp" };
+    return {
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      type: photo.storage_path.endsWith(".jpg") ? "image/jpeg" : "image/webp",
+    };
   },
 
   async setWallLike(postId, personId, liked) {
     const supabase = await createSupabaseClient();
     const { error } = liked
-      ? await supabase.from("wall_likes").upsert(
-          { community_id: communityId, post_id: postId, person_id: personId },
-          { onConflict: "post_id,person_id", ignoreDuplicates: true },
-        )
+      ? await supabase
+          .from("wall_likes")
+          .upsert(
+            { community_id: communityId, post_id: postId, person_id: personId },
+            { onConflict: "post_id,person_id", ignoreDuplicates: true },
+          )
       : await supabase.from("wall_likes").delete().eq("post_id", postId).eq("person_id", personId);
     if (error) fail("guardar el me gusta", error);
   },
@@ -783,7 +846,11 @@ export const supabaseStore: DataStore = {
   async getCommunityDirectory() {
     const supabase = await createSupabaseClient();
     const [groups, contacts, account, links, notes] = await Promise.all([
-      supabase.from("directory_groups").select("id, title, email, phone").eq("community_id", communityId).order("sort_order"),
+      supabase
+        .from("directory_groups")
+        .select("id, title, email, phone")
+        .eq("community_id", communityId)
+        .order("sort_order"),
       supabase
         .from("directory_contacts")
         .select("group_id, name, role_title, unit_label, phone, email")
@@ -794,7 +861,11 @@ export const supabaseStore: DataStore = {
         .select("holder, tax_id, bank, account_type, account_number")
         .eq("community_id", communityId)
         .maybeSingle(),
-      supabase.from("directory_links").select("id, label, url, description").eq("community_id", communityId).order("sort_order"),
+      supabase
+        .from("directory_links")
+        .select("id, label, url, description")
+        .eq("community_id", communityId)
+        .order("sort_order"),
       supabase.from("directory_notes").select("id, title, body").eq("community_id", communityId).order("sort_order"),
     ]);
     const error = groups.error ?? contacts.error ?? account.error ?? links.error ?? notes.error;

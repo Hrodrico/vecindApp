@@ -33,7 +33,7 @@ export function CommentForm({ postId, maxLength, action }: Props) {
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100 disabled:opacity-50"
+          className="min-h-11 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50 motion-reduce:active:scale-100"
         >
           Comentar
         </button>

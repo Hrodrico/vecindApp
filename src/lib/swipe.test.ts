@@ -66,7 +66,15 @@ describe("releaseVelocity", () => {
   });
 
   it("es cero si el puntero se detuvo antes de soltar", () => {
-    expect(releaseVelocity([{ x: 0, time: 0 }, { x: 50, time: 10 }], 500)).toBe(0);
+    expect(
+      releaseVelocity(
+        [
+          { x: 0, time: 0 },
+          { x: 50, time: 10 },
+        ],
+        500,
+      ),
+    ).toBe(0);
   });
 });
 

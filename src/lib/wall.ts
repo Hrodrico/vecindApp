@@ -83,7 +83,10 @@ export function isPhotoOrder(photos: { id: string }[], order: string[]): boolean
 }
 
 /** Valida una foto ya subida contra las reglas del condominio. Devuelve el error o null. */
-export function validatePhoto(bytes: Uint8Array, rules: WallRules): { ok: true; info: PhotoInfo } | { ok: false; message: string } {
+export function validatePhoto(
+  bytes: Uint8Array,
+  rules: WallRules,
+): { ok: true; info: PhotoInfo } | { ok: false; message: string } {
   const info = photoInfo(bytes);
   if (!info || info.width === 0 || info.height === 0) {
     return { ok: false, message: "La foto no es una imagen válida (WebP o JPEG)." };
@@ -104,12 +107,18 @@ export function formatBytes(bytes: number): string {
 export type PostInput = { title: string; body: string; tagId?: string };
 
 /** `currentTagId`: al editar, la publicación conserva su etiqueta aunque ya esté desactivada. */
-export function parsePost(fields: { title: string; body: string; tagId: string }, tags: WallTag[], currentTagId?: string) {
+export function parsePost(
+  fields: { title: string; body: string; tagId: string },
+  tags: WallTag[],
+  currentTagId?: string,
+) {
   const title = fields.title.trim();
   const body = fields.body.trim();
   if (!title) return { ok: false as const, message: "Escribe un título." };
-  if (title.length > MAX_TITLE) return { ok: false as const, message: `El título tiene como máximo ${MAX_TITLE} caracteres.` };
-  if (body.length > MAX_BODY) return { ok: false as const, message: `El texto tiene como máximo ${MAX_BODY} caracteres.` };
+  if (title.length > MAX_TITLE)
+    return { ok: false as const, message: `El título tiene como máximo ${MAX_TITLE} caracteres.` };
+  if (body.length > MAX_BODY)
+    return { ok: false as const, message: `El texto tiene como máximo ${MAX_BODY} caracteres.` };
   // * Solo etiquetas activas: las desactivadas se conservan en publicaciones antiguas, pero no se usan en nuevas.
   if (fields.tagId && !tags.some((tag) => tag.id === fields.tagId && (tag.active || tag.id === currentTagId))) {
     return { ok: false as const, message: "Elige una etiqueta de la lista." };
@@ -120,14 +129,16 @@ export function parsePost(fields: { title: string; body: string; tagId: string }
 export function parseComment(value: string) {
   const body = value.trim();
   if (!body) return { ok: false as const, message: "Escribe un comentario." };
-  if (body.length > MAX_COMMENT) return { ok: false as const, message: `El comentario tiene como máximo ${MAX_COMMENT} caracteres.` };
+  if (body.length > MAX_COMMENT)
+    return { ok: false as const, message: `El comentario tiene como máximo ${MAX_COMMENT} caracteres.` };
   return { ok: true as const, body };
 }
 
 export function parseTagName(value: string, tags: WallTag[], editingId?: string) {
   const name = value.trim();
   if (!name) return { ok: false as const, message: "Escribe el nombre de la etiqueta." };
-  if (name.length > MAX_TAG) return { ok: false as const, message: `El nombre tiene como máximo ${MAX_TAG} caracteres.` };
+  if (name.length > MAX_TAG)
+    return { ok: false as const, message: `El nombre tiene como máximo ${MAX_TAG} caracteres.` };
   if (tags.some((tag) => tag.id !== editingId && tag.name.toLowerCase() === name.toLowerCase())) {
     return { ok: false as const, message: "Ya existe una etiqueta con ese nombre." };
   }
@@ -154,7 +165,8 @@ export function parseUpcomingEvent(
   }
   const location = fields.location.trim();
   const note = fields.note.trim();
-  if (location.length > 120 || note.length > 500) return { ok: false as const, message: "El lugar o la nota son demasiado largos." };
+  if (location.length > 120 || note.length > 500)
+    return { ok: false as const, message: "El lugar o la nota son demasiado largos." };
   return {
     ok: true as const,
     input: {

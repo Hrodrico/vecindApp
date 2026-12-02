@@ -44,7 +44,10 @@ async function EditContent({ params }: Pick<PageProps<"/muro/[id]/editar">, "par
 
   return (
     <>
-      <Link href={wallPostHref(post.id)} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
+      <Link
+        href={wallPostHref(post.id)}
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+      >
         <ChevronLeftIcon className="h-4 w-4" />
         Volver a la publicación
       </Link>
@@ -53,7 +56,9 @@ async function EditContent({ params }: Pick<PageProps<"/muro/[id]/editar">, "par
       <WallPostEditForm
         post={{ id: post.id, title: post.title, body: post.body, tagId: post.tagId }}
         // * La etiqueta que ya tiene se ofrece aunque esté desactivada.
-        tags={tags.filter((tag) => tag.active || tag.id === post.tagId).map((tag) => ({ value: tag.id, label: tag.name }))}
+        tags={tags
+          .filter((tag) => tag.active || tag.id === post.tagId)
+          .map((tag) => ({ value: tag.id, label: tag.name }))}
         maxTitle={MAX_TITLE}
         maxBody={MAX_BODY}
         action={updateWallPostAction}

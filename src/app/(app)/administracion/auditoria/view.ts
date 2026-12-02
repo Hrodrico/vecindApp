@@ -1,6 +1,15 @@
 import { site } from "@/lib/site";
 import { formatMoment } from "@/lib/datetime";
-import { auditAreas, auditChanges, auditFilters, auditSentence, auditTarget, type AuditArea, type AuditContext, type AuditFilter } from "@/lib/audit";
+import {
+  auditAreas,
+  auditChanges,
+  auditFilters,
+  auditSentence,
+  auditTarget,
+  type AuditArea,
+  type AuditContext,
+  type AuditFilter,
+} from "@/lib/audit";
 import { roleLabels } from "@/lib/roles";
 import type { AuditEntry, Person, Unit } from "@/types/content";
 import type { AuditItem } from "@/components/audit/AuditList";
@@ -43,7 +52,11 @@ export function auditItems(entries: AuditEntry[], people: Person[], context: Aud
     return {
       id: entry.id,
       // * Con su perfil: deja claro si fue la administración, conserjería o un vecino.
-      actor: actor ? `${actor.name} (${roleLabels[actor.role]})` : entry.actorId ? "Una persona ya eliminada" : "El sistema",
+      actor: actor
+        ? `${actor.name} (${roleLabels[actor.role]})`
+        : entry.actorId
+          ? "Una persona ya eliminada"
+          : "El sistema",
       sentence: auditSentence(entry),
       target: auditTarget(entry, context) || undefined,
       when: formatMoment(new Date(entry.createdAt), context.now, context.locale, context.timeZone),
@@ -53,4 +66,3 @@ export function auditItems(entries: AuditEntry[], people: Person[], context: Aud
     };
   });
 }
-

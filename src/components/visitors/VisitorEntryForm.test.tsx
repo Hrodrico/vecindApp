@@ -43,7 +43,9 @@ describe("VisitorEntryForm", () => {
   it("advierte si la vivienda ya llegó al límite de reservas, salvo para un servicio", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u1" } });
-    expect(screen.getByText(/Casa 1 ya tiene 4 reservas de estacionamiento vigentes/)).toHaveTextContent("sería la 5.ª");
+    expect(screen.getByText(/Casa 1 ya tiene 4 reservas de estacionamiento vigentes/)).toHaveTextContent(
+      "sería la 5.ª",
+    );
     fireEvent.click(screen.getByRole("radio", { name: "Servicio" }));
     expect(screen.queryByText(/ya tiene 4 reservas/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Visita" }));
@@ -142,12 +144,18 @@ describe("VisitorEntryForm", () => {
   });
 
   it("envía los datos y tras registrar queda listo para la siguiente visita", async () => {
-    const action = vi.fn<Action>(async () => ({ status: "success", message: "Ingreso registrado: Juan Pérez a Casa 2.", entryId: "e1" }));
+    const action = vi.fn<Action>(async () => ({
+      status: "success",
+      message: "Ingreso registrado: Juan Pérez a Casa 2.",
+      entryId: "e1",
+    }));
     render(<VisitorEntryForm {...props} action={action} />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Ingreso registrado: Juan Pérez a Casa 2."));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Ingreso registrado: Juan Pérez a Casa 2."),
+    );
     expect(Object.fromEntries(action.mock.calls[0]?.[1] ?? [])).toMatchObject({
       unitId: "u2",
       kind: "visit",
@@ -170,7 +178,9 @@ describe("VisitorEntryForm", () => {
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
 
-    await waitFor(() => expect(screen.getByLabelText("Estacionamiento que ocupa")).toHaveAttribute("aria-invalid", "true"));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Estacionamiento que ocupa")).toHaveAttribute("aria-invalid", "true"),
+    );
     expect(screen.getByLabelText("Estacionamiento que ocupa")).toHaveAccessibleDescription(/está ocupado ahora/);
     expect(screen.getByLabelText("Nombre")).toHaveValue("Juan");
   });

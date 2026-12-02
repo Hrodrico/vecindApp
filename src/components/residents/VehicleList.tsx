@@ -33,7 +33,10 @@ export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction
       {plates.length ? (
         <ul aria-label={`Patentes de ${unitLabel}`} className="flex flex-wrap gap-2">
           {plates.map((vehicle) => (
-            <li key={vehicle.value} className="flex items-center gap-1 rounded-xl border border-border bg-background py-1 pr-1 pl-3">
+            <li
+              key={vehicle.value}
+              className="flex items-center gap-1 rounded-xl border border-border bg-background py-1 pr-1 pl-3"
+            >
               <span className="font-mono font-semibold">{vehicle.label}</span>
               <form action={remove}>
                 <input type="hidden" name="unitId" value={unitId} />

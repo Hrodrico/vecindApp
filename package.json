@@ -17,7 +17,9 @@
     "db:directory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/directory-sql.ts",
     "db:residents": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/residents-sql.ts",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
-    "test:e2e:supabase": "supabase db reset && E2E_BACKEND=supabase playwright test"
+    "test:e2e:supabase": "supabase db reset && E2E_BACKEND=supabase playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -44,7 +46,10 @@
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^10.16.0",
     "eslint-config-next": "16.4.6",
+    "eslint-config-prettier": "^10.1.9",
     "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "typescript": "~6.0.3",

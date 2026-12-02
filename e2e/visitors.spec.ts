@@ -47,7 +47,9 @@ test.describe("visitas", () => {
 
     await inside.getByRole("button", { name: `Registrar salida de ${visitor} Prueba` }).click();
     await expect(page.getByRole("status").filter({ hasText: "Salida registrada" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Salidas de hoy" })).toContainText(`${visitor} Prueba · ${unit.label}`);
+    await expect(page.getByRole("region", { name: "Salidas de hoy" })).toContainText(
+      `${visitor} Prueba · ${unit.label}`,
+    );
   });
 
   test("conserjería registra una visita extranjera con su pasaporte", { tag: CRITICAL }, async ({ page }, testInfo) => {
@@ -63,7 +65,9 @@ test.describe("visitas", () => {
     await page.getByLabel("Pasaporte o documento").fill("aab 123456");
     await page.getByLabel("Sin vehículo").check();
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(`${name} Pasaporte a ${otherUnit.label}`);
+    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(
+      `${name} Pasaporte a ${otherUnit.label}`,
+    );
 
     const inside = page.getByRole("region", { name: /Dentro del condominio/ });
     await expect(inside).toContainText("Documento AAB123456");
@@ -71,7 +75,9 @@ test.describe("visitas", () => {
     await expect(page.getByRole("status").filter({ hasText: "Salida registrada" })).toBeVisible();
   });
 
-  test("valida el RUT y la patente al salir del campo, en rojo, y no registra con errores", async ({ page }, testInfo) => {
+  test("valida el RUT y la patente al salir del campo, en rojo, y no registra con errores", async ({
+    page,
+  }, testInfo) => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
@@ -176,11 +182,15 @@ test.describe("visitas: mejoras", () => {
     await page.getByLabel("Patente", { exact: true }).fill("BBCC12");
     await page.getByLabel("Estacionamiento que ocupa").selectOption({ label: `${spot.label} · libre` });
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(`Ocupa el ${spot.label} hasta las`);
+    await expect(page.getByRole("status").filter({ hasText: "Ingreso registrado" })).toContainText(
+      `Ocupa el ${spot.label} hasta las`,
+    );
 
     // * En la ocupación aparece ocupado por esa vivienda.
     await page.goto("/estacionamientos/ocupacion");
-    await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${otherUnit.label}` })).toContainText("En curso");
+    await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${otherUnit.label}` })).toContainText(
+      "En curso",
+    );
 
     // * Conserjería ve el plazo y lo extiende con una nota (ej: quién lo autorizó).
     await page.goto("/visitas");
@@ -205,7 +215,9 @@ test.describe("visitas: mejoras", () => {
     await page.getByRole("button", { name: `Registrar salida de ${visitor}Auto Prueba` }).click();
     await expect(page.getByRole("status").filter({ hasText: "quedó libre" })).toBeVisible();
     await page.goto("/estacionamientos/ocupacion");
-    await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${otherUnit.label}` })).toContainText("Terminada");
+    await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${otherUnit.label}` })).toContainText(
+      "Terminada",
+    );
   });
 
   test("busca en el historial y completa los datos de una visita frecuente", async ({ page }, testInfo) => {
@@ -231,7 +243,9 @@ test.describe("visitas: mejoras", () => {
     await expect(page).toHaveURL(/\/visitas\/historial$/);
     await page.getByRole("searchbox", { name: "Buscar", exact: true }).fill(`${visitor.toLowerCase()}frecuente`);
     await page.getByRole("button", { name: "Buscar", exact: true }).click();
-    await expect(page.getByRole("region", { name: /visita/ })).toContainText(`${visitor}Frecuente Soto · ${unit.label}`);
+    await expect(page.getByRole("region", { name: /visita/ })).toContainText(
+      `${visitor}Frecuente Soto · ${unit.label}`,
+    );
   });
 
   test("escanear cédula se ofrece si está encendido en Administración", async ({ page }) => {

@@ -31,14 +31,7 @@ const controlClass =
  * con el puntero encima, con foco de teclado, al arrastrar, con el botón de pausa o si
  * el sistema pide reducir el movimiento (WCAG 2.2.2). Se desliza con el dedo o el mouse.
  */
-export function ImageCarousel({
-  images,
-  label,
-  sizes,
-  priority,
-  interval = 7000,
-  className = "aspect-[4/3]",
-}: Props) {
+export function ImageCarousel({ images, label, sizes, priority, interval = 7000, className = "aspect-[4/3]" }: Props) {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
@@ -148,20 +141,10 @@ export function ImageCarousel({
         </div>
 
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => step(-1)}
-            aria-label="Imagen anterior"
-            className={controlClass}
-          >
+          <button type="button" onClick={() => step(-1)} aria-label="Imagen anterior" className={controlClass}>
             <ChevronLeftIcon className="h-5 w-5" />
           </button>
-          <button
-            type="button"
-            onClick={() => step(1)}
-            aria-label="Imagen siguiente"
-            className={controlClass}
-          >
+          <button type="button" onClick={() => step(1)} aria-label="Imagen siguiente" className={controlClass}>
             <ChevronRightIcon className="h-5 w-5" />
           </button>
         </div>

@@ -36,7 +36,9 @@ export default function VisitorHistoryPage({ searchParams }: PageProps<"/visitas
           Volver a {site.labels.visitors.toLowerCase()}
         </Link>
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Historial de visitas</h1>
-        <p className="mt-1 text-muted">Busca por patente, nombre, apellido, RUT o vivienda, en las fechas que elijas.</p>
+        <p className="mt-1 text-muted">
+          Busca por patente, nombre, apellido, RUT o vivienda, en las fechas que elijas.
+        </p>
       </header>
       <Suspense fallback={<HistorySkeleton />}>
         <HistoryContent searchParams={searchParams} />
@@ -46,7 +48,12 @@ export default function VisitorHistoryPage({ searchParams }: PageProps<"/visitas
 }
 
 async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/historial">, "searchParams">) {
-  const [{ resident }, now, modules, params] = await Promise.all([getSession(), getNow(), getEnabledModules(), searchParams]);
+  const [{ resident }, now, modules, params] = await Promise.all([
+    getSession(),
+    getNow(),
+    getEnabledModules(),
+    searchParams,
+  ]);
   if (!modules.visitors || !can(resident.role, "visitors:manage")) notFound();
 
   const today = localDate(now, site.timeZone);
@@ -59,7 +66,9 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
   const fromDate = zonedToUtc(from, "00:00", site.timeZone);
   const toDate = zonedToUtc(addDays(to, 1), "00:00", site.timeZone);
   const [entries, units] = await Promise.all([
-    fromDate && toDate && fromDate < toDate ? getVisitorEntries({ from: fromDate, to: toDate, limit: MAX_RESULTS }) : [],
+    fromDate && toDate && fromDate < toDate
+      ? getVisitorEntries({ from: fromDate, to: toDate, limit: MAX_RESULTS })
+      : [],
     getUnits(),
   ]);
   const unitLabel = (id: string) => units.find((unit) => unit.id === id)?.label ?? id;
@@ -85,15 +94,32 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
           <label htmlFor="history-from" className="mb-1 block text-sm font-semibold">
             Desde
           </label>
-          <input id="history-from" name="desde" type="date" defaultValue={from} max={today} className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base" />
+          <input
+            id="history-from"
+            name="desde"
+            type="date"
+            defaultValue={from}
+            max={today}
+            className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
+          />
         </div>
         <div>
           <label htmlFor="history-to" className="mb-1 block text-sm font-semibold">
             Hasta
           </label>
-          <input id="history-to" name="hasta" type="date" defaultValue={to} max={today} className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base" />
+          <input
+            id="history-to"
+            name="hasta"
+            type="date"
+            defaultValue={to}
+            max={today}
+            className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
+          />
         </div>
-        <button type="submit" className="h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100">
+        <button
+          type="submit"
+          className="h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100"
+        >
           Buscar
         </button>
       </form>
@@ -110,7 +136,10 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
             Se muestran las {MAX_RESULTS} más recientes del período: acota las fechas para ver las anteriores.
           </p>
         )}
-        <VisitorEntryList items={visitorEntryItems(found, units, now, { withRut: true })} emptyText="No hay visitas que coincidan." />
+        <VisitorEntryList
+          items={visitorEntryItems(found, units, now, { withRut: true })}
+          emptyText="No hay visitas que coincidan."
+        />
       </section>
     </>
   );

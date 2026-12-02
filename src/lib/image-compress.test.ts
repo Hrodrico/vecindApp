@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { WallRules } from "@/types/site";
 import { firstAttempt, MAX_ATTEMPTS, nextAttempt } from "./image-compress";
 
-const rules: WallRules = { maxPhotosPerPost: 10, maxPhotoDimension: 1600, maxPhotoBytes: 500_000, photoQuality: 0.8, postsPerPage: 6, excerptLength: 120 };
+const rules: WallRules = {
+  maxPhotosPerPost: 10,
+  maxPhotoDimension: 1600,
+  maxPhotoBytes: 500_000,
+  photoQuality: 0.8,
+  postsPerPage: 6,
+  excerptLength: 120,
+};
 
 describe("firstAttempt", () => {
   it("reduce el lado mayor al máximo y mantiene la proporción", () => {

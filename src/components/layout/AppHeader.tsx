@@ -22,7 +22,17 @@ type Props = {
   menu?: ReactNode;
 };
 
-export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, themeToggle = false, actions, menu }: Props) {
+export function AppHeader({
+  name,
+  shortName,
+  logo,
+  logoDark,
+  mark,
+  navigation,
+  themeToggle = false,
+  actions,
+  menu,
+}: Props) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       <Container className="flex h-14 items-center justify-between gap-4 lg:h-16">
@@ -39,7 +49,15 @@ export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, t
                 loading="eager"
               />
               {logoDark && (
-                <Image src={logoDark} alt={name} width={0} height={0} sizes="200px" className="hidden h-9 w-auto dark:block" loading="eager" />
+                <Image
+                  src={logoDark}
+                  alt={name}
+                  width={0}
+                  height={0}
+                  sizes="200px"
+                  className="hidden h-9 w-auto dark:block"
+                  loading="eager"
+                />
               )}
             </>
           ) : (
@@ -49,7 +67,12 @@ export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, t
                 <span
                   aria-hidden
                   className="h-8 w-8 shrink-0 bg-primary"
-                  style={{ maskImage: `url(${mark})`, maskSize: "contain", maskRepeat: "no-repeat", maskPosition: "center" }}
+                  style={{
+                    maskImage: `url(${mark})`,
+                    maskSize: "contain",
+                    maskRepeat: "no-repeat",
+                    maskPosition: "center",
+                  }}
                 />
               )}
               <span className={`truncate ${shortName ? "hidden sm:inline" : ""}`}>{name}</span>

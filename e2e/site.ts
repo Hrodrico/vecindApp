@@ -20,5 +20,9 @@ export async function openNavigation(page: Page) {
 /** Va a una sección desde la navegación principal (en celular, abriendo antes el menú). */
 export async function goToSection(page: Page, label: string) {
   await openNavigation(page);
-  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: label }).filter({ visible: true }).click();
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("link", { name: label })
+    .filter({ visible: true })
+    .click();
 }

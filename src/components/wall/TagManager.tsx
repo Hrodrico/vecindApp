@@ -38,7 +38,6 @@ const secondaryButton =
 
 const posts = (count: number) => (count === 1 ? "1 publicación" : `${count} publicaciones`);
 
-
 /**
  * Mantenedor de etiquetas del muro (Navidad, Fiestas Patrias, Avisos…): crear, renombrar, activar o
  * desactivar y eliminar. Desactivar es lo recomendado para dejar de usar una: no toca lo publicado.
@@ -55,7 +54,14 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
           Nueva etiqueta
         </label>
         <div className="flex gap-2">
-          <input id="tag-new" name="name" required maxLength={maxLength} placeholder="Ej: Navidad" className={fieldClass} />
+          <input
+            id="tag-new"
+            name="name"
+            required
+            maxLength={maxLength}
+            placeholder="Ej: Navidad"
+            className={fieldClass}
+          />
           <button type="submit" disabled={pending} className={`${primaryButton} shrink-0`}>
             Crear
           </button>
@@ -72,7 +78,9 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
             <li key={tag.id} data-active={tag.active} className="space-y-3 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`font-semibold ${tag.active ? "" : "text-muted"}`}>{tag.name}</span>
-                <span className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold">{tag.active ? "Activa" : "Desactivada"}</span>
+                <span className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold">
+                  {tag.active ? "Activa" : "Desactivada"}
+                </span>
                 <span className="text-sm text-muted">{posts(tag.postCount)}</span>
               </div>
 
@@ -87,7 +95,14 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
                     <label htmlFor={`tag-${tag.id}`} className="sr-only">
                       Nuevo nombre de {tag.name}
                     </label>
-                    <input id={`tag-${tag.id}`} name="name" required maxLength={maxLength} defaultValue={tag.name} className={fieldClass} />
+                    <input
+                      id={`tag-${tag.id}`}
+                      name="name"
+                      required
+                      maxLength={maxLength}
+                      defaultValue={tag.name}
+                      className={fieldClass}
+                    />
                     <button type="submit" disabled={pending} className={`${primaryButton} shrink-0`}>
                       Guardar
                     </button>
@@ -111,7 +126,10 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
                   <summary aria-label={`Eliminar la etiqueta ${tag.name}`} className={secondaryButton}>
                     Eliminar…
                   </summary>
-                  <form action={formAction} className="mt-2 space-y-2 rounded-2xl border border-accent bg-accent/20 p-3 text-sm">
+                  <form
+                    action={formAction}
+                    className="mt-2 space-y-2 rounded-2xl border border-accent bg-accent/20 p-3 text-sm"
+                  >
                     <input type="hidden" name="id" value={tag.id} />
                     <input type="hidden" name="intent" value={intent.delete} />
                     <p>

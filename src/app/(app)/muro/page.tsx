@@ -23,7 +23,6 @@ export const metadata: Metadata = {
   title: site.labels.wall,
 };
 
-
 export default function WallPage({ searchParams }: PageProps<"/muro">) {
   if (!site.modules.wall) notFound();
 
@@ -41,7 +40,12 @@ export default function WallPage({ searchParams }: PageProps<"/muro">) {
 }
 
 async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchParams">) {
-  const [{ resident }, now, modules, params] = await Promise.all([getSession(), getNow(), getEnabledModules(), searchParams]);
+  const [{ resident }, now, modules, params] = await Promise.all([
+    getSession(),
+    getNow(),
+    getEnabledModules(),
+    searchParams,
+  ]);
   if (!modules.wall) {
     return (
       <p role="status" className="rounded-2xl border border-border bg-surface p-4">
@@ -64,11 +68,21 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
   const perPage = site.wall.postsPerPage;
   // * La página pedida puede no existir aún (ej: se borraron publicaciones): se acota tras saber el total.
   const requested = parsePage(params.pagina, Number.MAX_SAFE_INTEGER);
-  let { posts, total } = await getWallPosts({ tagId: tag?.id, offset: (requested - 1) * perPage, limit: perPage, viewerId: resident.id });
+  let { posts, total } = await getWallPosts({
+    tagId: tag?.id,
+    offset: (requested - 1) * perPage,
+    limit: perPage,
+    viewerId: resident.id,
+  });
   const pages = pageCount(total, perPage);
   const page = Math.min(requested, pages);
   if (page !== requested) {
-    ({ posts, total } = await getWallPosts({ tagId: tag?.id, offset: (page - 1) * perPage, limit: perPage, viewerId: resident.id }));
+    ({ posts, total } = await getWallPosts({
+      tagId: tag?.id,
+      offset: (page - 1) * perPage,
+      limit: perPage,
+      viewerId: resident.id,
+    }));
   }
   const hrefFor = (n: number) => {
     const query = new URLSearchParams();
@@ -98,10 +112,16 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
               discardAction={discardWallDraftAction}
             />
             <p className="flex flex-wrap gap-x-4">
-              <Link href={WALL_TAGS_HREF} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">
+              <Link
+                href={WALL_TAGS_HREF}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+              >
                 Etiquetas
               </Link>
-              <Link href={UPCOMING_EVENT_HREF} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">
+              <Link
+                href={UPCOMING_EVENT_HREF}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+              >
                 Próximo evento
               </Link>
             </p>
@@ -115,14 +135,20 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
           <TagFilter
             items={[
               { href: moduleHrefs.wall, label: "Todo", current: !tag },
-              ...filterTags.map((t) => ({ href: `${moduleHrefs.wall}?etiqueta=${t.id}`, label: t.name, current: t.id === tag?.id })),
+              ...filterTags.map((t) => ({
+                href: `${moduleHrefs.wall}?etiqueta=${t.id}`,
+                label: t.name,
+                current: t.id === tag?.id,
+              })),
             ]}
           />
         )}
 
         <PendingContent fallback={<WallGridSkeleton />}>
           {posts.length === 0 ? (
-            <p className="text-muted">{tag ? `Aún no hay publicaciones de ${tag.name}.` : "Aún no hay publicaciones en el muro."}</p>
+            <p className="text-muted">
+              {tag ? `Aún no hay publicaciones de ${tag.name}.` : "Aún no hay publicaciones en el muro."}
+            </p>
           ) : (
             <ul aria-label="Publicaciones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {wallPostTileItems(posts, tags, now).map((item) => (

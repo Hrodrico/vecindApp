@@ -37,7 +37,9 @@ export function AuditList({ items, emptyText }: Props) {
               <span className="font-semibold">{item.actor}</span> {item.sentence}
               {item.target && <span className="font-semibold"> {item.target}</span>}
             </p>
-            <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${toneClass[item.tone]}`}>{item.toneLabel}</span>
+            <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${toneClass[item.tone]}`}>
+              {item.toneLabel}
+            </span>
           </div>
           <p className="text-sm text-muted">{item.when}</p>
           {item.changes.length > 0 && (

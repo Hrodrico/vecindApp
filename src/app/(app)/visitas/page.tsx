@@ -21,7 +21,12 @@ import { Container } from "@/components/layout/Container";
 import { VisitorEntryForm } from "@/components/visitors/VisitorEntryForm";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
-import { extendVisitorStayAction, findVisitorAction, registerVisitorAction, registerVisitorExitAction } from "../actions";
+import {
+  extendVisitorStayAction,
+  findVisitorAction,
+  registerVisitorAction,
+  registerVisitorExitAction,
+} from "../actions";
 import { reservationsFromFor, spotOptions, stayAlerts, unitLoads, visitorEntryItems } from "./view";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
@@ -121,7 +126,10 @@ async function StaffView({ now }: { now: Date }) {
             hint: visitorKindHints[kind],
             countsTowardLimit: visitorKindCountsTowardLimit[kind],
           }))}
-          parkingOptions={visitorParkingOptions.map((option) => ({ value: option, label: visitorParkingLabels[option] }))}
+          parkingOptions={visitorParkingOptions.map((option) => ({
+            value: option,
+            label: visitorParkingLabels[option],
+          }))}
           spots={spotOptions(reservations, now, inside)}
           unitLoads={unitLoads(units, reservations, now)}
           maxPerUnit={site.parking.rules.maxActivePerUnit}
@@ -145,7 +153,10 @@ async function StaffView({ now }: { now: Date }) {
           exitAction={registerVisitorExitAction}
           searchLabel="Buscar por patente, nombre, RUT o vivienda"
           extendAction={extendVisitorStayAction}
-          extendOptions={site.visitors.extendHourOptions.map((hours) => ({ value: String(hours), label: `${hours} h` }))}
+          extendOptions={site.visitors.extendHourOptions.map((hours) => ({
+            value: String(hours),
+            label: `${hours} h`,
+          }))}
           maxNoteLength={MAX_VISITOR_NOTE}
         />
       </section>
@@ -154,8 +165,14 @@ async function StaffView({ now }: { now: Date }) {
         <h2 id="salidas-hoy" className="text-lg font-semibold">
           Salidas de hoy
         </h2>
-        <VisitorEntryList items={visitorEntryItems(left, units, now, { withRut: true })} emptyText="Nadie ha salido hoy." />
-        <Link href={VISITOR_HISTORY_HREF} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">
+        <VisitorEntryList
+          items={visitorEntryItems(left, units, now, { withRut: true })}
+          emptyText="Nadie ha salido hoy."
+        />
+        <Link
+          href={VISITOR_HISTORY_HREF}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+        >
           Ver el historial y buscar visitas anteriores
         </Link>
       </section>

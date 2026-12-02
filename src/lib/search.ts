@@ -5,12 +5,7 @@
 
 /** Sin tildes, en minúsculas y con un solo espacio entre palabras. */
 export function normalizeSearch(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 /** Palabras de lo que se escribió en el buscador; sin puntos ni guiones, para RUT y patentes. */

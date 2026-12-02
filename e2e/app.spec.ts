@@ -73,7 +73,9 @@ test.describe("app de vecinos", () => {
     for (const notice of notices) await expect(region).toContainText(notice.message);
   });
 
-  test("en celular la navegación es un menú desplegable; en escritorio, enlaces en el header", async ({ page }, testInfo) => {
+  test("en celular la navegación es un menú desplegable; en escritorio, enlaces en el header", async ({
+    page,
+  }, testInfo) => {
     await page.goto("/");
     const menuButton = page.getByRole("button", { name: "Abrir menú" });
     if (testInfo.project.name === "mobile") {
@@ -85,7 +87,10 @@ test.describe("app de vecinos", () => {
     } else {
       await expect(menuButton).toBeHidden();
     }
-    await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });
 
@@ -177,7 +182,12 @@ test.describe("PWA", () => {
     const response = await request.get("/manifest.webmanifest");
     expect(response.ok()).toBe(true);
     const manifest = await response.json();
-    expect(manifest).toMatchObject({ name: config.name, short_name: config.shortName, display: "standalone", start_url: "/" });
+    expect(manifest).toMatchObject({
+      name: config.name,
+      short_name: config.shortName,
+      display: "standalone",
+      start_url: "/",
+    });
     for (const icon of manifest.icons as { src: string }[]) {
       expect((await request.get(icon.src)).ok(), icon.src).toBe(true);
     }

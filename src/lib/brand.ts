@@ -1,7 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 
-const mimeTypes: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml" };
+const mimeTypes: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".svg": "image/svg+xml",
+};
 
 /**
  * Lee un archivo de /public como data URL, para usarlo dentro de ImageResponse (íconos).

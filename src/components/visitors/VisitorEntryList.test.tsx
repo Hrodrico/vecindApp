@@ -68,10 +68,12 @@ describe("VisitorEntryList", () => {
   });
 
   it("muestra el plazo y las notas, y extiende con las horas y la nota elegidas", async () => {
-    const extendAction = vi.fn<(state: VisitorExitState, formData: FormData) => Promise<VisitorExitState>>(async () => ({
-      status: "success",
-      message: "Plazo extendido hasta las 20:10.",
-    }));
+    const extendAction = vi.fn<(state: VisitorExitState, formData: FormData) => Promise<VisitorExitState>>(
+      async () => ({
+        status: "success",
+        message: "Plazo extendido hasta las 20:10.",
+      }),
+    );
     const overdue: VisitorEntryItem = {
       ...items[0],
       stay: { status: "overdue", label: "Plazo vencido hace 10 min (18:00): avisa a la administración" },

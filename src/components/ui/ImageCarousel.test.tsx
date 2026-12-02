@@ -19,10 +19,7 @@ const visibleImage = () => screen.getByRole("img");
 // jsdom no ejecuta animaciones CSS: se simula el fin de la barra de progreso. Sin AnimationEvent
 // en jsdom, React escucha el nombre con prefijo (en el navegador usa "animationend").
 const finishProgress = (container: HTMLElement) =>
-  fireEvent(
-    container.querySelector("[data-carousel-progress]")!,
-    new Event("webkitAnimationEnd", { bubbles: true }),
-  );
+  fireEvent(container.querySelector("[data-carousel-progress]")!, new Event("webkitAnimationEnd", { bubbles: true }));
 const progressState = (container: HTMLElement) =>
   container.querySelector<HTMLElement>("[data-carousel-progress]")!.style.animationPlayState;
 
@@ -50,9 +47,7 @@ describe("ImageCarousel", () => {
   });
 
   it("avanza al completarse la barra de progreso y la congela con el botón de pausa", () => {
-    const { container } = render(
-      <ImageCarousel images={images} label="Obras" sizes="100vw" interval={1000} />,
-    );
+    const { container } = render(<ImageCarousel images={images} label="Obras" sizes="100vw" interval={1000} />);
 
     expect(container.querySelector<HTMLElement>("[data-carousel-progress]")!.style.animation).toContain("1000ms");
     expect(progressState(container)).toBe("running");

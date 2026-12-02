@@ -2,13 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
-import {
-  demoDefaultResident,
-  demoResidentByUnit,
-  demoStaffMember,
-  getCurrentMember,
-  getUnit,
-} from "@/lib/data";
+import { demoDefaultResident, demoResidentByUnit, demoStaffMember, getCurrentMember, getUnit } from "@/lib/data";
 import { demoMode } from "@/lib/demo-mode";
 import { isRole, isStaff } from "@/lib/roles";
 import type { Resident, Unit } from "@/types/content";
@@ -50,7 +44,8 @@ async function demoSession(unitId: string | undefined, demoRole: string | undefi
   }
   const resident = (unitId && demoResidentByUnit(unitId)) || demoDefaultResident();
   const unit = resident.unitId ? await getUnit(resident.unitId) : undefined;
-  if (resident.unitId && !unit) throw new Error(`La vivienda ${resident.unitId} del residente ${resident.id} no existe.`);
+  if (resident.unitId && !unit)
+    throw new Error(`La vivienda ${resident.unitId} del residente ${resident.id} no existe.`);
   return {
     resident: isRole(demoRole) ? { ...resident, role: demoRole } : resident,
     unit: unit ?? null,

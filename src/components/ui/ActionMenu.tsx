@@ -5,7 +5,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CloseIcon, MoreVerticalIcon } from "@/components/ui/icons";
 
 /** Opción del menú: un enlace (ej: Editar, otra página) o un panel que se abre en la tarjeta. */
-export type MenuAction = { id: string; label: string } & ({ href: string; panel?: never } | { panel: ReactNode; href?: never });
+export type MenuAction = { id: string; label: string } & (
+  { href: string; panel?: never } | { panel: ReactNode; href?: never }
+);
 
 type Props = {
   /** Nombre accesible del botón, ej: 'Opciones de la publicación "Navidad"'. */
@@ -16,7 +18,8 @@ type Props = {
   className?: string;
 };
 
-const itemClass = "flex min-h-11 w-full items-center px-4 text-left font-semibold transition hover:bg-surface focus-visible:bg-surface";
+const itemClass =
+  "flex min-h-11 w-full items-center px-4 text-left font-semibold transition hover:bg-surface focus-visible:bg-surface";
 
 /**
  * Menú ⋮ de una tarjeta (publicación del muro, vecino…). Cada opción con panel lo abre a lo ancho de

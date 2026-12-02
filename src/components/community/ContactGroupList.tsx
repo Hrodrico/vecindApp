@@ -20,31 +20,18 @@ export function ContactGroupList({ groups }: Props) {
           <h3 id={`grupo-${group.id}`} className="font-semibold">
             {group.title}
           </h3>
-          <ContactActions
-            name={group.title}
-            phone={group.phone}
-            email={group.email}
-          />
+          <ContactActions name={group.title} phone={group.phone} email={group.email} />
           {group.contacts.length > 0 && (
             <ul className="mt-3 divide-y divide-border">
               {group.contacts.map((contact) => (
-                <li
-                  key={`${contact.name}-${contact.role ?? ""}`}
-                  className="py-2.5 first:pt-0 last:pb-0"
-                >
+                <li key={`${contact.name}-${contact.role ?? ""}`} className="py-2.5 first:pt-0 last:pb-0">
                   <p className="font-medium">{contact.name}</p>
                   {(contact.role || contact.unitLabel) && (
                     <p className="text-sm text-muted">
-                      {[contact.role, contact.unitLabel]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {[contact.role, contact.unitLabel].filter(Boolean).join(" · ")}
                     </p>
                   )}
-                  <ContactActions
-                    name={contact.name}
-                    phone={contact.phone}
-                    email={contact.email}
-                  />
+                  <ContactActions name={contact.name} phone={contact.phone} email={contact.email} />
                 </li>
               ))}
             </ul>
@@ -55,15 +42,7 @@ export function ContactGroupList({ groups }: Props) {
   );
 }
 
-function ContactActions({
-  name,
-  phone,
-  email,
-}: {
-  name: string;
-  phone?: string;
-  email?: string;
-}) {
+function ContactActions({ name, phone, email }: { name: string; phone?: string; email?: string }) {
   if (!phone && !email) return null;
   return (
     <>
@@ -79,11 +58,7 @@ function ContactActions({
             >
               {phone}
             </ActionLink>
-            <ActionLink
-              href={whatsappHref(phone)}
-              label={`WhatsApp a ${name}`}
-              external
-            >
+            <ActionLink href={whatsappHref(phone)} label={`WhatsApp a ${name}`} external>
               WhatsApp
             </ActionLink>
           </>

@@ -26,7 +26,10 @@ export function resolveToggles(contracted: Contracted, disabled: readonly string
 
   const featureKeys = Object.keys(contracted.features) as FeatureKey[];
   const features = Object.fromEntries(
-    featureKeys.map((key) => [key, contracted.features[key] && !disabled.includes(key) && modules[featureParents[key]]]),
+    featureKeys.map((key) => [
+      key,
+      contracted.features[key] && !disabled.includes(key) && modules[featureParents[key]],
+    ]),
   ) as Record<FeatureKey, boolean>;
 
   return { modules, features };

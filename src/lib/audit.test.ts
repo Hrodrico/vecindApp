@@ -3,7 +3,10 @@ import type { AuditEntry } from "@/types/content";
 import { auditChanges, auditSentence, auditTarget, parseAuditParams, type AuditContext } from "./audit";
 
 const context: AuditContext = {
-  units: new Map([["u7", "Casa 7"], ["u14", "Casa 14"]]),
+  units: new Map([
+    ["u7", "Casa 7"],
+    ["u14", "Casa 14"],
+  ]),
   people: new Map([["p1", "Ana Pérez"]]),
   spots: new Map([["3", "Estacionamiento 3"]]),
   now: new Date("2026-12-02T15:00:00Z"),
@@ -27,17 +30,40 @@ describe("auditSentence y auditTarget", () => {
   });
 
   it("usa un verbo más claro para cancelar, dar de baja o registrar una salida", () => {
-    expect(auditSentence(entry({ table: "parking_reservations", action: "UPDATE", oldData: { cancelled_at: null }, newData: { cancelled_at: "2026-12-02T14:00:00Z" } }))).toBe(
-      "canceló la reserva",
-    );
-    expect(auditSentence(entry({ table: "people", action: "UPDATE", oldData: { active: true }, newData: { active: false } }))).toBe("dio de baja a la persona");
-    expect(auditSentence(entry({ table: "visitor_entries", action: "UPDATE", oldData: { exited_at: null }, newData: { exited_at: "x" } }))).toBe(
-      "registró la salida de",
-    );
+    expect(
+      auditSentence(
+        entry({
+          table: "parking_reservations",
+          action: "UPDATE",
+          oldData: { cancelled_at: null },
+          newData: { cancelled_at: "2026-12-02T14:00:00Z" },
+        }),
+      ),
+    ).toBe("canceló la reserva");
+    expect(
+      auditSentence(
+        entry({ table: "people", action: "UPDATE", oldData: { active: true }, newData: { active: false } }),
+      ),
+    ).toBe("dio de baja a la persona");
+    expect(
+      auditSentence(
+        entry({
+          table: "visitor_entries",
+          action: "UPDATE",
+          oldData: { exited_at: null },
+          newData: { exited_at: "x" },
+        }),
+      ),
+    ).toBe("registró la salida de");
   });
 
   it("una persona en una vivienda se muestra con su nombre y su casa", () => {
-    expect(auditTarget(entry({ table: "unit_members", action: "INSERT", newData: { person_id: "p1", unit_id: "u14" } }), context)).toBe("Ana Pérez · Casa 14");
+    expect(
+      auditTarget(
+        entry({ table: "unit_members", action: "INSERT", newData: { person_id: "p1", unit_id: "u14" } }),
+        context,
+      ),
+    ).toBe("Ana Pérez · Casa 14");
   });
 });
 

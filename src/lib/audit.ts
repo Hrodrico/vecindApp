@@ -20,7 +20,11 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
   residents: { slug: "vecinos", label: "Vecinos", tables: ["people", "unit_members", "vehicles", "units"] },
   parking: { slug: "estacionamientos", label: "Estacionamientos", tables: ["parking_reservations", "parking_spots"] },
   visitors: { slug: "visitas", label: "Visitas", tables: ["visitor_entries"] },
-  wall: { slug: "muro", label: "Muro", tables: ["wall_posts", "wall_photos", "wall_comments", "wall_tags", "upcoming_events"] },
+  wall: {
+    slug: "muro",
+    label: "Muro",
+    tables: ["wall_posts", "wall_photos", "wall_comments", "wall_tags", "upcoming_events"],
+  },
   community: {
     slug: "comunidad",
     label: "Comunidad",
@@ -39,7 +43,10 @@ export const auditFilters: Record<AuditFilter, { slug: string; label: string; ac
 };
 
 /** Filtros de la URL (?accion=cambios&area=vecinos), con valores por defecto si no vienen o no sirven. */
-export function parseAuditParams(params: Record<string, string | string[] | undefined>): { filter: AuditFilter; area?: AuditArea } {
+export function parseAuditParams(params: Record<string, string | string[] | undefined>): {
+  filter: AuditFilter;
+  area?: AuditArea;
+} {
   const value = (key: string) => (typeof params[key] === "string" ? params[key] : undefined);
   const bySlug = <K extends string>(options: Record<K, { slug: string }>, slug: string | undefined) =>
     (Object.keys(options) as K[]).find((key) => options[key].slug === slug);
@@ -120,7 +127,11 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
     case "vehicles":
       return join(formatPlate(text(data.plate)), unit);
     case "parking_reservations":
-      return join(context.spots.get(text(data.spot_id)), unit, data.starts_at ? moment(text(data.starts_at), context) : undefined);
+      return join(
+        context.spots.get(text(data.spot_id)),
+        unit,
+        data.starts_at ? moment(text(data.starts_at), context) : undefined,
+      );
     case "visitor_entries":
       return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
     case "wall_comments":
@@ -133,7 +144,17 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
 }
 
 /** Campos que no aportan al leer un cambio (ids internos y las marcas de auditoría). */
-const hidden = new Set(["id", "community_id", "created_at", "created_by", "updated_at", "updated_by", "auth_user_id", "storage_path", "sort_order"]);
+const hidden = new Set([
+  "id",
+  "community_id",
+  "created_at",
+  "created_by",
+  "updated_at",
+  "updated_by",
+  "auth_user_id",
+  "storage_path",
+  "sort_order",
+]);
 
 const fieldLabels: Record<string, string> = {
   full_name: "Nombre",
@@ -215,7 +236,13 @@ export function auditChanges(entry: AuditEntry, context: AuditContext): AuditCha
     if (entry.action === "UPDATE") {
       return same(before[field], after[field])
         ? []
-        : [{ field: label, before: formatValue(field, before[field], context), after: formatValue(field, after[field], context) }];
+        : [
+            {
+              field: label,
+              before: formatValue(field, before[field], context),
+              after: formatValue(field, after[field], context),
+            },
+          ];
     }
     const value = entry.action === "INSERT" ? after[field] : before[field];
     if (value === null || value === undefined || value === "") return [];

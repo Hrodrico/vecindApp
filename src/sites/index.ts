@@ -31,9 +31,7 @@ const DEFAULT_SITE: SiteId = "santa-herminia-iv";
 function resolveSiteId(): SiteId {
   const id = process.env.SITE_ID ?? DEFAULT_SITE;
   if (!(id in sites)) {
-    throw new Error(
-      `SITE_ID "${id}" no existe. Opciones: ${Object.keys(sites).join(", ")}`,
-    );
+    throw new Error(`SITE_ID "${id}" no existe. Opciones: ${Object.keys(sites).join(", ")}`);
   }
   return id as SiteId;
 }

@@ -50,7 +50,11 @@ async function UpcomingEventContent() {
   return (
     <>
       {upcoming.map((event) => (
-        <UpcomingEventCard key={event.id} event={upcomingEventItem(event, now)} deleteAction={deleteUpcomingEventAction} />
+        <UpcomingEventCard
+          key={event.id}
+          event={upcomingEventItem(event, now)}
+          deleteAction={deleteUpcomingEventAction}
+        />
       ))}
       <section aria-labelledby="anunciar" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
         <h2 id="anunciar" className="text-lg font-semibold">

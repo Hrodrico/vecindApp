@@ -72,7 +72,14 @@ export const directory: CommunityDirectory = {
     accountType: "Cuenta corriente",
     accountNumber: "000-000-000",
   },
-  links: [{ id: "rules", label: "Reglamento", url: "https://example.com/reglamento", description: "Documentos del condominio" }],
+  links: [
+    {
+      id: "rules",
+      label: "Reglamento",
+      url: "https://example.com/reglamento",
+      description: "Documentos del condominio",
+    },
+  ],
   notes: [
     {
       id: "residence-certificate",

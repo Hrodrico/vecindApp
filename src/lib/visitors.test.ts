@@ -102,7 +102,12 @@ describe("parseVisitorEntry", () => {
 
 describe("findReservationForVisitor", () => {
   const now = new Date("2026-12-01T15:10:00Z");
-  const reservation = (id: string, startsAt: string, endsAt: string, extra: Partial<ParkingReservation> = {}): ParkingReservation => ({
+  const reservation = (
+    id: string,
+    startsAt: string,
+    endsAt: string,
+    extra: Partial<ParkingReservation> = {},
+  ): ParkingReservation => ({
     id,
     spotId: "2",
     unitId: "casa-1",
@@ -150,8 +155,14 @@ describe("visitorOccupancy", () => {
   });
 
   it("termina donde empieza la siguiente reserva de ese estacionamiento", () => {
-    const busy = [slot("2", "2026-12-01T18:00:00Z", "2026-12-01T19:00:00Z"), slot("1", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z")];
-    expect(visitorOccupancy(busy, "2", now, 8)).toMatchObject({ endsAt: new Date("2026-12-01T18:00:00Z"), shortened: true });
+    const busy = [
+      slot("2", "2026-12-01T18:00:00Z", "2026-12-01T19:00:00Z"),
+      slot("1", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z"),
+    ];
+    expect(visitorOccupancy(busy, "2", now, 8)).toMatchObject({
+      endsAt: new Date("2026-12-01T18:00:00Z"),
+      shortened: true,
+    });
   });
 
   it("no ocupa un estacionamiento ya ocupado", () => {
@@ -161,7 +172,12 @@ describe("visitorOccupancy", () => {
 
 describe("plazo de una visita", () => {
   const now = new Date("2026-12-01T15:10:00Z");
-  const reservation = (id: string, startsAt: string, endsAt: string, extra: Partial<ParkingReservation> = {}): ParkingReservation => ({
+  const reservation = (
+    id: string,
+    startsAt: string,
+    endsAt: string,
+    extra: Partial<ParkingReservation> = {},
+  ): ParkingReservation => ({
     id,
     spotId: "2",
     unitId: "casa-1",
@@ -206,13 +222,19 @@ describe("plazo de una visita", () => {
   it("extiende desde ahora si ya venció, o desde el plazo si aún no vence", () => {
     expect(extendedStay(own, [own], 2, now)).toEqual({ endsAt: new Date("2026-12-01T17:10:00Z"), shortened: false });
     const later = { ...own, endsAt: "2026-12-01T16:00:00Z" };
-    expect(extendedStay(later, [later], 1, now)).toEqual({ endsAt: new Date("2026-12-01T17:00:00Z"), shortened: false });
+    expect(extendedStay(later, [later], 1, now)).toEqual({
+      endsAt: new Date("2026-12-01T17:00:00Z"),
+      shortened: false,
+    });
   });
 
   it("no pasa la siguiente reserva de ese estacionamiento", () => {
     const next = reservation("siguiente", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z", { unitId: "casa-2" });
     const otherSpot = reservation("otro", "2026-12-01T15:30:00Z", "2026-12-01T17:00:00Z", { spotId: "1" });
-    expect(extendedStay(own, [own, next, otherSpot], 4, now)).toEqual({ endsAt: new Date("2026-12-01T16:00:00Z"), shortened: true });
+    expect(extendedStay(own, [own, next, otherSpot], 4, now)).toEqual({
+      endsAt: new Date("2026-12-01T16:00:00Z"),
+      shortened: true,
+    });
   });
 
   it("no extiende si otra reserva ya ocupa el estacionamiento", () => {
@@ -223,9 +245,9 @@ describe("plazo de una visita", () => {
 
 describe("rutFromIdCardQr", () => {
   it("lee el RUT del enlace del Registro Civil", () => {
-    expect(rutFromIdCardQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&type=CEDULA&serial=123&mrz=456")).toBe(
-      "12345678-5",
-    );
+    expect(
+      rutFromIdCardQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&type=CEDULA&serial=123&mrz=456"),
+    ).toBe("12345678-5");
   });
 
   it("ignora un QR que no es de una cédula o con un RUT inválido", () => {
@@ -248,9 +270,12 @@ describe("matchesVisitorQuery", () => {
     enteredAt: "2026-12-01T15:00:00Z",
   };
 
-  it.each(["juan", "perez", "Juan Pérez", "bbcc-12", "12.345.678-5", "123456785", "casa 1", ""])("encuentra por %s", (query) => {
-    expect(matchesVisitorQuery(entry, "Casa 1", query)).toBe(true);
-  });
+  it.each(["juan", "perez", "Juan Pérez", "bbcc-12", "12.345.678-5", "123456785", "casa 1", ""])(
+    "encuentra por %s",
+    (query) => {
+      expect(matchesVisitorQuery(entry, "Casa 1", query)).toBe(true);
+    },
+  );
 
   it("no encuentra lo que no coincide", () => {
     expect(matchesVisitorQuery(entry, "Casa 1", "maria")).toBe(false);

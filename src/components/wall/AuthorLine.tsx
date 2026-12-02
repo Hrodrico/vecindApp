@@ -11,7 +11,9 @@ export function AuthorLine({ name, roleLabel, dateLabel }: AuthorLineProps) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span className="font-semibold">{name}</span>
-      <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-semibold">{roleLabel}</span>
+      <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-semibold">
+        {roleLabel}
+      </span>
       <span className="text-muted">· {dateLabel}</span>
     </p>
   );

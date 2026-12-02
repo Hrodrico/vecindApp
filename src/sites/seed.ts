@@ -18,7 +18,10 @@ export function buildSeedSql(sites: Record<string, Site>): string {
     );
     const members = demo.residents
       .filter((resident) => resident.unitId)
-      .map((resident) => `  (${quote(resident.unitId ?? "")}, ${quote(resident.email)}, ${quote(resident.relation ?? "owner")})`);
+      .map(
+        (resident) =>
+          `  (${quote(resident.unitId ?? "")}, ${quote(resident.email)}, ${quote(resident.relation ?? "owner")})`,
+      );
     const vehicles = (demo.vehicles ?? []).map((vehicle) => `  (${quote(vehicle.unitId)}, ${quote(vehicle.plate)})`);
     const spots = config.parking.spots.map(
       (spot, index) => `  (${c}, ${quote(spot.id)}, ${quote(spot.label)}, ${spot.accessible ?? false}, ${index})`,
@@ -69,4 +72,3 @@ export function buildSeedSql(sites: Record<string, Site>): string {
     "",
   ].join("\n");
 }
-

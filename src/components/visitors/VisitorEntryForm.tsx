@@ -3,7 +3,13 @@
 import { useActionState, useCallback, useState } from "react";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
-import { parseVisitorEntry, rutFromIdCardQr, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
+import {
+  parseVisitorEntry,
+  rutFromIdCardQr,
+  type FieldErrors,
+  type VisitorField,
+  type VisitorFormFields,
+} from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -84,7 +90,17 @@ const optionCard =
  * al corregirlo) con el mismo esquema que el servidor; completa los datos de visitas frecuentes y,
  * si está encendido, el RUT desde el QR de la cédula.
  */
-export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoads, maxPerUnit, idScan, action, findAction }: Props) {
+export function VisitorEntryForm({
+  units,
+  kinds,
+  parkingOptions,
+  spots,
+  unitLoads,
+  maxPerUnit,
+  idScan,
+  action,
+  findAction,
+}: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const initial = empty(kinds[0]?.value ?? "", parkingOptions[0]?.value ?? "");
   const [known, setKnown] = useState<string>();
@@ -93,12 +109,10 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
     const result = parseVisitorEntry(next, context);
     return result.ok ? {} : result.fieldErrors;
   };
-  const { values, setValues, errors, setErrors, validate, change, submitTo } = useValidatedFields<VisitorFormFields, VisitorField>(
-    initial,
-    check,
-    state,
-    { onSuccess: () => setKnown(undefined) },
-  );
+  const { values, setValues, errors, setErrors, validate, change, submitTo } = useValidatedFields<
+    VisitorFormFields,
+    VisitorField
+  >(initial, check, state, { onSuccess: () => setKnown(undefined) });
 
   /** Visita frecuente: completa lo que esté vacío con su último ingreso. */
   const lookup = useCallback(
@@ -133,7 +147,6 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
 
   const submit = submitTo(formAction);
 
-
   const spotLabel = (spot: SpotOption) => {
     if (values.unitId && spot.reservedFor.includes(values.unitId)) return `${spot.label} · reservado por esta vivienda`;
     if (spot.overstayed) return `${spot.label} · ocupado (plazo vencido)`;
@@ -146,7 +159,9 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
    * * sabe antes de registrar (que una o dos viviendas no ocupen todos los estacionamientos).
    */
   const load = unitLoads[values.unitId] ?? 0;
-  const usesOwnReservation = spots.some((spot) => spot.value === values.spotId && spot.reservedFor.includes(values.unitId));
+  const usesOwnReservation = spots.some(
+    (spot) => spot.value === values.spotId && spot.reservedFor.includes(values.unitId),
+  );
   const overLimit =
     values.parking === "visitor_spot" &&
     Boolean(values.unitId) &&
@@ -234,7 +249,11 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
             label={foreign ? "Pasaporte o documento" : "RUT"}
             autoComplete="off"
             placeholder={foreign ? "AAB123456" : "12.345.678-5"}
-            hint={foreign ? "El número de su pasaporte o documento de identidad." : "Con o sin puntos; se revisa el dígito verificador."}
+            hint={
+              foreign
+                ? "El número de su pasaporte o documento de identidad."
+                : "Con o sin puntos; se revisa el dígito verificador."
+            }
             value={values.rut}
             error={errors.rut}
             onChange={(e) => change("rut", e.target.value)}
@@ -319,7 +338,11 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
               autoComplete="off"
               autoCapitalize="characters"
               placeholder={values.foreignPlate ? "AB123CD" : "AAAA-00"}
-              hint={values.foreignPlate ? "Patente extranjera: 4 a 8 letras y números." : "Autos: AAAA-00 o AA-0000. Motos: AAA-00 o AA-000."}
+              hint={
+                values.foreignPlate
+                  ? "Patente extranjera: 4 a 8 letras y números."
+                  : "Autos: AAAA-00 o AA-0000. Motos: AAA-00 o AA-000."
+              }
               className="[&_input]:uppercase"
               value={values.plate}
               error={errors.plate}
@@ -362,7 +385,9 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
                 Elige el estacionamiento
               </option>
               {spots.map((spot) => {
-                const blocked = (Boolean(spot.busyUntil) || Boolean(spot.overstayed)) && !(values.unitId && spot.reservedFor.includes(values.unitId));
+                const blocked =
+                  (Boolean(spot.busyUntil) || Boolean(spot.overstayed)) &&
+                  !(values.unitId && spot.reservedFor.includes(values.unitId));
                 return (
                   <option key={spot.value} value={spot.value} disabled={blocked}>
                     {spotLabel(spot)}
@@ -377,8 +402,8 @@ export function VisitorEntryForm({ units, kinds, parkingOptions, spots, unitLoad
       <div aria-live="polite" className="min-h-6 space-y-1">
         {overLimit && (
           <p className="rounded-xl border border-border bg-background p-3 text-sm font-semibold text-accent-text">
-            {unitLabel} ya tiene {load} reservas de estacionamiento vigentes (máximo {maxPerUnit}). La visita entra igual y sería la{" "}
-            {load + 1}.ª: avisa a la vivienda.
+            {unitLabel} ya tiene {load} reservas de estacionamiento vigentes (máximo {maxPerUnit}). La visita entra
+            igual y sería la {load + 1}.ª: avisa a la vivienda.
           </p>
         )}
         {known && <p className="text-sm font-semibold text-accent-text">{known}</p>}

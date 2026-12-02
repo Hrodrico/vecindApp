@@ -17,7 +17,12 @@ type Props = {
   maxTitle: number;
   maxBody: number;
   /** Paso 1: valida el texto y crea el borrador; devuelve su id. */
-  startAction: (fields: { title: string; body: string; tagId: string; photoCount: number }) => Promise<FormState & { postId?: string }>;
+  startAction: (fields: {
+    title: string;
+    body: string;
+    tagId: string;
+    photoCount: number;
+  }) => Promise<FormState & { postId?: string }>;
   /** Paso 2: recibe `postId`, `sortOrder` y `photo` (ya comprimida). */
   uploadAction: (formData: FormData) => Promise<FormState>;
   /** Paso 3: publica el borrador. */
@@ -35,7 +40,16 @@ const labelClass = "mb-1 block text-sm font-semibold";
  * Nueva publicación del muro. Las fotos se comprimen en el celular (tamaño y peso de la config)
  * y se suben de a una; el servidor las vuelve a validar. Requiere JavaScript.
  */
-export function WallComposer({ tags, rules, maxTitle, maxBody, startAction, uploadAction, publishAction, discardAction }: Props) {
+export function WallComposer({
+  tags,
+  rules,
+  maxTitle,
+  maxBody,
+  startAction,
+  uploadAction,
+  publishAction,
+  discardAction,
+}: Props) {
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState<Status>({ status: "idle" });
   const [formKey, setFormKey] = useState(0);
@@ -105,7 +119,14 @@ export function WallComposer({ tags, rules, maxTitle, maxBody, startAction, uplo
         <label htmlFor="post-body" className={labelClass}>
           Texto <span className="font-normal text-muted">(opcional)</span>
         </label>
-        <textarea id="post-body" name="body" rows={4} maxLength={maxBody} aria-describedby="post-body-hint" className={`${fieldClass} py-3`} />
+        <textarea
+          id="post-body"
+          name="body"
+          rows={4}
+          maxLength={maxBody}
+          aria-describedby="post-body-hint"
+          className={`${fieldClass} py-3`}
+        />
         <FormatHint id="post-body-hint" />
       </div>
       <div>
@@ -133,7 +154,12 @@ export function WallComposer({ tags, rules, maxTitle, maxBody, startAction, uplo
           files={files}
           onChange={setFiles}
           max={rules.maxPhotosPerPost}
-          onOverflow={() => setStatus({ status: "error", message: `Puedes subir hasta ${rules.maxPhotosPerPost} fotos por publicación.` })}
+          onOverflow={() =>
+            setStatus({
+              status: "error",
+              message: `Puedes subir hasta ${rules.maxPhotosPerPost} fotos por publicación.`,
+            })
+          }
           disabled={working}
         />
       </fieldset>

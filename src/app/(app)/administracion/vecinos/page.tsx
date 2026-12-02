@@ -22,7 +22,10 @@ export default function NeighborsPage() {
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <Link href="/administracion" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
+        <Link
+          href="/administracion"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+        >
           <ChevronLeftIcon className="h-4 w-4" />
           Volver a Administración
         </Link>
@@ -52,7 +55,9 @@ async function NeighborsContent() {
           <h2 id="sin-vivienda" className="text-lg font-semibold">
             Sin vivienda
           </h2>
-          <p className="text-sm text-muted">Siguen en la app, pero no están en ninguna casa. Asígnalos desde la vivienda que corresponda.</p>
+          <p className="text-sm text-muted">
+            Siguen en la app, pero no están en ninguna casa. Asígnalos desde la vivienda que corresponda.
+          </p>
           <ul className="divide-y divide-border rounded-2xl border border-border">
             {withoutUnit.map((person) => (
               <li key={person.id} className="p-3">

@@ -66,7 +66,9 @@ async function sessionFor(page: Page, email: string): Promise<Cookie[]> {
 function seedPerson({ role = "resident", unitId }: Who) {
   const person = demo.residents.find((resident) => resident.role === role && (!unitId || resident.unitId === unitId));
   if (!person) {
-    throw new Error(`demo.ts no tiene una persona con perfil ${role}${unitId ? ` en ${unitId}` : ""}: con Supabase, los E2E solo entran como personas del seed.`);
+    throw new Error(
+      `demo.ts no tiene una persona con perfil ${role}${unitId ? ` en ${unitId}` : ""}: con Supabase, los E2E solo entran como personas del seed.`,
+    );
   }
   return person;
 }
@@ -81,7 +83,9 @@ async function logIn(page: Page, email: string): Promise<Cookie[]> {
 
   let code = "";
   await expect
-    .poll(async () => (code = await readCode(email)), { message: `No llegó el código a ${email} (¿Mailpit en ${MAILPIT_URL}?)` })
+    .poll(async () => (code = await readCode(email)), {
+      message: `No llegó el código a ${email} (¿Mailpit en ${MAILPIT_URL}?)`,
+    })
     .toMatch(/^\d{6}$/);
   await page.getByLabel("Código de 6 dígitos").fill(code);
   await page.getByRole("button", { name: "Ingresar" }).click();
@@ -94,7 +98,10 @@ export async function readCode(email: string): Promise<string> {
   const search = (await (await mailpit("GET", email)).json()) as { messages: { ID: string }[] };
   const [latest] = search.messages;
   if (!latest) return "";
-  const message = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${latest.ID}`)).json()) as { Text: string; HTML: string };
+  const message = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${latest.ID}`)).json()) as {
+    Text: string;
+    HTML: string;
+  };
   // * La plantilla es solo HTML: sin etiquetas (los colores de los estilos quedan fuera) el único número de 6 dígitos es el código.
   const text = message.Text || message.HTML.replace(/<[^>]*>/g, " ");
   return text.match(/\b\d{6}\b/)?.[0] ?? "";

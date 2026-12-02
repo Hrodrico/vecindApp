@@ -38,7 +38,14 @@ export function RemovePhotosForm({ postId, photos, action }: Props) {
                 className="block cursor-pointer space-y-2 rounded-xl border-2 border-transparent p-1 transition has-focus-visible:outline-2 has-focus-visible:outline-primary data-[checked=true]:border-primary"
               >
                 <span className="relative block aspect-4/3 overflow-hidden rounded-lg bg-surface">
-                  <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 640px) 200px, 45vw" unoptimized className="object-cover" />
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    sizes="(min-width: 640px) 200px, 45vw"
+                    unoptimized
+                    className="object-cover"
+                  />
                 </span>
                 <span className="flex min-h-11 items-center gap-2 px-1 font-semibold">
                   <input
@@ -61,7 +68,11 @@ export function RemovePhotosForm({ postId, photos, action }: Props) {
         disabled={!selected.length}
         className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {selected.length === 0 ? "Marca al menos una foto" : selected.length === 1 ? "Quitar 1 foto" : `Quitar ${selected.length} fotos`}
+        {selected.length === 0
+          ? "Marca al menos una foto"
+          : selected.length === 1
+            ? "Quitar 1 foto"
+            : `Quitar ${selected.length} fotos`}
       </button>
     </form>
   );

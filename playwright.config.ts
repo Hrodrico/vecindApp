@@ -10,14 +10,17 @@ function supabaseEnv(): Record<string, string> {
   let url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   let key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!process.env.CI) {
-    const status = JSON.parse(execSync("supabase status -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) as {
+    const status = JSON.parse(
+      execSync("supabase status -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
+    ) as {
       API_URL: string;
       PUBLISHABLE_KEY: string;
     };
     url = status.API_URL;
     key = status.PUBLISHABLE_KEY;
   }
-  if (!url || !key) throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY de Supabase local.");
+  if (!url || !key)
+    throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY de Supabase local.");
   return {
     DEMO_MODE: "false",
     NEXT_PUBLIC_SUPABASE_URL: url,
@@ -54,9 +57,7 @@ export default defineConfig({
   // Contra el build de producción: así se prueban Cache Components y el prerender reales.
   // En CI el build ya lo hizo un paso previo del workflow.
   webServer: {
-    command: process.env.CI
-      ? `npm run start -- --port ${PORT}`
-      : `npm run build && npm run start -- --port ${PORT}`,
+    command: process.env.CI ? `npm run start -- --port ${PORT}` : `npm run build && npm run start -- --port ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

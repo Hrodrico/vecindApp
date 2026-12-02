@@ -77,7 +77,8 @@ export function availableSpots(
 
 type Slot = Pick<ParkingReservation, "spotId" | "startsAt" | "endsAt" | "cancelledAt">;
 
-export type SpotStatus<T extends Slot = ParkingReservation> = { state: "free"; next?: T } | { state: "occupied"; current: T };
+export type SpotStatus<T extends Slot = ParkingReservation> =
+  { state: "free"; next?: T } | { state: "occupied"; current: T };
 
 /**
  * Estado de un estacionamiento ahora: ocupado (con su reserva) o libre (con la próxima, si hay).

@@ -27,7 +27,11 @@ describe("NeighborDirectory", () => {
   it("muestra cada vivienda con sus personas, patentes y el chip de arrendada", () => {
     render(<NeighborDirectory items={items} />);
     const list = screen.getByRole("list", { name: "Viviendas" });
-    expect(within(list).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Casa 7", "Casa 8"]);
+    expect(
+      within(list)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["Casa 7", "Casa 8"]);
     expect(within(list).getByText("Arrendada")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Patentes de Casa 7" })).toHaveTextContent("BBCC-12");
     expect(screen.getByText("Comité")).toBeInTheDocument();
@@ -39,7 +43,9 @@ describe("NeighborDirectory", () => {
     fireEvent.click(screen.getByLabelText("Solo arrendadas (1)"));
     expect(screen.queryByText("Casa 8")).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Solo arrendadas (1)"));
-    fireEvent.change(screen.getByLabelText("Buscar por casa, nombre, correo o patente"), { target: { value: "bbcc-12" } });
+    fireEvent.change(screen.getByLabelText("Buscar por casa, nombre, correo o patente"), {
+      target: { value: "bbcc-12" },
+    });
     expect(screen.getByText("Casa 7")).toBeInTheDocument();
     expect(screen.queryByText("Casa 8")).not.toBeInTheDocument();
     expect(screen.getByText("1 de 2 viviendas")).toBeInTheDocument();

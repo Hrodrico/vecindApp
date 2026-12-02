@@ -111,7 +111,7 @@ export function ImageGallery({ images, label, className = "" }: Props) {
           if (event.key === "ArrowLeft") go(current - 1);
         }}
         // El visor siempre es oscuro: en modo oscuro foreground es claro, por eso se invierte.
-        className="modal-dialog m-0 h-dvh max-h-none w-screen max-w-none overscroll-contain bg-foreground p-0 backdrop:overflow-hidden backdrop:overscroll-contain text-background backdrop:bg-foreground dark:bg-background dark:text-foreground dark:backdrop:bg-background"
+        className="modal-dialog m-0 h-dvh max-h-none w-screen max-w-none overscroll-contain bg-foreground p-0 text-background backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-foreground dark:bg-background dark:text-foreground dark:backdrop:bg-background"
       >
         {expanded && (
           <div className="flex h-full w-full flex-col">
@@ -136,7 +136,11 @@ export function ImageGallery({ images, label, className = "" }: Props) {
             </SwipeViewer>
             <p className="px-4 py-4 text-center text-sm sm:text-base">
               {image.alt}
-              {total > 1 && <span className="ml-2 opacity-75">({current + 1} / {total})</span>}
+              {total > 1 && (
+                <span className="ml-2 opacity-75">
+                  ({current + 1} / {total})
+                </span>
+              )}
             </p>
           </div>
         )}

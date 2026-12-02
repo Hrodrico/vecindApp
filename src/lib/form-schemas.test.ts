@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { documentSchema, optionalEmailSchema, optionalMobileSchema, plateSchema, requiredText, rutSchema } from "./form-schemas";
+import {
+  documentSchema,
+  optionalEmailSchema,
+  optionalMobileSchema,
+  plateSchema,
+  requiredText,
+  rutSchema,
+} from "./form-schemas";
 
 describe("campos de formulario compartidos", () => {
   it("valida el RUT y lo deja normalizado", () => {
@@ -20,7 +27,10 @@ describe("campos de formulario compartidos", () => {
 
   it("correo y celular opcionales: vacío es undefined; si vienen, normalizados o error", () => {
     expect(optionalEmailSchema.safeParse("")).toMatchObject({ success: true, data: undefined });
-    expect(optionalEmailSchema.safeParse(" Ana@Demo.Invalid ")).toMatchObject({ success: true, data: "ana@demo.invalid" });
+    expect(optionalEmailSchema.safeParse(" Ana@Demo.Invalid ")).toMatchObject({
+      success: true,
+      data: "ana@demo.invalid",
+    });
     expect(optionalEmailSchema.safeParse("ana@").success).toBe(false);
     expect(optionalMobileSchema.safeParse("")).toMatchObject({ success: true, data: undefined });
     expect(optionalMobileSchema.safeParse("912345678")).toMatchObject({ success: true, data: "+56 9 1234 5678" });
@@ -30,12 +40,18 @@ describe("campos de formulario compartidos", () => {
 
 describe("documentSchema (RUT o documento extranjero)", () => {
   it("con la casilla de extranjero, guarda el pasaporte normalizado", () => {
-    expect(documentSchema(true, true).safeParse("aab 123.456")).toMatchObject({ success: true, data: { foreignId: "AAB123456" } });
+    expect(documentSchema(true, true).safeParse("aab 123.456")).toMatchObject({
+      success: true,
+      data: { foreignId: "AAB123456" },
+    });
     expect(documentSchema(true, true).safeParse("ab").success).toBe(false);
   });
 
   it("sin la casilla, exige un RUT válido", () => {
-    expect(documentSchema(false, true).safeParse("12.345.678-5")).toMatchObject({ success: true, data: { rut: "12345678-5" } });
+    expect(documentSchema(false, true).safeParse("12.345.678-5")).toMatchObject({
+      success: true,
+      data: { rut: "12345678-5" },
+    });
     expect(documentSchema(false, true).safeParse("AAB123456").success).toBe(false);
   });
 

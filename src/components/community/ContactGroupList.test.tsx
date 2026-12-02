@@ -24,12 +24,21 @@ describe("ContactGroupList", () => {
 
   it("enlaza el teléfono para llamar y por WhatsApp", () => {
     render(<ContactGroupList groups={groups} />);
-    expect(screen.getByRole("link", { name: "Llamar a Conserjería: +56 9 0000 0002" })).toHaveAttribute("href", "tel:+56900000002");
-    expect(screen.getByRole("link", { name: "WhatsApp a Juan Demo" })).toHaveAttribute("href", "https://wa.me/56900000001");
+    expect(screen.getByRole("link", { name: "Llamar a Conserjería: +56 9 0000 0002" })).toHaveAttribute(
+      "href",
+      "tel:+56900000002",
+    );
+    expect(screen.getByRole("link", { name: "WhatsApp a Juan Demo" })).toHaveAttribute(
+      "href",
+      "https://wa.me/56900000001",
+    );
   });
 
   it("enlaza el correo del grupo", () => {
     render(<ContactGroupList groups={groups} />);
-    expect(screen.getByRole("link", { name: /^Escribir a Comité/ })).toHaveAttribute("href", "mailto:comite@demo.invalid");
+    expect(screen.getByRole("link", { name: /^Escribir a Comité/ })).toHaveAttribute(
+      "href",
+      "mailto:comite@demo.invalid",
+    );
   });
 });

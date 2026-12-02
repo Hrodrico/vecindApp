@@ -15,9 +15,7 @@ export type AllReservationsItem = {
 };
 
 export type StaffReservationState =
-  | { status: "idle" }
-  | { status: "error"; message: string }
-  | { status: "success"; message: string };
+  { status: "idle" } | { status: "error"; message: string } | { status: "success"; message: string };
 
 type Props = {
   items: AllReservationsItem[];
@@ -101,7 +99,10 @@ export function AllReservationsList({ items, emptyText, action }: Props) {
                   >
                     Cancelar…
                   </summary>
-                  <form action={formAction} className="mt-3 space-y-3 rounded-2xl border border-accent bg-accent/20 p-3">
+                  <form
+                    action={formAction}
+                    className="mt-3 space-y-3 rounded-2xl border border-accent bg-accent/20 p-3"
+                  >
                     <input type="hidden" name="id" value={item.id} />
                     <p className="text-sm">
                       <strong>Esta reserva todavía no empieza.</strong> Cancélala solo si la visita no vendrá o si{" "}
@@ -109,12 +110,17 @@ export function AllReservationsList({ items, emptyText, action }: Props) {
                     </p>
                     <label className="block space-y-1 text-sm font-medium">
                       <span>Motivo (opcional, va en el correo)</span>
-                      <textarea name="reason" rows={2} maxLength={300} className="w-full rounded-xl border border-border bg-background p-3 text-base" />
+                      <textarea
+                        name="reason"
+                        rows={2}
+                        maxLength={300}
+                        className="w-full rounded-xl border border-border bg-background p-3 text-base"
+                      />
                     </label>
                     <button
                       type="submit"
                       disabled={pending}
-                      className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100 disabled:opacity-50"
+                      className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50 motion-reduce:active:scale-100"
                     >
                       Cancelar reserva y avisar
                     </button>

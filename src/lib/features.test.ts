@@ -42,7 +42,12 @@ describe("isContractedToggle", () => {
 
   it("rechaza lo no contratado, lo que depende de un módulo no contratado y claves desconocidas", () => {
     expect(isContractedToggle(contracted, "communityInfo")).toBe(false);
-    expect(isContractedToggle({ ...contracted, modules: { parking: true, wall: true, visitors: true, community: false } }, "communityDocuments")).toBe(false);
+    expect(
+      isContractedToggle(
+        { ...contracted, modules: { parking: true, wall: true, visitors: true, community: false } },
+        "communityDocuments",
+      ),
+    ).toBe(false);
     expect(isContractedToggle(contracted, "toString")).toBe(false);
   });
 });
