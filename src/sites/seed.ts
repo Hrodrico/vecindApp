@@ -1,8 +1,9 @@
 import type { Site } from "@/sites";
+import { buildDirectorySql, quote } from "./directory-sql";
 
 /**
  * Genera `supabase/seed.sql` desde la config y los datos demo de cada condominio: así la base local
- * y la del CI tienen las mismas viviendas, personas y estacionamientos que el modo demo.
+ * y la del CI tienen las mismas viviendas, personas, estacionamientos y directorio que el modo demo.
  *
  * ! Solo datos ficticios (correos `.invalid`): el seed nunca se aplica al proyecto remoto.
  * * Regenerar con `npm run db:seed`; `seed.test.ts` falla si queda desactualizado.
@@ -42,6 +43,8 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       "",
       "insert into public.parking_spots (community_id, id, label, accessible, sort_order) values",
       `${spots.join(",\n")};`,
+      "",
+      buildDirectorySql(id, demo.directory),
     ].join("\n");
   });
 
@@ -54,6 +57,3 @@ export function buildSeedSql(sites: Record<string, Site>): string {
   ].join("\n");
 }
 
-function quote(value: string): string {
-  return `'${value.replaceAll("'", "''")}'`;
-}
