@@ -1,6 +1,6 @@
 -- * Tests del muro (pgTAP): quién publica, borradores, autor no suplantable, me gusta, comentarios y moderación.
 begin;
-select plan(22);
+select plan(28);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba'), ('otro-condo', 'Otro condominio');
 insert into public.community_settings (community_id) values ('test-condo'), ('otro-condo');
@@ -67,6 +67,8 @@ select throws_ok(
 -- * Eva publica el borrador.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c3", "role": "authenticated"}', true);
 update public.wall_posts set published_at = now() where id = '00000000-0000-0000-0000-0000000000e1';
+insert into public.wall_photos (id, community_id, post_id, storage_path, width, height, sort_order)
+values ('00000000-0000-0000-0000-0000000000a7', 'test-condo', '00000000-0000-0000-0000-0000000000e1', 'test-condo/e1/eva.webp', 10, 10, 0);
 
 -- * Ana ahora la ve, da me gusta y comenta (desde su casa; no puede usar otra).
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
@@ -102,6 +104,11 @@ delete from public.wall_comments where id = '00000000-0000-0000-0000-0000000000d
 select is((select count(*) from public.wall_comments)::int, 1, 'la autora borra su propio comentario');
 delete from public.wall_posts where id = '00000000-0000-0000-0000-0000000000e1';
 select is((select count(*) from public.wall_posts)::int, 1, 'una vecina no borra publicaciones ajenas');
+select throws_ok(
+  $$insert into public.wall_photos (community_id, post_id, storage_path, width, height, sort_order)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000e1', 'test-condo/e1/ana.webp', 10, 10, 1)$$,
+  '42501', null, 'ni les agrega fotos'
+);
 
 -- * Conserjería también comenta y da me gusta.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c4", "role": "authenticated"}', true);
@@ -129,6 +136,32 @@ select lives_ok(
     values ('test-condo', 'Navidad', now() + interval '10 days', 'https://forms.example.com/navidad')$$,
   'el comité anuncia el próximo evento'
 );
+select lives_ok(
+  $$insert into public.wall_photos (community_id, post_id, storage_path, width, height, sort_order)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000e1', 'test-condo/e1/carla.webp', 10, 10, 1)$$,
+  'el comité agrega una foto que el autor olvidó'
+);
+select lives_ok(
+  $$select public.reorder_wall_photos('00000000-0000-0000-0000-0000000000e1',
+    array[(select id from public.wall_photos where storage_path = 'test-condo/e1/carla.webp'), '00000000-0000-0000-0000-0000000000a7']::uuid[])$$,
+  'y las ordena: intercambia posiciones en un solo paso'
+);
+select is(
+  (select array_agg(storage_path order by sort_order) from public.wall_photos where post_id = '00000000-0000-0000-0000-0000000000e1'),
+  array['test-condo/e1/carla.webp', 'test-condo/e1/eva.webp'],
+  'en el orden pedido'
+);
+select throws_ok(
+  $$select public.reorder_wall_photos('00000000-0000-0000-0000-0000000000e1', array['00000000-0000-0000-0000-0000000000a7']::uuid[])$$,
+  '22023', null, 'el orden debe traer todas las fotos'
+);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
+select throws_ok(
+  $$select public.reorder_wall_photos('00000000-0000-0000-0000-0000000000e1',
+    array['00000000-0000-0000-0000-0000000000a7', (select id from public.wall_photos where storage_path = 'test-condo/e1/carla.webp')]::uuid[])$$,
+  '42501', null, 'una vecina no ordena fotos ajenas'
+);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c2", "role": "authenticated"}', true);
 delete from public.wall_posts where id = '00000000-0000-0000-0000-0000000000e1';
 select is((select count(*) from public.wall_posts)::int, 0, 'y borra publicaciones');
 

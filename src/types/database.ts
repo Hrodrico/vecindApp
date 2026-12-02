@@ -561,6 +561,9 @@ isOneToOne: false
 "register_visitor_exit":
 { Args: { "p_id": string }; Returns: boolean
                            },
+"reorder_wall_photos":
+{ Args: { "p_photo_ids": (string)[],"p_post_id": string }; Returns: undefined
+                           },
 "set_toggle_enabled":
 { Args: { "p_enabled": boolean,"p_key": string }; Returns: undefined
                            },
