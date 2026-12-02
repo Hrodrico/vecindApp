@@ -7,9 +7,7 @@ import {
   matchesVisitorQuery,
   overstaySlots,
   parseVisitorEntry,
-  plateSchema,
   rutFromIdCardQr,
-  rutSchema,
   visitorOccupancy,
   visitorStay,
   type VisitorFormFields,
@@ -34,19 +32,6 @@ const fields: VisitorFormFields = {
   parking: "visitor_spot",
   spotId: "2",
 };
-
-describe("campos sueltos (validación al escribir)", () => {
-  it("valida el RUT y lo deja normalizado", () => {
-    expect(rutSchema.safeParse("12.345.678-5")).toMatchObject({ success: true, data: "12345678-5" });
-    expect(rutSchema.safeParse("12.345.678-9").success).toBe(false);
-  });
-
-  it("valida la patente chilena o, si se marca, la extranjera", () => {
-    expect(plateSchema(false).safeParse("bbcc-12")).toMatchObject({ success: true, data: "BBCC12" });
-    expect(plateSchema(false).safeParse("AB123CD").success).toBe(false);
-    expect(plateSchema(true).safeParse("AB123CD")).toMatchObject({ success: true, data: "AB123CD" });
-  });
-});
 
 describe("parseVisitorEntry", () => {
   it("normaliza nombre, RUT y patente", () => {

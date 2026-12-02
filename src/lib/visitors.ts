@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { overlaps } from "@/lib/parking";
-import { normalizePlate } from "@/lib/plate";
+import { MAX_NAME, plateSchema, requiredText, rutSchema } from "@/lib/form-schemas";
 import { normalizeRut } from "@/lib/rut";
+import { normalizeSearch } from "@/lib/search";
 import type { BusySlot, ParkingReservation, VisitorEntry, VisitorEntryInput, VisitorKind, VisitorParking } from "@/types/content";
 import type { ParkingSpot } from "@/types/site";
 
@@ -41,7 +42,6 @@ export const visitorParkingLabels: Record<VisitorParking, string> = {
 export const visitorKinds = Object.keys(visitorKindLabels) as VisitorKind[];
 export const visitorParkingOptions = Object.keys(visitorParkingLabels) as VisitorParking[];
 
-const MAX_NAME = 60;
 const MAX_PHONE = 20;
 const MINUTE = 60_000;
 /** Una visita puede llegar hasta esta cantidad de minutos antes de que empiece su reserva. */
@@ -56,32 +56,7 @@ export const MAX_VISITOR_NOTE = 200;
 
 // * Campos sueltos: el formulario los valida al salir de cada uno.
 export function nameSchema(label: "nombre" | "apellido") {
-  return z.string().trim().min(1, `Escribe el ${label}.`).max(MAX_NAME, `Como máximo ${MAX_NAME} caracteres.`);
-}
-
-export const rutSchema = z.string().transform((value, ctx) => {
-  const rut = normalizeRut(value);
-  if (!rut) {
-    ctx.addIssue({ code: "custom", message: "El RUT no es válido. Revisa el número y el dígito verificador." });
-    return z.NEVER;
-  }
-  return rut;
-});
-
-export function plateSchema(foreign: boolean) {
-  return z.string().transform((value, ctx) => {
-    const plate = normalizePlate(value, { foreign });
-    if (!plate) {
-      ctx.addIssue({
-        code: "custom",
-        message: foreign
-          ? "Escribe la patente (4 a 8 letras y números)."
-          : "La patente no es válida: AAAA-00 o AA-0000 (motos: AAA-00 o AA-000). Si es extranjera, márcalo.",
-      });
-      return z.NEVER;
-    }
-    return plate;
-  });
+  return requiredText(label, MAX_NAME);
 }
 
 export const phoneSchema = z
@@ -288,14 +263,4 @@ export function matchesVisitorQuery(entry: VisitorEntry, unitLabel: string, quer
     [entry.firstName, entry.lastName, unitLabel, entry.plate ?? "", entry.rut, entry.rut.replace("-", "")].join(" "),
   );
   return words.every((word) => haystack.includes(word.replace(/[.-]/g, "")) || haystack.includes(word));
-}
-
-/** Minúsculas y sin tildes, para que "perez" encuentre a "Pérez". */
-export function normalizeSearch(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
 }

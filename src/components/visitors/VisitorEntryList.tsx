@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { normalizeSearch, type StayStatus } from "@/lib/visitors";
+import { matchesSearch, searchWords } from "@/lib/search";
+import type { StayStatus } from "@/lib/visitors";
+import { SearchField } from "@/components/ui/SearchField";
 
 export type VisitorEntryItem = {
   id: string;
@@ -16,7 +18,7 @@ export type VisitorEntryItem = {
   exitedLabel?: string;
   /** Solo para el personal: el vecino no necesita el RUT de sus visitas. */
   rutLabel?: string;
-  /** Texto para el buscador (nombre, vivienda, patente y RUT), ya normalizado con `normalizeSearch`. */
+  /** Texto para el buscador (nombre, vivienda, patente y RUT), ya normalizado con `normalizeSearch` (lib/search). */
   searchText?: string;
   /** Plazo de la visita que ocupa un estacionamiento de visitas, ej: "Vence en 20 min (18:10)…". */
   stay?: { status: StayStatus; label: string };
@@ -56,8 +58,8 @@ const noAction = async (state: VisitorExitState) => state;
 export function VisitorEntryList({ items, emptyText, exitAction, searchLabel, extendAction, extendOptions = [], maxNoteLength = 200 }: Props) {
   const [state, formAction, pending] = useActionState(exitAction ?? noAction, { status: "idle" });
   const [query, setQuery] = useState("");
-  const words = normalizeSearch(query).replace(/[.-]/g, "").split(" ").filter(Boolean);
-  const shown = words.length ? items.filter((item) => words.every((word) => item.searchText?.includes(word))) : items;
+  const words = searchWords(query);
+  const shown = items.filter((item) => matchesSearch(item.searchText, words));
 
   return (
     <div className="space-y-3">
@@ -73,20 +75,7 @@ export function VisitorEntryList({ items, emptyText, exitAction, searchLabel, ex
       </div>
 
       {searchLabel && items.length > 0 && (
-        <div>
-          <label htmlFor="visitor-search" className="sr-only">
-            {searchLabel}
-          </label>
-          <input
-            id="visitor-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchLabel}
-            autoComplete="off"
-            className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
-          />
-        </div>
+        <SearchField id="visitor-search" label={searchLabel} value={query} onChange={setQuery} />
       )}
 
       {shown.length === 0 ? (

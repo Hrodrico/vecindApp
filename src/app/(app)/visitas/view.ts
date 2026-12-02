@@ -5,7 +5,6 @@ import { formatPlate } from "@/lib/plate";
 import { formatRut } from "@/lib/rut";
 import {
   EARLY_ARRIVAL_MINUTES,
-  normalizeSearch,
   overstaySlots,
   visitorKindLabels,
   visitorParkingLabels,
@@ -15,6 +14,7 @@ import {
 import type { ParkingReservation, Unit, VisitorEntry } from "@/types/content";
 import type { SpotOption } from "@/components/visitors/VisitorEntryForm";
 import type { VisitorEntryItem } from "@/components/visitors/VisitorEntryList";
+import { normalizeSearch } from "@/lib/search";
 
 const moment = (iso: string, now: Date) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
 
