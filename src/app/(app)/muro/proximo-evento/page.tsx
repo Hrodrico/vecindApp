@@ -14,6 +14,7 @@ import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { UpcomingEventForm } from "@/components/wall/UpcomingEventForm";
 import { createUpcomingEventAction, deleteUpcomingEventAction } from "../actions";
 import { upcomingEventItem } from "../view";
+import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Próximo evento",
@@ -34,7 +35,7 @@ export default function UpcomingEventPage() {
           Se muestra en el inicio de todos hasta el día del evento. Es solo un aviso: la inscripción va por el enlace.
         </p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-64 rounded-3xl bg-surface" />}>
+      <Suspense fallback={<UpcomingEventSkeleton />}>
         <UpcomingEventContent />
       </Suspense>
     </Container>
@@ -58,5 +59,15 @@ async function UpcomingEventContent() {
         <UpcomingEventForm minDate={localDate(now, site.timeZone)} action={createUpcomingEventAction} />
       </section>
     </>
+  );
+}
+
+function UpcomingEventSkeleton() {
+  return (
+    <SkeletonPage>
+      <SkeletonSection card>
+        <SkeletonForm fields={5} />
+      </SkeletonSection>
+    </SkeletonPage>
   );
 }

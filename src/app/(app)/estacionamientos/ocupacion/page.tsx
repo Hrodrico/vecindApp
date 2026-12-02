@@ -11,6 +11,7 @@ import { AllReservationsList } from "@/components/parking/AllReservationsList";
 import { SpotGrid } from "@/components/parking/SpotGrid";
 import { staffReservationAction } from "../../actions";
 import { allReservationsItems, spotGridItems } from "../view";
+import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Ocupación de estacionamientos",
@@ -26,7 +27,7 @@ export default function ParkingOccupancyPage() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Ocupación de estacionamientos</h1>
         <p className="mt-1 text-muted">Quién ocupa cada estacionamiento y las reservas de hoy y las próximas.</p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-64 rounded-2xl bg-surface" />}>
+      <Suspense fallback={<OccupancySkeleton />}>
         <OccupancyContent />
       </Suspense>
     </Container>
@@ -72,5 +73,22 @@ async function OccupancyContent() {
         />
       </section>
     </>
+  );
+}
+
+function OccupancySkeleton() {
+  return (
+    <SkeletonPage>
+      <SkeletonSection>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+          {Array.from({ length: 10 }, (_, i) => (
+            <Skeleton key={i} className="h-20 rounded-2xl" />
+          ))}
+        </div>
+      </SkeletonSection>
+      <SkeletonSection>
+        <SkeletonList rows={3} />
+      </SkeletonSection>
+    </SkeletonPage>
   );
 }

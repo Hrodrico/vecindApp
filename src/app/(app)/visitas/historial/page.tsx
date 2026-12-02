@@ -12,6 +12,7 @@ import { matchesVisitorQuery } from "@/lib/visitors";
 import { Container } from "@/components/layout/Container";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
 import { visitorEntryItems } from "../view";
+import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Historial de visitas",
@@ -37,7 +38,7 @@ export default function VisitorHistoryPage({ searchParams }: PageProps<"/visitas
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Historial de visitas</h1>
         <p className="mt-1 text-muted">Busca por patente, nombre, apellido, RUT o vivienda, en las fechas que elijas.</p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-64 rounded-3xl bg-surface" />}>
+      <Suspense fallback={<HistorySkeleton />}>
         <HistoryContent searchParams={searchParams} />
       </Suspense>
     </Container>
@@ -112,5 +113,18 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
         <VisitorEntryList items={visitorEntryItems(found, units, now, { withRut: true })} emptyText="No hay visitas que coincidan." />
       </section>
     </>
+  );
+}
+
+function HistorySkeleton() {
+  return (
+    <SkeletonPage>
+      <SkeletonSection card>
+        <SkeletonForm fields={2} />
+      </SkeletonSection>
+      <SkeletonSection>
+        <SkeletonList rows={4} />
+      </SkeletonSection>
+    </SkeletonPage>
   );
 }

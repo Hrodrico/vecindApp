@@ -15,6 +15,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { WallPostTile } from "@/components/wall/WallPostTile";
 import { discardWallDraftAction, publishWallPostAction, startWallPostAction, uploadWallPhotoAction } from "./actions";
 import { wallPostTileItems } from "./view";
+import { Skeleton, SkeletonGrid, SkeletonPage } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: site.labels.wall,
@@ -30,7 +31,7 @@ export default function WallPage({ searchParams }: PageProps<"/muro">) {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.wall}</h1>
         <p className="mt-1 text-muted">Noticias y actividades de la comunidad.</p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-64 rounded-3xl bg-surface" />}>
+      <Suspense fallback={<WallSkeleton />}>
         <WallContent searchParams={searchParams} />
       </Suspense>
     </Container>
@@ -129,5 +130,19 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
 
       <Pagination page={page} pageCount={pages} hrefFor={hrefFor} />
     </>
+  );
+}
+
+function WallSkeleton() {
+  return (
+    <SkeletonPage>
+      <Skeleton className="h-12 rounded-2xl" />
+      <div className="flex gap-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-9 w-20 rounded-full" />
+        ))}
+      </div>
+      <SkeletonGrid items={6} />
+    </SkeletonPage>
   );
 }

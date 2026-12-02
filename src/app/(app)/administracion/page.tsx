@@ -10,6 +10,7 @@ import { Container } from "@/components/layout/Container";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
+import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Administración",
@@ -48,7 +49,7 @@ export default function AdminPage() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Administración</h1>
         <p className="mt-1 text-muted">Enciende o apaga las secciones de la app para toda la comunidad.</p>
       </header>
-      <Suspense fallback={<div aria-hidden className="h-24 rounded-2xl bg-surface" />}>
+      <Suspense fallback={<AdminSkeleton />}>
         <AdminContent />
       </Suspense>
     </Container>
@@ -94,5 +95,15 @@ async function AdminContent() {
         toggleAction={setModuleEnabledAction}
       />
     </section>
+  );
+}
+
+function AdminSkeleton() {
+  return (
+    <SkeletonPage>
+      <SkeletonSection>
+        <SkeletonList rows={4} />
+      </SkeletonSection>
+    </SkeletonPage>
   );
 }
