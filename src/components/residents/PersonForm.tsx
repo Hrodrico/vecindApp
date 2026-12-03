@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { parsePerson, parseRelation, type PersonFieldErrors, type PersonFormFields } from "@/lib/residents";
 import { SelectField, TextField } from "@/components/ui/FormField";
+import { RutField } from "@/components/ui/RutField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import type { Option, ResidentAction } from "./types";
@@ -105,7 +106,7 @@ export function PersonForm({
         />
         <div>
           {/* * RUT o, si es extranjera sin RUT chileno (ej: residente temporal), su pasaporte o documento. */}
-          <TextField
+          <RutField
             id={id("rut")}
             name="rut"
             autoComplete="off"
@@ -117,7 +118,8 @@ export function PersonForm({
             placeholder={foreign ? "AAB123456" : "12.345.678-5"}
             value={values.rut}
             error={errors.rut}
-            onChange={(e) => change("rut", e.target.value)}
+            foreign={foreign}
+            onValueChange={(value) => change("rut", value)}
             onBlur={() => validate("rut")}
           />
           <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">

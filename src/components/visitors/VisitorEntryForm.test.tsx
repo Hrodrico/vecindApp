@@ -43,6 +43,15 @@ function fill() {
 }
 
 describe("VisitorEntryForm", () => {
+  it("en el RUT no deja escribir letras, salvo la K final; en un pasaporte sí", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("RUT"), { target: { value: "12a.345.678-k" } });
+    expect(screen.getByLabelText("RUT")).toHaveValue("12.345.678-K");
+    fireEvent.click(screen.getByLabelText("Es extranjero (sin RUT chileno)"));
+    fireEvent.change(screen.getByLabelText("Pasaporte o documento"), { target: { value: "AAB123456" } });
+    expect(screen.getByLabelText("Pasaporte o documento")).toHaveValue("AAB123456");
+  });
+
   it("advierte si la vivienda ya llegó al límite de reservas, salvo para un servicio", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u1" } });

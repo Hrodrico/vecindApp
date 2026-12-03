@@ -6,6 +6,7 @@ import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import type { IdCardData } from "@/lib/id-card";
 import { parseVisitorEntry, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
+import { RutField } from "@/components/ui/RutField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { IdScanner } from "./IdScanner";
@@ -250,7 +251,7 @@ export function VisitorEntryForm({
         />
         <div>
           {/* * Un mismo campo: RUT o, si es extranjera sin RUT chileno, su pasaporte o documento. */}
-          <TextField
+          <RutField
             id="visitor-rut"
             name="rut"
             label={foreign ? "Pasaporte o documento" : "RUT"}
@@ -263,7 +264,8 @@ export function VisitorEntryForm({
             }
             value={values.rut}
             error={errors.rut}
-            onChange={(e) => change("rut", e.target.value)}
+            foreign={foreign}
+            onValueChange={(value) => change("rut", value)}
             onBlur={() => {
               validate("rut");
               if (foreign) {

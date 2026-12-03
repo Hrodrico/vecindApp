@@ -87,7 +87,7 @@ src/components/
   directory/        DirectoryEditor (grupos, contactos, cuenta, enlaces e información útil, según el acceso) y DirectoryForm
   visitors/         VisitorEntryForm, VisitorEntryList, IdScanner (QR y MRZ de la cédula) y mrz-reader (OCR con tesseract.js)
   wall/             WallComposer, WallPostCard (LikeButton, AuthorLine, WallPostMenu, RemovePhotosForm, PhotoOrderForm), TagFilter, TagManager, UpcomingEventForm, UpcomingEventCard
-  ui/               Piezas pequeñas (ButtonLink, Media, ImageGallery, ImageCarousel, ThemeToggle, Skeleton, icons) y compartidas por varios módulos: ActionMenu (menú ⋮ con paneles), SearchField, FormMessage (resultado de todo formulario), notify + Toaster (notificaciones, Sonner), ActionForm (acción de un botón), useNotifyResult/useResultAction, FormField, useValidatedFields (validación por campo con zod), PendingNavigation (esqueleto al filtrar o paginar), PhotoPicker y AddPhotosForm (elegir y agregar fotos comprimidas), CommentForm (mensaje corto: comentarios del muro, preguntas de mantención)
+  ui/               Piezas pequeñas (ButtonLink, Media, ImageGallery, ImageCarousel, ThemeToggle, Skeleton, icons) y compartidas por varios módulos: ActionMenu (menú ⋮ con paneles), SearchField, FormMessage (resultado de todo formulario), notify + Toaster (notificaciones, Sonner), ActionForm (acción de un botón), useNotifyResult/useResultAction, FormField, useValidatedFields (validación por campo con zod), RutField (todo campo de RUT: filtra con `rutInput()` y trae una X para borrarlo; con `foreign`, pasaporte), PendingNavigation (esqueleto al filtrar o paginar), PhotoPicker y AddPhotosForm (elegir y agregar fotos comprimidas), CommentForm (mensaje corto: comentarios del muro, preguntas de mantención)
   brand/            AppIconImage (ícono para ImageResponse)
 src/lib/
   data.ts           Capa de acceso a datos: única puerta a viviendas, residentes y reservas; elige el almacenamiento
@@ -113,7 +113,7 @@ src/lib/
   image-compress.ts Compresión de fotos en el navegador antes de subirlas (WebP, o JPEG en Safari)
   visitors.ts       Reglas del registro de visitas (validación, patente, reserva que ocupa la visita)
   id-card.ts        Cédula chilena: RUT desde el QR; RUT y nombre desde la MRZ (ubicar las 3 líneas, dígitos de control)
-  rut.ts            RUT chileno: normalizar, validar el dígito verificador y formatear
+  rut.ts            RUT chileno: normalizar, validar el dígito verificador, formatear y filtrar lo que se escribe (`rutInput`)
   plate.ts          Patentes chilenas (AAAA-00, AA-0000; motos AAA-00, AA-000) y extranjeras
   notifications.ts  Contenido de los correos de la app (asunto, texto y HTML)
   email.ts          Envío por SMTP (nodemailer); en modo demo o sin SMTP no envía

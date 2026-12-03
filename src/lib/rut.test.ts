@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDocument, formatRut, normalizeForeignId, normalizeRut, rutCheckDigit } from "./rut";
+import { formatDocument, formatRut, normalizeForeignId, normalizeRut, rutCheckDigit, rutInput } from "./rut";
 
 describe("rutCheckDigit", () => {
   it("calcula el dígito verificador, incluidos 0 y K", () => {
@@ -43,5 +43,27 @@ describe("documento extranjero", () => {
     expect(formatDocument({ rut: "12345678-5" })).toBe("RUT 12.345.678-5");
     expect(formatDocument({ foreignId: "AAB123456" })).toBe("Documento AAB123456");
     expect(formatDocument({})).toBeUndefined();
+  });
+});
+
+describe("rutInput", () => {
+  it("deja números, puntos, guion y la K final, en mayúscula", () => {
+    expect(rutInput("12.345.678-5")).toBe("12.345.678-5");
+    expect(rutInput("10.000.013-k")).toBe("10.000.013-K");
+    expect(rutInput("6k")).toBe("6K");
+  });
+
+  it("quita letras, espacios y otros signos mientras se escribe", () => {
+    expect(rutInput("12a3b4")).toBe("1234");
+    expect(rutInput("12 345 678 5")).toBe("123456785");
+    expect(rutInput("RUT: 12.345.678-5")).toBe("12.345.678-5");
+  });
+
+  it("no acepta una K en medio del número", () => {
+    expect(rutInput("12K345")).toBe("12345");
+  });
+
+  it("corta en el largo de un RUT con puntos y guion", () => {
+    expect(rutInput("12.345.678-55555")).toBe("12.345.678-5");
   });
 });

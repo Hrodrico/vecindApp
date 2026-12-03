@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { controlClass, TextField } from "@/components/ui/FormField";
+import { RutField } from "@/components/ui/RutField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import type { DirectoryAction, DirectoryField } from "./types";
 
@@ -61,6 +62,21 @@ export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPref
                 </p>
               )}
             </div>
+          );
+        }
+        if (field.rut) {
+          return (
+            <RutField
+              key={field.name}
+              id={id}
+              name={field.name}
+              autoComplete="off"
+              label={label}
+              hint={field.hint}
+              placeholder={field.placeholder}
+              defaultValue={field.value}
+              error={errors[field.name]}
+            />
           );
         }
         return (
