@@ -11,11 +11,62 @@ export const OCR_PATH = "/ocr";
 /** Ancho al que se reduce cada cuadro: suficiente para la MRZ y rápido en un celular. */
 const FRAME_WIDTH = 1280;
 
+/**
+ * Recuadro guía del escáner, relativo al video tal como se ve (4:3, `object-cover`): la cédula a lo ancho y,
+ * en su parte de abajo, las 3 líneas de la MRZ. El OCR lee ese pedazo agrandado, sin el fondo que lo confunde.
+ */
+export const GUIDE = {
+  /** Ancho de la cédula en el recuadro (fracción del ancho visible). */
+  width: 0.88,
+  /** Proporción de la cédula (85,6 × 54 mm). */
+  ratio: 85.6 / 54,
+  /** Dónde empieza la MRZ dentro de la cédula (fracción de su alto, desde arriba). */
+  mrzFrom: 0.55,
+} as const;
+
+/** Aspecto del video en pantalla (debe coincidir con `aspect-[4/3]` del escáner). */
+export const VIEW_ASPECT = 4 / 3;
+
+/** La cédula del recuadro, en fracciones del área visible: left, top, width y height. */
+export function guideBox() {
+  const height = GUIDE.width / GUIDE.ratio / (1 / VIEW_ASPECT);
+  return { left: (1 - GUIDE.width) / 2, top: (1 - height) / 2, width: GUIDE.width, height };
+}
+
+/**
+ * Pedazo del video (en píxeles de la cámara) con la franja de la MRZ del recuadro, con un margen por si la
+ * cédula no calza justo. Considera el recorte de `object-cover` cuando la cámara no es 4:3.
+ */
+export function mrzCrop(videoWidth: number, videoHeight: number) {
+  const wider = videoWidth / videoHeight > VIEW_ASPECT;
+  const visibleWidth = wider ? videoHeight * VIEW_ASPECT : videoWidth;
+  const visibleHeight = wider ? videoHeight : videoWidth / VIEW_ASPECT;
+  const offsetX = (videoWidth - visibleWidth) / 2;
+  const offsetY = (videoHeight - visibleHeight) / 2;
+  const box = guideBox();
+  const margin = 0.04;
+  const left = Math.max(0, box.left - margin);
+  const right = Math.min(1, box.left + box.width + margin);
+  const top = Math.max(0, box.top + box.height * GUIDE.mrzFrom - margin);
+  const bottom = Math.min(1, box.top + box.height + margin);
+  return {
+    x: Math.round(offsetX + left * visibleWidth),
+    y: Math.round(offsetY + top * visibleHeight),
+    width: Math.round((right - left) * visibleWidth),
+    height: Math.round((bottom - top) * visibleHeight),
+  };
+}
+
 export type MrzReader = {
   /** Lee las líneas de texto de un cuadro del video. */
   read(video: HTMLVideoElement): Promise<OcrLine[]>;
   terminate(): Promise<void>;
 };
+
+/** ¿Se ven líneas de la MRZ (con varios `<`) aunque todavía no se lean bien? Para orientar a conserjería. */
+export function looksLikeMrz(lines: OcrLine[]): boolean {
+  return lines.filter((line) => line.filter((symbol) => symbol.char === "<").length >= 4).length >= 2;
+}
 
 /** Gris y contraste estirado: la MRZ es negra sobre fondo claro, pero la luz de la conserjería varía. */
 function grayscale(image: ImageData): void {
@@ -36,7 +87,7 @@ function grayscale(image: ImageData): void {
 }
 
 export async function createMrzReader(): Promise<MrzReader> {
-  const { createWorker, OEM } = await import("tesseract.js");
+  const { createWorker, OEM, PSM } = await import("tesseract.js");
   const worker = await createWorker("eng", OEM.LSTM_ONLY, {
     workerPath: `${OCR_PATH}/worker.min.js`,
     corePath: OCR_PATH,
@@ -48,17 +99,26 @@ export async function createMrzReader(): Promise<MrzReader> {
   await worker.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<" });
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true });
+  let cropNext = false;
 
   return {
     async read(video) {
       if (!context || !video.videoWidth) return [];
-      const scale = Math.min(1, FRAME_WIDTH / video.videoWidth);
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      // * Un cuadro sí y otro no: la franja del recuadro (agrandada) o el cuadro completo, por si la cédula
+      // * no está dentro del recuadro.
+      cropNext = !cropNext;
+      const crop = cropNext
+        ? mrzCrop(video.videoWidth, video.videoHeight)
+        : { x: 0, y: 0, width: video.videoWidth, height: video.videoHeight };
+      const scale = FRAME_WIDTH / crop.width;
+      canvas.width = Math.round(crop.width * Math.min(scale, cropNext ? 3 : 1));
+      canvas.height = Math.round(crop.height * (canvas.width / crop.width));
+      context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
       const image = context.getImageData(0, 0, canvas.width, canvas.height);
       grayscale(image);
       context.putImageData(image, 0, 0);
+      // * La franja es un solo bloque de texto; el cuadro completo, una página con otras cosas.
+      await worker.setParameters({ tessedit_pageseg_mode: cropNext ? PSM.SINGLE_BLOCK : PSM.AUTO });
       const { data } = await worker.recognize(canvas, {}, { blocks: true });
       return (data.blocks ?? []).flatMap((block) =>
         block.paragraphs.flatMap((paragraph) =>
