@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"community_settings": {
                   Row: {
-                    "audit_retention_months": number,"committee_email": string | null,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "audit_retention_months": number,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "audit_retention_months"?: number,"committee_email"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "audit_retention_months"?: number,"committee_email"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -113,14 +113,14 @@ isOneToOne: false
                   ]
                 },"directory_groups": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"phone": string | null,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
+                    "community_id": string,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"key": string | null,"phone": string | null,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"phone"?: string | null,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"key"?: string | null,"phone"?: string | null,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"phone"?: string | null,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"key"?: string | null,"phone"?: string | null,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -673,7 +673,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "cancel_parking_reservation":
+            "can_edit_directory_basics":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"cancel_parking_reservation":
 { Args: { "p_id": string }; Returns: boolean
                            },
 "change_maintenance_status":
@@ -711,6 +714,9 @@ isOneToOne: false
               "email": string,"name": string
             }[]
                            },
+"move_directory_contact":
+{ Args: { "p_id": string,"p_offset": number }; Returns: undefined
+                           },
 "move_person":
 { Args: { "p_from_unit": string,"p_person_id": string,"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
                            },
@@ -744,6 +750,15 @@ isOneToOne: false
 { Args: { "p_unit_id": string }; Returns: {
               "foreign_id": string,"full_name": string,"id": string,"rut": string
             }[]
+                           },
+"update_directory_contact_basics":
+{ Args: { "p_id": string,"p_phone": string,"p_role_title": string,"p_unit_label": string }; Returns: undefined
+                           },
+"update_directory_group_phone":
+{ Args: { "p_id": string,"p_phone": string }; Returns: undefined
+                           },
+"update_directory_note_text":
+{ Args: { "p_body": string,"p_id": string }; Returns: undefined
                            },
 "update_my_contact":
 { Args: { "p_phone": string }; Returns: undefined
