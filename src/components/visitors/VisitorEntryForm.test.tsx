@@ -14,8 +14,21 @@ const props = {
     { value: "u2", label: "Casa 2" },
   ],
   kinds: [
-    { value: "visit", label: "Visita", hint: "Familia o amigos", countsTowardLimit: true },
-    { value: "contractor", label: "Servicio", hint: "Maestro, técnico o empresa", countsTowardLimit: false },
+    { value: "visit", label: "Visita", hint: "Familia o amigos", countsTowardLimit: true, allowsUnidentified: false },
+    {
+      value: "contractor",
+      label: "Servicio",
+      hint: "Maestro, técnico o empresa",
+      countsTowardLimit: false,
+      allowsUnidentified: false,
+    },
+    {
+      value: "delivery",
+      label: "Repartidor",
+      hint: "Comida o paquetes",
+      countsTowardLimit: false,
+      allowsUnidentified: true,
+    },
   ],
   parkingOptions: [
     { value: "visitor_spot", label: "Estacionamiento de visitas" },
@@ -121,6 +134,38 @@ describe("VisitorEntryForm", () => {
     expect(action).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Vivienda a la que va")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("RUT")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("un repartidor se registra sin identificar: sin nombre ni RUT, con advertencia y patente", async () => {
+    const action = vi.fn<Action>(async () => ({ status: "success", message: "ok", entryId: "e1" }));
+    render(<VisitorEntryForm {...props} action={action} />);
+    expect(screen.queryByLabelText(/Registrar sin identificar/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Repartidor" }));
+    fireEvent.click(screen.getByLabelText(/Registrar sin identificar/));
+    expect(screen.getByText(/no se podrá saber quién entró/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Nombre")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("RUT")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Afuera de la casa" }));
+    fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "bbcc12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    const data = action.mock.calls[0][1];
+    expect(data.get("unidentified")).toBe("on");
+    expect(data.get("plate")).toBe("bbcc12");
+  });
+
+  it("sin identificar y sin vehículo pide cómo reconocerlo", () => {
+    const action = vi.fn<Action>();
+    render(<VisitorEntryForm {...props} action={action} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Repartidor" }));
+    fireEvent.click(screen.getByLabelText(/Registrar sin identificar/));
+    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Sin vehículo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
+    expect(action).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Cómo reconocerlo/)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("una visita extranjera usa su pasaporte en vez del RUT", () => {

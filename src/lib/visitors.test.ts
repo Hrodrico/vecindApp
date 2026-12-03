@@ -7,6 +7,7 @@ import {
   matchesVisitorQuery,
   overstaySlots,
   parseVisitorEntry,
+  visitorName,
   visitorOccupancy,
   visitorStay,
   type VisitorFormFields,
@@ -22,6 +23,8 @@ const context = { unitIds: ["casa-1", "casa-2"], spots };
 const fields: VisitorFormFields = {
   unitId: "casa-1",
   kind: "visit",
+  unidentified: "",
+  description: "",
   firstName: " Juan ",
   lastName: "Pérez",
   rut: "12.345.678-5",
@@ -82,7 +85,10 @@ describe("parseVisitorEntry", () => {
     [{ firstName: " " }, "firstName", "nombre"],
     [{ lastName: "" }, "lastName", "apellido"],
     [{ rut: "12.345.678-9" }, "rut", "RUT"],
-    [{ phone: "abc" }, "phone", "números"],
+    [{ phone: "abc" }, "phone", "dígitos"],
+    [{ phone: "97148575" }, "phone", "dígitos"],
+    [{ firstName: "Juan2" }, "firstName", "letras"],
+    [{ lastName: "Pérez!" }, "lastName", "letras"],
     [{ parking: "techo" }, "parking", "vehículo"],
     [{ plate: "" }, "plate", "patente"],
     [{ spotId: "9" }, "spotId", "estacionamiento"],
@@ -92,10 +98,76 @@ describe("parseVisitorEntry", () => {
     if (!result.ok) expect(result.fieldErrors[field as keyof VisitorFormFields]).toContain(word);
   });
 
+  it.each([
+    ["+56 9 7214 5566", "+56 9 7214 5566"],
+    ["972145566", "+56 9 7214 5566"],
+    ["9 7214 5566", "+56 9 7214 5566"],
+    ["56972145566", "+56 9 7214 5566"],
+    ["+54 9 11 2345 6789", "+54 9 11 2345 6789"],
+  ])("acepta el teléfono %s", (phone, saved) => {
+    const result = parseVisitorEntry({ ...fields, phone }, context);
+    expect(result.ok && result.input.phone).toBe(saved);
+  });
+
+  it("acepta nombres con tildes, ñ, apóstrofo y guion", () => {
+    const result = parseVisitorEntry({ ...fields, firstName: "María José", lastName: "O'Higgins Peña-Soto" }, context);
+    expect(result.ok).toBe(true);
+  });
+
   it("devuelve el error de cada campo inválido a la vez", () => {
     const result = parseVisitorEntry({ ...fields, firstName: "", rut: "1-1" }, context);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(Object.keys(result.fieldErrors).sort()).toEqual(["firstName", "rut"]);
+  });
+});
+
+describe("registro sin identificar", () => {
+  const quick = { ...fields, kind: "delivery", unidentified: "on", firstName: "", lastName: "", rut: "" };
+
+  it("un repartidor entra sin nombre ni documento, con su patente", () => {
+    const result = parseVisitorEntry({ ...quick, parking: "street", spotId: "" }, context);
+    expect(result).toEqual({
+      ok: true,
+      input: {
+        unitId: "casa-1",
+        kind: "delivery",
+        unidentified: true,
+        phone: undefined,
+        plate: "ABCD12",
+        parking: "street",
+        spotId: undefined,
+      },
+    });
+  });
+
+  it("ignora nombre y RUT escritos antes de marcar la casilla", () => {
+    const result = parseVisitorEntry({ ...quick, kind: "ride", firstName: "Juan", rut: "1-1" }, context);
+    expect(result.ok && result.input).toMatchObject({ unidentified: true, kind: "ride" });
+    expect(result.ok && result.input.firstName).toBeUndefined();
+  });
+
+  it("sin vehículo pide una descripción, y la guarda", () => {
+    const none = { ...quick, parking: "none", plate: "", spotId: "" };
+    const missing = parseVisitorEntry(none, context);
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.fieldErrors.description).toMatch(/describe cómo reconocerlo/);
+
+    const result = parseVisitorEntry({ ...none, description: "  Rappi,   bicicleta roja " }, context);
+    expect(result.ok && result.input.description).toBe("Rappi, bicicleta roja");
+  });
+
+  it("una visita o un servicio siempre se identifican, aunque llegue la casilla", () => {
+    for (const kind of ["visit", "contractor"]) {
+      const result = parseVisitorEntry({ ...quick, kind }, context);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(Object.keys(result.fieldErrors).sort()).toEqual(["firstName", "lastName", "rut"]);
+    }
+  });
+
+  it("muestra la descripción o el tipo en vez del nombre", () => {
+    expect(visitorName({ kind: "delivery", description: "Rappi, bicicleta roja" })).toBe("Rappi, bicicleta roja");
+    expect(visitorName({ kind: "ride" })).toBe("Transporte sin identificar");
+    expect(visitorName({ kind: "visit", firstName: "Juan", lastName: "Pérez" })).toBe("Juan Pérez");
   });
 });
 
@@ -261,6 +333,19 @@ describe("matchesVisitorQuery", () => {
       expect(matchesVisitorQuery(entry, "Casa 1", query)).toBe(true);
     },
   );
+
+  it("encuentra un ingreso sin identificar por su descripción", () => {
+    const quick: VisitorEntry = {
+      id: "e2",
+      unitId: "casa-1",
+      kind: "delivery",
+      unidentified: true,
+      description: "Rappi, bicicleta roja",
+      parking: "none",
+      enteredAt: "2026-12-01T15:00:00Z",
+    };
+    expect(matchesVisitorQuery(quick, "Casa 1", "rappi")).toBe(true);
+  });
 
   it("no encuentra lo que no coincide", () => {
     expect(matchesVisitorQuery(entry, "Casa 1", "maria")).toBe(false);

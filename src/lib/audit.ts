@@ -133,7 +133,10 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
         data.starts_at ? moment(text(data.starts_at), context) : undefined,
       );
     case "visitor_entries":
-      return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
+      return join(
+        `${text(data.first_name)} ${text(data.last_name)}`.trim() || text(data.description) || "Sin identificar",
+        unit,
+      );
     case "wall_comments":
       return `"${excerpt(text(data.body), 60).text}"`;
     case "community_settings":
@@ -179,6 +182,8 @@ const fieldLabels: Record<string, string> = {
   cancelled_at: "Cancelada",
   cancelled_by: "Cancelada por",
   counts_toward_limit: "Cuenta para el límite",
+  unidentified: "Sin identificar",
+  description: "Descripción",
   first_name: "Nombre",
   last_name: "Apellido",
   kind: "Tipo",

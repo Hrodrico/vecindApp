@@ -7,6 +7,7 @@ import {
   EARLY_ARRIVAL_MINUTES,
   overstaySlots,
   visitorKindLabels,
+  visitorName,
   visitorParkingLabels,
   visitorStay,
   type StayStatus,
@@ -81,11 +82,12 @@ export function visitorEntryItems(
     const where = spot?.label ?? visitorParkingLabels[entry.parking];
     const plate = entry.plate ? formatPlate(entry.plate) : undefined;
     const unitLabel = units.find((unit) => unit.id === entry.unitId)?.label ?? entry.unitId;
-    const name = `${entry.firstName} ${entry.lastName}`;
+    const name = visitorName(entry);
     return {
       id: entry.id,
       name,
       kindLabel: visitorKindLabels[entry.kind],
+      unidentified: entry.unidentified,
       unitLabel,
       vehicleLabel: plate ? `${plate} · ${where}` : where,
       enteredLabel: `Entró: ${moment(entry.enteredAt, now)}`,

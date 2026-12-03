@@ -23,6 +23,20 @@ export function normalizeEmail(value: string): string | null {
   return EMAIL.test(email) ? email : null;
 }
 
+/** Largo máximo de un teléfono escrito, con código de país y espacios: "+56 9 1234 5678" o uno extranjero. */
+export const PHONE_INPUT_MAX = 20;
+
+/**
+ * Filtra lo que se escribe en un teléfono: solo números, espacios y un "+" al inicio
+ * ("+56 9 7214 5566", "972145566", "9 7214 5566"). La validación sigue en `normalizePhone`.
+ */
+export function phoneInput(value: string): string {
+  return value
+    .replace(/[^\d+ ]/g, "")
+    .replace(/(?!^)\+/g, "")
+    .slice(0, PHONE_INPUT_MAX);
+}
+
 /**
  * Celular chileno como se muestra en la app ("+56 9 1234 5678"), desde "56912345678",
  * "912345678" o "+56 9 1234 5678". null si no tiene 9 dígitos después del 56.

@@ -1,10 +1,18 @@
 "use client";
 
 import { useActionState, useCallback, useState } from "react";
+import { phoneInput } from "@/lib/contact";
+import { nameInput } from "@/lib/form-schemas";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import type { IdCardData } from "@/lib/id-card";
-import { parseVisitorEntry, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
+import {
+  MAX_VISITOR_DESCRIPTION,
+  parseVisitorEntry,
+  type FieldErrors,
+  type VisitorField,
+  type VisitorFormFields,
+} from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -47,8 +55,11 @@ export type KnownVisitor = {
 
 type Props = {
   units: Option[];
-  /** `countsTowardLimit`: si su ocupación sin reserva cuenta para el límite de la vivienda. */
-  kinds: (Option & { hint: string; countsTowardLimit: boolean })[];
+  /**
+   * `countsTowardLimit`: si su ocupación sin reserva cuenta para el límite de la vivienda.
+   * `allowsUnidentified`: si se puede registrar sin nombre ni documento cuando hay apuro.
+   */
+  kinds: (Option & { hint: string; countsTowardLimit: boolean; allowsUnidentified: boolean })[];
   /** Dónde deja el vehículo. "visitor_spot" pide el estacionamiento; "none" no pide patente. */
   parkingOptions: Option[];
   spots: SpotOption[];
@@ -67,6 +78,8 @@ type Props = {
 const empty = (kind: string, parking: string): VisitorFormFields => ({
   unitId: "",
   kind,
+  unidentified: "",
+  description: "",
   firstName: "",
   lastName: "",
   rut: "",
@@ -178,6 +191,8 @@ export function VisitorEntryForm({
     load >= maxPerUnit;
   const unitLabel = units.find((unit) => unit.value === values.unitId)?.label;
   const foreign = values.foreignDocument === "on";
+  const allowsUnidentified = kinds.find((kind) => kind.value === values.kind)?.allowsUnidentified === true;
+  const unidentified = allowsUnidentified && values.unidentified === "on";
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
@@ -224,83 +239,133 @@ export function VisitorEntryForm({
             </label>
           ))}
         </div>
-      </fieldset>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          id="visitor-first-name"
-          name="firstName"
-          label="Nombre"
-          autoComplete="off"
-          maxLength={60}
-          value={values.firstName}
-          error={errors.firstName}
-          onChange={(e) => change("firstName", e.target.value)}
-          onBlur={() => validate("firstName")}
-        />
-        <TextField
-          id="visitor-last-name"
-          name="lastName"
-          label="Apellido"
-          autoComplete="off"
-          maxLength={60}
-          value={values.lastName}
-          error={errors.lastName}
-          onChange={(e) => change("lastName", e.target.value)}
-          onBlur={() => validate("lastName")}
-        />
-        <div>
-          {/* * Un mismo campo: RUT o, si es extranjera sin RUT chileno, su pasaporte o documento. */}
-          <RutField
-            id="visitor-rut"
-            name="rut"
-            label={foreign ? "Pasaporte o documento" : "RUT"}
-            autoComplete="off"
-            placeholder={foreign ? "AAB123456" : "12.345.678-5"}
-            hint={
-              foreign
-                ? "El número de su pasaporte o documento de identidad."
-                : "Con o sin puntos; se revisa el dígito verificador."
-            }
-            value={values.rut}
-            error={errors.rut}
-            foreign={foreign}
-            onValueChange={(value) => change("rut", value)}
-            onBlur={() => {
-              validate("rut");
-              if (foreign) {
-                const foreignId = normalizeForeignId(values.rut);
-                if (!foreignId) return;
-                setValues((current) => ({ ...current, rut: foreignId }));
-                if (!values.firstName) lookup({ foreignId });
-                return;
-              }
-              const rut = normalizeRut(values.rut);
-              if (!rut) return;
-              setValues((current) => ({ ...current, rut: formatRut(rut) }));
-              if (!values.firstName) lookup({ rut });
-            }}
-          />
+        {allowsUnidentified && (
           <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
-              name="foreignDocument"
-              checked={foreign}
-              onChange={(e) => {
-                const next = { ...values, foreignDocument: e.target.checked ? "on" : "" };
-                setValues(next);
-                if (values.rut) validate("rut", next);
-              }}
+              name="unidentified"
+              checked={values.unidentified === "on"}
+              onChange={(e) => change("unidentified", e.target.checked ? "on" : "")}
+              aria-describedby={unidentified ? "visitor-unidentified-warning" : undefined}
               className="h-5 w-5 accent-primary"
             />
-            Es extranjero (sin RUT chileno)
+            Registrar sin identificar (hay apuro)
           </label>
-          {idScan && !foreign && (
-            <div className="mt-2">
-              <IdScanner onScan={onScan} />
+        )}
+      </fieldset>
+
+      {unidentified && (
+        <p
+          id="visitor-unidentified-warning"
+          className="rounded-xl border border-border bg-background p-3 text-sm font-semibold text-accent-text"
+        >
+          Este ingreso quedará sin nombre ni documento. Si después hay un problema, no se podrá saber quién entró. Úsalo
+          solo si hay apuro.
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {unidentified ? (
+          <TextField
+            id="visitor-description"
+            name="description"
+            label={
+              <>
+                Cómo reconocerlo{" "}
+                {values.parking !== "none" && <span className="font-normal text-muted">(opcional)</span>}
+              </>
+            }
+            autoComplete="off"
+            maxLength={MAX_VISITOR_DESCRIPTION}
+            placeholder="Rappi, bicicleta roja"
+            hint={
+              values.parking === "none"
+                ? "Sin vehículo no hay patente: describe la empresa, la ropa o en qué viene."
+                : "La patente basta; agrega la empresa si la sabes."
+            }
+            value={values.description}
+            error={errors.description}
+            onChange={(e) => change("description", e.target.value)}
+            onBlur={() => validate("description")}
+          />
+        ) : (
+          <>
+            <TextField
+              id="visitor-first-name"
+              name="firstName"
+              label="Nombre"
+              autoComplete="off"
+              maxLength={60}
+              value={values.firstName}
+              error={errors.firstName}
+              onChange={(e) => change("firstName", nameInput(e.target.value))}
+              onBlur={() => validate("firstName")}
+            />
+            <TextField
+              id="visitor-last-name"
+              name="lastName"
+              label="Apellido"
+              autoComplete="off"
+              maxLength={60}
+              value={values.lastName}
+              error={errors.lastName}
+              onChange={(e) => change("lastName", nameInput(e.target.value))}
+              onBlur={() => validate("lastName")}
+            />
+            <div>
+              {/* * Un mismo campo: RUT o, si es extranjera sin RUT chileno, su pasaporte o documento. */}
+              <RutField
+                id="visitor-rut"
+                name="rut"
+                label={foreign ? "Pasaporte o documento" : "RUT"}
+                autoComplete="off"
+                placeholder={foreign ? "AAB123456" : "12.345.678-5"}
+                hint={
+                  foreign
+                    ? "El número de su pasaporte o documento de identidad."
+                    : "Con o sin puntos; se revisa el dígito verificador."
+                }
+                value={values.rut}
+                error={errors.rut}
+                foreign={foreign}
+                onValueChange={(value) => change("rut", value)}
+                onBlur={() => {
+                  validate("rut");
+                  if (foreign) {
+                    const foreignId = normalizeForeignId(values.rut);
+                    if (!foreignId) return;
+                    setValues((current) => ({ ...current, rut: foreignId }));
+                    if (!values.firstName) lookup({ foreignId });
+                    return;
+                  }
+                  const rut = normalizeRut(values.rut);
+                  if (!rut) return;
+                  setValues((current) => ({ ...current, rut: formatRut(rut) }));
+                  if (!values.firstName) lookup({ rut });
+                }}
+              />
+              <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="foreignDocument"
+                  checked={foreign}
+                  onChange={(e) => {
+                    const next = { ...values, foreignDocument: e.target.checked ? "on" : "" };
+                    setValues(next);
+                    if (values.rut) validate("rut", next);
+                  }}
+                  className="h-5 w-5 accent-primary"
+                />
+                Es extranjero (sin RUT chileno)
+              </label>
+              {idScan && !foreign && (
+                <div className="mt-2">
+                  <IdScanner onScan={onScan} />
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
         <TextField
           id="visitor-phone"
           name="phone"
@@ -313,7 +378,7 @@ export function VisitorEntryForm({
           autoComplete="off"
           value={values.phone}
           error={errors.phone}
-          onChange={(e) => change("phone", e.target.value)}
+          onChange={(e) => change("phone", phoneInput(e.target.value))}
           onBlur={() => validate("phone")}
         />
       </div>
@@ -361,7 +426,7 @@ export function VisitorEntryForm({
                 validate("plate");
                 if (!plate) return;
                 setValues((current) => ({ ...current, plate: formatPlate(plate) }));
-                if (!values.firstName) lookup({ plate });
+                if (!values.firstName && !unidentified) lookup({ plate });
               }}
             />
             <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">

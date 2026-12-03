@@ -31,6 +31,7 @@ import {
   MAX_VISITOR_NOTE,
   parseVisitorEntry,
   visitorKindCountsTowardLimit,
+  visitorName,
   visitorOccupancy,
 } from "@/lib/visitors";
 import { currentForUnit } from "@/lib/parking";
@@ -195,6 +196,8 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
     {
       unitId: field("unitId"),
       kind: field("kind"),
+      unidentified: field("unidentified"),
+      description: field("description"),
       firstName: field("firstName"),
       lastName: field("lastName"),
       rut: field("rut"),
@@ -265,7 +268,7 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
   refresh();
   return {
     status: "success",
-    message: `Ingreso registrado: ${input.firstName} ${input.lastName} a ${unitLabel}.${note}`,
+    message: `Ingreso registrado: ${visitorName(input)} a ${unitLabel}.${note}`,
     entryId,
   };
 }
@@ -288,8 +291,8 @@ export async function findVisitorAction(query: {
   if (!last) return null;
   return {
     kind: last.kind,
-    firstName: last.firstName,
-    lastName: last.lastName,
+    firstName: last.firstName ?? "",
+    lastName: last.lastName ?? "",
     // * Un extranjero vuelve con su documento en el mismo campo y la casilla marcada.
     rut: last.rut ? formatRut(last.rut) : (last.foreignId ?? ""),
     foreignDocument: Boolean(last.foreignId),

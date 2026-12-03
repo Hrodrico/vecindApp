@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { phoneInput } from "@/lib/contact";
+import { nameInput } from "@/lib/form-schemas";
 import { parsePerson, parseRelation, type PersonFieldErrors, type PersonFormFields } from "@/lib/residents";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
@@ -66,7 +68,7 @@ export function PersonForm({
         autoComplete="off"
         value={values.name}
         error={errors.name}
-        onChange={(e) => change("name", e.target.value)}
+        onChange={(e) => change("name", nameInput(e.target.value))}
         onBlur={() => validate("name")}
       />
       <TextField
@@ -101,7 +103,7 @@ export function PersonForm({
           placeholder="9 1234 5678"
           value={values.phone}
           error={errors.phone}
-          onChange={(e) => change("phone", e.target.value)}
+          onChange={(e) => change("phone", phoneInput(e.target.value))}
           onBlur={() => validate("phone")}
         />
         <div>

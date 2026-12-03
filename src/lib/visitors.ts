@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { overlaps } from "@/lib/parking";
-import { documentSchema, MAX_NAME, plateSchema, requiredText } from "@/lib/form-schemas";
+import { normalizePhone } from "@/lib/contact";
+import { documentSchema, MAX_NAME, personNameSchema, plateSchema } from "@/lib/form-schemas";
 import { normalizeSearch } from "@/lib/search";
 import type {
   BusySlot,
@@ -20,22 +21,39 @@ import type { ParkingSpot } from "@/types/site";
 export const visitorKindLabels: Record<VisitorKind, string> = {
   visit: "Visita",
   contractor: "Servicio",
+  delivery: "Repartidor",
+  ride: "Transporte",
 };
 
 /** Ejemplos bajo cada tipo, para que se entienda sin explicarlo. */
 export const visitorKindHints: Record<VisitorKind, string> = {
   visit: "Familia o amigos",
   contractor: "Maestro, técnico o empresa",
+  delivery: "Comida, paquetes o supermercado",
+  ride: "Uber, taxi o Cabify",
 };
 
 /**
  * Si la ocupación de un estacionamiento de visitas sin reserva cuenta para el límite de reservas
- * vigentes de la vivienda. Un servicio no: a veces deja el vehículo afuera de la casa y no debe
- * quitarle cupos a la vivienda que tiene visitas.
+ * vigentes de la vivienda. Solo una visita: un servicio a veces deja el vehículo afuera de la casa, y
+ * un repartidor o un transporte se van al rato; no deben quitarle cupos a la vivienda que tiene visitas.
  */
 export const visitorKindCountsTowardLimit: Record<VisitorKind, boolean> = {
   visit: true,
   contractor: false,
+  delivery: false,
+  ride: false,
+};
+
+/**
+ * Tipos que se pueden registrar sin identificar cuando hay apuro (a veces no traen cédula chilena):
+ * pasan un momento y se reconocen por la patente o una descripción. Una visita o un servicio, nunca.
+ */
+export const visitorKindAllowsUnidentified: Record<VisitorKind, boolean> = {
+  visit: false,
+  contractor: false,
+  delivery: true,
+  ride: true,
 };
 
 export const visitorParkingLabels: Record<VisitorParking, string> = {
@@ -59,22 +77,43 @@ export const EARLY_ARRIVAL_MINUTES = 60;
 export const OVERSTAY_HOLD_MINUTES = 60;
 /** Largo máximo de la nota de conserjería al extender un plazo. */
 export const MAX_VISITOR_NOTE = 200;
+/** Largo máximo de la descripción de un ingreso sin identificar. Debe coincidir con la base. */
+export const MAX_VISITOR_DESCRIPTION = 80;
 
 // * Campos sueltos: el formulario los valida al salir de cada uno.
 export function nameSchema(label: "nombre" | "apellido") {
-  return requiredText(label, MAX_NAME);
+  return personNameSchema(label, MAX_NAME);
 }
 
+/**
+ * Teléfono opcional de la visita: chileno de 9 dígitos (se guarda como "+56 9 1234 5678") o, si es
+ * extranjero (ej: un repartidor), con "+" y el código de su país (8 a 15 dígitos).
+ */
 export const phoneSchema = z
   .string()
   .trim()
   .max(MAX_PHONE, `Como máximo ${MAX_PHONE} caracteres.`)
-  .refine((value) => value === "" || /^\+?[\d\s()-]{6,}$/.test(value), "Escribe solo números (ej: +56 9 1234 5678).")
-  .transform((value) => value || undefined);
+  .transform((value, ctx) => {
+    if (!value) return undefined;
+    const chilean = normalizePhone(value);
+    if (chilean) return chilean;
+    const digits = value.replace(/\D/g, "");
+    if (/^\+[\d ]+$/.test(value) && !value.startsWith("+56") && digits.length >= 8 && digits.length <= 15)
+      return `+${value.slice(1).replace(/\s+/g, " ").trim()}`;
+    ctx.addIssue({
+      code: "custom",
+      message: "Escribe un celular de 9 dígitos (ej: 9 1234 5678) o, si es extranjero, con + y el código de país.",
+    });
+    return z.NEVER;
+  });
 
 export type VisitorFormFields = {
   unitId: string;
   kind: string;
+  /** "on" para registrar un repartidor o un transporte sin nombre ni documento. */
+  unidentified: string;
+  /** Cómo reconocerlo sin identificar (ej: "Rappi, bicicleta roja"). */
+  description: string;
   firstName: string;
   lastName: string;
   /** RUT o, con `foreignDocument`, el pasaporte o documento de una visita extranjera. */
@@ -101,8 +140,6 @@ function baseSchema(context: { unitIds: string[] }) {
   return z.object({
     unitId: z.string().refine((id) => context.unitIds.includes(id), "Elige la vivienda a la que va."),
     kind: z.enum(visitorKinds as [VisitorKind, ...VisitorKind[]], { error: "Elige el tipo de visita." }),
-    firstName: nameSchema("nombre"),
-    lastName: nameSchema("apellido"),
     phone: phoneSchema,
     parking: z.enum(visitorParkingOptions as [VisitorParking, ...VisitorParking[]], {
       error: "Indica dónde deja el vehículo.",
@@ -128,9 +165,22 @@ export function parseVisitorEntry(
     }
   }
 
-  // * Toda visita se identifica: RUT o, si es extranjera, su pasaporte o documento.
-  const document = documentSchema(fields.foreignDocument === "on", true).safeParse(fields.rut);
-  if (!document.success) fieldErrors.rut = document.error.issues[0]?.message;
+  // * Sin identificar solo un repartidor o un transporte; con otro tipo, la casilla no cuenta.
+  const kind = fields.kind as VisitorKind;
+  const unidentified = fields.unidentified === "on" && visitorKindAllowsUnidentified[kind] === true;
+
+  // * Toda visita se identifica: nombre, apellido y RUT o, si es extranjera, su pasaporte o documento.
+  let identity: Pick<VisitorEntryInput, "firstName" | "lastName" | "rut" | "foreignId"> = {};
+  if (!unidentified) {
+    const firstName = nameSchema("nombre").safeParse(fields.firstName);
+    const lastName = nameSchema("apellido").safeParse(fields.lastName);
+    const document = documentSchema(fields.foreignDocument === "on", true).safeParse(fields.rut);
+    if (!firstName.success) fieldErrors.firstName = firstName.error.issues[0]?.message;
+    if (!lastName.success) fieldErrors.lastName = lastName.error.issues[0]?.message;
+    if (!document.success) fieldErrors.rut = document.error.issues[0]?.message;
+    if (firstName.success && lastName.success && document.success)
+      identity = { firstName: firstName.data, lastName: lastName.data, ...document.data };
+  }
 
   let plate: string | undefined;
   if (fields.parking !== "none") {
@@ -139,6 +189,13 @@ export function parseVisitorEntry(
     else fieldErrors.plate = parsed.error.issues[0]?.message;
   }
 
+  // * Sin identificar queda algo para reconocerlo: la patente o, si viene sin vehículo, una descripción.
+  const description = fields.description.trim().replace(/\s+/g, " ") || undefined;
+  if (description && description.length > MAX_VISITOR_DESCRIPTION)
+    fieldErrors.description = `Como máximo ${MAX_VISITOR_DESCRIPTION} caracteres.`;
+  else if (unidentified && fields.parking === "none" && !description)
+    fieldErrors.description = "Sin vehículo, describe cómo reconocerlo (ej: Rappi, bicicleta roja).";
+
   let spotId: string | undefined;
   if (fields.parking === "visitor_spot") {
     if (context.spots.some((spot) => spot.id === fields.spotId)) spotId = fields.spotId;
@@ -146,10 +203,21 @@ export function parseVisitorEntry(
   }
 
   const first = Object.values(fieldErrors)[0];
-  if (!base.success || !document.success || first)
-    return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
-  const { unitId, kind, firstName, lastName, phone, parking } = base.data;
-  return { ok: true, input: { unitId, kind, firstName, lastName, ...document.data, phone, plate, parking, spotId } };
+  if (!base.success || first) return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
+  const { unitId, phone, parking } = base.data;
+  return {
+    ok: true,
+    input: {
+      unitId,
+      kind: base.data.kind,
+      ...(unidentified ? { unidentified: true } : identity),
+      phone,
+      plate,
+      parking,
+      spotId,
+      ...(unidentified && description && { description }),
+    },
+  };
 }
 
 /**
@@ -272,14 +340,24 @@ export function extendedStay(
   return next > base ? { endsAt: next, shortened: true } : null;
 }
 
-/** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, RUT, documento o vivienda. */
+/**
+ * Nombre de quien entró, o lo que se sabe si entró sin identificar (la descripción o, si no hay,
+ * el tipo: "Repartidor sin identificar").
+ */
+export function visitorName(entry: Pick<VisitorEntry, "kind" | "firstName" | "lastName" | "description">): string {
+  if (entry.firstName) return `${entry.firstName} ${entry.lastName ?? ""}`.trim();
+  return entry.description ?? `${visitorKindLabels[entry.kind]} sin identificar`;
+}
+
+/** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, descripción, RUT, documento o vivienda. */
 export function matchesVisitorQuery(entry: VisitorEntry, unitLabel: string, query: string): boolean {
   const words = normalizeSearch(query).split(" ").filter(Boolean);
   if (words.length === 0) return true;
   const haystack = normalizeSearch(
     [
-      entry.firstName,
-      entry.lastName,
+      entry.firstName ?? "",
+      entry.lastName ?? "",
+      entry.description ?? "",
       unitLabel,
       entry.plate ?? "",
       entry.rut ?? "",
