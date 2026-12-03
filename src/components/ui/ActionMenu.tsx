@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CloseIcon, MoreVerticalIcon } from "@/components/ui/icons";
+import { useDismiss } from "@/components/ui/useDismiss";
 
 /** Opción del menú: un enlace (ej: Editar, otra página) o un panel que se abre en la tarjeta. */
 export type MenuAction = { id: string; label: string } & (
@@ -36,23 +37,10 @@ export function ActionMenu({ label, actions, className = "absolute top-2 right-2
   // * Si la opción abierta deja de estar disponible (ej: ya no quedan fotos), el panel se cierra solo.
   const panel = actions.find((action) => action.id === panelId && action.panel !== undefined);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [open]);
+  useDismiss(open, rootRef, (byKey) => {
+    setOpen(false);
+    if (byKey) buttonRef.current?.focus();
+  });
 
   useEffect(() => {
     if (panelId) panelRef.current?.focus();

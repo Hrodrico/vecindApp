@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { useDismiss } from "@/components/ui/useDismiss";
 
 type Option = { value: string; label: string };
 
@@ -34,11 +35,17 @@ export function AccountMenu({
   themeToggle = false,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  // * Se cierra con Esc o al tocar fuera, como los demás menús.
+  useDismiss(open, details, (byKey) => {
+    details.current?.removeAttribute("open");
+    if (byKey) details.current?.querySelector("summary")?.focus();
+  });
   const close = () => details.current?.removeAttribute("open");
   const firstName = name.split(" ")[0];
 
   return (
-    <details ref={details} className="relative">
+    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative">
       <summary
         aria-label={`Cuenta de ${name}, ${subtitle}`}
         className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm [&::-webkit-details-marker]:hidden"

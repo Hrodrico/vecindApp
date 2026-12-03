@@ -18,11 +18,12 @@ export function controlClass(error?: string): string {
   return `${base} ${error ? "border-danger ring-1 ring-danger focus-visible:outline-danger" : "border-border focus-visible:outline-primary"}`;
 }
 
-function describedBy(id: string, error?: string, hint?: ReactNode) {
+export function describedBy(id: string, error?: string, hint?: ReactNode) {
   return [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
 }
 
-function FieldText({ id, error, hint }: Pick<FieldProps, "id" | "error" | "hint">) {
+/** Ayuda y error bajo un campo (para campos propios, ej: `ComboboxField`). */
+export function FieldText({ id, error, hint }: Pick<FieldProps, "id" | "error" | "hint">) {
   return (
     <>
       {hint && (
@@ -39,7 +40,7 @@ function FieldText({ id, error, hint }: Pick<FieldProps, "id" | "error" | "hint"
   );
 }
 
-const labelClass = "mb-1 block text-sm font-semibold";
+export const labelClass = "mb-1 block text-sm font-semibold";
 
 export type TextFieldProps = FieldProps &
   Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {

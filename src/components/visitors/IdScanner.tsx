@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { idCardFromMrz, idCardFromQr, sameIdCard, type IdCardData } from "@/lib/id-card";
 import { formatRut } from "@/lib/rut";
-import { CloseIcon } from "@/components/ui/icons";
-import { createMrzReader, type MrzReader } from "./mrz-reader";
+import { AlertCircleIcon, CloseIcon } from "@/components/ui/icons";
+import { createMrzReader, GUIDE, guideBox, looksLikeMrz, type MrzReader } from "./mrz-reader";
 
 type Props = {
   onScan: (card: IdCardData) => void;
@@ -20,14 +20,18 @@ const NAME_WAIT_MS = 10_000;
 
 /**
  * Cuánto se muestra "Cédula leída" antes de completar el formulario: aunque la lectura sea instantánea,
- * conserjería alcanza a ver que se leyó y que los datos vienen en camino.
+ * conserjería alcanza a ver que se leyó, sin que la espera se note (menos de un segundo).
  */
-const DONE_MS = 1_000;
+const DONE_MS = 400;
 
 /** Ancho máximo del cuadro para buscar el QR con jsqr: con la cámara en alta resolución sería lento. */
 const QR_FRAME_WIDTH = 960;
 
-const START_MESSAGE = "Apunta la cámara al reverso de la cédula: el código QR y las 3 líneas de abajo.";
+/** Cuánto se muestra el aviso "solo leímos el RUT": hay que alcanzar a leerlo. */
+const RUT_ONLY_MS = 1_500;
+
+const START_MESSAGE =
+  "Muestra a la cámara el reverso de la cédula dentro del recuadro, con las 3 líneas de abajo en la franja marcada. Mantenla quieta y con buena luz.";
 
 /**
  * Escanea el reverso de la cédula con la cámara trasera, en el mismo celular y sin servicios externos:
@@ -37,6 +41,8 @@ const START_MESSAGE = "Apunta la cámara al reverso de la cédula: el código QR
  * El lector de la MRZ se empieza a preparar al abrir el formulario, no al tocar el botón.
  * * Ninguna imagen se guarda ni sale del celular. La cámara se apaga al leer, al cerrar o al salir.
  */
+const guide = guideBox();
+
 export function IdScanner({ onScan }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -47,19 +53,28 @@ export function IdScanner({ onScan }: Props) {
   const [qrCard, setQrCard] = useState<IdCardData | null>(null);
   // * Avance de la espera del nombre (0 a 1), "preparing" mientras el lector se descarga, o null.
   const [progress, setProgress] = useState<number | "preparing" | null>(null);
-  const [done, setDone] = useState(false);
+  // * "name": se leyó todo; "rut-only": solo el RUT (el nombre y los apellidos se escriben a mano).
+  const [done, setDone] = useState<false | "name" | "rut-only">(false);
   const doneTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   /** Muestra "Cédula leída" un momento y luego completa el formulario y cierra. */
   const complete = useCallback(
     (card: IdCardData) => {
-      setDone(true);
-      setMessage("Cédula leída. Completando los datos…");
+      const withName = Boolean(card.firstName);
+      setDone(withName ? "name" : "rut-only");
+      setMessage(
+        withName
+          ? "Cédula leída. Completando los datos…"
+          : `Solo leímos el RUT ${formatRut(card.rut)}: no se pudo leer el nombre. Escribe el nombre y los apellidos.`,
+      );
       clearTimeout(doneTimer.current);
-      doneTimer.current = setTimeout(() => {
-        onScan(card);
-        setOpen(false);
-      }, DONE_MS);
+      doneTimer.current = setTimeout(
+        () => {
+          onScan(card);
+          setOpen(false);
+        },
+        withName ? DONE_MS : RUT_ONLY_MS,
+      );
     },
     [onScan],
   );
@@ -104,7 +119,9 @@ export function IdScanner({ onScan }: Props) {
     };
 
     const readingName = (card: IdCardData) =>
-      setMessage(`RUT ${formatRut(card.rut)} leído. Acerca la cámara a las 3 líneas de abajo para leer el nombre.`);
+      setMessage(
+        `RUT ${formatRut(card.rut)} leído. Aún falta el nombre y los apellidos: deja las 3 líneas de abajo (con <<<) en la franja marcada.`,
+      );
 
     readerRef.current ??= createMrzReader().catch(() => null);
     let reader: MrzReader | null | undefined;
@@ -125,6 +142,12 @@ export function IdScanner({ onScan }: Props) {
         .read(video)
         .then((lines) => {
           const card = idCardFromMrz(lines);
+          if (!card && looksLikeMrz(lines) && !stopped) {
+            // * Se ven las líneas pero no pasan los dígitos de control: casi siempre, foco, reflejo o distancia.
+            setMessage(
+              `${fromQr ? `RUT ${formatRut(fromQr.rut)} leído. ` : ""}Vemos las 3 líneas, pero aún no se leen bien: acerca un poco la cédula, quieta y sin reflejos.`,
+            );
+          }
           if (!card || (fromQr && card.rut !== fromQr.rut)) return;
           if (sameIdCard(previous, card)) finish(card);
           previous = card;
@@ -245,7 +268,7 @@ export function IdScanner({ onScan }: Props) {
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id="id-scanner-title" className="font-semibold">
-            Escanear cédula
+            Escanear cédula de identidad
           </h2>
           <button
             type="button"
@@ -257,19 +280,39 @@ export function IdScanner({ onScan }: Props) {
           </button>
         </div>
         {open && !done && (
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            className="aspect-[4/3] w-full rounded-2xl bg-foreground object-cover"
-          />
+          <div className="relative overflow-hidden rounded-2xl">
+            {/* * aspect-[4/3]: debe coincidir con VIEW_ASPECT de mrz-reader.ts (el OCR lee la franja marcada). */}
+            <video ref={videoRef} muted playsInline className="block aspect-[4/3] w-full bg-foreground object-cover" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute rounded-xl border-2 border-primary-foreground/80"
+              style={{
+                left: `${guide.left * 100}%`,
+                top: `${guide.top * 100}%`,
+                width: `${guide.width * 100}%`,
+                height: `${guide.height * 100}%`,
+              }}
+            >
+              <div
+                className="absolute inset-x-0 bottom-0 rounded-b-xl border-t-2 border-dashed border-primary-foreground/80 bg-primary-foreground/10"
+                style={{ height: `${(1 - GUIDE.mrzFrom) * 100}%` }}
+              />
+            </div>
+          </div>
         )}
         {done && (
           <div className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl bg-surface">
-            <Spinner className="h-12 w-12" />
+            {done === "name" ? (
+              <Spinner className="h-12 w-12" />
+            ) : (
+              <AlertCircleIcon aria-hidden className="h-12 w-12 text-accent-text" />
+            )}
           </div>
         )}
-        <p role="status" className="mt-3 flex items-center gap-2 text-sm">
+        <p
+          role="status"
+          className={`mt-3 flex items-center gap-2 text-sm ${done === "rut-only" ? "font-semibold" : ""}`}
+        >
           {!done && progress === "preparing" && <Spinner className="h-4 w-4 shrink-0" />}
           {message}
         </p>

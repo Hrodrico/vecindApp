@@ -46,8 +46,16 @@ const props = {
   findAction: vi.fn<Find>(async () => null),
 };
 
+/** Escribe el número de la vivienda y la elige en la lista. */
+function chooseUnit(label: string) {
+  fireEvent.change(screen.getByRole("combobox", { name: "Vivienda a la que va" }), {
+    target: { value: label.replace(/\D/g, "") },
+  });
+  fireEvent.click(screen.getByRole("option", { name: label }));
+}
+
 function fill() {
-  fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+  chooseUnit("Casa 2");
   fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Juan" } });
   fireEvent.change(screen.getByLabelText("Apellido"), { target: { value: "Pérez" } });
   fireEvent.change(screen.getByLabelText("RUT"), { target: { value: "12.345.678-5" } });
@@ -67,14 +75,14 @@ describe("VisitorEntryForm", () => {
 
   it("advierte si la vivienda ya llegó al límite de reservas, salvo para un servicio", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u1" } });
+    chooseUnit("Casa 1");
     expect(screen.getByText(/Casa 1 ya tiene 4 reservas de estacionamiento vigentes/)).toHaveTextContent(
       "sería la 5.ª",
     );
     fireEvent.click(screen.getByRole("radio", { name: "Servicio" }));
     expect(screen.queryByText(/ya tiene 4 reservas/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Visita" }));
-    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    chooseUnit("Casa 2");
     expect(screen.queryByText(/ya tiene/)).not.toBeInTheDocument();
   });
 
@@ -123,7 +131,7 @@ describe("VisitorEntryForm", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
     expect(screen.getByRole("option", { name: "Estacionamiento 7 · libre" })).toBeEnabled();
     expect(screen.getByRole("option", { name: "Estacionamiento 8 · ocupado hasta 18:00" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    chooseUnit("Casa 2");
     expect(screen.getByRole("option", { name: "Estacionamiento 8 · reservado por esta vivienda" })).toBeEnabled();
   });
 
@@ -146,7 +154,7 @@ describe("VisitorEntryForm", () => {
     expect(screen.queryByLabelText("Nombre")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("RUT")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    chooseUnit("Casa 2");
     fireEvent.click(screen.getByRole("radio", { name: "Afuera de la casa" }));
     fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "bbcc12" } });
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
@@ -161,7 +169,7 @@ describe("VisitorEntryForm", () => {
     render(<VisitorEntryForm {...props} action={action} />);
     fireEvent.click(screen.getByRole("radio", { name: "Repartidor" }));
     fireEvent.click(screen.getByLabelText(/Registrar sin identificar/));
-    fireEvent.change(screen.getByLabelText("Vivienda a la que va"), { target: { value: "u2" } });
+    chooseUnit("Casa 2");
     fireEvent.click(screen.getByRole("radio", { name: "Sin vehículo" }));
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
     expect(action).not.toHaveBeenCalled();

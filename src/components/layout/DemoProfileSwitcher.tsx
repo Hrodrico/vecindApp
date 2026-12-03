@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { useDismiss } from "@/components/ui/useDismiss";
 
 type Option = { value: string; label: string };
 
@@ -32,6 +33,12 @@ export function DemoProfileSwitcher({
   themeToggle = false,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  // * Se cierra con Esc o al tocar fuera, como los demás menús.
+  useDismiss(open, details, (byKey) => {
+    details.current?.removeAttribute("open");
+    if (byKey) details.current?.querySelector("summary")?.focus();
+  });
   const [role, setRole] = useState(currentRole);
   const unitLabel = units.find((unit) => unit.value === currentUnitId)?.label;
   const roleLabel = roles.find((option) => option.value === currentRole)?.label;
@@ -39,7 +46,7 @@ export function DemoProfileSwitcher({
   const summaryLabel = unitLabel ?? roleLabel;
 
   return (
-    <details ref={details} className="relative">
+    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative">
       <summary
         aria-label={`Modo demo: ${[unitLabel, roleLabel].filter(Boolean).join(", ")}. Cambiar vivienda o perfil`}
         className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-accent bg-surface pr-3 pl-1 text-sm max-sm:pl-3 [&::-webkit-details-marker]:hidden"

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { NavIcon, NavItem } from "@/lib/navigation";
 import { isActiveHref } from "@/lib/navigation";
+import { useDismiss } from "@/components/ui/useDismiss";
 import {
   BadgeIcon,
   CloseIcon,
@@ -45,30 +46,19 @@ export function MobileMenu({ items }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
+  useDismiss(open, rootRef, (byKey) => {
+    setOpen(false);
+    if (byKey) buttonRef.current?.focus();
+  });
+
   useEffect(() => {
     if (!open) return;
     const startY = window.scrollY;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
     const onScroll = () => {
       if (Math.abs(window.scrollY - startY) > SCROLL_CLOSE_DISTANCE) setOpen(false);
     };
-
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("scroll", onScroll);
-    };
+    return () => window.removeEventListener("scroll", onScroll);
   }, [open]);
 
   const iconClass = "absolute h-6 w-6 transition duration-200 ease-out motion-reduce:transition-none";

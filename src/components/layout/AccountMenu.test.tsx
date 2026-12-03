@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AccountMenu } from "./AccountMenu";
 
@@ -47,5 +47,32 @@ describe("AccountMenu", () => {
     );
     expect(screen.getByLabelText("Vivienda")).toHaveValue("b");
     expect(screen.getByRole("button", { name: "Cambiar de vivienda" })).toBeInTheDocument();
+  });
+
+  it("se cierra al tocar fuera o con Esc", async () => {
+    const { container } = render(
+      <AccountMenu
+        name="Vecina Demo"
+        subtitle="Casa 1"
+        units={units.slice(0, 1)}
+        unitAction={vi.fn()}
+        signOutAction={vi.fn()}
+      />,
+    );
+    const details = container.querySelector("details");
+    const open = async () => {
+      fireEvent.click(screen.getByLabelText("Cuenta de Vecina Demo, Casa 1"));
+      await waitFor(() => expect(details).toHaveAttribute("open"));
+      // * El evento toggle llega después del clic: se espera a que el menú sepa que está abierto.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+
+    await open();
+    fireEvent.pointerDown(document.body);
+    expect(details).not.toHaveAttribute("open");
+
+    await open();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(details).not.toHaveAttribute("open");
   });
 });

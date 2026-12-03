@@ -61,7 +61,10 @@ export function useValidatedFields<F extends Record<K, string>, K extends Extrac
       const first = Object.keys(found).find((field) => found[field as K]);
       if (first) {
         setErrors(found);
-        event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+        // * `data-focus-for`: el campo visible de uno cuyo valor va en un input oculto (ej: `ComboboxField`).
+        event.currentTarget
+          .querySelector<HTMLElement>(`[data-focus-for="${first}"], [name="${first}"]:not([type="hidden"])`)
+          ?.focus();
         return;
       }
       const formData = new FormData();
