@@ -106,6 +106,11 @@ export type DataStore = {
   /** Todas las personas del condominio (activas y dadas de baja) con sus viviendas. */
   getPeople(): Promise<Person[]>;
   getVehicles(): Promise<Vehicle[]>;
+  /**
+   * Quiénes viven en cada vivienda, solo con su nombre corto (para el comité, que no lee people). Con
+   * Supabase, vacío si el perfil no puede manejar patentes de otras viviendas.
+   */
+  getUnitShortNames(): Promise<{ unitId: string; name: string }[]>;
   /** Crea una persona y la deja en una vivienda. */
   createPerson(input: PersonInput, membership: Membership): Promise<ChangeResult & { id?: string }>;
   updatePerson(personId: string, input: PersonInput): Promise<ChangeResult>;

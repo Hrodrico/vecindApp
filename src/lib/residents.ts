@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { documentSchema, optionalEmailSchema, optionalMobileSchema, requiredText } from "@/lib/form-schemas";
-import { requiresUnit, roles } from "@/lib/roles";
+import { can, requiresUnit, roles } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
 import type { Membership, Person, PersonInput, ResidentRole, Unit, UnitRelation, Vehicle } from "@/types/content";
+import type { FeatureKey } from "@/types/site";
 
 /**
  * Reglas de la mantención de vecinos (administración y super administrador): agrupar por vivienda,
@@ -100,6 +101,30 @@ export function neighborSearchText(neighbor: NeighborUnit): string {
       ...neighbor.vehicles.map((vehicle) => vehicle.plate),
     ].join(" "),
   );
+}
+
+/**
+ * Quién agrega y quita patentes de cualquier vivienda: la administración y el super administrador, y el
+ * comité si la administración encendió "El comité edita patentes".
+ */
+export function canManagePlates(role: ResidentRole, features: Record<FeatureKey, boolean>): boolean {
+  return can(role, "residents:manage") || (role === "committee" && features.committeeVehicles);
+}
+
+/** Vivienda con el nombre corto de quienes viven ahí y sus patentes: lo que ve el comité. */
+export type PlateUnit = { unit: Unit; names: string[]; vehicles: Vehicle[] };
+
+/** Agrupa nombres cortos y patentes por vivienda, en el orden de las viviendas. */
+export function plateUnits(units: Unit[], names: { unitId: string; name: string }[], vehicles: Vehicle[]): PlateUnit[] {
+  return units.map((unit) => ({
+    unit,
+    names: names.filter((n) => n.unitId === unit.id).map((n) => n.name),
+    vehicles: vehicles.filter((v) => v.unitId === unit.id).toSorted((a, b) => a.plate.localeCompare(b.plate)),
+  }));
+}
+
+export function plateSearchText({ unit, names, vehicles }: PlateUnit): string {
+  return normalizeSearch([unit.label, ...names, ...vehicles.map((vehicle) => vehicle.plate)].join(" "));
 }
 
 /** `rut`: RUT o, con `foreignDocument` ("on"), el pasaporte o documento de una persona extranjera. */
