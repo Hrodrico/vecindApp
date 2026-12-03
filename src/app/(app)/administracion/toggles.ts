@@ -11,6 +11,11 @@ export const features: Record<FeatureKey, { label: string; description: string }
     label: "Información útil",
     description: "Trámites y avisos prácticos, como el certificado de residencia.",
   },
+  communityCommitteeEdits: {
+    label: "El comité edita el directorio",
+    description:
+      "Encendido, el comité cambia teléfonos, cargos y viviendas de los contactos, su orden y el texto de la información útil. Nunca la cuenta bancaria, correos, enlaces ni quién está en cada grupo. Parte apagado.",
+  },
   visitorsIdScan: {
     label: "Escanear cédula",
     description:
@@ -34,7 +39,7 @@ export const features: Record<FeatureKey, { label: string; description: string }
   requestsCommitteeCopy: {
     label: "Copia al comité",
     description:
-      "Las solicitudes (ej: certificado de residencia) llegan también al correo del comité, que se indica abajo.",
+      "Las solicitudes (ej: certificado de residencia) llegan también al correo del grupo del comité en el directorio, que se indica abajo.",
   },
 };
 

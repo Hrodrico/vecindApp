@@ -1141,12 +1141,12 @@ export const supabaseStore: DataStore = {
     const [groups, contacts, account, links, notes] = await Promise.all([
       supabase
         .from("directory_groups")
-        .select("id, title, email, phone")
+        .select("id, key, title, email, phone")
         .eq("community_id", communityId)
         .order("sort_order"),
       supabase
         .from("directory_contacts")
-        .select("group_id, name, role_title, unit_label, phone, email")
+        .select("id, group_id, name, role_title, unit_label, phone, email")
         .eq("community_id", communityId)
         .order("sort_order"),
       supabase
@@ -1166,12 +1166,14 @@ export const supabaseStore: DataStore = {
     return {
       groups: (groups.data ?? []).map((group) => ({
         id: group.id,
+        key: group.key ?? undefined,
         title: group.title,
         email: group.email ?? undefined,
         phone: group.phone ?? undefined,
         contacts: (contacts.data ?? [])
           .filter((contact) => contact.group_id === group.id)
           .map((contact) => ({
+            id: contact.id,
             name: contact.name,
             role: contact.role_title ?? undefined,
             unitLabel: contact.unit_label ?? undefined,
@@ -1198,32 +1200,135 @@ export const supabaseStore: DataStore = {
     };
   },
 
-  async getDisabledToggles() {
+  async saveDirectoryGroup(id, input) {
+    const supabase = await createSupabaseClient();
+    const row = { title: input.title, email: input.email ?? null, phone: input.phone ?? null };
+    const { error } =
+      id === null
+        ? await supabase.from("directory_groups").insert({ ...row, community_id: communityId, sort_order: 1000 })
+        : await supabase.from("directory_groups").update(row).eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async deleteDirectoryGroup(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("directory_groups").delete().eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async saveDirectoryContact(groupId, id, input) {
+    const supabase = await createSupabaseClient();
+    const row = {
+      name: input.name,
+      role_title: input.role ?? null,
+      unit_label: input.unitLabel ?? null,
+      phone: input.phone ?? null,
+      email: input.email ?? null,
+    };
+    const { error } =
+      id === null
+        ? await supabase
+            .from("directory_contacts")
+            .insert({ ...row, community_id: communityId, group_id: groupId, sort_order: 1000 })
+        : await supabase.from("directory_contacts").update(row).eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async deleteDirectoryContact(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("directory_contacts").delete().eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async saveDirectoryLink(id, input) {
+    const supabase = await createSupabaseClient();
+    const row = { label: input.label, url: input.url, description: input.description ?? null };
+    const { error } =
+      id === null
+        ? await supabase.from("directory_links").insert({ ...row, community_id: communityId, sort_order: 1000 })
+        : await supabase.from("directory_links").update(row).eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async deleteDirectoryLink(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("directory_links").delete().eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async saveDirectoryNote(id, input) {
+    const supabase = await createSupabaseClient();
+    const row = { title: input.title, body: input.text };
+    const { error } =
+      id === null
+        ? await supabase.from("directory_notes").insert({ ...row, community_id: communityId, sort_order: 1000 })
+        : await supabase.from("directory_notes").update(row).eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async deleteDirectoryNote(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("directory_notes").delete().eq("id", id);
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async saveBankAccount(input) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.from("directory_bank_accounts").upsert({
+      community_id: communityId,
+      holder: input.holder,
+      tax_id: input.taxId,
+      bank: input.bank,
+      account_type: input.accountType,
+      account_number: input.accountNumber,
+    });
+    return error ? changeError("cambiar la cuenta bancaria", error) : { ok: true };
+  },
+
+  async updateDirectoryGroupPhone(id, phone) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("update_directory_group_phone", { p_id: id, p_phone: phone ?? "" });
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async updateDirectoryContactBasics(id, input) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("update_directory_contact_basics", {
+      p_id: id,
+      p_role_title: input.role ?? "",
+      p_unit_label: input.unitLabel ?? "",
+      p_phone: input.phone ?? "",
+    });
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async moveDirectoryContact(id, offset) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("move_directory_contact", { p_id: id, p_offset: offset });
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async updateDirectoryNoteText(id, text) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("update_directory_note_text", { p_id: id, p_body: text });
+    return error ? changeError("editar el directorio", error) : { ok: true };
+  },
+
+  async getToggleState() {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("community_settings")
-      .select("disabled_toggles")
+      .select("disabled_toggles, enabled_toggles")
       .eq("community_id", communityId)
       .maybeSingle();
     if (error) fail("leer los módulos encendidos", error);
-    return data?.disabled_toggles ?? [];
+    return { disabled: data?.disabled_toggles ?? [], enabled: data?.enabled_toggles ?? [] };
   },
 
   async setToggleEnabled(key, enabled) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("set_toggle_enabled", { p_key: key, p_enabled: enabled });
     if (error) fail("cambiar el módulo", error);
-  },
-
-  async getCommitteeEmail() {
-    const supabase = await createSupabaseClient();
-    const { data, error } = await supabase
-      .from("community_settings")
-      .select("committee_email")
-      .eq("community_id", communityId)
-      .maybeSingle();
-    if (error) fail("leer el correo del comité", error);
-    return data?.committee_email ?? null;
   },
 
   async setCommitteeEmail(email) {

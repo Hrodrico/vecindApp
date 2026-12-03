@@ -3,6 +3,7 @@ import type { ResidentRole } from "@/types/content";
 /** Acciones que dependen del perfil. Al sumar módulos (muro, eventos) se agregan aquí. */
 export type Permission =
   | "audit:view"
+  | "directory:manage"
   | "maintenance:manage"
   | "modules:manage"
   | "parking:view-all"
@@ -28,6 +29,9 @@ export const roleLabels: Record<ResidentRole, string> = {
 const grants: Record<Permission, ResidentRole[]> = {
   // * Auditoría (quién creó, cambió o borró qué, con datos personales): solo el super administrador.
   "audit:view": [],
+  // * Directorio de Comunidad completo (contactos, correos, enlaces, cuenta bancaria) y decidir si el comité
+  // * edita lo simple (teléfonos, cargos): solo la administración.
+  "directory:manage": ["admin"],
   // * Mantención: tomar, resolver o descartar solicitudes, anotar responsable, proveedor y costo.
   "maintenance:manage": ["committee", "admin"],
   "modules:manage": ["committee", "admin"],

@@ -6,6 +6,7 @@ import { overstaySlots } from "@/lib/visitors";
 import type {
   MaintenanceRequest,
   CommunityDirectory,
+  DirectoryFile,
   ParkingReservation,
   Person,
   PersonInput,
@@ -18,6 +19,8 @@ import type {
   WallTag,
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
+import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
+import { isOptInToggle } from "@/lib/features";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer } from "./types";
 
@@ -44,8 +47,10 @@ type Store = {
   };
   /** Módulos y secciones apagados desde la app. Lo que no aparece, sigue encendido. */
   disabledToggles: ToggleKey[];
-  /** Correo compartido del comité (community_settings.committee_email). */
-  committeeEmail: string | null;
+  /** Secciones que parten apagadas (optInFeatures) y alguien encendió. */
+  enabledToggles: ToggleKey[];
+  /** Copia editable del directorio; se carga la primera vez que se lee (ver loadDirectory). */
+  directory?: CommunityDirectory;
   /**
    * Mantención de vecinos: copia editable de las personas y patentes de demo.ts.
    * ! La sesión del modo demo sigue leyendo demo.ts (panel "Demo"): estos cambios no la afectan.
@@ -122,7 +127,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   visitorEntries: [],
   wall: emptyWall(),
   disabledToggles: [],
-  committeeEmail: demo.committeeEmail ?? null,
+  enabledToggles: [],
   people: demoPeople(),
   vehicles: demoVehicles(),
   maintenance: emptyMaintenance(),
@@ -133,9 +138,7 @@ store.wall ??= emptyWall();
 store.people ??= demoPeople();
 store.vehicles ??= demoVehicles();
 store.maintenance ??= emptyMaintenance();
-// * undefined (no null) solo si el almacenamiento es anterior al correo del comité: null es "borrado".
-if ((store.committeeEmail as string | null | undefined) === undefined)
-  store.committeeEmail = demo.committeeEmail ?? null;
+store.enabledToggles ??= [];
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -735,39 +738,174 @@ export const memoryStore: DataStore = {
     store.wall.upcoming = store.wall.upcoming.filter((e) => e.id !== id);
   },
 
-  /**
-   * ! El directorio real (nombres, teléfonos, cuenta bancaria) no se versiona: para verlo en
-   * ! desarrollo se lee de `private/<SITE_ID>/directory.json` (ignorado por git) si existe; si no
-   * ! (CI, la demo publicada), el ficticio de `demo.ts`.
-   */
+  /** Copia para que quien lee no cambie el almacenamiento sin querer. */
   async getCommunityDirectory() {
-    try {
-      const file = join(process.cwd(), "private", activeSiteId, "directory.json");
-      return JSON.parse(await readFile(file, "utf8")) as CommunityDirectory;
-    } catch {
-      return demo.directory;
-    }
+    return structuredClone(await loadDirectory());
   },
 
-  async getDisabledToggles() {
-    return store.disabledToggles;
+  async saveDirectoryGroup(id, input) {
+    const directory = await loadDirectory();
+    if (id === null) {
+      directory.groups.push({ id: crypto.randomUUID(), ...input, contacts: [] });
+      return { ok: true };
+    }
+    const group = directory.groups.find((g) => g.id === id);
+    if (!group) return missing;
+    Object.assign(group, { title: input.title, email: input.email, phone: input.phone });
+    return { ok: true };
+  },
+
+  async deleteDirectoryGroup(id) {
+    const directory = await loadDirectory();
+    directory.groups = directory.groups.filter((g) => g.id !== id);
+    return { ok: true };
+  },
+
+  async saveDirectoryContact(groupId, id, input) {
+    const group = (await loadDirectory()).groups.find((g) => g.id === groupId);
+    if (!group) return missing;
+    if (id === null) {
+      group.contacts.push({ id: crypto.randomUUID(), ...input });
+      return { ok: true };
+    }
+    const index = group.contacts.findIndex((c) => c.id === id);
+    if (index < 0) return missing;
+    group.contacts[index] = { id, ...input };
+    return { ok: true };
+  },
+
+  async deleteDirectoryContact(id) {
+    for (const group of (await loadDirectory()).groups) group.contacts = group.contacts.filter((c) => c.id !== id);
+    return { ok: true };
+  },
+
+  async saveDirectoryLink(id, input) {
+    const directory = await loadDirectory();
+    if (id === null) {
+      directory.links.push({ id: crypto.randomUUID(), ...input });
+      return { ok: true };
+    }
+    const index = directory.links.findIndex((l) => l.id === id);
+    if (index < 0) return missing;
+    directory.links[index] = { id, ...input };
+    return { ok: true };
+  },
+
+  async deleteDirectoryLink(id) {
+    const directory = await loadDirectory();
+    directory.links = directory.links.filter((l) => l.id !== id);
+    return { ok: true };
+  },
+
+  async saveDirectoryNote(id, input) {
+    const directory = await loadDirectory();
+    if (id === null) {
+      directory.notes.push({ id: crypto.randomUUID(), ...input });
+      return { ok: true };
+    }
+    const index = directory.notes.findIndex((n) => n.id === id);
+    if (index < 0) return missing;
+    directory.notes[index] = { id, ...input };
+    return { ok: true };
+  },
+
+  async deleteDirectoryNote(id) {
+    const directory = await loadDirectory();
+    directory.notes = directory.notes.filter((n) => n.id !== id);
+    return { ok: true };
+  },
+
+  async saveBankAccount(input) {
+    (await loadDirectory()).bankAccount = { ...input };
+    return { ok: true };
+  },
+
+  async updateDirectoryGroupPhone(id, phone) {
+    const group = (await loadDirectory()).groups.find((g) => g.id === id);
+    if (!group) return missing;
+    group.phone = phone;
+    return { ok: true };
+  },
+
+  async updateDirectoryContactBasics(id, input) {
+    const contact = (await loadDirectory()).groups.flatMap((g) => g.contacts).find((c) => c.id === id);
+    if (!contact) return missing;
+    Object.assign(contact, { role: input.role, unitLabel: input.unitLabel, phone: input.phone });
+    return { ok: true };
+  },
+
+  async moveDirectoryContact(id, offset) {
+    const group = (await loadDirectory()).groups.find((g) => g.contacts.some((c) => c.id === id));
+    if (!group) return missing;
+    const from = group.contacts.findIndex((c) => c.id === id);
+    const to = from + offset;
+    if (to < 0 || to >= group.contacts.length) return { ok: true };
+    [group.contacts[from], group.contacts[to]] = [group.contacts[to], group.contacts[from]];
+    return { ok: true };
+  },
+
+  async updateDirectoryNoteText(id, text) {
+    const note = (await loadDirectory()).notes.find((n) => n.id === id);
+    if (!note) return missing;
+    note.text = text;
+    return { ok: true };
+  },
+
+  async getToggleState() {
+    return { disabled: store.disabledToggles, enabled: store.enabledToggles };
   },
 
   async setToggleEnabled(key, enabled) {
-    store.disabledToggles = enabled
-      ? store.disabledToggles.filter((k) => k !== key)
-      : [...new Set([...store.disabledToggles, key])];
-  },
-
-  async getCommitteeEmail() {
-    return store.committeeEmail;
+    // * Como en la base: las que parten apagadas se guardan en la lista de encendidas.
+    const list = isOptInToggle(key) ? "enabledToggles" : "disabledToggles";
+    const add = isOptInToggle(key) ? enabled : !enabled;
+    store[list] = add ? [...new Set([...store[list], key])] : store[list].filter((k) => k !== key);
   },
 
   async setCommitteeEmail(email) {
-    store.committeeEmail = email;
+    const directory = await loadDirectory();
+    const group = directory.groups.find((g) => g.key === COMMITTEE_GROUP_KEY);
+    if (group) group.email = email ?? undefined;
+    else if (email)
+      directory.groups.unshift({
+        id: crypto.randomUUID(),
+        key: COMMITTEE_GROUP_KEY,
+        title: "Comité",
+        email,
+        contacts: [],
+      });
     return { ok: true };
   },
 };
+
+const missing: ChangeResult = { ok: false, message: "Ya no existe. Recarga la página." };
+
+/**
+ * ! El directorio real (nombres, teléfonos, cuenta bancaria) no se versiona: para verlo en
+ * ! desarrollo se lee de `private/<SITE_ID>/directory.json` (ignorado por git) si existe; si no
+ * ! (CI, la demo publicada), el ficticio de `demo.ts`. Se copia una vez para poder editarlo, y como
+ * ! en la base, el `id` de cada grupo del archivo pasa a ser su clave y cada contacto recibe un id.
+ */
+async function loadDirectory(): Promise<CommunityDirectory> {
+  if (store.directory) return store.directory;
+  let file: DirectoryFile = demo.directory;
+  try {
+    file = JSON.parse(
+      await readFile(join(process.cwd(), "private", activeSiteId, "directory.json"), "utf8"),
+    ) as DirectoryFile;
+  } catch {
+    // * Sin archivo privado: el directorio ficticio.
+  }
+  store.directory = {
+    ...structuredClone(file),
+    groups: file.groups.map((group) => ({
+      ...structuredClone(group),
+      key: group.id,
+      contacts: group.contacts.map((contact) => ({ id: crypto.randomUUID(), ...contact })),
+    })),
+  };
+  return store.directory;
+}
 
 /** Modo demo: residente de una vivienda (hay uno por vivienda). */
 export function demoResidentByUnit(unitId: string): Resident | undefined {
@@ -789,7 +927,8 @@ export function resetMemoryStore() {
   store.visitorEntries = [];
   store.wall = emptyWall();
   store.disabledToggles = [];
-  store.committeeEmail = demo.committeeEmail ?? null;
+  store.enabledToggles = [];
+  store.directory = undefined;
   store.people = demoPeople();
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();

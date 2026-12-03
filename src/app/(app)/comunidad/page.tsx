@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getCommunityDirectory, getEnabledFeatures, getEnabledModules } from "@/lib/data";
+import { directoryAccess } from "@/lib/directory";
 import { getSession } from "@/lib/session";
+import Link from "next/link";
+import { DIRECTORY_HREF } from "../administracion/directorio/view";
 import { Container } from "@/components/layout/Container";
 import { BankAccountCard } from "@/components/community/BankAccountCard";
 import { ContactGroupList } from "@/components/community/ContactGroupList";
@@ -34,7 +37,7 @@ export default function CommunityPage() {
 
 async function CommunityContent() {
   // * Datos personales de la comunidad: solo con sesión (hoy, modo demo).
-  const [, modules, features, directory] = await Promise.all([
+  const [{ resident }, modules, features, directory] = await Promise.all([
     getSession(),
     getEnabledModules(),
     getEnabledFeatures(),
@@ -48,12 +51,24 @@ async function CommunityContent() {
     );
   }
 
+  const canEdit = directoryAccess(resident.role, features) !== null;
+
   return (
     <>
       <section aria-labelledby="contactos" className="space-y-3">
-        <h2 id="contactos" className="text-lg font-semibold">
-          Contactos
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="contactos" className="text-lg font-semibold">
+            Contactos
+          </h2>
+          {canEdit && (
+            <Link
+              href={DIRECTORY_HREF}
+              className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold transition hover:border-primary"
+            >
+              Editar directorio
+            </Link>
+          )}
+        </div>
         <ContactGroupList groups={directory.groups} />
       </section>
 

@@ -33,6 +33,7 @@ export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "mainten
 export type FeatureKey =
   | "communityDocuments"
   | "communityInfo"
+  | "communityCommitteeEdits"
   | "visitorsIdScan"
   | "maintenanceEmails"
   | "maintenanceSupport"

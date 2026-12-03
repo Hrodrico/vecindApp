@@ -24,7 +24,7 @@ export function ContactGroupList({ groups }: Props) {
           {group.contacts.length > 0 && (
             <ul className="mt-3 divide-y divide-border">
               {group.contacts.map((contact) => (
-                <li key={`${contact.name}-${contact.role ?? ""}`} className="py-2.5 first:pt-0 last:pb-0">
+                <li key={contact.id} className="py-2.5 first:pt-0 last:pb-0">
                   <p className="font-medium">{contact.name}</p>
                   {(contact.role || contact.unitLabel) && (
                     <p className="text-sm text-muted">

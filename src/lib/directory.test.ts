@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import type { FeatureKey } from "@/types/site";
+import {
+  committeeEmail,
+  directoryAccess,
+  parseBankAccount,
+  parseContact,
+  parseContactBasics,
+  parseLink,
+  parseNoteText,
+} from "./directory";
+
+const features = (on: boolean) => ({ communityCommitteeEdits: on }) as Record<FeatureKey, boolean>;
+
+describe("directoryAccess", () => {
+  it("la administración y el super administrador editan todo", () => {
+    expect(directoryAccess("admin", features(false))).toBe("full");
+    expect(directoryAccess("superadmin", features(false))).toBe("full");
+  });
+
+  it("el comité solo lo simple, y solo si la administración lo habilitó", () => {
+    expect(directoryAccess("committee", features(false))).toBeNull();
+    expect(directoryAccess("committee", features(true))).toBe("basic");
+  });
+
+  it("nadie más", () => {
+    for (const role of ["resident", "events", "concierge"] as const) {
+      expect(directoryAccess(role, features(true))).toBeNull();
+    }
+  });
+});
+
+describe("committeeEmail", () => {
+  it("es el correo del grupo con clave committee", () => {
+    const directory = {
+      groups: [
+        { id: "1", title: "Administración", email: "adm@example.com", contacts: [] },
+        { id: "2", key: "committee", title: "Comité", email: "comite@example.com", contacts: [] },
+      ],
+      links: [],
+      notes: [],
+    };
+    expect(committeeEmail(directory)).toBe("comite@example.com");
+    expect(committeeEmail({ ...directory, groups: [directory.groups[0]] })).toBeNull();
+  });
+});
+
+describe("validación", () => {
+  it("normaliza un contacto y deja vacíos como undefined", () => {
+    const parsed = parseContact({
+      name: "  Ana Demo ",
+      role: "",
+      unitLabel: "Casa 1",
+      phone: "912345678",
+      email: "ANA@Example.com",
+    });
+    expect(parsed).toEqual({
+      ok: true,
+      input: {
+        name: "Ana Demo",
+        role: undefined,
+        unitLabel: "Casa 1",
+        phone: "+56 9 1234 5678",
+        email: "ana@example.com",
+      },
+    });
+  });
+
+  it("marca el campo con error", () => {
+    const parsed = parseContactBasics({ role: "", unitLabel: "", phone: "123" });
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(parsed.fieldErrors.phone).toMatch(/9 dígitos/);
+  });
+
+  it("solo enlaces https", () => {
+    expect(parseLink({ label: "Reglamento", url: "http://example.com", description: "" }).ok).toBe(false);
+    expect(parseLink({ label: "Reglamento", url: "https://example.com/r", description: "" }).ok).toBe(true);
+  });
+
+  it("la información útil no queda vacía", () => {
+    expect(parseNoteText({ text: "   " }).ok).toBe(false);
+  });
+
+  it("la cuenta bancaria exige un RUT válido y lo formatea", () => {
+    const fields = { holder: "Condominio", bank: "Banco", accountType: "Corriente", accountNumber: "123" };
+    expect(parseBankAccount({ ...fields, taxId: "11.111.111-2" }).ok).toBe(false);
+    const parsed = parseBankAccount({ ...fields, taxId: "111111111" });
+    expect(parsed.ok && parsed.input.taxId).toBe("11.111.111-1");
+  });
+});
