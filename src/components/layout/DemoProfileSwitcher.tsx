@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 type Option = { value: string; label: string };
 
@@ -14,12 +15,22 @@ type Props = {
   rolesWithoutUnit: string[];
   /** Server Action que recibe `unitId` y `role`. */
   action: (formData: FormData) => Promise<void>;
+  /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
+  themeToggle?: boolean;
 };
 
 const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
 
 /** Modo demo (sin login): elige con qué vivienda y perfil se navega la app. */
-export function DemoProfileSwitcher({ units, roles, currentUnitId, currentRole, rolesWithoutUnit, action }: Props) {
+export function DemoProfileSwitcher({
+  units,
+  roles,
+  currentUnitId,
+  currentRole,
+  rolesWithoutUnit,
+  action,
+  themeToggle = false,
+}: Props) {
   const details = useRef<HTMLDetailsElement>(null);
   const [role, setRole] = useState(currentRole);
   const unitLabel = units.find((unit) => unit.value === currentUnitId)?.label;
@@ -76,6 +87,12 @@ export function DemoProfileSwitcher({ units, roles, currentUnitId, currentRole, 
         >
           Cambiar
         </button>
+        {/* * El interruptor no envía el formulario: es type="button". */}
+        {themeToggle && (
+          <div className="border-t border-border pt-3">
+            <ThemeToggle />
+          </div>
+        )}
       </form>
     </details>
   );

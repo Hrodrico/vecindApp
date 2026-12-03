@@ -18,10 +18,12 @@ test.describe("modo oscuro", () => {
     const html = page.locator("html");
     await expect(html).not.toHaveClass(/\bdark\b/);
 
-    const toggle = page.getByRole("button", { name: "Modo oscuro" });
+    // * El interruptor vive en el menú de la cuenta (en el modo demo, en el panel "Demo").
+    await page.locator('header summary[aria-label^="Modo demo"], header summary[aria-label^="Cuenta de"]').click();
+    const toggle = page.getByRole("switch", { name: "Modo oscuro" });
     await toggle.click();
     await expect(html).toHaveClass(/\bdark\b/);
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
 
     // El script inicial aplica la elección guardada antes de pintar, aunque el sistema esté en claro.
     await page.reload();

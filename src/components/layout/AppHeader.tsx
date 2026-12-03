@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Container } from "./Container";
 
 type Props = {
@@ -15,24 +14,13 @@ type Props = {
   mark?: string;
   /** Navegación de escritorio (`AppNavigation` variante "bar"); depende del perfil del usuario. */
   navigation: ReactNode;
-  themeToggle?: boolean;
   /** Acciones de la derecha que dependen de la sesión (ej: selector de vivienda del modo demo). */
   actions?: ReactNode;
   /** Menú desplegable de celular (`AppNavigation` variante "menu"), al extremo derecho. */
   menu?: ReactNode;
 };
 
-export function AppHeader({
-  name,
-  shortName,
-  logo,
-  logoDark,
-  mark,
-  navigation,
-  themeToggle = false,
-  actions,
-  menu,
-}: Props) {
+export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, actions, menu }: Props) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       <Container className="flex h-14 items-center justify-between gap-4 lg:h-16">
@@ -83,7 +71,6 @@ export function AppHeader({
         {navigation}
         <div className="flex shrink-0 items-center gap-1">
           {actions}
-          {themeToggle && <ThemeToggle />}
           {menu}
         </div>
       </Container>

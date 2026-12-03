@@ -32,7 +32,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         mark={site.branding.mark}
         navigation={<Navigation variant="bar" />}
         menu={<Navigation variant="menu" />}
-        themeToggle={Boolean(site.themeDark)}
         actions={
           // * Lee la sesión: va en su propio Suspense para no frenar el resto.
           <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
@@ -89,6 +88,7 @@ async function DemoSwitcher() {
       rolesWithoutUnit={roles.filter(isStaff)}
       currentRole={resident.role}
       action={setDemoProfileAction}
+      themeToggle={Boolean(site.themeDark)}
     />
   );
 }
@@ -103,6 +103,7 @@ async function Account() {
       currentUnitId={unit?.id}
       unitAction={setActiveUnitAction}
       signOutAction={signOutAction}
+      themeToggle={Boolean(site.themeDark)}
     />
   );
 }
