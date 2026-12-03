@@ -11,6 +11,7 @@ import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
+import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
@@ -67,9 +68,23 @@ async function AdminContent() {
     (key) => site.features[key] && can(resident.role, togglePermission(key)),
   );
   const directory = site.modules.community ? directoryAccess(resident.role, enabledFeatures) : null;
+  // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
+  const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
   return (
     <div className="space-y-8">
+      {missingCommitteeEmail && (
+        <DismissibleNotice storageKey="copia-comite-sin-correo" dismissLabel="Ocultar aviso del correo del comité">
+          <p className="font-semibold text-danger">El comité no tiene correo: no se le puede dejar en copia.</p>
+          <p className="mt-1">
+            &quot;Copia al comité&quot; está encendida, así que las solicitudes llegan solo a la administración.{" "}
+            <a href="#committee-email" className="font-semibold text-primary underline">
+              Agrega el correo del comité
+            </a>
+            .
+          </p>
+        </DismissibleNotice>
+      )}
       {can(resident.role, "audit:view") && (
         <section aria-labelledby="auditoria" className="space-y-3">
           <h2 id="auditoria" className="text-lg font-semibold">
@@ -135,14 +150,14 @@ async function AdminContent() {
         </h2>
         <p className="text-sm text-muted">Ingresaste como {roleLabels[resident.role]}.</p>
         <ModuleToggleList
-          items={keys.flatMap((key) => [
-            {
-              key,
-              label: site.labels[key],
-              description: moduleDescriptions[key],
-              enabled: enabled[key],
-            },
-            ...featureKeys
+          items={keys.map((key) => ({
+            key,
+            label: site.labels[key],
+            description: moduleDescriptions[key],
+            enabled: enabled[key],
+            // * El desplegable parte abierto si tiene algo pendiente (hoy, el correo del comité).
+            open: key === featureParents.requestsCommitteeCopy && missingCommitteeEmail,
+            sections: featureKeys
               .filter((feature) => featureParents[feature] === key)
               .map((feature) => ({
                 key: feature,
@@ -150,23 +165,20 @@ async function AdminContent() {
                 enabled: enabledFeatures[feature],
                 parentLabel: site.labels[key],
                 locked: !enabled[key],
+                // * El correo va con su interruptor; se puede dejar listo aunque la copia esté apagada.
+                children:
+                  feature === "requestsCommitteeCopy" ? (
+                    <CommitteeEmailForm
+                      email={committeeEmail}
+                      copyEnabled={enabledFeatures.requestsCommitteeCopy}
+                      action={setCommitteeEmailAction}
+                    />
+                  ) : undefined,
               })),
-          ])}
+          }))}
           toggleAction={setModuleEnabledAction}
         />
       </section>
-      {site.features.requestsCommitteeCopy && (
-        <section aria-labelledby="comite" className="space-y-3">
-          <h2 id="comite" className="text-lg font-semibold">
-            Copia al comité
-          </h2>
-          <CommitteeEmailForm
-            email={committeeEmail}
-            copyEnabled={enabled.maintenance && enabledFeatures.requestsCommitteeCopy}
-            action={setCommitteeEmailAction}
-          />
-        </section>
-      )}
     </div>
   );
 }

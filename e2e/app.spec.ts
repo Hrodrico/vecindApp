@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { config, demo, goToSection, openNavigation, notification } from "./site";
+import { config, demo, goToSection, openNavigation, openSections, notification } from "./site";
 
 /**
  * * Cada proyecto (móvil y escritorio) usa su propia vivienda y estacionamiento: corren en
@@ -172,6 +172,7 @@ test.describe("perfiles", () => {
     await expect(page).toHaveURL(/\/administracion$/);
     await expect(page.getByRole("switch", { name: config.labels.parking })).toHaveAttribute("aria-checked", "true");
     if (config.modules.community && config.features.communityDocuments) {
+      await openSections(page, config.labels.community);
       await expect(page.getByRole("switch", { name: "Documentos y formularios" })).toBeEnabled();
     }
   });
