@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
-import { MoonIcon } from "./icons";
+import { MoonIcon, SunIcon } from "./icons";
 
 const SYSTEM_DARK = "(prefers-color-scheme: dark)";
 
@@ -77,16 +77,23 @@ export function ThemeToggle() {
       onClick={toggle}
       className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl text-sm font-medium"
     >
-      <span className="flex items-center gap-2">
-        <MoonIcon className="h-5 w-5 text-muted" />
+      {/* * El ícono del interruptor dice el modo actual (sol: claro; luna: oscuro) y el texto, si está activado. */}
+      <span className="text-left">
         Modo oscuro
+        <span aria-hidden className="block text-xs font-normal text-muted">
+          <span className="dark:hidden">Desactivado</span>
+          <span className="hidden dark:inline">Activado</span>
+        </span>
       </span>
       {/* * El interruptor se pinta con la variante dark (CSS): así coincide desde el primer pintado. */}
       <span
         aria-hidden
         className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-border bg-surface transition dark:border-primary dark:bg-primary"
       >
-        <span className="h-5 w-5 translate-x-1 rounded-full bg-muted shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground" />
+        <span className="flex h-5 w-5 translate-x-1 items-center justify-center rounded-full bg-muted text-background shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground dark:text-primary">
+          <SunIcon className="h-3.5 w-3.5 dark:hidden" />
+          <MoonIcon className="hidden h-3.5 w-3.5 dark:block" />
+        </span>
       </span>
     </button>
   );
