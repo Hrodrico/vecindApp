@@ -24,7 +24,7 @@ import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
 import { reservationListItems } from "./estacionamientos/view";
 import { reservationsFromFor, stayAlerts } from "./visitas/view";
-import { MAINTENANCE_HREF, maintenanceAlertLabel } from "./mantencion/view";
+import { MAINTENANCE_HREF, MAINTENANCE_TITLE, maintenanceAlertLabel } from "./solicitudes/mantencion/view";
 import { maintenanceAlerts } from "@/lib/maintenance";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
@@ -141,7 +141,7 @@ async function HomeContent() {
         >
           <WrenchIcon className="h-10 w-10 shrink-0 text-danger" />
           <span className="flex-1">
-            <span className="block text-lg font-semibold">{site.labels.maintenance}</span>
+            <span className="block text-lg font-semibold">{MAINTENANCE_TITLE}</span>
             <span className="block text-sm font-semibold text-danger">{maintenanceAlertLabel(maintenance)}</span>
           </span>
           <ChevronRightIcon className="h-6 w-6 shrink-0" />

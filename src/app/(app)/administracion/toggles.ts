@@ -26,6 +26,16 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "En un problema común, los vecinos lo apoyan en vez de reportarlo de nuevo: menos duplicados y se ve cuántos están afectados.",
   },
+  residenceCertificate: {
+    label: "Certificado de residencia",
+    description:
+      "Los vecinos lo piden desde la app para sí o para alguien de su vivienda: llega a la administración por correo, ya escrito con nombre, RUT y casa.",
+  },
+  requestsCommitteeCopy: {
+    label: "Copia al comité",
+    description:
+      "Las solicitudes (ej: certificado de residencia) llegan también al correo del comité, que se indica abajo.",
+  },
 };
 
 /** Nombre de un módulo o sección para los mensajes, ej: "Escanear cédula". */

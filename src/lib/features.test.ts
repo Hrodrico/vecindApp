@@ -9,6 +9,8 @@ const contracted = {
     visitorsIdScan: true,
     maintenanceEmails: true,
     maintenanceSupport: true,
+    residenceCertificate: true,
+    requestsCommitteeCopy: true,
   },
 };
 
@@ -22,6 +24,8 @@ describe("resolveToggles", () => {
         visitorsIdScan: true,
         maintenanceEmails: true,
         maintenanceSupport: true,
+        residenceCertificate: true,
+        requestsCommitteeCopy: true,
       },
     });
   });
@@ -39,11 +43,15 @@ describe("resolveToggles", () => {
       visitorsIdScan: true,
       maintenanceEmails: true,
       maintenanceSupport: true,
+      residenceCertificate: true,
+      requestsCommitteeCopy: true,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
     expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
       maintenanceEmails: false,
       maintenanceSupport: false,
+      residenceCertificate: false,
+      requestsCommitteeCopy: false,
     });
   });
 

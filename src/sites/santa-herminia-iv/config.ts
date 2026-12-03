@@ -63,13 +63,18 @@ export const config: SiteConfig = {
     // * Mantención: correos de aviso y "A mí también me pasa" (se apagan desde Administración).
     maintenanceEmails: true,
     maintenanceSupport: true,
+    // * Solicitudes: pedir el certificado de residencia desde la app (correo a la administración).
+    residenceCertificate: true,
+    // * Copia de las solicitudes al correo compartido del comité (se carga en Administración).
+    requestsCommitteeCopy: true,
   },
   labels: {
     parking: "Estacionamientos",
     wall: "Muro",
     visitors: "Visitas",
     community: "Comunidad",
-    maintenance: "Mantención",
+    // * El módulo de mantención agrupa las solicitudes: Mantención y Certificado de residencia.
+    maintenance: "Solicitudes",
   },
   parking: {
     spots,
@@ -138,5 +143,17 @@ export const config: SiteConfig = {
     maxPhotoBytes: 500_000,
     photoQuality: 0.8,
     requestsPerPage: 10,
+  },
+  residenceCertificate: {
+    template: [
+      "Estimada administración:",
+      "Junto con saludar, solicito un certificado de residencia que acredite que en la {vivienda} del {condominio} vive:",
+      "{personas}",
+      "{motivo}",
+      "Quedo atento(a) a su respuesta. Muchas gracias.",
+      "{solicitante}",
+      "{fecha}",
+    ].join("\n\n"),
+    purposes: ["Registro Social de Hogares", "Trámite municipal", "Trámite bancario", "Postulación o beca"],
   },
 };

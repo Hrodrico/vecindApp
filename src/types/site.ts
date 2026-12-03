@@ -31,7 +31,13 @@ export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "mainten
  * (ver `featureParents` en lib/features.ts): si el módulo se apaga, se apagan con él.
  */
 export type FeatureKey =
-  "communityDocuments" | "communityInfo" | "visitorsIdScan" | "maintenanceEmails" | "maintenanceSupport";
+  | "communityDocuments"
+  | "communityInfo"
+  | "visitorsIdScan"
+  | "maintenanceEmails"
+  | "maintenanceSupport"
+  | "residenceCertificate"
+  | "requestsCommitteeCopy";
 
 /** Todo lo que se puede encender o apagar desde Administración. */
 export type ToggleKey = ModuleKey | FeatureKey;
@@ -96,6 +102,16 @@ export type MaintenanceRules = PhotoRules & {
   confirmAfterDays: number;
   maxPhotosPerRequest: number;
   requestsPerPage: number;
+};
+
+/**
+ * Certificado de residencia (en Solicitudes): la app envía a la administración la solicitud ya escrita.
+ * `template` admite {condominio}, {vivienda}, {personas}, {motivo}, {solicitante} y {fecha}.
+ */
+export type ResidenceCertificateRules = {
+  template: string;
+  /** Motivos que se sugieren al escribirlo (ej: "Registro Social de Hogares"). */
+  purposes: string[];
 };
 
 export type WallRules = PhotoRules & {
@@ -181,4 +197,5 @@ export type SiteConfig = {
   wall: WallRules;
   visitors: VisitorRules;
   maintenance: MaintenanceRules;
+  residenceCertificate: ResidenceCertificateRules;
 };

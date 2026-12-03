@@ -3,15 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledFeatures, getEnabledModules } from "@/lib/data";
+import { getCommitteeEmail, getEnabledFeatures, getEnabledModules } from "@/lib/data";
 import { featureParents } from "@/lib/features";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
+import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
+import { setCommitteeEmailAction } from "./actions";
 import { AUDIT_HREF } from "./auditoria/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { features } from "./toggles";
@@ -30,7 +32,7 @@ const moduleDescriptions: Record<ModuleKey, string> = {
   community:
     "Contactos del comité, la administración y conserjería, y datos para pagos. Apagado, también se apagan sus secciones.",
   maintenance:
-    "Vecinos y personal reportan problemas (luminarias, portones, aseo…) y el comité y la administración les hacen seguimiento. Apagado, se conservan.",
+    "Solicitudes: vecinos y personal reportan problemas de mantención (luminarias, portones, aseo…) que el comité y la administración siguen, y piden certificados. Apagado, se conservan.",
 };
 
 export default function AdminPage() {
@@ -48,10 +50,11 @@ export default function AdminPage() {
 }
 
 async function AdminContent() {
-  const [{ resident }, enabled, enabledFeatures] = await Promise.all([
+  const [{ resident }, enabled, enabledFeatures, committeeEmail] = await Promise.all([
     getSession(),
     getEnabledModules(),
     getEnabledFeatures(),
+    getCommitteeEmail(),
   ]);
   if (!can(resident.role, "modules:manage")) notFound();
 
@@ -125,6 +128,18 @@ async function AdminContent() {
           toggleAction={setModuleEnabledAction}
         />
       </section>
+      {site.features.requestsCommitteeCopy && (
+        <section aria-labelledby="comite" className="space-y-3">
+          <h2 id="comite" className="text-lg font-semibold">
+            Copia al comité
+          </h2>
+          <CommitteeEmailForm
+            email={committeeEmail}
+            copyEnabled={enabled.maintenance && enabledFeatures.requestsCommitteeCopy}
+            action={setCommitteeEmailAction}
+          />
+        </section>
+      )}
     </div>
   );
 }

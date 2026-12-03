@@ -27,11 +27,20 @@ function smtpConfig() {
   };
 }
 
-export async function sendEmail(to: string, content: EmailContent): Promise<EmailResult> {
+/** `cc`: copias; `replyTo`: a quién va la respuesta (ej: el vecino que pidió el certificado). */
+export type EmailOptions = { cc?: string[]; replyTo?: string };
+
+export async function sendEmail(
+  to: string | string[],
+  content: EmailContent,
+  { cc, replyTo }: EmailOptions = {},
+): Promise<EmailResult> {
   const config = smtpConfig();
   if (demoMode || !config) return "skipped";
   try {
-    await nodemailer.createTransport(config.transport).sendMail({ from: config.from, to, ...content });
+    await nodemailer
+      .createTransport(config.transport)
+      .sendMail({ from: config.from, to, cc: cc?.length ? cc : undefined, replyTo, ...content });
     return "sent";
   } catch (error) {
     // * Solo el código: el mensaje del servidor SMTP puede incluir la dirección del destinatario.

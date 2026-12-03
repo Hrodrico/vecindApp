@@ -1,0 +1,51 @@
+"use client";
+
+import { idle, type ResultAction } from "@/components/ui/action-result";
+import { TextField } from "@/components/ui/FormField";
+import { FormMessage } from "@/components/ui/FormMessage";
+import { useNotifyResult } from "@/components/ui/useNotifyResult";
+import { useActionState } from "react";
+
+type Props = {
+  /** Correo guardado; vacío si aún no se carga. */
+  email: string | null;
+  /** "Copia al comité" encendida: sin correo, avisa que no llegará ninguna copia. */
+  copyEnabled: boolean;
+  /** Recibe `email` (vacío lo borra). */
+  action: ResultAction;
+};
+
+/** Correo compartido del comité (no son cuentas de la app): recibe copia de las solicitudes. */
+export function CommitteeEmailForm({ email, copyEnabled, action }: Props) {
+  const [state, formAction, pending] = useActionState(action, idle);
+  useNotifyResult(state);
+
+  return (
+    <form action={formAction} className="space-y-3 rounded-2xl border border-border bg-background p-4">
+      <TextField
+        id="committee-email"
+        name="email"
+        type="email"
+        label="Correo del comité"
+        defaultValue={email ?? ""}
+        placeholder="comite@ejemplo.cl"
+        autoComplete="off"
+        hint="El correo que lee todo el comité. Déjalo vacío para no enviar copias."
+      />
+      {copyEnabled && !email && (
+        <p role="status" className="text-sm font-medium text-danger">
+          &quot;Copia al comité&quot; está encendida, pero falta el correo: las solicitudes llegan solo a la
+          administración.
+        </p>
+      )}
+      <FormMessage state={state} />
+      <button
+        type="submit"
+        disabled={pending}
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
+      >
+        {pending ? "Guardando…" : "Guardar correo"}
+      </button>
+    </form>
+  );
+}

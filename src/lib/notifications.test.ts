@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { escapeHtml, maintenanceEmail, reservationCancelledByStaffEmail } from "./notifications";
+import {
+  escapeHtml,
+  maintenanceEmail,
+  reservationCancelledByStaffEmail,
+  residenceCertificateEmail,
+} from "./notifications";
 
 const data = {
   communityName: "Condominio de prueba",
@@ -64,5 +69,15 @@ describe("maintenanceEmail", () => {
     const urgent = maintenanceEmail({ ...base, kind: "urgent", placeLabel: "Espacio común" });
     expect(urgent.subject).toBe("Mantención urgente: Luminaria <rota>");
     expect(urgent.text).toContain("Espacio común");
+  });
+});
+
+describe("residenceCertificateEmail", () => {
+  it("lleva el texto armado, con la casa en el asunto y sin HTML del vecino", () => {
+    const body = "Estimada administración:\n\n- Ana <Demo>, RUT 12.345.678-5\n- Beto Demo, sin RUT registrado";
+    const email = residenceCertificateEmail({ communityName: "Condominio Demo", unitLabel: "Casa 7", body });
+    expect(email.subject).toBe("Solicitud de certificado de residencia · Casa 7");
+    expect(email.text).toContain(body);
+    expect(email.html).toContain("Ana &lt;Demo&gt;, RUT 12.345.678-5<br />- Beto Demo");
   });
 });

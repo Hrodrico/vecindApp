@@ -109,3 +109,26 @@ export function maintenanceEmail(
   ]);
   return { subject, text, html };
 }
+
+/**
+ * Solicitud de certificado de residencia para la administración. `body` es el texto ya armado con la
+ * plantilla del condominio (lib/certificates.ts); la respuesta va a quien lo pidió (Reply-To).
+ */
+export function residenceCertificateEmail(data: {
+  communityName: string;
+  unitLabel: string;
+  body: string;
+}): EmailContent {
+  const subject = `Solicitud de certificado de residencia · ${data.unitLabel}`;
+  const paragraphs = data.body.split("\n\n").map((paragraph) => escapeHtml(paragraph).replaceAll("\n", "<br />"));
+  const footer =
+    "Enviada desde la app del condominio. Para responder, contesta este correo: le llega a quien la pidió.";
+  return {
+    subject,
+    text: `${data.body}\n\n--\n${footer}`,
+    html: layout(data.communityName, "Certificado de residencia", [
+      ...paragraphs,
+      `<small>${escapeHtml(footer)}</small>`,
+    ]),
+  };
+}

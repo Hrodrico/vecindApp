@@ -30,7 +30,7 @@ test.describe("mantención", () => {
 
       // * El vecino reporta un problema común y uno de su vivienda.
       await actAs(page, { role: "resident", unitId: unit.id });
-      await page.goto("/mantencion");
+      await page.goto("/solicitudes/mantencion");
       await page.getByRole("link", { name: "Reportar un problema" }).click();
       await page.getByLabel("¿Qué pasa?").fill(common);
       await page.getByLabel("Categoría").selectOption({ label: category });
@@ -45,7 +45,7 @@ test.describe("mantención", () => {
       expect(response.headers()["content-type"]).toMatch(/^image\/(webp|jpeg)$/);
       const commonUrl = page.url();
 
-      await page.goto("/mantencion/reportar");
+      await page.goto("/solicitudes/mantencion/reportar");
       await page.getByLabel(/En una vivienda/).check();
       await page.getByLabel("¿Qué pasa?").fill(privateTitle);
       await page.getByLabel("Categoría").selectOption({ label: category });
@@ -54,7 +54,7 @@ test.describe("mantención", () => {
 
       // * Otro vecino ve la común, pero no la de esa vivienda.
       await actAs(page, { role: "resident", unitId: other.id });
-      await page.goto("/mantencion");
+      await page.goto("/solicitudes/mantencion");
       const list = page.getByRole("list", { name: "Solicitudes" });
       await expect(list.getByRole("link", { name: new RegExp(common) })).toBeVisible();
       await expect(list.getByRole("link", { name: new RegExp(privateTitle) })).toHaveCount(0);
@@ -113,7 +113,7 @@ test.describe("mantención", () => {
     const title = `Reja suelta ${tag}`;
 
     await actAs(page, { role: "resident", unitId: unit.id });
-    await page.goto("/mantencion/reportar");
+    await page.goto("/solicitudes/mantencion/reportar");
     await page.getByLabel("¿Qué pasa?").fill(title);
     await page.getByLabel("Categoría").selectOption({ label: config.maintenance.categories[0].label });
     await page.getByRole("button", { name: "Enviar" }).click();

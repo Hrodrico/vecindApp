@@ -35,7 +35,7 @@ export function buildSeedSql(sites: Record<string, Site>): string {
     return [
       `-- * ${config.name} (${id})`,
       `insert into public.communities (id, name, time_zone) values (${c}, ${quote(config.name)}, ${quote(config.timeZone)});`,
-      `insert into public.community_settings (community_id) values (${c});`,
+      `insert into public.community_settings (community_id, committee_email) values (${c}, ${demo.committeeEmail ? quote(demo.committeeEmail) : "null"});`,
       "",
       "insert into public.units (community_id, code, label) values",
       `${units.join(",\n")};`,
