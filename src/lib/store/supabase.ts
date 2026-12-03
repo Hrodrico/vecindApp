@@ -134,9 +134,9 @@ async function storePhoto(
 
 // * Un solo literal (no concatenado): así supabase-js deduce el tipo de cada fila.
 const MAINTENANCE_COLUMNS =
-  "id, title, description, category, priority, scope, unit_id, reporter_id, reporter_name, status, assignee, created_at, started_at, resolved_at, maintenance_photos(id, width, height, sort_order)";
+  "id, title, description, category, priority, scope, unit_id, reporter_id, reporter_name, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
 const MAINTENANCE_DETAIL_COLUMNS =
-  `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount)` as const;
+  `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount), maintenance_comments(id, body, author_id, author_name, created_at)` as const;
 
 type MaintenanceRow = Pick<
   Database["public"]["Tables"]["maintenance_requests"]["Row"],
@@ -154,9 +154,15 @@ type MaintenanceRow = Pick<
   | "created_at"
   | "started_at"
   | "resolved_at"
-> & { maintenance_photos: { id: string; width: number; height: number; sort_order: number }[] };
+  | "confirmed_at"
+  | "confirmed_by_reporter"
+> & {
+  maintenance_photos: { id: string; width: number; height: number; sort_order: number; kind: string }[];
+  maintenance_supports: { person_id: string }[];
+};
 
-function toMaintenance(row: MaintenanceRow): MaintenanceRequest {
+/** `viewerId`: para saber si quien mira la apoya ("A mí también me pasa"). */
+function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceRequest {
   return {
     id: row.id,
     title: row.title,
@@ -172,10 +178,21 @@ function toMaintenance(row: MaintenanceRow): MaintenanceRequest {
     createdAt: iso(row.created_at),
     startedAt: row.started_at ? iso(row.started_at) : undefined,
     resolvedAt: row.resolved_at ? iso(row.resolved_at) : undefined,
+    confirmedAt: row.confirmed_at ? iso(row.confirmed_at) : undefined,
+    confirmedByReporter: row.confirmed_by_reporter ?? undefined,
     photos: row.maintenance_photos
       .toSorted((a, b) => a.sort_order - b.sort_order)
-      .map(({ id, width, height, sort_order }) => ({ id, width, height, sortOrder: sort_order })),
+      .map(({ id, width, height, sort_order, kind }) => ({
+        id,
+        width,
+        height,
+        sortOrder: sort_order,
+        kind: kind === "resolution" ? "resolution" : "report",
+      })),
     updates: [],
+    comments: [],
+    supportCount: row.maintenance_supports.length,
+    supportedByMe: row.maintenance_supports.some((support) => support.person_id === viewerId),
   };
 }
 
@@ -426,7 +443,7 @@ export const supabaseStore: DataStore = {
     return error ? changeError("agregar la patente", error) : { ok: true };
   },
 
-  async getMaintenanceRequests({ statuses, scope, page, perPage }) {
+  async getMaintenanceRequests({ viewer, statuses, scope, page, perPage }) {
     const supabase = await createSupabaseClient();
     let query = supabase
       .from("maintenance_requests")
@@ -441,10 +458,10 @@ export const supabaseStore: DataStore = {
       .order("created_at", { ascending: false })
       .range(from, from + perPage - 1);
     if (error) fail("leer las solicitudes de mantención", error);
-    return { requests: data.map(toMaintenance), total: count ?? 0 };
+    return { requests: data.map((row) => toMaintenance(row, viewer.id)), total: count ?? 0 };
   },
 
-  async getMaintenanceRequest(id) {
+  async getMaintenanceRequest(id, viewer) {
     const supabase = await createSupabaseClient();
     // * Proveedor y costo vienen vacíos para quien no gestiona: RLS de maintenance_costs.
     const { data } = await supabase
@@ -456,7 +473,7 @@ export const supabaseStore: DataStore = {
     // * La relación es por llave compuesta: llega como lista (de 0 o 1).
     const [cost] = data.maintenance_costs;
     return {
-      ...toMaintenance(data),
+      ...toMaintenance(data, viewer.id),
       updates: data.maintenance_updates
         .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
         .map((u) => ({
@@ -465,6 +482,15 @@ export const supabaseStore: DataStore = {
           note: u.note ?? undefined,
           authorName: u.author_name ?? undefined,
           createdAt: iso(u.created_at),
+        })),
+      comments: data.maintenance_comments
+        .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
+        .map((c) => ({
+          id: c.id,
+          body: c.body,
+          authorId: c.author_id ?? undefined,
+          authorName: c.author_name ?? undefined,
+          createdAt: iso(c.created_at),
         })),
       cost: cost ? { provider: cost.provider ?? undefined, amount: cost.amount ?? undefined } : undefined,
     };
@@ -489,7 +515,7 @@ export const supabaseStore: DataStore = {
     return data.id;
   },
 
-  async addMaintenancePhoto(requestId, photo) {
+  async addMaintenancePhoto(requestId, photo, kind = "report") {
     const supabase = await createSupabaseClient();
     await storePhoto(supabase, MAINTENANCE_BUCKET, requestId, photo, (path) =>
       supabase.from("maintenance_photos").insert({
@@ -499,8 +525,73 @@ export const supabaseStore: DataStore = {
         width: photo.width,
         height: photo.height,
         sort_order: photo.sortOrder,
+        kind,
       }),
     );
+  },
+
+  async setMaintenanceSupport(requestId, personId, supported) {
+    const supabase = await createSupabaseClient();
+    const { error } = supported
+      ? await supabase
+          .from("maintenance_supports")
+          .upsert(
+            { community_id: communityId, request_id: requestId, person_id: personId },
+            { onConflict: "request_id,person_id", ignoreDuplicates: true },
+          )
+      : await supabase.from("maintenance_supports").delete().eq("request_id", requestId).eq("person_id", personId);
+    return error ? changeError("guardar tu apoyo", error) : { ok: true };
+  },
+
+  // * El autor lo pone la base desde la sesión (set_maintenance_author).
+  async addMaintenanceComment(requestId, body) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase
+      .from("maintenance_comments")
+      .insert({ community_id: communityId, request_id: requestId, body });
+    return error ? changeError("enviar el mensaje", error) : { ok: true };
+  },
+
+  async editOwnMaintenance(requestId, _personId, input) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("edit_own_maintenance", {
+      p_id: requestId,
+      p_title: input.title,
+      p_description: input.description,
+      p_category: input.category,
+      p_priority: input.priority,
+    });
+    return error ? changeError("editar la solicitud", error) : { ok: true };
+  },
+
+  async withdrawOwnMaintenance(requestId) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("withdraw_own_maintenance", { p_id: requestId });
+    return error ? changeError("retirar la solicitud", error) : { ok: true };
+  },
+
+  async confirmMaintenance(requestId, answer) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("confirm_maintenance", {
+      p_id: requestId,
+      p_ok: answer.ok,
+      p_note: answer.note,
+    });
+    return error ? changeError("confirmar la solicitud", error) : { ok: true };
+  },
+
+  async getMaintenanceReporterEmail(requestId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("maintenance_reporter_email", { p_id: requestId });
+    if (error) fail("leer el correo de quien reportó", error);
+    return data ?? null;
+  },
+
+  async getMaintenanceAlertEmails() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("maintenance_alert_emails");
+    if (error) fail("leer los correos de la administración", error);
+    return data ?? [];
   },
 
   async getMaintenancePhoto(photoId) {
@@ -540,18 +631,6 @@ export const supabaseStore: DataStore = {
       .select("id");
     if (error) return changeError("corregir la solicitud", error);
     return data.length ? { ok: true } : notAllowed;
-  },
-
-  async countUrgentMaintenance() {
-    const supabase = await createSupabaseClient();
-    const { count, error } = await supabase
-      .from("maintenance_requests")
-      .select("id", { count: "exact", head: true })
-      .eq("community_id", communityId)
-      .eq("priority", "urgent")
-      .in("status", ["open", "in_progress"]);
-    if (error) fail("contar las solicitudes urgentes", error);
-    return count ?? 0;
   },
 
   async getAuditLog({ actions, tables, page, perPage }) {

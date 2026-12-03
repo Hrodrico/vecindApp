@@ -2,6 +2,7 @@ import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { PhotoType } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
+  MaintenancePhotoKind,
   MaintenanceInput,
   MaintenanceRequest,
   MaintenanceScope,
@@ -115,7 +116,28 @@ export type DataStore = {
   getMaintenanceRequest(id: string, viewer: MaintenanceViewer): Promise<MaintenanceRequest | null>;
   /** Devuelve el id. Quien reporta lo pone la base desde la sesión (en el modo demo, `reporter`). */
   createMaintenanceRequest(input: MaintenanceInput, reporter: { id: string; name: string }): Promise<string>;
-  addMaintenancePhoto(requestId: string, photo: NewPhoto): Promise<void>;
+  /** `kind`: del problema (quien reporta) o del trabajo hecho (la gestión, al resolver). */
+  addMaintenancePhoto(requestId: string, photo: NewPhoto, kind?: MaintenancePhotoKind): Promise<void>;
+  /** "A mí también me pasa": apoya o quita el apoyo a una común pendiente. */
+  setMaintenanceSupport(requestId: string, personId: string, supported: boolean): Promise<ChangeResult>;
+  /** Pregunta o respuesta (quien reportó, su vivienda o la gestión). */
+  addMaintenanceComment(requestId: string, body: string, author: { id: string; name: string }): Promise<ChangeResult>;
+  /** Quien reportó corrige o retira la suya mientras siga abierta. */
+  editOwnMaintenance(
+    requestId: string,
+    personId: string,
+    input: Pick<MaintenanceInput, "title" | "description" | "category" | "priority">,
+  ): Promise<ChangeResult>;
+  withdrawOwnMaintenance(requestId: string, personId: string, author: { name: string }): Promise<ChangeResult>;
+  /** ¿Quedó resuelto? Quien reportó confirma o reabre; la gestión la cierra definitivamente. */
+  confirmMaintenance(
+    requestId: string,
+    answer: { ok: boolean; note?: string },
+    actor: { id: string; name: string; manager: boolean },
+  ): Promise<ChangeResult>;
+  /** Correo de quien reportó (solo la gestión) y de la administración (avisos de urgentes). */
+  getMaintenanceReporterEmail(requestId: string): Promise<string | null>;
+  getMaintenanceAlertEmails(): Promise<string[]>;
   getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
   /** Estado, nota en el historial, responsable y, al resolver, proveedor y costo (solo la gestión). */
   changeMaintenanceStatus(id: string, change: MaintenanceStatusChange, author: { name: string }): Promise<ChangeResult>;
@@ -124,8 +146,6 @@ export type DataStore = {
     id: string,
     details: Pick<MaintenanceInput, "category" | "priority" | "scope" | "unitId">,
   ): Promise<ChangeResult>;
-  /** Urgentes pendientes, para el aviso de la gestión en el inicio. */
-  countUrgentMaintenance(): Promise<number>;
   /** Auditoría (solo el super administrador; con Supabase, RLS). En modo demo no hay: devuelve vacío. */
   getAuditLog(query: AuditQuery): Promise<{ entries: AuditEntry[]; total: number }>;
   deleteVehicle(vehicleId: string): Promise<ChangeResult>;

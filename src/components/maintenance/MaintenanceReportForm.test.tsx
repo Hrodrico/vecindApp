@@ -36,4 +36,24 @@ describe("MaintenanceReportForm", () => {
       expect.objectContaining({ scope: "unit", unitId: "u7", title: "Humedad en el muro" }),
     );
   });
+
+  it("avisa si ya reportaron un problema común de esa categoría", () => {
+    const similar = [
+      { id: "m1", title: "Luminaria quemada en el pasaje 3", category: "lighting", href: "/mantencion/m1" },
+      { id: "m2", title: "Basurero roto", category: "other", href: "/mantencion/m2" },
+    ];
+    render(<MaintenanceReportForm {...props} startAction={vi.fn()} similar={similar} supportEnabled />);
+    expect(screen.queryByRole("complementary", { name: "¿Ya lo reportaron?" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "lighting" } });
+    const aside = screen.getByRole("complementary", { name: "¿Ya lo reportaron?" });
+    expect(aside).toHaveTextContent("A mí también me pasa");
+    expect(screen.getByRole("link", { name: "Luminaria quemada en el pasaje 3" })).toHaveAttribute(
+      "href",
+      "/mantencion/m1",
+    );
+    expect(screen.queryByRole("link", { name: "Basurero roto" })).not.toBeInTheDocument();
+    // * En una de vivienda no aplica: es un problema de esa casa.
+    fireEvent.click(screen.getByLabelText(/En una vivienda/));
+    expect(screen.queryByRole("complementary", { name: "¿Ya lo reportaron?" })).not.toBeInTheDocument();
+  });
 });

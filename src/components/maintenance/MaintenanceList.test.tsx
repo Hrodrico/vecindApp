@@ -13,6 +13,7 @@ const item: MaintenanceListItem = {
   placeLabel: "Espacio común",
   createdLabel: "Hoy, 10:15",
   photoCount: 2,
+  overdue: false,
 };
 
 describe("MaintenanceList", () => {
@@ -22,6 +23,20 @@ describe("MaintenanceList", () => {
     expect(link).toHaveAttribute("href", "/mantencion/m1");
     for (const text of ["Abierta", "Urgente", "Iluminación"]) expect(within(link).getByText(text)).toBeInTheDocument();
     expect(link).toHaveTextContent("Espacio común · Hoy, 10:15 · 2 fotos");
+  });
+
+  it("muestra el plazo, si está vencida, y cuántos vecinos más la apoyan", () => {
+    render(
+      <MaintenanceList
+        items={[
+          { ...item, overdue: true, dueLabel: "Vencida desde ayer, 10:15", supportLabel: "A 2 vecinos más les pasa" },
+        ]}
+        emptyText=""
+      />,
+    );
+    const link = screen.getByRole("link", { name: /Luminaria quemada/ });
+    expect(link).toHaveTextContent("Vencida desde ayer, 10:15");
+    expect(link).toHaveTextContent("A 2 vecinos más les pasa");
   });
 
   it("sin solicitudes muestra el texto vacío", () => {

@@ -69,3 +69,43 @@ export function reservationCancelledByStaffEmail(data: {
 
   return { subject, text, html };
 }
+
+/**
+ * Avisos de mantención: a quien reportó, cuando cambia el estado o la gestión le responde; a la
+ * administración, cuando se reporta una urgente. Sin datos de otros vecinos: solo título y estado.
+ */
+export type MaintenanceNotice =
+  | { kind: "status"; statusLabel: string; note?: string }
+  | { kind: "reply"; message: string }
+  | { kind: "urgent"; placeLabel: string };
+
+export function maintenanceEmail(
+  data: { communityName: string; requestTitle: string; url: string } & MaintenanceNotice,
+): EmailContent {
+  const title = `"${data.requestTitle}"`;
+  const { subject, heading, lines } =
+    data.kind === "status"
+      ? {
+          subject: `Tu solicitud de mantención quedó ${data.statusLabel.toLowerCase()}`,
+          heading: `Tu solicitud quedó ${data.statusLabel.toLowerCase()}`,
+          lines: [`Tu solicitud ${title} quedó ${data.statusLabel.toLowerCase()}.`, data.note?.trim()],
+        }
+      : data.kind === "reply"
+        ? {
+            subject: "Te respondieron sobre tu solicitud de mantención",
+            heading: "Tienes una respuesta",
+            lines: [`La gestión respondió sobre tu solicitud ${title}:`, data.message.trim()],
+          }
+        : {
+            subject: `Mantención urgente: ${data.requestTitle}`,
+            heading: "Se reportó un problema urgente",
+            lines: [`Se reportó ${title} (${data.placeLabel}) como urgente.`],
+          };
+  const shown = lines.filter((line): line is string => Boolean(line));
+  const text = [...shown, `Míralo en ${data.url}`].join("\n\n");
+  const html = layout(data.communityName, escapeHtml(heading), [
+    ...shown.map(escapeHtml),
+    `<a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">Ver la solicitud en la app</a>`,
+  ]);
+  return { subject, text, html };
+}

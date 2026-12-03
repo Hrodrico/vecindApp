@@ -3,14 +3,26 @@ import { isContractedToggle, resolveToggles } from "./features";
 
 const contracted = {
   modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
-  features: { communityDocuments: true, communityInfo: false, visitorsIdScan: true },
+  features: {
+    communityDocuments: true,
+    communityInfo: false,
+    visitorsIdScan: true,
+    maintenanceEmails: true,
+    maintenanceSupport: true,
+  },
 };
 
 describe("resolveToggles", () => {
   it("enciende lo contratado que nadie apagó", () => {
     expect(resolveToggles(contracted, [])).toEqual({
       modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
-      features: { communityDocuments: true, communityInfo: false, visitorsIdScan: true },
+      features: {
+        communityDocuments: true,
+        communityInfo: false,
+        visitorsIdScan: true,
+        maintenanceEmails: true,
+        maintenanceSupport: true,
+      },
     });
   });
 
@@ -25,8 +37,14 @@ describe("resolveToggles", () => {
       communityDocuments: false,
       communityInfo: false,
       visitorsIdScan: true,
+      maintenanceEmails: true,
+      maintenanceSupport: true,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
+    expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
+      maintenanceEmails: false,
+      maintenanceSupport: false,
+    });
   });
 
   it("una sección no contratada sigue apagada aunque nadie la apague", () => {

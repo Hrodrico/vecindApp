@@ -4,7 +4,7 @@ import { ImageGallery } from "@/components/ui/ImageGallery";
 import { RichText } from "@/components/ui/RichText";
 import { CommentIcon } from "@/components/ui/icons";
 import { AuthorLine, type AuthorLineProps } from "./AuthorLine";
-import { CommentForm } from "./CommentForm";
+import { CommentForm } from "@/components/ui/CommentForm";
 import { LikeButton } from "./LikeButton";
 import { WallPostMenu } from "./WallPostMenu";
 import type { FormState } from "./types";
@@ -139,7 +139,12 @@ export function WallPostCard({
         </ul>
       )}
 
-      <CommentForm postId={post.id} maxLength={commentMaxLength} action={commentAction} />
+      <CommentForm
+        id={`comment-${post.id}`}
+        fields={{ postId: post.id }}
+        maxLength={commentMaxLength}
+        action={commentAction}
+      />
     </article>
   );
 }

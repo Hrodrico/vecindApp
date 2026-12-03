@@ -1,7 +1,12 @@
 import { site } from "@/lib/site";
 import { formatMoment } from "@/lib/datetime";
 import {
+  canCommentMaintenance,
+  confirmationState,
   formatAmount,
+  isOverdue,
+  isPending,
+  maintenanceDueAt,
   maintenanceFilters,
   nextStatuses,
   priorityLabels,
@@ -12,7 +17,7 @@ import {
 import { getUnits } from "@/lib/data";
 import { can, isStaff } from "@/lib/roles";
 import type { Session } from "@/lib/session";
-import type { MaintenanceRequest, MaintenanceScope, Unit } from "@/types/content";
+import type { MaintenancePhoto, MaintenanceRequest, MaintenanceScope, Unit } from "@/types/content";
 import type { MaintenanceViewer } from "@/lib/data";
 import type { MaintenanceListItem } from "@/components/maintenance/MaintenanceList";
 import type { MaintenanceHistoryItem } from "@/components/maintenance/MaintenanceHistory";
@@ -50,12 +55,25 @@ export function maintenanceListHref(filter: MaintenanceFilter, scope?: Maintenan
 
 const categoryLabel = (id: string) => site.maintenance.categories.find((c) => c.id === id)?.label ?? id;
 
-function placeLabel(request: MaintenanceRequest, units: Unit[]): string {
+export function placeLabel(request: Pick<MaintenanceRequest, "scope" | "unitId">, units: Unit[]): string {
   if (request.scope === "common") return "Espacio común";
   return units.find((unit) => unit.id === request.unitId)?.label ?? "Vivienda";
 }
 
 const moment = (iso: string, now: Date) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
+
+/** Plazo de una pendiente según su prioridad: "Plazo: Mañana, 09:00" o "Vencida desde lun 1 dic, 09:00". */
+function dueInfo(request: MaintenanceRequest, now: Date): { overdue: boolean; dueLabel?: string } {
+  if (!isPending(request.status)) return { overdue: false };
+  const { dueHours } = site.maintenance;
+  const due = moment(maintenanceDueAt(request, dueHours).toISOString(), now);
+  return isOverdue(request, now, dueHours)
+    ? { overdue: true, dueLabel: `Vencida desde ${due}` }
+    : { overdue: false, dueLabel: `Plazo: ${due}` };
+}
+
+const supportLabel = (count: number) =>
+  count === 1 ? "A 1 vecino más le pasa" : count > 1 ? `A ${count} vecinos más les pasa` : undefined;
 
 export function maintenanceListItems(requests: MaintenanceRequest[], units: Unit[], now: Date): MaintenanceListItem[] {
   return requests.map((request) => ({
@@ -69,6 +87,8 @@ export function maintenanceListItems(requests: MaintenanceRequest[], units: Unit
     placeLabel: placeLabel(request, units),
     createdLabel: moment(request.createdAt, now),
     photoCount: request.photos.length,
+    supportLabel: supportLabel(request.supportCount),
+    ...dueInfo(request, now),
   }));
 }
 
@@ -96,12 +116,64 @@ export function maintenanceDetail(request: MaintenanceRequest, units: Unit[], no
             .join(" · ")
         : undefined,
     history,
-    photos: request.photos.map((photo, index) => ({
-      id: photo.id,
-      src: maintenancePhotoSrc(photo.id),
-      alt: `Foto ${index + 1} de ${request.photos.length}: ${request.title}`,
-      unoptimized: true as const,
+    ...dueInfo(request, now),
+    supportLabel: supportLabel(request.supportCount),
+    // * Antes: las del problema; después: las del trabajo hecho, que sube la gestión.
+    photos: gallery(request, "report", ""),
+    resolutionPhotos: gallery(request, "resolution", "trabajo hecho en "),
+    comments: request.comments.map((comment) => ({
+      id: comment.id,
+      body: comment.body,
+      authorLabel: commentAuthorLabel(comment, request, viewer),
+      dateLabel: moment(comment.createdAt, now),
     })),
+    canComment: canCommentMaintenance(request, viewer),
+    confirmation: confirmationInfo(request, now, viewer),
+  };
+}
+
+/**
+ * * La gestión ve los nombres. En una común (la ve todo el condominio) solo conversan quien reportó y la
+ * * gestión, y el nombre de quien reportó no se muestra al resto; en una de vivienda, todos son de la casa.
+ */
+function commentAuthorLabel(
+  comment: MaintenanceRequest["comments"][number],
+  request: MaintenanceRequest,
+  viewer: MaintenanceViewer,
+): string {
+  if (comment.authorId === viewer.id) return "Tú";
+  if (viewer.manager || request.scope === "unit") return comment.authorName ?? "Vecino";
+  return comment.authorId === request.reporterId ? "Quien la reportó" : "Gestión";
+}
+
+function gallery(request: MaintenanceRequest, kind: MaintenancePhoto["kind"], prefix: string) {
+  const photos = request.photos.filter((photo) => photo.kind === kind);
+  return photos.map((photo, index) => ({
+    id: photo.id,
+    src: maintenancePhotoSrc(photo.id),
+    alt: `Foto ${index + 1} de ${photos.length}: ${prefix}${request.title}`,
+    unoptimized: true as const,
+  }));
+}
+
+/**
+ * ¿Quedó resuelto? `ask`: quien reportó puede responder; `close`: la gestión puede cerrarla; `label`:
+ * cómo quedó (confirmada por quien reportó, cerrada por la gestión o confirmada sola tras el plazo).
+ */
+function confirmationInfo(request: MaintenanceRequest, now: Date, viewer: MaintenanceViewer) {
+  const { confirmAfterDays } = site.maintenance;
+  const state = confirmationState(request, now, confirmAfterDays);
+  const reporter = request.reporterId === viewer.id;
+  const labels = {
+    pending: reporter ? undefined : `Esperando que quien la reportó confirme (hasta ${confirmAfterDays} días).`,
+    reporter: "Quien la reportó confirmó que quedó resuelta.",
+    manager: "La gestión la cerró definitivamente.",
+    auto: `Se dio por confirmada: nadie indicó lo contrario en ${confirmAfterDays} días.`,
+  } as const;
+  return {
+    ask: state === "pending" && reporter,
+    close: viewer.manager && !reporter && (state === "pending" || state === "auto"),
+    label: state ? labels[state] : undefined,
   };
 }
 
@@ -109,3 +181,15 @@ export const statusOptions = (request: MaintenanceRequest): Option[] =>
   nextStatuses[request.status].map((status) => ({ value: status, label: statusLabels[status] }));
 
 export const categoryOptions: Option[] = site.maintenance.categories.map((c) => ({ value: c.id, label: c.label }));
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** Aviso del inicio para la gestión, ej: "2 urgentes · 1 vencida (pasó su plazo)". */
+export function maintenanceAlertLabel({ urgent, overdue }: { urgent: number; overdue: number }): string {
+  return [
+    urgent > 0 ? plural(urgent, "solicitud urgente pendiente", "solicitudes urgentes pendientes") : undefined,
+    overdue > 0 ? plural(overdue, "vencida (pasó su plazo)", "vencidas (pasó su plazo)") : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

@@ -184,3 +184,76 @@ export function parseStatusChange(
 export function formatAmount(amount: number, locale = "es-CL"): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount);
 }
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+/** Plazo para resolverla según su prioridad (`config.maintenance.dueHours`). */
+export function maintenanceDueAt(
+  request: Pick<MaintenanceRequest, "createdAt" | "priority">,
+  dueHours: Record<MaintenancePriority, number>,
+): Date {
+  return new Date(new Date(request.createdAt).getTime() + dueHours[request.priority] * HOUR);
+}
+
+/** Vencida: sigue pendiente y ya pasó su plazo. */
+export function isOverdue(
+  request: Pick<MaintenanceRequest, "createdAt" | "priority" | "status">,
+  now: Date,
+  dueHours: Record<MaintenancePriority, number>,
+): boolean {
+  return isPending(request.status) && now > maintenanceDueAt(request, dueHours);
+}
+
+/**
+ * Confirmación de una resuelta: `pending` mientras quien reportó puede responder; `reporter` si la
+ * confirmó él; `manager` si la cerró la gestión; `auto` si pasaron los días sin respuesta (no hace
+ * falta una tarea en la base: se calcula al leer). null si no está resuelta.
+ */
+export type ConfirmationState = "pending" | "reporter" | "manager" | "auto";
+
+export function confirmationState(
+  request: Pick<MaintenanceRequest, "status" | "resolvedAt" | "confirmedAt" | "confirmedByReporter">,
+  now: Date,
+  confirmAfterDays: number,
+): ConfirmationState | null {
+  if (request.status !== "resolved") return null;
+  if (request.confirmedAt) return request.confirmedByReporter ? "reporter" : "manager";
+  const resolvedAt = request.resolvedAt ? new Date(request.resolvedAt).getTime() : now.getTime();
+  return now.getTime() - resolvedAt > confirmAfterDays * DAY ? "auto" : "pending";
+}
+
+/** Aviso de la gestión en el inicio: pendientes urgentes y vencidas (una puede ser ambas). */
+export function maintenanceAlerts(
+  requests: Pick<MaintenanceRequest, "createdAt" | "priority" | "status">[],
+  now: Date,
+  dueHours: Record<MaintenancePriority, number>,
+): { urgent: number; overdue: number } {
+  const pending = requests.filter((request) => isPending(request.status));
+  return {
+    urgent: pending.filter((request) => request.priority === "urgent").length,
+    overdue: pending.filter((request) => isOverdue(request, now, dueHours)).length,
+  };
+}
+
+export const MAX_COMMENT = 1000;
+
+/** Pregunta o respuesta: texto de 1 a MAX_COMMENT caracteres. */
+export function parseMaintenanceComment(value: string): { ok: true; body: string } | { ok: false; message: string } {
+  const body = value.trim();
+  if (!body) return { ok: false, message: "Escribe tu pregunta o respuesta." };
+  if (body.length > MAX_COMMENT) return { ok: false, message: `Como máximo ${MAX_COMMENT} caracteres.` };
+  return { ok: true, body };
+}
+
+/** Puede preguntar o responder: la gestión, quien reportó y, en las de vivienda, esa vivienda. */
+export function canCommentMaintenance(
+  request: Pick<MaintenanceRequest, "scope" | "unitId" | "reporterId">,
+  viewer: { id: string; unitIds: string[]; manager: boolean },
+): boolean {
+  return (
+    viewer.manager ||
+    request.reporterId === viewer.id ||
+    (request.scope === "unit" && request.unitId !== undefined && viewer.unitIds.includes(request.unitId))
+  );
+}

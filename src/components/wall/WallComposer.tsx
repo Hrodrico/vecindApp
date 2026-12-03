@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { compressPhoto } from "@/lib/image-compress";
 import type { WallRules } from "@/types/site";
 import { FormatHint } from "./FormatHint";
-import { PhotoPicker } from "./PhotoPicker";
+import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
 

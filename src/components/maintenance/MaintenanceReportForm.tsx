@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { compressPhoto } from "@/lib/image-compress";
@@ -10,7 +11,7 @@ import type { ActionResult } from "@/components/ui/action-result";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { notify } from "@/components/ui/notify";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
-import { PhotoPicker } from "@/components/wall/PhotoPicker";
+import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import type { Option } from "./types";
 
 type StartResult =
@@ -28,6 +29,10 @@ type Props = {
   uploadAction: (formData: FormData) => Promise<ActionResult>;
   /** Ruta base del detalle: al terminar se abre `${detailBase}/<id>`. */
   detailBase: string;
+  /** Problemas comunes pendientes: si alguno es de la categoría elegida, se avisa (posible duplicado). */
+  similar?: { id: string; title: string; category: string; href: string }[];
+  /** "A mí también me pasa" encendido: se sugiere sumarse en vez de reportar de nuevo. */
+  supportEnabled?: boolean;
 };
 
 type Status = { status: "idle" } | { status: "error" | "working"; message: string };
@@ -39,7 +44,16 @@ const noServerResult = { status: "idle" } as const;
  * Reportar un problema: de un espacio común (lo ve todo el condominio) o de una vivienda (la ven esa
  * vivienda y la gestión). Las fotos se comprimen en el celular y se suben de a una, como en el muro.
  */
-export function MaintenanceReportForm({ categories, units, rules, startAction, uploadAction, detailBase }: Props) {
+export function MaintenanceReportForm({
+  categories,
+  units,
+  rules,
+  startAction,
+  uploadAction,
+  detailBase,
+  similar = [],
+  supportEnabled = false,
+}: Props) {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState<Status>({ status: "idle" });
@@ -63,6 +77,8 @@ export function MaintenanceReportForm({ categories, units, rules, startAction, u
     noServerResult,
   );
   const working = status.status === "working";
+  const duplicates =
+    values.scope === "common" && values.category ? similar.filter((s) => s.category === values.category) : [];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -226,6 +242,29 @@ export function MaintenanceReportForm({ categories, units, rules, startAction, u
           <option value="urgent">Urgente</option>
         </SelectField>
       </div>
+
+      {duplicates.length > 0 && (
+        <aside aria-label="¿Ya lo reportaron?" className="space-y-2 rounded-2xl border border-primary p-4">
+          <p className="font-semibold">¿Ya lo reportaron?</p>
+          <p className="text-sm text-muted">
+            {supportEnabled
+              ? 'Si es uno de estos, ábrelo y toca "A mí también me pasa" en vez de reportarlo de nuevo.'
+              : "Si es uno de estos, no hace falta reportarlo de nuevo."}
+          </p>
+          <ul className="space-y-1">
+            {duplicates.map((request) => (
+              <li key={request.id}>
+                <Link
+                  href={request.href}
+                  className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+                >
+                  {request.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
 
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-semibold">

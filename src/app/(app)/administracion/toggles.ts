@@ -16,6 +16,16 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "Al registrar una visita, conserjería escanea el QR de la cédula con la cámara y el RUT se llena solo.",
   },
+  maintenanceEmails: {
+    label: "Correos de mantención",
+    description:
+      "Avisa por correo a quien reportó cuando su solicitud cambia de estado o le preguntan algo, y a la administración cuando llega una urgente.",
+  },
+  maintenanceSupport: {
+    label: '"A mí también me pasa"',
+    description:
+      "En un problema común, los vecinos lo apoyan en vez de reportarlo de nuevo: menos duplicados y se ve cuántos están afectados.",
+  },
 };
 
 /** Nombre de un módulo o sección para los mensajes, ej: "Escanear cédula". */

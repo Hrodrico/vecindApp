@@ -4,7 +4,9 @@ import { demoMode } from "@/lib/demo-mode";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
+  MaintenanceComment,
   MaintenanceInput,
+  MaintenancePhotoKind,
   MaintenanceRequest,
   MaintenanceStatusChange,
   AuditEntry,
@@ -138,8 +140,56 @@ export function createMaintenanceRequest(
   return store.createMaintenanceRequest(input, reporter);
 }
 
-export function addMaintenancePhoto(requestId: string, photo: NewPhoto): Promise<void> {
-  return store.addMaintenancePhoto(requestId, photo);
+export function addMaintenancePhoto(
+  requestId: string,
+  photo: NewPhoto,
+  kind: MaintenancePhotoKind = "report",
+): Promise<void> {
+  return store.addMaintenancePhoto(requestId, photo, kind);
+}
+
+export function setMaintenanceSupport(requestId: string, personId: string, supported: boolean): Promise<ChangeResult> {
+  return store.setMaintenanceSupport(requestId, personId, supported);
+}
+
+export function addMaintenanceComment(
+  requestId: string,
+  body: MaintenanceComment["body"],
+  author: { id: string; name: string },
+): Promise<ChangeResult> {
+  return store.addMaintenanceComment(requestId, body, author);
+}
+
+export function editOwnMaintenance(
+  requestId: string,
+  personId: string,
+  input: Pick<MaintenanceInput, "title" | "description" | "category" | "priority">,
+): Promise<ChangeResult> {
+  return store.editOwnMaintenance(requestId, personId, input);
+}
+
+export function withdrawOwnMaintenance(
+  requestId: string,
+  personId: string,
+  author: { name: string },
+): Promise<ChangeResult> {
+  return store.withdrawOwnMaintenance(requestId, personId, author);
+}
+
+export function confirmMaintenance(
+  requestId: string,
+  answer: { ok: boolean; note?: string },
+  actor: { id: string; name: string; manager: boolean },
+): Promise<ChangeResult> {
+  return store.confirmMaintenance(requestId, answer, actor);
+}
+
+export function getMaintenanceReporterEmail(requestId: string): Promise<string | null> {
+  return store.getMaintenanceReporterEmail(requestId);
+}
+
+export function getMaintenanceAlertEmails(): Promise<string[]> {
+  return store.getMaintenanceAlertEmails();
 }
 
 export function getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null> {
@@ -161,8 +211,18 @@ export function updateMaintenanceDetails(
   return store.updateMaintenanceDetails(id, details);
 }
 
-export function countUrgentMaintenance(): Promise<number> {
-  return store.countUrgentMaintenance();
+/**
+ * * Todas las pendientes que ve `viewer` (para el aviso de la gestión en el inicio: urgentes y vencidas).
+ * * Un condominio tiene pocas a la vez: alcanza con una sola página grande.
+ */
+export async function getPendingMaintenance(viewer: MaintenanceViewer): Promise<MaintenanceRequest[]> {
+  const { requests } = await store.getMaintenanceRequests({
+    viewer,
+    statuses: ["open", "in_progress"],
+    page: 1,
+    perPage: 500,
+  });
+  return requests;
 }
 
 /** Auditoría: solo el super administrador (ver lib/audit.ts para describir cada cambio). */

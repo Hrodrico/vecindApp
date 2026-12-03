@@ -73,11 +73,73 @@ test.describe("mantención", () => {
       await expect(notification(page, "quedó resuelta")).toBeVisible();
       await expect(page.getByText(/Proveedor Demo · \$\s?25\.000/)).toBeVisible();
 
-      // * Quien la reportó ve el avance con la nota, pero no el proveedor ni el costo.
+      // * Y sube una foto del trabajo hecho (bucket privado, solo la gestión).
+      await page.getByRole("button", { name: `Gestionar "${common}"` }).click();
+      await page.getByRole("button", { name: "Fotos del trabajo hecho" }).click();
+      await page
+        .getByRole("region", { name: "Fotos del trabajo hecho" })
+        .getByLabel("Elegir fotos")
+        .setInputFiles("public/logos/santa-herminia-mark.png");
+      await page.getByRole("button", { name: "Subir 1 foto" }).click();
+      await expect(notification(page, "Se agregó 1 foto.")).toBeVisible();
+
+      // * Quien la reportó ve el avance con la nota y el después, pero no el proveedor ni el costo.
       await actAs(page, { role: "resident", unitId: unit.id });
       await page.goto(commonUrl);
       await expect(page.getByRole("list", { name: "Historial" })).toContainText("Se cambió el basurero");
       await expect(page.getByText(/Proveedor Demo/)).toHaveCount(0);
+      await expect(page.getByRole("img", { name: `Foto 1 de 1: trabajo hecho en ${common}` }).first()).toBeVisible();
+
+      // * Dice que no quedó bien: se reabre con su comentario.
+      await page.getByText("No, sigue el problema").click();
+      await page.getByLabel(/¿Qué sigue pasando\?/).fill("Sigue roto por abajo");
+      await page.getByRole("button", { name: "Reabrir la solicitud" }).click();
+      await expect(notification(page, "se reabrió")).toBeVisible();
+      await expect(page.getByRole("list", { name: "Historial" })).toContainText("Sigue roto por abajo");
+      await expect(page.getByRole("heading", { name: "¿Quedó resuelto?" })).toHaveCount(0);
     },
   );
+
+  test("otro vecino se suma, quien reportó pregunta, edita y la retira", async ({ page }, testInfo) => {
+    const index = testInfo.project.name === "mobile" ? 0 : 1;
+    const tag = index === 0 ? "Movil" : "Escritorio";
+    const unit = demo.units[28 + index];
+    const other = demo.units[36 + index];
+    const title = `Reja suelta ${tag}`;
+
+    await actAs(page, { role: "resident", unitId: unit.id });
+    await page.goto("/mantencion/reportar");
+    await page.getByLabel("¿Qué pasa?").fill(title);
+    await page.getByLabel("Categoría").selectOption({ label: config.maintenance.categories[0].label });
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    const url = page.url();
+
+    // * Pregunta a la gestión.
+    await page.getByLabel("Escribe una pregunta o respuesta").fill("¿Cuándo la revisan?");
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expect(page.getByRole("list", { name: "Preguntas y respuestas" })).toContainText("¿Cuándo la revisan?");
+
+    // * Otro vecino, en vez de reportarla de nuevo, se suma; no puede preguntar en una ajena.
+    await actAs(page, { role: "resident", unitId: other.id });
+    await page.goto(url);
+    await page.getByRole("button", { name: "A mí también me pasa" }).click();
+    await expect(notification(page, "Sumaste tu apoyo")).toBeVisible();
+    await expect(page.getByRole("button", { name: "A mí también me pasa" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Escribe una pregunta o respuesta")).toHaveCount(0);
+
+    // * Quien reportó la corrige y luego la retira.
+    await actAs(page, { role: "resident", unitId: unit.id });
+    await page.goto(url);
+    await expect(page.getByText("A 1 vecino más le pasa")).toBeVisible();
+    await page.getByRole("button", { name: `Opciones de "${title}"` }).click();
+    await page.getByRole("button", { name: "Editar" }).click();
+    await page.getByRole("region", { name: "Editar" }).getByLabel("¿Qué pasa?").fill(`${title} del pasaje`);
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(notification(page, `Solicitud corregida: ${title} del pasaje.`)).toBeVisible();
+    await page.getByRole("button", { name: `Opciones de "${title} del pasaje"` }).click();
+    await page.getByRole("button", { name: "Retirar", exact: true }).click();
+    await page.getByRole("button", { name: "Retirar la solicitud" }).click();
+    await expect(page.getByRole("list", { name: "Historial" })).toContainText("Retirada por quien la reportó.");
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeHtml, reservationCancelledByStaffEmail } from "./notifications";
+import { escapeHtml, maintenanceEmail, reservationCancelledByStaffEmail } from "./notifications";
 
 const data = {
   communityName: "Condominio de prueba",
@@ -35,5 +35,34 @@ describe("escapeHtml", () => {
     expect(escapeHtml(`<a href="x">O'Higgins & co</a>`)).toBe(
       "&lt;a href=&quot;x&quot;&gt;O&#39;Higgins &amp; co&lt;/a&gt;",
     );
+  });
+});
+
+describe("maintenanceEmail", () => {
+  const base = {
+    communityName: "Condominio Demo",
+    requestTitle: "Luminaria <rota>",
+    url: "https://example.com/mantencion/1",
+  };
+
+  it("avisa el cambio de estado con la nota", () => {
+    const email = maintenanceEmail({
+      ...base,
+      kind: "status",
+      statusLabel: "Resuelta",
+      note: "Se cambió la ampolleta",
+    });
+    expect(email.subject).toBe("Tu solicitud de mantención quedó resuelta");
+    expect(email.text).toContain("Se cambió la ampolleta");
+    expect(email.text).toContain(base.url);
+    expect(email.html).toContain("Luminaria &lt;rota&gt;");
+    expect(email.html).not.toContain("<rota>");
+  });
+
+  it("avisa una respuesta y una urgente", () => {
+    expect(maintenanceEmail({ ...base, kind: "reply", message: "Vamos el lunes" }).text).toContain("Vamos el lunes");
+    const urgent = maintenanceEmail({ ...base, kind: "urgent", placeLabel: "Espacio común" });
+    expect(urgent.subject).toBe("Mantención urgente: Luminaria <rota>");
+    expect(urgent.text).toContain("Espacio común");
   });
 });

@@ -60,6 +60,9 @@ export const config: SiteConfig = {
     communityInfo: true,
     // * Escanear el QR de la cédula al registrar una visita (llena el RUT; usa la cámara del celular).
     visitorsIdScan: true,
+    // * Mantención: correos de aviso y "A mí también me pasa" (se apagan desde Administración).
+    maintenanceEmails: true,
+    maintenanceSupport: true,
   },
   labels: {
     parking: "Estacionamientos",
@@ -127,6 +130,9 @@ export const config: SiteConfig = {
       { id: "water", label: "Agua, alcantarillado y drenaje" },
       { id: "other", label: "Otro" },
     ],
+    // * Plazo según prioridad, en horas: urgente 2 días, normal 7.
+    dueHours: { urgent: 48, normal: 168 },
+    confirmAfterDays: 7,
     maxPhotosPerRequest: 4,
     maxPhotoDimension: 1600,
     maxPhotoBytes: 500_000,
