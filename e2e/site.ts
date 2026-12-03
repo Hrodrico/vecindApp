@@ -28,6 +28,17 @@ export async function goToSection(page: Page, label: string) {
 }
 
 /**
+ * Abre en Administración el desplegable con las secciones de un módulo (parte cerrado). Reintenta por si
+ * el toque llega antes de que la página responda.
+ */
+export async function openSections(page: Page, moduleLabel: string) {
+  const details = page.locator(`details:has(> summary[aria-label^="Secciones de ${moduleLabel} ("])`);
+  if ((await details.getAttribute("open")) !== null) return;
+  await details.locator("summary").click();
+  await expect(details).toHaveAttribute("open", "");
+}
+
+/**
  * Notificación de la app (ej: "Patente BBCC-12 agregada."): los éxitos salen en la región
  * "Notificaciones" (Sonner, ver `ui/Toaster`). Coincide con parte del texto.
  */

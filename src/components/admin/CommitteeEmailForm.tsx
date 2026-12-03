@@ -25,7 +25,7 @@ export function CommitteeEmailForm({ email, copyEnabled, action }: Props) {
   useNotifyResult(state);
 
   return (
-    <form action={formAction} className="space-y-3 rounded-2xl border border-border bg-background p-4">
+    <form action={formAction} className="space-y-3 rounded-2xl bg-surface p-4">
       <TextField
         id="committee-email"
         name="email"
@@ -37,7 +37,7 @@ export function CommitteeEmailForm({ email, copyEnabled, action }: Props) {
         hint="El correo que lee todo el comité; es el mismo de su grupo en el directorio. Déjalo vacío para no enviar copias."
       />
       {copyEnabled && !email && (
-        <p role="status" className="text-sm font-medium text-danger">
+        <p className="text-sm font-medium text-danger">
           &quot;Copia al comité&quot; está encendida, pero falta el correo: las solicitudes llegan solo a la
           administración.
         </p>

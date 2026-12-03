@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { config, notification } from "./site";
+import { config, notification, openSections } from "./site";
 import { actAs } from "./session";
 
 /**
@@ -49,11 +49,13 @@ test("el comité edita lo simple solo cuando la administración lo habilita", as
   // * El comité no ve el interruptor: se lo da la administración.
   await actAs(page, { role: "committee" });
   await page.goto("/administracion");
-  await expect(page.getByRole("switch", { name: config.labels.community })).toBeVisible();
+  await openSections(page, config.labels.community);
+  await expect(page.getByRole("switch", { name: "Documentos y formularios" })).toBeVisible();
   await expect(page.getByRole("switch", { name: COMMITTEE_SWITCH })).toHaveCount(0);
 
   await actAs(page, { role: "admin" });
   await page.goto("/administracion");
+  await openSections(page, config.labels.community);
   const toggle = page.getByRole("switch", { name: COMMITTEE_SWITCH });
   if ((await toggle.getAttribute("aria-checked")) === "false") await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -72,4 +74,45 @@ test("el comité edita lo simple solo cuando la administración lo habilita", as
   await panel.getByLabel(/Cargo/).fill("Vocal");
   await panel.getByRole("button", { name: "Guardar" }).click();
   await expect(notification(page, `${name}: datos guardados.`)).toBeVisible();
+});
+
+test("sin correo del comité, Administración avisa hasta que se agrega", async ({ page, browser }, testInfo) => {
+  test.skip(!config.features.requestsCommitteeCopy, "El condominio no tiene la copia al comité.");
+  // * Borra y vuelve a poner el correo compartido: solo en un proyecto, para no pisarse con el otro.
+  test.skip(testInfo.project.name !== "mobile", "Cambia un dato compartido por los dos proyectos.");
+  const notice = (p: Page) => p.getByRole("status").filter({ hasText: "El comité no tiene correo" });
+
+  await actAs(page, { role: "committee" });
+  await page.goto("/administracion");
+  await openSections(page, config.labels.maintenance);
+  const email = page.getByRole("textbox", { name: "Correo del comité" });
+  const saved = await email.inputValue();
+  await email.fill("");
+  await page.getByRole("button", { name: "Guardar correo" }).click();
+  await expect(notification(page, "Correo del comité borrado.")).toBeVisible();
+
+  // * El aviso aparece arriba; la X lo oculta en esta sesión del navegador.
+  await page.reload();
+  await expect(notice(page)).toBeVisible();
+  // * Con el aviso, el desplegable de Solicitudes parte abierto y el enlace lleva al campo.
+  await expect(page.getByRole("textbox", { name: "Correo del comité" })).toBeVisible();
+  await page.getByRole("button", { name: "Ocultar aviso del correo del comité" }).click();
+  await expect(notice(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Correo del comité" })).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+
+  // * En una sesión nueva vuelve a aparecer.
+  const other = await browser.newPage();
+  await actAs(other, { role: "committee" });
+  await other.goto("/administracion");
+  await expect(notice(other)).toBeVisible();
+  await other.close();
+
+  // * Con el correo guardado, desaparece.
+  await page.getByRole("textbox", { name: "Correo del comité" }).fill(saved || "comite@demo.invalid");
+  await page.getByRole("button", { name: "Guardar correo" }).click();
+  await expect(notification(page, /Correo del comité guardado/)).toBeVisible();
+  await page.reload();
+  await expect(notice(page)).toHaveCount(0);
 });

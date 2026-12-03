@@ -39,7 +39,7 @@ export const features: Record<FeatureKey, { label: string; description: string }
   requestsCommitteeCopy: {
     label: "Copia al comité",
     description:
-      "Las solicitudes (ej: certificado de residencia) llegan también al correo del grupo del comité en el directorio, que se indica abajo.",
+      "Las solicitudes (ej: certificado de residencia) llegan también al correo del comité, que se indica aquí abajo (es el de su grupo en el directorio).",
   },
 };
 

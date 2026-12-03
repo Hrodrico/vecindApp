@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { config, demo, goToSection, notification } from "./site";
+import { config, demo, goToSection, notification, openSections } from "./site";
 
 /**
  * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto
@@ -248,6 +248,7 @@ test.describe("visitas: mejoras", () => {
 
     await actAs(page, { role: "admin" });
     await page.goto("/administracion");
+    await openSections(page, config.labels.visitors);
     await expect(page.getByRole("switch", { name: "Escanear cédula" })).toHaveAttribute("aria-checked", "true");
   });
 
