@@ -36,4 +36,32 @@ describe("LoginForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Este correo no está habilitado."));
   });
+
+  it("marca en rojo un correo mal escrito, con el error bajo el campo, y no lo envía", () => {
+    const action = vi.fn(async (): Promise<LoginFormState> => ({ step: "code" }));
+    render(<LoginForm action={action} />);
+    const input = screen.getByLabelText("Correo");
+    fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("Escribe tu correo.");
+
+    fireEvent.change(input, { target: { value: "vecina@correo" } });
+    fireEvent.blur(input);
+    expect(input).toHaveAccessibleDescription("Revisa el correo: debe ser como nombre@correo.cl.");
+    expect(action).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "vecina@correo.cl" } });
+    expect(input).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("el error del servidor queda bajo el correo y se va al corregirlo", async () => {
+    const action = vi.fn(async (): Promise<LoginFormState> => ({ step: "email", error: "No está habilitado." }));
+    render(<LoginForm action={action} />);
+    const input = screen.getByLabelText("Correo");
+    fireEvent.change(input, { target: { value: "otro@ejemplo.cl" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
+    await waitFor(() => expect(screen.getByLabelText("Correo")).toHaveAccessibleDescription("No está habilitado."));
+    fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "otra@ejemplo.cl" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

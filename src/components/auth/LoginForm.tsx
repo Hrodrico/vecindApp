@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
+import { normalizeEmail } from "@/lib/contact";
+import { controlClass } from "@/components/ui/FormField";
 import { CodeInput } from "./CodeInput";
 
 export type LoginFormState = {
@@ -24,7 +26,12 @@ type Props = {
   action: (state: LoginFormState, formData: FormData) => Promise<LoginFormState>;
 };
 
-const fieldClass = "h-12 w-full rounded-xl border border-border bg-background px-3 text-base";
+/** Error del correo antes de enviarlo (misma regla que el servidor: `normalizeEmail`). */
+export function emailError(value: string): string | undefined {
+  if (!value.trim()) return "Escribe tu correo.";
+  if (!normalizeEmail(value)) return "Revisa el correo: debe ser como nombre@correo.cl.";
+  return undefined;
+}
 const primaryButton =
   "h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100";
 const linkButton = "min-h-11 px-2 text-sm font-semibold text-primary underline disabled:opacity-50";
@@ -35,10 +42,32 @@ const linkButton = "min-h-11 px-2 text-sm font-semibold text-primary underline d
  */
 export function LoginForm({ action }: Props) {
   const [state, formAction, pending] = useActionState(action, { step: "email" });
+  // * Error al salir del campo o al enviar; si ya está en rojo, se revisa al escribir.
+  const [localError, setLocalError] = useState<string>();
+  // * El error del servidor (ej: correo no habilitado) se oculta apenas la persona corrige el correo.
+  const [editedAfter, setEditedAfter] = useState<LoginFormState>();
+  const emailStep = state.step === "email";
+  const fieldError = emailStep ? (localError ?? (editedAfter === state ? undefined : state.error)) : undefined;
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!emailStep) return;
+    const input = event.currentTarget.elements.namedItem("email") as HTMLInputElement | null;
+    const error = emailError(input?.value ?? "");
+    if (!error) return;
+    // * Sin enviar: el error queda bajo el campo y el foco vuelve a él.
+    event.preventDefault();
+    setLocalError(error);
+    input?.focus();
+  }
 
   return (
-    <form action={formAction} className="w-full max-w-sm space-y-4 text-left">
-      {state.step === "email" ? (
+    <form
+      action={formAction}
+      onSubmit={onSubmit}
+      noValidate={emailStep}
+      className="w-full max-w-sm space-y-4 text-left"
+    >
+      {emailStep ? (
         <div>
           <label htmlFor="login-email" className="mb-1 block text-sm font-semibold">
             Correo
@@ -51,8 +80,22 @@ export function LoginForm({ action }: Props) {
             autoComplete="email"
             inputMode="email"
             defaultValue={state.email}
-            className={fieldClass}
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? "login-email-error" : undefined}
+            onBlur={(e) => {
+              if (e.target.value.trim()) setLocalError(emailError(e.target.value));
+            }}
+            onChange={(e) => {
+              setEditedAfter(state);
+              if (localError) setLocalError(emailError(e.target.value));
+            }}
+            className={controlClass(fieldError)}
           />
+          {fieldError && (
+            <p id="login-email-error" role="alert" className="mt-1 text-sm font-medium text-danger">
+              {fieldError}
+            </p>
+          )}
         </div>
       ) : (
         <div>
@@ -68,7 +111,8 @@ export function LoginForm({ action }: Props) {
       )}
 
       <div aria-live="polite" className="min-h-6">
-        {state.error ? (
+        {/* * En el paso del correo, el error va bajo el campo. */}
+        {state.error && !emailStep ? (
           <p role="alert" className="font-semibold text-foreground">
             {state.error}
           </p>
