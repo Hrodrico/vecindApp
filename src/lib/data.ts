@@ -93,6 +93,11 @@ export function getPeople(): Promise<Person[]> {
   return store.getPeople();
 }
 
+/** Nombre corto de quienes viven en cada vivienda (ver `canManagePlates`): sin RUT, correo ni teléfono. */
+export function getUnitShortNames(): Promise<{ unitId: string; name: string }[]> {
+  return store.getUnitShortNames();
+}
+
 export function getVehicles(): Promise<Vehicle[]> {
   return store.getVehicles();
 }

@@ -36,6 +36,11 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "Los vecinos lo piden desde la app para sí o para alguien de su vivienda: llega a la administración por correo, ya escrito con nombre, RUT y casa.",
   },
+  committeeVehicles: {
+    label: "El comité edita patentes",
+    description:
+      "Encendido, el comité agrega y quita patentes de cualquier vivienda, viendo solo la vivienda y el nombre corto de quienes viven ahí (sin RUT, correo ni teléfono). Parte apagado.",
+  },
   requestsCommitteeCopy: {
     label: "Copia al comité",
     description:

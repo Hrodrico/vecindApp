@@ -443,6 +443,13 @@ export const supabaseStore: DataStore = {
     return error ? changeError("cambiar de vivienda", error) : { ok: true };
   },
 
+  async getUnitShortNames() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("unit_short_names");
+    if (error) fail("leer quiénes viven en cada vivienda", error);
+    return (data ?? []).map((row) => ({ unitId: row.unit_id, name: row.short_name }));
+  },
+
   async addVehicle(unitId, plate) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.from("vehicles").insert({ community_id: communityId, unit_id: unitId, plate });

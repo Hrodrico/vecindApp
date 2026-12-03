@@ -34,6 +34,7 @@ import {
   getPeople,
   movePerson,
   addVehicle,
+  getUnitShortNames,
   getVehicles,
   createMaintenanceRequest,
   getMaintenanceRequests,
@@ -618,5 +619,14 @@ describe("personas de una vivienda (certificado de residencia)", () => {
     expect(group?.email).toBe("comite@example.com");
     await setCommitteeEmail(null);
     expect(await getCommitteeEmail()).toBeNull();
+  });
+});
+
+describe("nombres cortos por vivienda", () => {
+  it("entrega solo el nombre corto de las personas activas de cada vivienda", async () => {
+    const names = await getUnitShortNames();
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every((n) => n.name.split(" ").length <= 2)).toBe(true);
+    expect(names.every((n) => Object.keys(n).toSorted().join() === "name,unitId")).toBe(true);
   });
 });

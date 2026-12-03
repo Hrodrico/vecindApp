@@ -12,6 +12,7 @@ const contracted = {
     maintenanceSupport: true,
     residenceCertificate: true,
     requestsCommitteeCopy: true,
+    committeeVehicles: true,
   },
 };
 
@@ -28,6 +29,7 @@ describe("resolveToggles", () => {
         maintenanceSupport: true,
         residenceCertificate: true,
         requestsCommitteeCopy: true,
+        committeeVehicles: false,
       },
     });
   });
@@ -48,6 +50,7 @@ describe("resolveToggles", () => {
       maintenanceSupport: true,
       residenceCertificate: true,
       requestsCommitteeCopy: true,
+      committeeVehicles: false,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
     expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
@@ -83,9 +86,19 @@ describe("secciones que parten apagadas", () => {
   });
 });
 
+describe("secciones sin módulo", () => {
+  it("no se apagan con ningún módulo y parten apagadas", () => {
+    const allOff = ["parking", "wall", "visitors", "community", "maintenance"];
+    expect(resolveToggles(contracted, allOff, ["committeeVehicles"]).features.committeeVehicles).toBe(true);
+    expect(resolveToggles(contracted, []).features.committeeVehicles).toBe(false);
+    expect(isContractedToggle(contracted, "committeeVehicles")).toBe(true);
+  });
+});
+
 describe("togglePermission", () => {
   it("lo que da permisos al comité lo decide la administración; lo demás, la gestión", () => {
     expect(togglePermission("communityCommitteeEdits")).toBe("directory:manage");
+    expect(togglePermission("committeeVehicles")).toBe("residents:manage");
     expect(togglePermission("parking")).toBe("modules:manage");
     expect(togglePermission("requestsCommitteeCopy")).toBe("modules:manage");
   });

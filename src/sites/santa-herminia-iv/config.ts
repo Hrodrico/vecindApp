@@ -69,6 +69,8 @@ export const config: SiteConfig = {
     residenceCertificate: true,
     // * Copia de las solicitudes al correo del grupo del comité en el directorio (se edita en Administración).
     requestsCommitteeCopy: true,
+    // * El comité agrega y quita patentes de las viviendas; parte apagado y lo enciende la administración.
+    committeeVehicles: true,
   },
   labels: {
     parking: "Estacionamientos",

@@ -19,6 +19,7 @@ import { setCommitteeEmailAction } from "./actions";
 import { AUDIT_HREF } from "./auditoria/view";
 import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
+import { PLATES_HREF } from "./patentes/view";
 import { features } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
@@ -68,6 +69,9 @@ async function AdminContent() {
     (key) => site.features[key] && can(resident.role, togglePermission(key)),
   );
   const directory = site.modules.community ? directoryAccess(resident.role, enabledFeatures) : null;
+  // * Interruptor sin módulo: va junto a Vecinos, solo para quien puede encenderlo (la administración).
+  const committeeVehicles =
+    site.features.committeeVehicles && can(resident.role, togglePermission("committeeVehicles"));
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
   const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
@@ -117,6 +121,37 @@ async function AdminContent() {
               <span className="block font-semibold">Personas, viviendas y patentes</span>
               <span className="block text-sm text-muted">
                 Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas.
+              </span>
+            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+          </Link>
+          {committeeVehicles && (
+            <ModuleToggleList
+              items={[
+                {
+                  key: "committeeVehicles",
+                  ...features.committeeVehicles,
+                  enabled: enabledFeatures.committeeVehicles,
+                },
+              ]}
+              toggleAction={setModuleEnabledAction}
+            />
+          )}
+        </section>
+      )}
+      {resident.role === "committee" && enabledFeatures.committeeVehicles && (
+        <section aria-labelledby="patentes" className="space-y-3">
+          <h2 id="patentes" className="text-lg font-semibold">
+            Patentes
+          </h2>
+          <Link
+            href={PLATES_HREF}
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+          >
+            <span>
+              <span className="block font-semibold">Patentes de cada vivienda</span>
+              <span className="block text-sm text-muted">
+                La administración te habilitó para agregar o quitar patentes de cualquier vivienda.
               </span>
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />

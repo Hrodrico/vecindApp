@@ -22,6 +22,7 @@ import type { ToggleKey } from "@/types/site";
 import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
 import { isOptInToggle } from "@/lib/features";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
+import { shortName } from "@/lib/wall";
 import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer } from "./types";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
@@ -206,6 +207,13 @@ export const memoryStore: DataStore = {
 
   async getVehicles() {
     return [...store.vehicles];
+  },
+
+  async getUnitShortNames() {
+    return store.people
+      .filter((person) => person.active)
+      .toSorted((a, b) => a.name.localeCompare(b.name, "es"))
+      .flatMap((person) => person.memberships.map((m) => ({ unitId: m.unitId, name: shortName(person.name) })));
   },
 
   async createPerson(input, membership) {

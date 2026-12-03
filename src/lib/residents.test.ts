@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { matchesSearch, searchWords } from "@/lib/search";
 import type { Person } from "@/types/content";
+import type { FeatureKey } from "@/types/site";
 import {
+  canManagePlates,
+  plateSearchText,
+  plateUnits,
   assignableRoles,
   canAssignRole,
   inactiveNeighbors,
@@ -152,5 +156,37 @@ describe("isValidMove", () => {
     expect(isValidMove(memberships, "u1", "u1", ["u1", "u2"])).toBe(false);
     expect(isValidMove(memberships, "u1", "u9", ["u1", "u2"])).toBe(false);
     expect(isValidMove(memberships, "u2", "u1", ["u1", "u2"])).toBe(false);
+  });
+});
+
+describe("patentes por el comité", () => {
+  const features = (on: boolean) => ({ committeeVehicles: on }) as Record<FeatureKey, boolean>;
+
+  it("la administración siempre; el comité solo si lo habilitan; nadie más", () => {
+    expect(canManagePlates("admin", features(false))).toBe(true);
+    expect(canManagePlates("superadmin", features(false))).toBe(true);
+    expect(canManagePlates("committee", features(false))).toBe(false);
+    expect(canManagePlates("committee", features(true))).toBe(true);
+    expect(canManagePlates("resident", features(true))).toBe(false);
+    expect(canManagePlates("concierge", features(true))).toBe(false);
+  });
+
+  it("agrupa nombres cortos y patentes por vivienda y se busca por patente", () => {
+    const units = [
+      { id: "u1", label: "Casa 1" },
+      { id: "u2", label: "Casa 2" },
+    ];
+    const grouped = plateUnits(
+      units,
+      [{ unitId: "u1", name: "Ana Pérez" }],
+      [
+        { id: "v2", unitId: "u1", plate: "ZZZZ99" },
+        { id: "v1", unitId: "u1", plate: "BBCC12" },
+      ],
+    );
+    expect(grouped[0]).toMatchObject({ names: ["Ana Pérez"], vehicles: [{ plate: "BBCC12" }, { plate: "ZZZZ99" }] });
+    expect(grouped[1]).toMatchObject({ names: [], vehicles: [] });
+    expect(matchesSearch(plateSearchText(grouped[0]), searchWords("bbcc12"))).toBe(true);
+    expect(matchesSearch(plateSearchText(grouped[1]), searchWords("pérez"))).toBe(false);
   });
 });

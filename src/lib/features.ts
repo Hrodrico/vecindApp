@@ -1,8 +1,11 @@
 import type { Permission } from "@/lib/roles";
 import type { FeatureKey, ModuleKey, SiteConfig, ToggleKey } from "@/types/site";
 
-/** Módulo del que depende cada sección: apagar el módulo apaga sus secciones. */
-export const featureParents: Record<FeatureKey, ModuleKey> = {
+/**
+ * Módulo del que depende cada sección: apagar el módulo apaga sus secciones. `null`: no depende de
+ * ningún módulo (ej: que el comité edite patentes, que sirven a estacionamientos y a visitas).
+ */
+export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   communityDocuments: "community",
   communityInfo: "community",
   communityCommitteeEdits: "community",
@@ -11,14 +14,21 @@ export const featureParents: Record<FeatureKey, ModuleKey> = {
   maintenanceSupport: "maintenance",
   residenceCertificate: "maintenance",
   requestsCommitteeCopy: "maintenance",
+  committeeVehicles: null,
 };
+
+/** Encendida si su módulo lo está (o si no depende de ninguno). */
+function parentEnabled(modules: Record<ModuleKey, boolean>, key: FeatureKey): boolean {
+  const parent = featureParents[key];
+  return parent === null || modules[parent];
+}
 
 /**
  * Secciones que parten apagadas aunque estén contratadas: se encienden a propósito (ej: dar más
  * permisos al comité). Se guardan aparte, en la lista de encendidas (`enabled_toggles`).
  * ! La base repite esta lista en set_toggle_enabled(): mantenerlas iguales.
  */
-export const optInFeatures: readonly FeatureKey[] = ["communityCommitteeEdits"];
+export const optInFeatures: readonly FeatureKey[] = ["communityCommitteeEdits", "committeeVehicles"];
 
 export function isOptInToggle(key: ToggleKey): boolean {
   return (optInFeatures as readonly string[]).includes(key);
@@ -30,6 +40,7 @@ export function isOptInToggle(key: ToggleKey): boolean {
  */
 const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   communityCommitteeEdits: "directory:manage",
+  committeeVehicles: "residents:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {
@@ -63,7 +74,7 @@ export function resolveToggles(
       key,
       contracted.features[key] &&
         (isOptInToggle(key) ? enabled.includes(key) : !disabled.includes(key)) &&
-        modules[featureParents[key]],
+        parentEnabled(modules, key),
     ]),
   ) as Record<FeatureKey, boolean>;
 
@@ -76,7 +87,8 @@ export function isContractedToggle(contracted: Contracted, key: string): key is 
   if (Object.hasOwn(contracted.modules, key)) return contracted.modules[key as ModuleKey];
   if (Object.hasOwn(contracted.features, key)) {
     const feature = key as FeatureKey;
-    return contracted.features[feature] && contracted.modules[featureParents[feature]];
+    const parent = featureParents[feature];
+    return contracted.features[feature] && (parent === null || contracted.modules[parent]);
   }
   return false;
 }
