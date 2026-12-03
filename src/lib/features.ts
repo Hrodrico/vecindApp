@@ -5,6 +5,8 @@ export const featureParents: Record<FeatureKey, ModuleKey> = {
   communityDocuments: "community",
   communityInfo: "community",
   visitorsIdScan: "visitors",
+  maintenanceEmails: "maintenance",
+  maintenanceSupport: "maintenance",
 };
 
 export type EnabledToggles = {

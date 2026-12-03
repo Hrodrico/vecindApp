@@ -22,6 +22,8 @@ import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer } from "./types";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
+/** Como en la base: los apoyos se guardan por persona y se cuentan al leer. */
+type StoredMaintenance = Omit<MaintenanceRequest, "supportCount" | "supportedByMe"> & { supporters: string[] };
 
 /**
  * Almacenamiento del modo demo y de los tests: datos ficticios de `demo.ts` y reservas en memoria.
@@ -49,7 +51,7 @@ type Store = {
   people: Person[];
   vehicles: Vehicle[];
   maintenance: {
-    requests: MaintenanceRequest[];
+    requests: StoredMaintenance[];
     photos: Map<string, { requestId: string; bytes: Uint8Array; type: string }>;
   };
 };
@@ -81,16 +83,25 @@ const emptyMaintenance = (): Store["maintenance"] => ({
       createdAt: new Date(Date.now() - (i + 1) * 86_400_000).toISOString(),
       photos: [],
       updates: [],
+      comments: [],
+      supporters: [],
     };
   }),
   photos: new Map(),
 });
 
 /** Sin proveedor ni costo para quien no gestiona (en la base, RLS de maintenance_costs). */
-const forViewer = (request: MaintenanceRequest, viewer: MaintenanceViewer): MaintenanceRequest =>
-  viewer.manager ? structuredClone(request) : { ...structuredClone(request), cost: undefined };
+function forViewer({ supporters, ...request }: StoredMaintenance, viewer: MaintenanceViewer): MaintenanceRequest {
+  const copy = {
+    ...structuredClone(request),
+    supportCount: supporters.length,
+    supportedByMe: supporters.includes(viewer.id),
+  };
+  // * Como en la base: quién reportó y el costo solo los ve la gestión.
+  return viewer.manager ? copy : { ...copy, cost: undefined, reporterName: undefined };
+}
 
-function findMaintenance(id: string): MaintenanceRequest | undefined {
+function findMaintenance(id: string): StoredMaintenance | undefined {
   return store.maintenance.requests.find((request) => request.id === id);
 }
 
@@ -119,6 +130,11 @@ store.wall ??= emptyWall();
 store.people ??= demoPeople();
 store.vehicles ??= demoVehicles();
 store.maintenance ??= emptyMaintenance();
+// * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
+for (const request of store.maintenance.requests) {
+  request.supporters ??= [];
+  request.comments ??= [];
+}
 
 /** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
 function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null {
@@ -251,7 +267,7 @@ export const memoryStore: DataStore = {
       );
     const requests = visible
       .slice((page - 1) * perPage, page * perPage)
-      .map((r) => ({ ...forViewer(r, viewer), updates: [] }));
+      .map((r) => ({ ...forViewer(r, viewer), updates: [], comments: [] }));
     return { requests, total: visible.length };
   },
 
@@ -271,16 +287,18 @@ export const memoryStore: DataStore = {
       createdAt: new Date().toISOString(),
       photos: [],
       updates: [],
+      comments: [],
+      supporters: [],
     });
     return id;
   },
 
-  async addMaintenancePhoto(requestId, photo) {
+  async addMaintenancePhoto(requestId, photo, kind = "report") {
     const request = findMaintenance(requestId);
     if (!request) throw new Error("La solicitud no existe.");
     const id = crypto.randomUUID();
     store.maintenance.photos.set(id, { requestId, bytes: photo.bytes, type: photo.type });
-    request.photos.push({ id, width: photo.width, height: photo.height, sortOrder: photo.sortOrder });
+    request.photos.push({ id, width: photo.width, height: photo.height, sortOrder: photo.sortOrder, kind });
   },
 
   async getMaintenancePhoto(photoId) {
@@ -295,6 +313,11 @@ export const memoryStore: DataStore = {
     const now = new Date().toISOString();
     if (change.status === "in_progress" && !request.startedAt) request.startedAt = now;
     request.resolvedAt = change.status === "resolved" || change.status === "discarded" ? now : undefined;
+    // * Al reabrirse, la confirmación anterior ya no vale (trigger set_maintenance_author).
+    if (isPending(change.status)) {
+      request.confirmedAt = undefined;
+      request.confirmedByReporter = undefined;
+    }
     request.status = change.status;
     if (change.assignee) request.assignee = change.assignee;
     request.updates.push({
@@ -320,8 +343,94 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
-  async countUrgentMaintenance() {
-    return store.maintenance.requests.filter((r) => r.priority === "urgent" && isPending(r.status)).length;
+  // * Lo mismo que las políticas de maintenance_supports: solo comunes pendientes.
+  async setMaintenanceSupport(requestId, personId, supported) {
+    const request = findMaintenance(requestId);
+    if (!request || request.scope !== "common" || !isPending(request.status))
+      return { ok: false, message: "Solo se apoya un problema común pendiente." };
+    request.supporters = request.supporters.filter((id) => id !== personId);
+    if (supported) request.supporters.push(personId);
+    return { ok: true };
+  },
+
+  async addMaintenanceComment(requestId, body, author) {
+    const request = findMaintenance(requestId);
+    if (!request) return { ok: false, message: "La solicitud ya no existe." };
+    request.comments.push({
+      id: crypto.randomUUID(),
+      body,
+      authorId: author.id,
+      // * Como set_maintenance_author(): el nombre de un vecino lo leería todo el condominio.
+      authorName: author.manager ? author.name : undefined,
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  },
+
+  // * Como edit_own_maintenance() y withdraw_own_maintenance(): solo quien reportó y mientras siga abierta.
+  async editOwnMaintenance(requestId, personId, input) {
+    const request = findMaintenance(requestId);
+    if (!request || request.reporterId !== personId || request.status !== "open")
+      return { ok: false, message: "Solo quien la reportó la edita, y mientras siga abierta." };
+    Object.assign(request, input);
+    return { ok: true };
+  },
+
+  async withdrawOwnMaintenance(requestId, personId) {
+    const request = findMaintenance(requestId);
+    if (!request || request.reporterId !== personId || request.status !== "open")
+      return { ok: false, message: "Solo quien la reportó la retira, y mientras siga abierta." };
+    const now = new Date().toISOString();
+    request.status = "discarded";
+    request.resolvedAt = now;
+    request.updates.push({
+      id: crypto.randomUUID(),
+      status: "discarded",
+      note: "Retirada por quien la reportó.",
+      createdAt: now,
+    });
+    return { ok: true };
+  },
+
+  // * Como confirm_maintenance(): quien reportó confirma o reabre; la gestión solo la cierra.
+  async confirmMaintenance(requestId, answer, actor) {
+    const request = findMaintenance(requestId);
+    if (!request || request.status !== "resolved" || request.confirmedAt)
+      return { ok: false, message: "La solicitud no está resuelta o ya se confirmó." };
+    const now = new Date().toISOString();
+    if (request.reporterId === actor.id) {
+      if (answer.ok) {
+        request.confirmedAt = now;
+        request.confirmedByReporter = true;
+      } else {
+        request.status = "open";
+        request.resolvedAt = undefined;
+        request.updates.push({
+          id: crypto.randomUUID(),
+          status: "open",
+          note: answer.note || "Quien la reportó indica que no quedó resuelto.",
+          createdAt: now,
+        });
+      }
+      return { ok: true };
+    }
+    if (actor.manager && answer.ok) {
+      request.confirmedAt = now;
+      request.confirmedByReporter = false;
+      return { ok: true };
+    }
+    return { ok: false, message: "Solo quien la reportó confirma; la gestión solo la cierra." };
+  },
+
+  async getMaintenanceReporterEmail(requestId) {
+    const reporterId = findMaintenance(requestId)?.reporterId;
+    return store.people.find((person) => person.id === reporterId && person.active)?.email ?? null;
+  },
+
+  async getMaintenanceAlertEmails() {
+    return store.people
+      .filter((person) => person.role === "admin" && person.active && person.email)
+      .map((person) => person.email as string);
   },
 
   // * La auditoría la escriben los triggers de la base: el modo demo no la tiene.

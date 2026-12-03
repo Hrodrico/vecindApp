@@ -30,7 +30,8 @@ export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "mainten
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
  * (ver `featureParents` en lib/features.ts): si el módulo se apaga, se apagan con él.
  */
-export type FeatureKey = "communityDocuments" | "communityInfo" | "visitorsIdScan";
+export type FeatureKey =
+  "communityDocuments" | "communityInfo" | "visitorsIdScan" | "maintenanceEmails" | "maintenanceSupport";
 
 /** Todo lo que se puede encender o apagar desde Administración. */
 export type ToggleKey = ModuleKey | FeatureKey;
@@ -89,6 +90,10 @@ export type MaintenanceCategory = { id: string; label: string };
 /** Mantención: categorías del condominio, fotos por solicitud y cuántas se listan por página. */
 export type MaintenanceRules = PhotoRules & {
   categories: MaintenanceCategory[];
+  /** Plazo para resolver según la prioridad, en horas: pasado el plazo se marca vencida. */
+  dueHours: { urgent: number; normal: number };
+  /** Días que tiene quien reportó para decir si quedó bien; sin respuesta, se confirma sola. */
+  confirmAfterDays: number;
   maxPhotosPerRequest: number;
   requestsPerPage: number;
 };

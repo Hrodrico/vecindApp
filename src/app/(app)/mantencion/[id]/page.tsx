@@ -3,18 +3,34 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getMaintenanceRequest, getUnits } from "@/lib/data";
+import { getEnabledFeatures, getEnabledModules, getMaintenanceRequest, getUnits } from "@/lib/data";
+import { isPending, MAX_COMMENT } from "@/lib/maintenance";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
+import { MaintenanceComments } from "@/components/maintenance/MaintenanceComments";
+import { MaintenanceConfirmation } from "@/components/maintenance/MaintenanceConfirmation";
 import { MaintenanceDetailsForm } from "@/components/maintenance/MaintenanceDetailsForm";
+import { MaintenanceEditForm } from "@/components/maintenance/MaintenanceEditForm";
 import { MaintenanceHistory } from "@/components/maintenance/MaintenanceHistory";
 import { MaintenanceStatusForm } from "@/components/maintenance/MaintenanceStatusForm";
+import { MaintenanceSupportButton } from "@/components/maintenance/MaintenanceSupportButton";
 import { StatusBadge } from "@/components/maintenance/StatusBadge";
+import { ActionForm } from "@/components/ui/ActionForm";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
+import { AddPhotosForm } from "@/components/ui/AddPhotosForm";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { ImageGallery } from "@/components/ui/ImageGallery";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
-import { changeMaintenanceStatusAction, updateMaintenanceDetailsAction } from "../actions";
+import {
+  changeMaintenanceStatusAction,
+  commentMaintenanceAction,
+  confirmMaintenanceAction,
+  editOwnMaintenanceAction,
+  supportMaintenanceAction,
+  updateMaintenanceDetailsAction,
+  uploadMaintenancePhotoAction,
+  withdrawOwnMaintenanceAction,
+} from "../actions";
 import { categoryOptions, MAINTENANCE_HREF, maintenanceDetail, maintenanceViewer, statusOptions } from "../view";
 
 // * Sin el título de la solicitud: el metadato se genera sin sesión (puede ser de una vivienda).
@@ -50,14 +66,61 @@ export default function MaintenanceRequestPage({ params }: PageProps<"/mantencio
 }
 
 async function RequestContent({ params }: Pick<PageProps<"/mantencion/[id]">, "params">) {
-  const [{ id }, session, modules, now] = await Promise.all([params, getSession(), getEnabledModules(), getNow()]);
+  const [{ id }, session, modules, features, now] = await Promise.all([
+    params,
+    getSession(),
+    getEnabledModules(),
+    getEnabledFeatures(),
+    getNow(),
+  ]);
   if (!modules.maintenance) notFound();
   const viewer = maintenanceViewer(session);
   const [request, units] = await Promise.all([getMaintenanceRequest(id, viewer), getUnits()]);
   if (!request) notFound();
   const detail = maintenanceDetail(request, units, now, viewer);
+  const reporter = request.reporterId === viewer.id;
+  const rules = site.maintenance;
+  const resolutionRemaining = rules.maxPhotosPerRequest - detail.resolutionPhotos.length;
+  // * "A mí también me pasa": vecinos que no la reportaron, en una común pendiente.
+  const canSupport =
+    features.maintenanceSupport && request.scope === "common" && isPending(request.status) && !reporter;
 
-  const actions: MenuAction[] = viewer.manager
+  const ownActions: MenuAction[] =
+    reporter && request.status === "open"
+      ? [
+          {
+            id: "edit",
+            label: "Editar",
+            panel: (
+              <MaintenanceEditForm
+                key={`${request.title}-${request.category}-${request.priority}`}
+                requestId={request.id}
+                categories={categoryOptions}
+                current={request}
+                action={editOwnMaintenanceAction}
+              />
+            ),
+          },
+          {
+            id: "withdraw",
+            label: "Retirar",
+            panel: (
+              <ActionForm action={withdrawOwnMaintenanceAction} className="space-y-3">
+                <input type="hidden" name="id" value={request.id} />
+                <p>¿Ya no hace falta? Quedará descartada y se conserva en el historial.</p>
+                <button
+                  type="submit"
+                  className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger sm:w-auto"
+                >
+                  Retirar la solicitud
+                </button>
+              </ActionForm>
+            ),
+          },
+        ]
+      : [];
+
+  const managerActions: MenuAction[] = viewer.manager
     ? [
         {
           id: "status",
@@ -86,8 +149,47 @@ async function RequestContent({ params }: Pick<PageProps<"/mantencion/[id]">, "p
             />
           ),
         },
+        ...(resolutionRemaining > 0 && request.status !== "discarded"
+          ? [
+              {
+                id: "resolution-photos",
+                label: "Fotos del trabajo hecho",
+                panel: (
+                  <AddPhotosForm
+                    fields={{ requestId: request.id, kind: "resolution" }}
+                    remaining={resolutionRemaining}
+                    rules={rules}
+                    target="esta solicitud"
+                    action={uploadMaintenancePhotoAction}
+                  />
+                ),
+              },
+            ]
+          : []),
+        ...(detail.confirmation.close
+          ? [
+              {
+                id: "close",
+                label: "Cerrar definitivamente",
+                panel: (
+                  <ActionForm action={confirmMaintenanceAction} className="space-y-3">
+                    <input type="hidden" name="id" value={request.id} />
+                    <input type="hidden" name="ok" value="true" />
+                    <p>Queda resuelta sin esperar la confirmación de quien la reportó.</p>
+                    <button
+                      type="submit"
+                      className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground sm:w-auto"
+                    >
+                      Cerrar definitivamente
+                    </button>
+                  </ActionForm>
+                ),
+              },
+            ]
+          : []),
       ]
     : [];
+  const actions = [...ownActions, ...managerActions];
 
   return (
     <div className="space-y-6">
@@ -113,9 +215,36 @@ async function RequestContent({ params }: Pick<PageProps<"/mantencion/[id]">, "p
             {detail.reporterLabel && ` · Reportó: ${detail.reporterLabel}`}
           </p>
         </header>
-        <ActionMenu label={`Gestionar "${request.title}"`} actions={actions} />
+        <ActionMenu
+          label={viewer.manager ? `Gestionar "${request.title}"` : `Opciones de "${request.title}"`}
+          actions={actions}
+        />
+        {detail.dueLabel && (
+          <p className={`text-sm ${detail.overdue ? "font-semibold text-danger" : "text-muted"}`}>{detail.dueLabel}</p>
+        )}
         {request.description && <p className="whitespace-pre-line">{request.description}</p>}
-        {detail.photos.length > 0 && <ImageGallery images={detail.photos} label={request.title} />}
+        {detail.photos.length > 0 && (
+          <div className="space-y-2">
+            {detail.resolutionPhotos.length > 0 && <h2 className="text-sm font-semibold">Antes</h2>}
+            <ImageGallery images={detail.photos} label={request.title} />
+          </div>
+        )}
+        {detail.resolutionPhotos.length > 0 && (
+          <div className="space-y-2">
+            <h2 className="text-sm font-semibold">{detail.photos.length > 0 ? "Después" : "Trabajo hecho"}</h2>
+            <ImageGallery images={detail.resolutionPhotos} label={`Trabajo hecho: ${request.title}`} />
+          </div>
+        )}
+        {canSupport ? (
+          <MaintenanceSupportButton
+            requestId={request.id}
+            supported={request.supportedByMe}
+            countLabel={detail.supportLabel}
+            action={supportMaintenanceAction}
+          />
+        ) : (
+          detail.supportLabel && <p className="text-sm text-muted">{detail.supportLabel}</p>
+        )}
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           {request.assignee && (
             <div>
@@ -132,12 +261,35 @@ async function RequestContent({ params }: Pick<PageProps<"/mantencion/[id]">, "p
         </dl>
       </article>
 
+      {detail.confirmation.ask && (
+        <MaintenanceConfirmation
+          requestId={request.id}
+          days={rules.confirmAfterDays}
+          action={confirmMaintenanceAction}
+        />
+      )}
+
       <section aria-labelledby="avance" className="space-y-3">
         <h2 id="avance" className="text-lg font-semibold">
           Avance
         </h2>
         <MaintenanceHistory items={detail.history} />
+        {detail.confirmation.label && <p className="text-sm text-muted">{detail.confirmation.label}</p>}
       </section>
+
+      {(detail.canComment || detail.comments.length > 0) && (
+        <section aria-labelledby="preguntas" className="space-y-3">
+          <h2 id="preguntas" className="text-lg font-semibold">
+            Preguntas y respuestas
+          </h2>
+          <MaintenanceComments
+            requestId={request.id}
+            items={detail.comments}
+            maxLength={MAX_COMMENT}
+            action={detail.canComment ? commentMaintenanceAction : undefined}
+          />
+        </section>
+      )}
     </div>
   );
 }

@@ -195,8 +195,8 @@ from (values
 ) as v (unit_code, plate)
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = v.unit_code;
 
-insert into public.maintenance_requests (community_id, title, description, category, priority, scope, unit_id, reporter_id, reporter_name, status, assignee)
-select 'santa-herminia-iv', m.title, m.description, m.category, m.priority::public.maintenance_priority, m.scope::public.maintenance_scope, u.id, p.id, p.full_name, m.status::public.maintenance_status, m.assignee
+insert into public.maintenance_requests (community_id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee)
+select 'santa-herminia-iv', m.title, m.description, m.category, m.priority::public.maintenance_priority, m.scope::public.maintenance_scope, u.id, p.id, m.status::public.maintenance_status, m.assignee
 from (values
   ('Luminaria quemada en el pasaje 3', 'Frente a la casa 12, de noche queda oscuro.', 'lighting', 'urgent', 'common', null, 'vecino5@demo.invalid', 'open', null),
   ('Basurero roto junto a la plaza', '', 'common-areas', 'normal', 'common', null, 'vecino8@demo.invalid', 'in_progress', 'Conserjería'),

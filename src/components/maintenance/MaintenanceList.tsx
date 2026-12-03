@@ -15,6 +15,12 @@ export type MaintenanceListItem = {
   /** Ej: "Hoy, 10:15". */
   createdLabel: string;
   photoCount: number;
+  /** Pasó su plazo (según la prioridad) y sigue pendiente. */
+  overdue: boolean;
+  /** Ej: "Plazo: Mañana, 09:00" o "Vencida desde lun 1 dic, 09:00". Solo las pendientes. */
+  dueLabel?: string;
+  /** Ej: "A 3 vecinos más les pasa". */
+  supportLabel?: string;
 };
 
 type Props = { items: MaintenanceListItem[]; emptyText: string };
@@ -44,6 +50,14 @@ export function MaintenanceList({ items, emptyText }: Props) {
               {item.placeLabel} · {item.createdLabel}
               {item.photoCount > 0 && ` · ${item.photoCount === 1 ? "1 foto" : `${item.photoCount} fotos`}`}
             </span>
+            {(item.dueLabel || item.supportLabel) && (
+              <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                {item.dueLabel && (
+                  <span className={item.overdue ? "font-semibold text-danger" : "text-muted"}>{item.dueLabel}</span>
+                )}
+                {item.supportLabel && <span className="text-muted">{item.supportLabel}</span>}
+              </span>
+            )}
           </Link>
         </li>
       ))}

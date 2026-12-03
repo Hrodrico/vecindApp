@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getUnits } from "@/lib/data";
+import { getEnabledFeatures, getEnabledModules, getPendingMaintenance, getUnits } from "@/lib/data";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { MaintenanceReportForm } from "@/components/maintenance/MaintenanceReportForm";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { startMaintenanceAction, uploadMaintenancePhotoAction } from "../actions";
-import { MAINTENANCE_HREF, reportableUnitIds } from "../view";
+import { MAINTENANCE_HREF, maintenanceHref, maintenanceViewer, reportableUnitIds } from "../view";
 
 export const metadata: Metadata = {
   title: "Reportar un problema",
@@ -47,9 +47,13 @@ export default function ReportMaintenancePage() {
 }
 
 async function ReportContent() {
-  const [session, modules] = await Promise.all([getSession(), getEnabledModules()]);
+  const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
   if (!modules.maintenance) notFound();
-  const [units, allowed] = await Promise.all([getUnits(), reportableUnitIds(session)]);
+  const [units, allowed, pending] = await Promise.all([
+    getUnits(),
+    reportableUnitIds(session),
+    getPendingMaintenance(maintenanceViewer(session)),
+  ]);
   const rules = site.maintenance;
   return (
     <section aria-label="Reportar" className="rounded-3xl bg-surface p-4 sm:p-6">
@@ -60,6 +64,16 @@ async function ReportContent() {
         startAction={startMaintenanceAction}
         uploadAction={uploadMaintenancePhotoAction}
         detailBase={MAINTENANCE_HREF}
+        // * Para avisar si ya lo reportaron: comunes pendientes, que se filtran por la categoría elegida.
+        similar={pending
+          .filter((request) => request.scope === "common")
+          .map((request) => ({
+            id: request.id,
+            title: request.title,
+            category: request.category,
+            href: maintenanceHref(request.id),
+          }))}
+        supportEnabled={features.maintenanceSupport}
       />
     </section>
   );

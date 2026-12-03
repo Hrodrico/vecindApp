@@ -305,7 +305,25 @@ export type MaintenanceUpdate = {
   createdAt: string;
 };
 
-export type MaintenancePhoto = { id: string; width: number; height: number; sortOrder: number };
+/** `report`: la del problema (antes); `resolution`: la del trabajo hecho (después), que sube la gestión. */
+export type MaintenancePhotoKind = "report" | "resolution";
+
+export type MaintenancePhoto = {
+  id: string;
+  width: number;
+  height: number;
+  sortOrder: number;
+  kind: MaintenancePhotoKind;
+};
+
+/** Pregunta o respuesta entre quien reportó y la gestión. */
+export type MaintenanceComment = {
+  id: string;
+  body: string;
+  authorId?: string;
+  authorName?: string;
+  createdAt: string;
+};
 
 /** Lo que se reporta (ya validado). */
 export type MaintenanceInput = {
@@ -331,6 +349,13 @@ export type MaintenanceRequest = MaintenanceInput & {
   resolvedAt?: string;
   photos: MaintenancePhoto[];
   updates: MaintenanceUpdate[];
+  comments: MaintenanceComment[];
+  /** "A mí también me pasa": cuántos vecinos la apoyan y si quien mira es uno de ellos. */
+  supportCount: number;
+  supportedByMe: boolean;
+  /** Cuándo se confirmó que quedó resuelta; `confirmedByReporter` false si la cerró la gestión. */
+  confirmedAt?: string;
+  confirmedByReporter?: boolean;
   /** Proveedor y costo: solo llegan para la gestión (en la base, RLS los oculta al resto). */
   cost?: { provider?: string; amount?: number };
 };

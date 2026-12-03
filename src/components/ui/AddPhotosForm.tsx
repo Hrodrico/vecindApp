@@ -2,27 +2,30 @@
 
 import { useState, type FormEvent } from "react";
 import { compressPhoto } from "@/lib/image-compress";
-import type { WallRules } from "@/types/site";
+import type { PhotoRules } from "@/types/site";
 import { PhotoPicker } from "./PhotoPicker";
-import type { FormState } from "./types";
-import { FormMessage } from "@/components/ui/FormMessage";
+import type { ActionResult } from "./action-result";
+import { FormMessage } from "./FormMessage";
 
 type Props = {
-  postId: string;
-  /** Fotos que aún caben en la publicación. */
+  /** Campos que viajan con cada foto (ej: `{ postId }` o `{ requestId, kind }`). */
+  fields: Record<string, string>;
+  /** Fotos que aún caben. */
   remaining: number;
-  rules: WallRules;
-  /** Recibe `postId` y `photo` (ya comprimida). */
-  action: (formData: FormData) => Promise<FormState>;
+  rules: PhotoRules;
+  /** Dónde se agregan, para el aviso de que no caben más (ej: "esta publicación"). */
+  target: string;
+  /** Recibe `fields` y `photo` (ya comprimida). */
+  action: (formData: FormData) => Promise<ActionResult>;
 };
 
-type Status = FormState | { status: "working"; message: string };
+type Status = ActionResult | { status: "working"; message: string };
 
 /**
- * Agrega fotos a una publicación ya publicada (ej: su autor olvidó una). Igual que al publicar,
- * se comprimen en el celular y se suben de a una; el servidor las vuelve a validar.
+ * Agrega fotos a algo ya creado (ej: el autor de una publicación olvidó una, o la gestión sube las
+ * del trabajo hecho). Se comprimen en el celular y se suben de a una; el servidor las vuelve a validar.
  */
-export function AddPhotosForm({ postId, remaining, rules, action }: Props) {
+export function AddPhotosForm({ fields, remaining, rules, target, action }: Props) {
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState<Status>({ status: "idle" });
   const working = status.status === "working";
@@ -41,7 +44,7 @@ export function AddPhotosForm({ postId, remaining, rules, action }: Props) {
       for (const [index, photo] of photos.entries()) {
         setStatus({ status: "working", message: `Subiendo foto ${index + 1} de ${photos.length}…` });
         const upload = new FormData();
-        upload.set("postId", postId);
+        for (const [name, value] of Object.entries(fields)) upload.set(name, value);
         upload.set("photo", photo.blob);
         const result = await action(upload);
         if (result.status === "error") throw new Error(result.message);
@@ -50,7 +53,7 @@ export function AddPhotosForm({ postId, remaining, rules, action }: Props) {
       setFiles([]);
       setStatus({ status: "success", message: added === 1 ? "Se agregó 1 foto." : `Se agregaron ${added} fotos.` });
     } catch (error) {
-      // * Las que alcanzaron a subir quedan en la publicación; se quitan de la selección.
+      // * Las que alcanzaron a subir quedan guardadas; se quitan de la selección.
       setFiles((current) => current.slice(added));
       const reason =
         error instanceof Error && error.message ? error.message : "No se pudo subir la foto. Inténtalo de nuevo.";
@@ -67,9 +70,7 @@ export function AddPhotosForm({ postId, remaining, rules, action }: Props) {
         files={files}
         onChange={setFiles}
         max={remaining}
-        onOverflow={() =>
-          setStatus({ status: "error", message: `Solo caben ${remaining} fotos más en esta publicación.` })
-        }
+        onOverflow={() => setStatus({ status: "error", message: `Solo caben ${remaining} fotos más en ${target}.` })}
         disabled={working}
         label="Elegir fotos"
       />

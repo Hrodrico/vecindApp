@@ -39,7 +39,12 @@ import {
   getMaintenanceRequests,
   getMaintenanceRequest,
   changeMaintenanceStatus,
-  countUrgentMaintenance,
+  getPendingMaintenance,
+  setMaintenanceSupport,
+  addMaintenanceComment,
+  editOwnMaintenance,
+  withdrawOwnMaintenance,
+  confirmMaintenance,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -441,13 +446,13 @@ describe("mantención (almacenamiento en memoria)", () => {
 
   it("la gestión la resuelve: historial con nota, y el costo solo lo ve la gestión", async () => {
     const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
-    const urgent = await countUrgentMaintenance();
+    const pending = (await getPendingMaintenance(manager)).length;
     await changeMaintenanceStatus(
       id,
       { status: "resolved", note: "Listo", provider: "Gasfíter", amount: 30000 },
       { name: "Carla" },
     );
-    expect(await countUrgentMaintenance()).toBe(urgent - 1);
+    expect(await getPendingMaintenance(manager)).toHaveLength(pending - 1);
     const forNeighbor = await getMaintenanceRequest(id, neighbor);
     expect(forNeighbor).toMatchObject({
       status: "resolved",
@@ -456,5 +461,82 @@ describe("mantención (almacenamiento en memoria)", () => {
     expect(forNeighbor?.resolvedAt).toBeDefined();
     expect(forNeighbor?.cost).toBeUndefined();
     expect((await getMaintenanceRequest(id, manager))?.cost).toEqual({ provider: "Gasfíter", amount: 30000 });
+  });
+
+  it('"A mí también me pasa": cuenta los apoyos de una común pendiente', async () => {
+    const common = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    const own = await createMaintenanceRequest(
+      { ...base, scope: "unit", unitId: unitA.id },
+      { id: "ana", name: "Ana" },
+    );
+    expect(await setMaintenanceSupport(common, "beto", true)).toEqual({ ok: true });
+    expect(await setMaintenanceSupport(common, "beto", true)).toEqual({ ok: true });
+    expect(await getMaintenanceRequest(common, other)).toMatchObject({ supportCount: 1, supportedByMe: true });
+    expect(await getMaintenanceRequest(common, neighbor)).toMatchObject({ supportCount: 1, supportedByMe: false });
+    await setMaintenanceSupport(common, "beto", false);
+    expect((await getMaintenanceRequest(common, other))?.supportCount).toBe(0);
+    expect((await setMaintenanceSupport(own, "beto", true)).ok).toBe(false);
+  });
+
+  it("quien reportó edita o retira la suya solo mientras sigue abierta", async () => {
+    const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    const edit = {
+      title: "Filtración en el baño",
+      description: "Gotea",
+      category: "other",
+      priority: "normal" as const,
+    };
+    expect((await editOwnMaintenance(id, "beto", edit)).ok).toBe(false);
+    expect(await editOwnMaintenance(id, "ana", edit)).toEqual({ ok: true });
+    expect(await getMaintenanceRequest(id, neighbor)).toMatchObject(edit);
+    expect(await withdrawOwnMaintenance(id, "ana")).toEqual({ ok: true });
+    expect(await getMaintenanceRequest(id, neighbor)).toMatchObject({
+      status: "discarded",
+      updates: [{ status: "discarded", note: "Retirada por quien la reportó." }],
+    });
+    // * Sin su nombre: el historial lo ve todo el condominio.
+    expect((await getMaintenanceRequest(id, other))?.updates[0].authorName).toBeUndefined();
+    expect((await editOwnMaintenance(id, "ana", edit)).ok).toBe(false);
+  });
+
+  it("¿quedó resuelto?: quien reportó reabre o confirma; la gestión solo la cierra", async () => {
+    const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    const ana = { id: "ana", name: "Ana", manager: false };
+    const carla = { id: "carla", name: "Carla", manager: true };
+    expect((await confirmMaintenance(id, { ok: true }, ana)).ok).toBe(false);
+    await changeMaintenanceStatus(id, { status: "resolved" }, { name: "Carla" });
+    expect((await confirmMaintenance(id, { ok: false }, carla)).ok).toBe(false);
+    expect(await confirmMaintenance(id, { ok: false, note: "Sigue goteando" }, ana)).toEqual({ ok: true });
+    expect(await getMaintenanceRequest(id, neighbor)).toMatchObject({ status: "open", resolvedAt: undefined });
+    await changeMaintenanceStatus(id, { status: "resolved" }, { name: "Carla" });
+    expect(await confirmMaintenance(id, { ok: true }, carla)).toEqual({ ok: true });
+    const closed = await getMaintenanceRequest(id, neighbor);
+    expect(closed?.confirmedAt).toBeDefined();
+    expect(closed?.confirmedByReporter).toBe(false);
+    // * Al reabrirla, la confirmación anterior ya no vale.
+    await changeMaintenanceStatus(id, { status: "open" }, { name: "Carla" });
+    expect((await getMaintenanceRequest(id, neighbor))?.confirmedAt).toBeUndefined();
+  });
+
+  it("preguntas y respuestas en el detalle, con su autor", async () => {
+    const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    const ana = { id: "ana", name: "Ana", manager: false };
+    expect(await addMaintenanceComment(id, "¿Cuándo vienen?", ana)).toEqual({ ok: true });
+    await addMaintenanceComment(id, "El lunes", { id: "carla", name: "Carla", manager: true });
+    // * El nombre de un vecino no se guarda (lo leería todo el condominio); el de la gestión, sí.
+    const comments = (await getMaintenanceRequest(id, manager))?.comments;
+    expect(comments?.[0].authorName).toBeUndefined();
+    expect(comments).toMatchObject([
+      { body: "¿Cuándo vienen?", authorId: "ana" },
+      { body: "El lunes", authorId: "carla", authorName: "Carla" },
+    ]);
+  });
+
+  it("quién reportó solo lo ve la gestión", async () => {
+    const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    expect((await getMaintenanceRequest(id, manager))?.reporterName).toBe("Ana");
+    expect((await getMaintenanceRequest(id, other))?.reporterName).toBeUndefined();
+    const { requests } = await getMaintenanceRequests({ ...all, statuses: ["open"], viewer: other });
+    expect(requests.every((request) => request.reporterName === undefined)).toBe(true);
   });
 });

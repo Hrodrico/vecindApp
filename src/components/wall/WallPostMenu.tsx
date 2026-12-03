@@ -2,7 +2,7 @@
 
 import type { WallRules } from "@/types/site";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
-import { AddPhotosForm } from "./AddPhotosForm";
+import { AddPhotosForm } from "@/components/ui/AddPhotosForm";
 import { PhotoOrderForm } from "./PhotoOrderForm";
 import { RemovePhotosForm } from "./RemovePhotosForm";
 import type { FormState } from "./types";
@@ -54,7 +54,15 @@ export function WallPostMenu({
     actions.push({
       id: "add-photos",
       label: "Agregar fotos",
-      panel: <AddPhotosForm postId={postId} remaining={remaining} rules={photoRules} action={addPhotoAction} />,
+      panel: (
+        <AddPhotosForm
+          fields={{ postId }}
+          remaining={remaining}
+          rules={photoRules}
+          target="esta publicación"
+          action={addPhotoAction}
+        />
+      ),
     });
   }
   if (canManagePhotos && reorderPhotosAction && photos.length > 1) {

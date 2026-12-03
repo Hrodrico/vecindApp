@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   canChangeStatus,
+  canCommentMaintenance,
   canSeeMaintenance,
+  confirmationState,
   formatAmount,
+  isOverdue,
+  maintenanceAlerts,
+  maintenanceDueAt,
+  MAX_COMMENT,
+  parseMaintenanceComment,
   parseAmount,
   parseMaintenanceParams,
   parseMaintenanceRequest,
@@ -124,5 +131,67 @@ describe("parseMaintenanceParams", () => {
       scope: "unit",
     });
     expect(parseMaintenanceParams({ estado: "x", tipo: "y" })).toEqual({ filter: "pending", scope: undefined });
+  });
+});
+
+describe("plazos según la prioridad", () => {
+  const dueHours = { urgent: 48, normal: 168 };
+  const created = "2026-12-01T12:00:00Z";
+  const urgent = { createdAt: created, priority: "urgent" as const, status: "open" as const };
+
+  it("vence a las horas configuradas desde que se reportó", () => {
+    expect(maintenanceDueAt(urgent, dueHours).toISOString()).toBe("2026-12-03T12:00:00.000Z");
+    expect(maintenanceDueAt({ ...urgent, priority: "normal" }, dueHours).toISOString()).toBe(
+      "2026-12-08T12:00:00.000Z",
+    );
+  });
+
+  it("solo una pendiente queda vencida", () => {
+    const later = new Date("2026-12-04T00:00:00Z");
+    expect(isOverdue(urgent, new Date("2026-12-02T00:00:00Z"), dueHours)).toBe(false);
+    expect(isOverdue(urgent, later, dueHours)).toBe(true);
+    expect(isOverdue({ ...urgent, status: "resolved" }, later, dueHours)).toBe(false);
+  });
+
+  it("el aviso cuenta urgentes y vencidas pendientes", () => {
+    const later = new Date("2026-12-04T00:00:00Z");
+    const normal = { ...urgent, priority: "normal" as const };
+    const alerts = maintenanceAlerts([urgent, normal, { ...urgent, status: "discarded" }], later, dueHours);
+    expect(alerts).toEqual({ urgent: 1, overdue: 1 });
+  });
+});
+
+describe("confirmationState", () => {
+  const resolved = { status: "resolved" as const, resolvedAt: "2026-12-01T12:00:00Z" };
+
+  it("espera la respuesta de quien reportó y se confirma sola tras los días", () => {
+    expect(confirmationState(resolved, new Date("2026-12-05T12:00:00Z"), 7)).toBe("pending");
+    expect(confirmationState(resolved, new Date("2026-12-09T12:00:00Z"), 7)).toBe("auto");
+  });
+
+  it("distingue quién la cerró", () => {
+    const now = new Date("2026-12-02T12:00:00Z");
+    const confirmed = { ...resolved, confirmedAt: "2026-12-02T10:00:00Z" };
+    expect(confirmationState({ ...confirmed, confirmedByReporter: true }, now, 7)).toBe("reporter");
+    expect(confirmationState({ ...confirmed, confirmedByReporter: false }, now, 7)).toBe("manager");
+    expect(confirmationState({ ...resolved, status: "open" }, now, 7)).toBeNull();
+  });
+});
+
+describe("preguntas y respuestas", () => {
+  it("valida el texto", () => {
+    expect(parseMaintenanceComment("  ¿Cuándo?  ")).toEqual({ ok: true, body: "¿Cuándo?" });
+    expect(parseMaintenanceComment("   ").ok).toBe(false);
+    expect(parseMaintenanceComment("a".repeat(MAX_COMMENT + 1)).ok).toBe(false);
+  });
+
+  it("preguntan la gestión, quien reportó y, en las de vivienda, esa vivienda", () => {
+    const common = { scope: "common" as const, reporterId: "ana" };
+    const unit = { scope: "unit" as const, unitId: "casa-1", reporterId: "ana" };
+    const beto = { id: "beto", unitIds: ["casa-1"], manager: false };
+    expect(canCommentMaintenance(common, beto)).toBe(false);
+    expect(canCommentMaintenance(common, { ...beto, id: "ana" })).toBe(true);
+    expect(canCommentMaintenance(common, { ...beto, manager: true })).toBe(true);
+    expect(canCommentMaintenance(unit, beto)).toBe(true);
   });
 });
