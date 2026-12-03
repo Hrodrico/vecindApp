@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
-import { MoonIcon, SunIcon } from "./icons";
+import { MoonIcon } from "./icons";
 
 const SYSTEM_DARK = "(prefers-color-scheme: dark)";
 
@@ -29,7 +29,10 @@ function readStored() {
   }
 }
 
-/** Botón sol/luna que alterna entre modo claro y oscuro y recuerda la elección. */
+/**
+ * Interruptor "Modo oscuro" para el menú de la cuenta (o el panel "Demo"): alterna entre modo claro y
+ * oscuro y recuerda la elección.
+ */
 export function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, isDarkNow, isDarkOnServer);
 
@@ -69,15 +72,22 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={dark}
       onClick={toggle}
-      aria-label="Modo oscuro"
-      aria-pressed={dark}
-      title={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      className="flex h-11 w-11 items-center justify-center rounded-full text-foreground/80 transition hover:bg-accent/15 hover:text-accent-text active:scale-95 active:bg-accent/15 motion-reduce:active:scale-100"
+      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl text-sm font-medium"
     >
-      {/* Los íconos se alternan por CSS (variante dark): así coinciden desde el primer pintado. */}
-      <MoonIcon className="h-5 w-5 dark:hidden" />
-      <SunIcon className="hidden h-5 w-5 dark:block" />
+      <span className="flex items-center gap-2">
+        <MoonIcon className="h-5 w-5 text-muted" />
+        Modo oscuro
+      </span>
+      {/* * El interruptor se pinta con la variante dark (CSS): así coincide desde el primer pintado. */}
+      <span
+        aria-hidden
+        className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-border bg-surface transition dark:border-primary dark:bg-primary"
+      >
+        <span className="h-5 w-5 translate-x-1 rounded-full bg-muted shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground" />
+      </span>
     </button>
   );
 }

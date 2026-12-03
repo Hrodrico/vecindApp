@@ -13,14 +13,14 @@ afterEach(() => {
 describe("ThemeToggle", () => {
   it("alterna la clase .dark en <html> y guarda la elección", async () => {
     render(<ThemeToggle />);
-    const button = screen.getByRole("button", { name: "Modo oscuro" });
-    expect(button).toHaveAttribute("aria-pressed", "false");
+    const button = screen.getByRole("switch", { name: "Modo oscuro" });
+    expect(button).toHaveAttribute("aria-checked", "false");
 
     await userEvent.click(button);
     expect(document.documentElement).toHaveClass("dark");
     expect(document.documentElement.style.colorScheme).toBe("dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button).toHaveAttribute("aria-checked", "true");
 
     // El sistema está en claro (matchMedia simulado no coincide): volver a claro olvida la
     // elección, así el sitio vuelve a seguir al sistema.
@@ -34,19 +34,19 @@ describe("ThemeToggle", () => {
     await act(async () => {
       document.documentElement.classList.add("dark");
     });
-    expect(screen.getByRole("button", { name: "Modo oscuro" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("switch", { name: "Modo oscuro" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("sigue el cambio de tema hecho en otra pestaña", async () => {
     render(<ThemeToggle />);
-    const button = screen.getByRole("button", { name: "Modo oscuro" });
+    const button = screen.getByRole("switch", { name: "Modo oscuro" });
 
     await act(async () => {
       localStorage.setItem(THEME_STORAGE_KEY, "dark");
       window.dispatchEvent(new StorageEvent("storage", { key: THEME_STORAGE_KEY, newValue: "dark" }));
     });
     expect(document.documentElement).toHaveClass("dark");
-    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button).toHaveAttribute("aria-checked", "true");
 
     // Sin valor guardado vuelve al sistema (claro en el matchMedia simulado).
     await act(async () => {

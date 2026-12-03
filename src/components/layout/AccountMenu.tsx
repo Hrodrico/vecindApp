@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 type Option = { value: string; label: string };
 
@@ -14,14 +15,24 @@ type Props = {
   /** Server Action que recibe `unitId`. */
   unitAction: (formData: FormData) => Promise<void>;
   signOutAction: () => Promise<void>;
+  /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
+  themeToggle?: boolean;
 };
 
 const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
 const buttonClass =
   "min-h-11 w-full rounded-full px-4 text-sm font-semibold transition active:scale-95 motion-reduce:active:scale-100";
 
-/** Menú de la cuenta en el header: quién soy, con qué vivienda uso la app y cerrar sesión. */
-export function AccountMenu({ name, subtitle, units, currentUnitId, unitAction, signOutAction }: Props) {
+/** Menú de la cuenta en el header: quién soy, con qué vivienda uso la app, modo oscuro y cerrar sesión. */
+export function AccountMenu({
+  name,
+  subtitle,
+  units,
+  currentUnitId,
+  unitAction,
+  signOutAction,
+  themeToggle = false,
+}: Props) {
   const details = useRef<HTMLDetailsElement>(null);
   const close = () => details.current?.removeAttribute("open");
   const firstName = name.split(" ")[0];
@@ -56,6 +67,7 @@ export function AccountMenu({ name, subtitle, units, currentUnitId, unitAction, 
             </button>
           </form>
         )}
+        {themeToggle && <ThemeToggle />}
         <form action={signOutAction} onSubmit={close}>
           <button type="submit" className={`${buttonClass} border border-border hover:bg-surface`}>
             Cerrar sesión

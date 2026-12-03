@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CodeInput } from "./CodeInput";
 
 export type LoginFormState = {
   step: "email" | "code";
@@ -62,18 +63,7 @@ export function LoginForm({ action }: Props) {
           <p id="login-code-help" className="mb-2 text-sm text-muted">
             Lo enviamos a <span className="font-semibold text-foreground">{state.email}</span>. Revisa también el spam.
           </p>
-          <input
-            id="login-code"
-            name="code"
-            required
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            aria-describedby="login-code-help"
-            // * Centrado y grande como en el correo. El indent compensa el espacio que deja el tracking tras el último dígito.
-            className="h-14 w-full rounded-xl border border-border bg-background px-3 text-center indent-[0.5em] text-2xl font-bold tracking-[0.5em] tabular-nums"
-          />
+          <CodeInput id="login-code" name="code" describedBy="login-code-help" invalid={Boolean(state.error)} />
         </div>
       )}
 
