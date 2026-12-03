@@ -565,9 +565,10 @@ export const memoryStore: DataStore = {
       store.visitorEntries
         .filter(
           (entry) =>
-            (plate && entry.plate === plate) ||
-            (rut && entry.rut === rut) ||
-            (foreignId && entry.foreignId === foreignId),
+            !entry.unidentified &&
+            ((plate && entry.plate === plate) ||
+              (rut && entry.rut === rut) ||
+              (foreignId && entry.foreignId === foreignId)),
         )
         .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))[0] ?? null
     );

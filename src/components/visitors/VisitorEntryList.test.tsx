@@ -13,7 +13,7 @@ const items: VisitorEntryItem[] = [
     unitLabel: "Casa 2",
     vehicleLabel: "ABCD12 · Estacionamiento 7",
     enteredLabel: "Entró hoy a las 10:15",
-    rutLabel: "12.345.678-5",
+    rutLabel: "RUT 12.345.678-5",
     searchText: "juan perez casa 2 abcd12 123456785 12345678-5",
   },
   {

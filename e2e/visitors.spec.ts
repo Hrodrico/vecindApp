@@ -71,6 +71,29 @@ test.describe("visitas", () => {
     await expect(notification(page, "Salida registrada")).toBeVisible();
   });
 
+  test("conserjería registra un repartidor sin identificar cuando hay apuro", async ({ page }, testInfo) => {
+    const { otherUnit, visitor } = fixtureFor(testInfo.project.name);
+    const description = `Rappi ${visitor}, bicicleta roja`;
+    await actAs(page, { role: "concierge" });
+    await page.goto("/visitas");
+
+    await page.getByLabel("Vivienda a la que va").selectOption({ label: otherUnit.label });
+    await page.getByRole("radio", { name: "Repartidor" }).check();
+    await page.getByLabel(/Registrar sin identificar/).check();
+    await expect(page.getByText(/no se podrá saber quién entró/)).toBeVisible();
+    await expect(page.getByLabel("Nombre", { exact: true })).toBeHidden();
+    await page.getByLabel("Sin vehículo").check();
+    await page.getByLabel(/Cómo reconocerlo/).fill(description);
+    await page.getByRole("button", { name: "Registrar ingreso" }).click();
+    await expect(notification(page, "Ingreso registrado")).toContainText(`${description} a ${otherUnit.label}`);
+
+    const inside = page.getByRole("region", { name: /Dentro del condominio/ });
+    const item = inside.getByRole("listitem").filter({ hasText: description });
+    await expect(item).toContainText("Sin identificar");
+    await item.getByRole("button", { name: `Registrar salida de ${description}` }).click();
+    await expect(notification(page, "Salida registrada")).toBeVisible();
+  });
+
   test("valida el RUT y la patente al salir del campo, en rojo, y no registra con errores", async ({
     page,
   }, testInfo) => {

@@ -70,7 +70,7 @@ export function MovePersonForm({
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm font-semibold">Patentes que se lleva</legend>
           {plates.map((plate) => (
-            <label key={plate.value} className="flex min-h-11 items-center gap-2">
+            <label key={plate.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
               <input type="checkbox" name="vehicleId" value={plate.value} className="h-5 w-5 accent-primary" />
               <span className="font-mono font-semibold">{plate.label}</span>
             </label>

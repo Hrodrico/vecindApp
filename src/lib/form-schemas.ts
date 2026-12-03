@@ -15,6 +15,22 @@ export function requiredText(label: string, max = MAX_NAME) {
   return z.string().trim().min(1, `Escribe el ${label}.`).max(max, `Como máximo ${max} caracteres.`);
 }
 
+/**
+ * Lo que puede tener el nombre de una persona: letras (con tildes y ñ), espacios, apóstrofo y guion
+ * ("María José", "O'Higgins", "Pérez-Cotapos"). Sin números ni otros signos.
+ */
+const PERSON_NAME = /^[\p{L}\p{M}]+(?:[ '’-]+[\p{L}\p{M}]+)*$/u;
+
+/** Filtra lo que se escribe en un nombre de persona: quita números y signos mientras se escribe. */
+export function nameInput(value: string): string {
+  return value.replace(/[^\p{L}\p{M} '’-]/gu, "");
+}
+
+/** Nombre de una persona obligatorio (visitas, vecinos y personal): solo letras, espacios, apóstrofo y guion. */
+export function personNameSchema(label: string, max = MAX_NAME) {
+  return requiredText(label, max).regex(PERSON_NAME, `El ${label} solo lleva letras (sin números ni signos).`);
+}
+
 /** RUT con dígito verificador válido, guardado como "12345678-5". */
 export const rutSchema = z.string().transform((value, ctx) => {
   const rut = normalizeRut(value);

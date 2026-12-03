@@ -9,16 +9,18 @@ import type { ActionResult } from "@/components/ui/action-result";
 
 export type VisitorEntryItem = {
   id: string;
-  /** Nombre y apellido. */
+  /** Nombre y apellido o, si entró sin identificar, cómo reconocerlo (ej: "Rappi, bicicleta roja"). */
   name: string;
   kindLabel: string;
+  /** Repartidor o transporte registrado sin nombre ni documento. */
+  unidentified?: boolean;
   unitLabel: string;
   /** Ej: "ABCD12 · Estacionamiento 7". */
   vehicleLabel: string;
   /** Ej: "Entró hoy a las 10:15". */
   enteredLabel: string;
   exitedLabel?: string;
-  /** Solo para el personal: el vecino no necesita el RUT de sus visitas. */
+  /** Solo para el personal, ej: "RUT 12.345.678-5": el vecino no necesita el RUT de sus visitas. */
   rutLabel?: string;
   /** Texto para el buscador (nombre, vivienda, patente y RUT), ya normalizado con `normalizeSearch` (lib/search). */
   searchText?: string;
@@ -91,7 +93,12 @@ export function VisitorEntryList({
                 </p>
                 <p className="text-sm">
                   {item.kindLabel}
-                  {item.rutLabel && <span className="text-muted"> · RUT {item.rutLabel}</span>}
+                  {item.unidentified && (
+                    <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">
+                      Sin identificar
+                    </span>
+                  )}
+                  {item.rutLabel && <span className="text-muted"> · {item.rutLabel}</span>}
                 </p>
                 <p className="text-sm">{item.vehicleLabel}</p>
                 <p className="text-sm text-muted">

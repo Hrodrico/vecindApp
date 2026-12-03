@@ -52,7 +52,7 @@ export function ResidenceCertificateForm({ household, selfId, purposes, preview,
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-semibold">¿Para quién es?</legend>
         {household.map((person) => (
-          <label key={person.id} className="flex min-h-11 items-center gap-3">
+          <label key={person.id} className="flex min-h-11 w-fit cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               name="personIds"

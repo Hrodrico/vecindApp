@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { idCardFromMrz, idCardFromQr, sameIdCard, type IdCardData } from "@/lib/id-card";
 import { formatRut } from "@/lib/rut";
 import { CloseIcon } from "@/components/ui/icons";
@@ -17,6 +17,12 @@ type DetectorLike = { detect: (source: CanvasImageSource) => Promise<{ rawValue:
  * * Cuenta desde que el lector está listo: la primera vez, el celular descarga el modelo (~15 MB con el motor).
  */
 const NAME_WAIT_MS = 10_000;
+
+/**
+ * Cuánto se muestra "Cédula leída" antes de completar el formulario: aunque la lectura sea instantánea,
+ * conserjería alcanza a ver que se leyó y que los datos vienen en camino.
+ */
+const DONE_MS = 1_000;
 
 /** Ancho máximo del cuadro para buscar el QR con jsqr: con la cámara en alta resolución sería lento. */
 const QR_FRAME_WIDTH = 960;
@@ -39,6 +45,26 @@ export function IdScanner({ onScan }: Props) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState(START_MESSAGE);
   const [qrCard, setQrCard] = useState<IdCardData | null>(null);
+  // * Avance de la espera del nombre (0 a 1), "preparing" mientras el lector se descarga, o null.
+  const [progress, setProgress] = useState<number | "preparing" | null>(null);
+  const [done, setDone] = useState(false);
+  const doneTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  /** Muestra "Cédula leída" un momento y luego completa el formulario y cierra. */
+  const complete = useCallback(
+    (card: IdCardData) => {
+      setDone(true);
+      setMessage("Cédula leída. Completando los datos…");
+      clearTimeout(doneTimer.current);
+      doneTimer.current = setTimeout(() => {
+        onScan(card);
+        setOpen(false);
+      }, DONE_MS);
+    },
+    [onScan],
+  );
+
+  useEffect(() => () => clearTimeout(doneTimer.current), []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -56,7 +82,8 @@ export function IdScanner({ onScan }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    // * Al terminar la lectura se apaga la cámara (también con "Usar solo el RUT").
+    if (!open || done) return;
     let stream: MediaStream | undefined;
     let frame = 0;
     let stopped = false;
@@ -71,8 +98,9 @@ export function IdScanner({ onScan }: Props) {
     const finish = (card: IdCardData) => {
       if (stopped) return;
       stopped = true;
-      onScan(card);
-      setOpen(false);
+      // * La cámara se apaga al tiro; el formulario se completa después de mostrar que se leyó.
+      stream?.getTracks().forEach((track) => track.stop());
+      complete(card);
     };
 
     const readingName = (card: IdCardData) =>
@@ -85,6 +113,7 @@ export function IdScanner({ onScan }: Props) {
       if (!fromQr) return;
       if (!ready) return finish(fromQr);
       waitFrom = Date.now();
+      setProgress(0);
       readingName(fromQr);
     });
 
@@ -159,8 +188,10 @@ export function IdScanner({ onScan }: Props) {
               setQrCard(card);
               if (reader) {
                 waitFrom = Date.now();
+                setProgress(0);
                 readingName(card);
               } else {
+                setProgress("preparing");
                 setMessage(
                   `RUT ${formatRut(card.rut)} leído. Preparando el lector de nombres (la primera vez tarda un poco)…`,
                 );
@@ -168,7 +199,12 @@ export function IdScanner({ onScan }: Props) {
             }
           }
         }
-        if (fromQr && waitFrom !== null && Date.now() - waitFrom > NAME_WAIT_MS) return finish(fromQr);
+        if (fromQr && waitFrom !== null) {
+          const elapsed = Date.now() - waitFrom;
+          if (elapsed > NAME_WAIT_MS) return finish(fromQr);
+          // * De a 5 %: no hace falta volver a pintar en cada cuadro del video.
+          setProgress(Math.floor((elapsed / NAME_WAIT_MS) * 20) / 20);
+        }
         readMrz(video);
         frame = requestAnimationFrame(scan);
       };
@@ -181,7 +217,7 @@ export function IdScanner({ onScan }: Props) {
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [open, onScan]);
+  }, [open, done, complete]);
 
   return (
     <>
@@ -190,6 +226,8 @@ export function IdScanner({ onScan }: Props) {
         onClick={() => {
           setMessage(START_MESSAGE);
           setQrCard(null);
+          setProgress(null);
+          setDone(false);
           setOpen(true);
         }}
         className="min-h-11 shrink-0 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100"
@@ -199,7 +237,10 @@ export function IdScanner({ onScan }: Props) {
       <dialog
         ref={dialogRef}
         aria-labelledby="id-scanner-title"
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          clearTimeout(doneTimer.current);
+          setOpen(false);
+        }}
         className="m-auto w-[min(100%-2rem,28rem)] rounded-3xl bg-background p-4 text-foreground backdrop:bg-foreground/60"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
@@ -215,7 +256,7 @@ export function IdScanner({ onScan }: Props) {
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
-        {open && (
+        {open && !done && (
           <video
             ref={videoRef}
             muted
@@ -223,16 +264,34 @@ export function IdScanner({ onScan }: Props) {
             className="aspect-[4/3] w-full rounded-2xl bg-foreground object-cover"
           />
         )}
-        <p role="status" className="mt-3 text-sm">
+        {done && (
+          <div className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl bg-surface">
+            <Spinner className="h-12 w-12" />
+          </div>
+        )}
+        <p role="status" className="mt-3 flex items-center gap-2 text-sm">
+          {!done && progress === "preparing" && <Spinner className="h-4 w-4 shrink-0" />}
           {message}
         </p>
-        {qrCard && (
+        {!done && typeof progress === "number" && (
+          <div
+            role="progressbar"
+            aria-label="Leyendo el nombre"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+              style={{ width: `${progress * 100}%` }}
+            />
+          </div>
+        )}
+        {qrCard && !done && (
           <button
             type="button"
-            onClick={() => {
-              onScan(qrCard);
-              setOpen(false);
-            }}
+            onClick={() => complete(qrCard)}
             className="mt-3 min-h-11 w-full rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface"
           >
             Usar solo el RUT
@@ -240,5 +299,15 @@ export function IdScanner({ onScan }: Props) {
         )}
       </dialog>
     </>
+  );
+}
+
+/** Círculo de carga. Con movimiento reducido queda quieto: el texto de al lado dice qué pasa. */
+function Spinner({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-block animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none ${className}`}
+    />
   );
 }

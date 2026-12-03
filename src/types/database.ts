@@ -501,14 +501,14 @@ isOneToOne: false
                   ]
                 },"visitor_entries": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"entered_at": string,"exited_at": string | null,"first_name": string,"foreign_id": string | null,"id": string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string,"notes": string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone": string | null,"plate": string | null,"reservation_id": string | null,"rut": string | null,"spot_id": string | null,"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "community_id": string,"created_at": string,"created_by": string | null,"description": string | null,"entered_at": string,"exited_at": string | null,"first_name": string | null,"foreign_id": string | null,"id": string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string | null,"notes": string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone": string | null,"plate": string | null,"reservation_id": string | null,"rut": string | null,"spot_id": string | null,"unidentified": boolean,"unit_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name": string,"foreign_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string,"notes"?: string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name"?: string | null,"foreign_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name"?: string | null,"notes"?: string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unidentified"?: boolean,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name"?: string,"foreign_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["visitor_kind"],"last_name"?: string,"notes"?: string | null,"parking"?: Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"entered_at"?: string,"exited_at"?: string | null,"first_name"?: string | null,"foreign_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["visitor_kind"],"last_name"?: string | null,"notes"?: string | null,"parking"?: Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unidentified"?: boolean,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -784,7 +784,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "resident"|"committee"|"events"|"concierge"|"admin"|"superadmin","maintenance_priority": "normal"|"urgent","maintenance_scope": "common"|"unit","maintenance_status": "open"|"in_progress"|"resolved"|"discarded","unit_relation": "owner"|"owner_spouse"|"tenant"|"other","visitor_kind": "visit"|"contractor","visitor_parking": "visitor_spot"|"unit_parking"|"street"|"none"
+            "app_role": "resident"|"committee"|"events"|"concierge"|"admin"|"superadmin","maintenance_priority": "normal"|"urgent","maintenance_scope": "common"|"unit","maintenance_status": "open"|"in_progress"|"resolved"|"discarded","unit_relation": "owner"|"owner_spouse"|"tenant"|"other","visitor_kind": "visit"|"contractor"|"delivery"|"ride","visitor_parking": "visitor_spot"|"unit_parking"|"street"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -904,7 +904,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["resident", "committee", "events", "concierge", "admin", "superadmin"],"maintenance_priority": ["normal", "urgent"],"maintenance_scope": ["common", "unit"],"maintenance_status": ["open", "in_progress", "resolved", "discarded"],"unit_relation": ["owner", "owner_spouse", "tenant", "other"],"visitor_kind": ["visit", "contractor"],"visitor_parking": ["visitor_spot", "unit_parking", "street", "none"]
+            "app_role": ["resident", "committee", "events", "concierge", "admin", "superadmin"],"maintenance_priority": ["normal", "urgent"],"maintenance_scope": ["common", "unit"],"maintenance_status": ["open", "in_progress", "resolved", "discarded"],"unit_relation": ["owner", "owner_spouse", "tenant", "other"],"visitor_kind": ["visit", "contractor", "delivery", "ride"],"visitor_parking": ["visitor_spot", "unit_parking", "street", "none"]
           }
         }
 } as const

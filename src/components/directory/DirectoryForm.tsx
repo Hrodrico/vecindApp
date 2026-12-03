@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { controlClass, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
+import { phoneInput } from "@/lib/contact";
 import { FormMessage } from "@/components/ui/FormMessage";
 import type { DirectoryAction, DirectoryField } from "./types";
 
@@ -92,6 +93,14 @@ export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPref
             placeholder={field.placeholder}
             defaultValue={field.value}
             maxLength={field.maxLength}
+            // * Un teléfono solo lleva números, espacios y un + al inicio (phoneInput).
+            onChange={
+              field.type === "tel"
+                ? (e) => {
+                    e.currentTarget.value = phoneInput(e.currentTarget.value);
+                  }
+                : undefined
+            }
             error={errors[field.name]}
           />
         );
