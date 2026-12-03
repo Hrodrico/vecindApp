@@ -17,6 +17,9 @@
 /blob-report/
 /playwright/.cache/
 
+# OCR de la cédula: lo copia scripts/copy-ocr-assets.mjs desde node_modules antes de dev y build
+/public/ocr/
+
 # next.js
 /.next/
 /out/

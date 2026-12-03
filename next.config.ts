@@ -14,10 +14,11 @@ if (currentMajor !== requiredMajor) {
 // prerender. 'unsafe-inline' en scripts lo exige Next para su runtime y el script del tema.
 // vercel.live: barra de comentarios de Vercel en las vistas previas.
 // va.vercel-scripts.com: script de Vercel Analytics en desarrollo (en producción se sirve desde el propio dominio).
+// 'wasm-unsafe-eval': el OCR de la cédula (tesseract.js, servido desde /ocr) compila WebAssembly; no habilita eval().
 const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://vercel.live`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://vercel.live`,
   "style-src 'self' 'unsafe-inline' https://vercel.live",
   "img-src 'self' blob: data: https://vercel.live https://vercel.com",
   "font-src 'self' https://vercel.live https://assets.vercel.com",

@@ -11,8 +11,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "images:placeholders": "node scripts/generate-image-placeholders.mjs",
-    "predev": "npm run images:placeholders",
-    "prebuild": "npm run images:placeholders",
+    "ocr:assets": "node scripts/copy-ocr-assets.mjs",
+    "predev": "npm run images:placeholders && npm run ocr:assets",
+    "prebuild": "npm run images:placeholders && npm run ocr:assets",
     "db:seed": "vitest run src/sites/seed.test.ts --update",
     "db:directory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/directory-sql.ts",
     "db:residents": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/residents-sql.ts",
@@ -24,13 +25,16 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@vercel/analytics": "^2.0.1",
     "jsqr": "^1.4.0",
+    "mrz": "^5.0.2",
     "next": "16.4.6",
     "nodemailer": "^10.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sonner": "^2.0.8",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

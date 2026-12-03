@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
+import { CAMERA_VIDEO } from "./e2e/camera";
 import { backend, BASE_URL, CRITICAL, PORT } from "./e2e/env";
 
 /**
@@ -44,6 +45,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   // * Contra Supabase, solo los flujos críticos: equilibrio entre cobertura y duración del CI.
   grep: supabase ? new RegExp(CRITICAL) : undefined,
+  // * Arma el video de la cámara falsa antes de abrir los navegadores (proyecto "camera").
+  globalSetup: supabase ? undefined : "./e2e/camera.ts",
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
@@ -51,8 +54,24 @@ export default defineConfig({
   projects: supabase
     ? [{ name: "mobile", use: { ...devices["Pixel 7"] } }]
     : [
-        { name: "mobile", use: { ...devices["Pixel 7"] } },
-        { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /id-scan\.spec/ },
+        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /id-scan\.spec/ },
+        // * Escanear la cédula: Chromium con una cámara falsa que muestra una cédula ficticia (e2e/camera.ts).
+        {
+          name: "camera",
+          testMatch: /id-scan\.spec/,
+          use: {
+            ...devices["Desktop Chrome"],
+            permissions: ["camera"],
+            launchOptions: {
+              args: [
+                "--use-fake-ui-for-media-stream",
+                "--use-fake-device-for-media-stream",
+                `--use-file-for-fake-video-capture=${CAMERA_VIDEO}`,
+              ],
+            },
+          },
+        },
       ],
   // Contra el build de producción: así se prueban Cache Components y el prerender reales.
   // En CI el build ya lo hizo un paso previo del workflow.

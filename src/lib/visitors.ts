@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { overlaps } from "@/lib/parking";
 import { documentSchema, MAX_NAME, plateSchema, requiredText } from "@/lib/form-schemas";
-import { normalizeRut } from "@/lib/rut";
 import { normalizeSearch } from "@/lib/search";
 import type {
   BusySlot,
@@ -271,19 +270,6 @@ export function extendedStay(
     .toSorted((a, b) => a.getTime() - b.getTime())[0];
   if (!next) return { endsAt: wanted, shortened: false };
   return next > base ? { endsAt: next, shortened: true } : null;
-}
-
-/**
- * RUT de la cédula de identidad chilena desde el texto de su código QR: un enlace del Registro Civil
- * (…/docstatus?RUN=12345678-5&type=CEDULA&serial=…). El QR no trae el nombre.
- */
-export function rutFromIdCardQr(text: string): string | null {
-  try {
-    const run = new URL(text.trim()).searchParams.get("RUN");
-    return run ? normalizeRut(run) : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, RUT, documento o vivienda. */

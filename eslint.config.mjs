@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     // Reportes de Playwright: si un E2E falla, guardan JS minificado de las trazas.
     "playwright-report/**",
     "test-results/**",
+    // OCR de la cédula: copiado de node_modules (minificado) por scripts/copy-ocr-assets.mjs.
+    "public/ocr/**",
   ]),
 ]);
 
