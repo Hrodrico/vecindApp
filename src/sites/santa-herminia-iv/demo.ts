@@ -28,6 +28,19 @@ const neighbors: Resident[] = units.map((unit, i) => ({
   relation: isRented(i + 1) ? "tenant" : "owner",
 }));
 
+/**
+ * * Algunas casas con dos personas (cónyuges), para pedir el certificado de residencia para otra persona
+ * * de la vivienda. Van después de los vecinos: la sesión demo y los E2E toman al primero de cada casa.
+ */
+const spouses: Resident[] = [33, 44].map((n) => ({
+  id: `conyuge-${n}`,
+  name: `Cónyuge demo ${n}`,
+  email: `conyuge${n}@demo.invalid`,
+  unitId: `casa-${n}`,
+  role: "resident",
+  relation: "owner_spouse",
+}));
+
 /** Patentes ficticias (formato chileno AAAA-00): una por casa en las primeras 20. */
 export const vehicles = units.slice(0, 20).map((unit, i) => ({ unitId: unit.id, plate: `DEMO${String(i + 10)}` }));
 
@@ -39,7 +52,10 @@ const staff: Resident[] = [
   { id: "superadmin-demo", name: "Super administrador demo", email: "superadmin@demo.invalid", role: "superadmin" },
 ];
 
-export const residents: Resident[] = [...neighbors, ...staff];
+export const residents: Resident[] = [...neighbors, ...spouses, ...staff];
+
+/** Correo compartido ficticio del comité: copia de las solicitudes (ej: certificado de residencia). */
+export const committeeEmail = "comite@demo.invalid";
 
 /** Directorio ficticio: los datos reales no se versionan (el repo es público). */
 export const directory: CommunityDirectory = {
@@ -85,7 +101,7 @@ export const directory: CommunityDirectory = {
     {
       id: "residence-certificate",
       title: "Certificado de residencia",
-      text: "Solicítalo por correo a la administración, con copia al comité. Es gratuito.",
+      text: "Pídelo en la app: Solicitudes → Certificado de residencia. Es gratuito.",
     },
   ],
 };

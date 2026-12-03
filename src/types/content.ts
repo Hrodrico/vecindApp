@@ -244,6 +244,9 @@ export type Person = {
   memberships: Membership[];
 };
 
+/** Persona activa de una vivienda, con su documento (ej: para el certificado de residencia). */
+export type HouseholdMember = Pick<Person, "id" | "name" | "rut" | "foreignId">;
+
 /** Datos editables de una persona (ya validados y normalizados). */
 export type PersonInput = Pick<Person, "name" | "email" | "phone" | "rut" | "foreignId" | "role">;
 

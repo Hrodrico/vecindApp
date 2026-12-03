@@ -10,7 +10,7 @@ import { MaintenanceReportForm } from "@/components/maintenance/MaintenanceRepor
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { startMaintenanceAction, uploadMaintenancePhotoAction } from "../actions";
-import { MAINTENANCE_HREF, maintenanceHref, maintenanceViewer, reportableUnitIds } from "../view";
+import { MAINTENANCE_HREF, MAINTENANCE_TITLE, maintenanceHref, maintenanceViewer, reportableUnitIds } from "../view";
 
 export const metadata: Metadata = {
   title: "Reportar un problema",
@@ -26,7 +26,7 @@ export default function ReportMaintenancePage() {
           className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
         >
           <ChevronLeftIcon className="h-4 w-4" />
-          Volver a {site.labels.maintenance}
+          Volver a {MAINTENANCE_TITLE}
         </Link>
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Reportar un problema</h1>
         <p className="mt-1 text-muted">El comité y la administración lo revisan y te muestran el avance.</p>

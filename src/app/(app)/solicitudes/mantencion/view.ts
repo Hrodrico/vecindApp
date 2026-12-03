@@ -25,8 +25,10 @@ import type { Option } from "@/components/maintenance/types";
 
 /** Convierte las solicitudes de mantención en lo que muestran los componentes. */
 
-export const MAINTENANCE_HREF = "/mantencion";
-export const MAINTENANCE_REPORT_HREF = "/mantencion/reportar";
+/** * Mantención es una de las Solicitudes (el módulo `maintenance`, que en el menú se llama "Solicitudes"). */
+export const MAINTENANCE_TITLE = "Mantención";
+export const MAINTENANCE_HREF = "/solicitudes/mantencion";
+export const MAINTENANCE_REPORT_HREF = "/solicitudes/mantencion/reportar";
 export const maintenanceHref = (id: string) => `${MAINTENANCE_HREF}/${id}`;
 /** Fotos: las sirve src/app/(app)/mantencion/fotos/[id] con la sesión de quien las pide. */
 export const maintenancePhotoSrc = (id: string) => `${MAINTENANCE_HREF}/fotos/${id}`;

@@ -44,6 +44,8 @@ type Store = {
   };
   /** Módulos y secciones apagados desde la app. Lo que no aparece, sigue encendido. */
   disabledToggles: ToggleKey[];
+  /** Correo compartido del comité (community_settings.committee_email). */
+  committeeEmail: string | null;
   /**
    * Mantención de vecinos: copia editable de las personas y patentes de demo.ts.
    * ! La sesión del modo demo sigue leyendo demo.ts (panel "Demo"): estos cambios no la afectan.
@@ -120,6 +122,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   visitorEntries: [],
   wall: emptyWall(),
   disabledToggles: [],
+  committeeEmail: demo.committeeEmail ?? null,
   people: demoPeople(),
   vehicles: demoVehicles(),
   maintenance: emptyMaintenance(),
@@ -130,6 +133,9 @@ store.wall ??= emptyWall();
 store.people ??= demoPeople();
 store.vehicles ??= demoVehicles();
 store.maintenance ??= emptyMaintenance();
+// * undefined (no null) solo si el almacenamiento es anterior al correo del comité: null es "borrado".
+if ((store.committeeEmail as string | null | undefined) === undefined)
+  store.committeeEmail = demo.committeeEmail ?? null;
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -427,7 +433,14 @@ export const memoryStore: DataStore = {
     return store.people.find((person) => person.id === reporterId && person.active)?.email ?? null;
   },
 
-  async getMaintenanceAlertEmails() {
+  async getHousehold(unitId) {
+    return store.people
+      .filter((person) => person.active && person.memberships.some((m) => m.unitId === unitId))
+      .map(({ id, name, rut, foreignId }) => ({ id, name, rut, foreignId }))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
+  },
+
+  async getAdministrationEmails() {
     return store.people
       .filter((person) => person.role === "admin" && person.active && person.email)
       .map((person) => person.email as string);
@@ -745,6 +758,15 @@ export const memoryStore: DataStore = {
       ? store.disabledToggles.filter((k) => k !== key)
       : [...new Set([...store.disabledToggles, key])];
   },
+
+  async getCommitteeEmail() {
+    return store.committeeEmail;
+  },
+
+  async setCommitteeEmail(email) {
+    store.committeeEmail = email;
+    return { ok: true };
+  },
 };
 
 /** Modo demo: residente de una vivienda (hay uno por vivienda). */
@@ -767,6 +789,7 @@ export function resetMemoryStore() {
   store.visitorEntries = [];
   store.wall = emptyWall();
   store.disabledToggles = [];
+  store.committeeEmail = demo.committeeEmail ?? null;
   store.people = demoPeople();
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();

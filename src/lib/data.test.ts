@@ -45,6 +45,9 @@ import {
   editOwnMaintenance,
   withdrawOwnMaintenance,
   confirmMaintenance,
+  getHousehold,
+  getCommitteeEmail,
+  setCommitteeEmail,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -538,5 +541,25 @@ describe("mantención (almacenamiento en memoria)", () => {
     expect((await getMaintenanceRequest(id, other))?.reporterName).toBeUndefined();
     const { requests } = await getMaintenanceRequests({ ...all, statuses: ["open"], viewer: other });
     expect(requests.every((request) => request.reporterName === undefined)).toBe(true);
+  });
+});
+
+describe("personas de una vivienda (certificado de residencia)", () => {
+  beforeEach(() => resetStoreForTests());
+
+  it("entrega las personas activas de esa vivienda y de ninguna otra", async () => {
+    const { residents } = activeSite.demo;
+    const unitId = residents.find((r) => r.unitId)?.unitId ?? "";
+    const expected = residents.filter((r) => r.unitId === unitId).map((r) => r.id);
+    const household = await getHousehold(unitId);
+    expect(household.map((person) => person.id).toSorted()).toEqual(expected.toSorted());
+    expect(household.every((person) => "name" in person && !("email" in person))).toBe(true);
+  });
+
+  it("guarda y borra el correo del comité", async () => {
+    expect(await setCommitteeEmail("comite@example.com")).toEqual({ ok: true });
+    expect(await getCommitteeEmail()).toBe("comite@example.com");
+    await setCommitteeEmail(null);
+    expect(await getCommitteeEmail()).toBeNull();
   });
 });

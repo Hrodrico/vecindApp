@@ -3,7 +3,7 @@
 
 -- * Santa Herminia IV (santa-herminia-iv)
 insert into public.communities (id, name, time_zone) values ('santa-herminia-iv', 'Santa Herminia IV', 'America/Santiago');
-insert into public.community_settings (community_id) values ('santa-herminia-iv');
+insert into public.community_settings (community_id, committee_email) values ('santa-herminia-iv', 'comite@demo.invalid');
 
 insert into public.units (community_id, code, label) values
   ('santa-herminia-iv', 'casa-1', 'Casa 1'),
@@ -108,6 +108,8 @@ insert into public.people (community_id, full_name, email, role) values
   ('santa-herminia-iv', 'Vecino demo 48', 'vecino48@demo.invalid', 'resident'),
   ('santa-herminia-iv', 'Vecino demo 49', 'vecino49@demo.invalid', 'resident'),
   ('santa-herminia-iv', 'Vecino demo 50', 'vecino50@demo.invalid', 'resident'),
+  ('santa-herminia-iv', 'Cónyuge demo 33', 'conyuge33@demo.invalid', 'resident'),
+  ('santa-herminia-iv', 'Cónyuge demo 44', 'conyuge44@demo.invalid', 'resident'),
   ('santa-herminia-iv', 'Conserjería demo', 'conserjeria@demo.invalid', 'concierge'),
   ('santa-herminia-iv', 'Administración demo', 'administracion@demo.invalid', 'admin'),
   ('santa-herminia-iv', 'Super administrador demo', 'superadmin@demo.invalid', 'superadmin');
@@ -164,7 +166,9 @@ from (values
   ('casa-47', 'vecino47@demo.invalid', 'owner'),
   ('casa-48', 'vecino48@demo.invalid', 'owner'),
   ('casa-49', 'vecino49@demo.invalid', 'tenant'),
-  ('casa-50', 'vecino50@demo.invalid', 'owner')
+  ('casa-50', 'vecino50@demo.invalid', 'owner'),
+  ('casa-33', 'conyuge33@demo.invalid', 'owner_spouse'),
+  ('casa-44', 'conyuge44@demo.invalid', 'owner_spouse')
 ) as m (unit_code, email, relation)
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code
 join public.people p on p.community_id = 'santa-herminia-iv' and p.email = m.email;
@@ -252,4 +256,4 @@ insert into public.directory_bank_accounts (community_id, holder, tax_id, bank, 
 insert into public.directory_links (community_id, label, url, description, sort_order) values
   ('santa-herminia-iv', 'Reglamento', 'https://example.com/reglamento', 'Documentos del condominio', 0);
 insert into public.directory_notes (community_id, title, body, sort_order) values
-  ('santa-herminia-iv', 'Certificado de residencia', 'Solicítalo por correo a la administración, con copia al comité. Es gratuito.', 0);
+  ('santa-herminia-iv', 'Certificado de residencia', 'Pídelo en la app: Solicitudes → Certificado de residencia. Es gratuito.', 0);

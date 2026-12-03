@@ -15,7 +15,7 @@ export const moduleHrefs: Record<ModuleKey, string> = {
   wall: "/muro",
   visitors: "/visitas",
   community: "/comunidad",
-  maintenance: "/mantencion",
+  maintenance: "/solicitudes",
 };
 
 const moduleIcons: Record<ModuleKey, NavIcon> = {
@@ -26,7 +26,7 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   maintenance: "maintenance",
 };
 
-// * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, mantención y comunidad).
+// * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, solicitudes y comunidad).
 const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "maintenance", "community"];
 
 export const ADMIN_HREF = "/administracion";

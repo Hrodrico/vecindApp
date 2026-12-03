@@ -12,7 +12,7 @@ import {
   editOwnMaintenance,
   getEnabledFeatures,
   getEnabledModules,
-  getMaintenanceAlertEmails,
+  getAdministrationEmails,
   getMaintenanceReporterEmail,
   getMaintenanceRequest,
   getUnits,
@@ -109,7 +109,7 @@ export async function startMaintenanceAction(
   // * Una urgente se avisa al tiro a la administración.
   if (parsed.input.priority === "urgent" && (await getEnabledFeatures()).maintenanceEmails) {
     await emailMaintenance(
-      await getMaintenanceAlertEmails(),
+      await getAdministrationEmails(),
       { id, title: parsed.input.title },
       {
         kind: "urgent",

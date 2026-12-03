@@ -4,6 +4,7 @@ import { demoMode } from "@/lib/demo-mode";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
+  HouseholdMember,
   MaintenanceComment,
   MaintenanceInput,
   MaintenancePhotoKind,
@@ -184,8 +185,13 @@ export function getMaintenanceReporterEmail(requestId: string): Promise<string |
   return store.getMaintenanceReporterEmail(requestId);
 }
 
-export function getMaintenanceAlertEmails(): Promise<string[]> {
-  return store.getMaintenanceAlertEmails();
+export function getAdministrationEmails(): Promise<string[]> {
+  return store.getAdministrationEmails();
+}
+
+/** Personas activas de una vivienda (certificado de residencia). Con Supabase, solo de la vivienda propia. */
+export function getHousehold(unitId: string): Promise<HouseholdMember[]> {
+  return store.getHousehold(unitId);
 }
 
 export function getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null> {
@@ -437,6 +443,15 @@ export async function getEnabledFeatures(): Promise<Record<FeatureKey, boolean>>
 /** Enciende o apaga un módulo o una sección. La clave debe venir validada con `isContractedToggle`. */
 export function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void> {
   return store.setToggleEnabled(key, enabled);
+}
+
+/** Correo compartido del comité: copia de las solicitudes si "Copia al comité" está encendida. */
+export function getCommitteeEmail(): Promise<string | null> {
+  return store.getCommitteeEmail();
+}
+
+export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {
+  return store.setCommitteeEmail(email);
 }
 
 /**

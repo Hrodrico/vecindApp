@@ -2,6 +2,7 @@ import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { PhotoType } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
+  HouseholdMember,
   MaintenancePhotoKind,
   MaintenanceInput,
   MaintenanceRequest,
@@ -139,9 +140,11 @@ export type DataStore = {
     answer: { ok: boolean; note?: string },
     actor: { id: string; name: string; manager: boolean },
   ): Promise<ChangeResult>;
-  /** Correo de quien reportó (solo la gestión) y de la administración (avisos de urgentes). */
+  /** Correo de quien reportó (solo la gestión) y de las cuentas de administración (urgentes, certificados). */
   getMaintenanceReporterEmail(requestId: string): Promise<string | null>;
-  getMaintenanceAlertEmails(): Promise<string[]>;
+  getAdministrationEmails(): Promise<string[]>;
+  /** Personas activas de una vivienda con su documento. Con Supabase, solo si quien pide vive en ella. */
+  getHousehold(unitId: string): Promise<HouseholdMember[]>;
   getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
   /** Estado, nota en el historial, responsable y, al resolver, proveedor y costo (solo la gestión). */
   changeMaintenanceStatus(id: string, change: MaintenanceStatusChange, author: { name: string }): Promise<ChangeResult>;
@@ -230,4 +233,8 @@ export type DataStore = {
   getCommunityDirectory(): Promise<CommunityDirectory>;
   getDisabledToggles(): Promise<readonly string[]>;
   setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void>;
+  /** Correo compartido del comité (copia de las solicitudes); null si no se ha cargado. */
+  getCommitteeEmail(): Promise<string | null>;
+  /** Lo cambia la gestión (null lo borra). Con Supabase, set_committee_email() exige el perfil. */
+  setCommitteeEmail(email: string | null): Promise<ChangeResult>;
 };

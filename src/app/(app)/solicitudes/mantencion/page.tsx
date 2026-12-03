@@ -11,24 +11,39 @@ import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { MaintenanceList } from "@/components/maintenance/MaintenanceList";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/PendingNavigation";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import type { MaintenanceScope } from "@/types/content";
-import { MAINTENANCE_REPORT_HREF, maintenanceListHref, maintenanceListItems, maintenanceViewer } from "./view";
+import { REQUESTS_HREF } from "../view";
+import {
+  MAINTENANCE_REPORT_HREF,
+  MAINTENANCE_TITLE,
+  maintenanceListHref,
+  maintenanceListItems,
+  maintenanceViewer,
+} from "./view";
 
 export const metadata: Metadata = {
-  title: site.labels.maintenance,
+  title: MAINTENANCE_TITLE,
 };
 
 /** Mantención: solicitudes de espacios comunes y de la propia vivienda, con su estado. */
-export default function MaintenancePage({ searchParams }: PageProps<"/mantencion">) {
+export default function MaintenancePage({ searchParams }: PageProps<"/solicitudes/mantencion">) {
   if (!site.modules.maintenance) notFound();
   return (
     <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.maintenance}</h1>
+          <Link
+            href={REQUESTS_HREF}
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+          >
+            <ChevronLeftIcon className="h-4 w-4" />
+            Volver a {site.labels.maintenance}
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{MAINTENANCE_TITLE}</h1>
           <p className="mt-1 text-muted">Reporta un problema y sigue su avance.</p>
         </div>
         <Link
@@ -50,7 +65,7 @@ const chip = (active: boolean) =>
     active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-surface"
   }`;
 
-async function MaintenanceContent({ searchParams }: Pick<PageProps<"/mantencion">, "searchParams">) {
+async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes/mantencion">, "searchParams">) {
   const [session, modules, params, now] = await Promise.all([
     getSession(),
     getEnabledModules(),
@@ -60,7 +75,7 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/mantencion"
   if (!modules.maintenance) {
     return (
       <p role="status" className="rounded-2xl border border-border bg-surface p-4">
-        {site.labels.maintenance} está desactivada por la administración.
+        {MAINTENANCE_TITLE} está desactivada por la administración.
         {can(session.resident.role, "modules:manage") && (
           <>
             {" "}

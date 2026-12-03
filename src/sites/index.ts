@@ -15,6 +15,8 @@ export type Site = {
     vehicles?: { unitId: string; plate: string }[];
     /** Solicitudes de mantención ficticias (quien reporta, por su correo en `residents`). */
     maintenance?: (MaintenanceInput & { reporterEmail: string; status: MaintenanceStatus; assignee?: string })[];
+    /** Correo ficticio del comité (copia de las solicitudes). */
+    committeeEmail?: string;
   };
 };
 

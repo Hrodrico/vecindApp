@@ -46,6 +46,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // * Mantención pasó a Solicitudes: los enlaces de correos ya enviados (/mantencion/…) siguen funcionando.
+  async redirects() {
+    return [
+      { source: "/mantencion", destination: "/solicitudes/mantencion", permanent: true },
+      { source: "/mantencion/:path*", destination: "/solicitudes/mantencion/:path*", permanent: true },
+    ];
+  },
   cacheComponents: true,
   experimental: {
     serverActions: {

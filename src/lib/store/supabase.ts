@@ -594,7 +594,19 @@ export const supabaseStore: DataStore = {
     return (await maintenanceReporter(supabase, requestId))?.email ?? null;
   },
 
-  async getMaintenanceAlertEmails() {
+  async getHousehold(unitId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("unit_household", { p_unit_id: unitId });
+    if (error) fail("leer las personas de la vivienda", error);
+    return data.map((person) => ({
+      id: person.id,
+      name: person.full_name,
+      rut: person.rut ?? undefined,
+      foreignId: person.foreign_id ?? undefined,
+    }));
+  },
+
+  async getAdministrationEmails() {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("maintenance_alert_emails");
     if (error) fail("leer los correos de la administración", error);
@@ -1201,5 +1213,22 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("set_toggle_enabled", { p_key: key, p_enabled: enabled });
     if (error) fail("cambiar el módulo", error);
+  },
+
+  async getCommitteeEmail() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .select("committee_email")
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer el correo del comité", error);
+    return data?.committee_email ?? null;
+  },
+
+  async setCommitteeEmail(email) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_committee_email", { p_email: email ?? "" });
+    return error ? changeError("guardar el correo del comité", error) : { ok: true };
   },
 };

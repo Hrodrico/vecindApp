@@ -31,11 +31,18 @@ import {
   uploadMaintenancePhotoAction,
   withdrawOwnMaintenanceAction,
 } from "../actions";
-import { categoryOptions, MAINTENANCE_HREF, maintenanceDetail, maintenanceViewer, statusOptions } from "../view";
+import {
+  categoryOptions,
+  MAINTENANCE_HREF,
+  MAINTENANCE_TITLE,
+  maintenanceDetail,
+  maintenanceViewer,
+  statusOptions,
+} from "../view";
 
 // * Sin el título de la solicitud: el metadato se genera sin sesión (puede ser de una vivienda).
 export const metadata: Metadata = {
-  title: site.labels.maintenance,
+  title: MAINTENANCE_TITLE,
 };
 
 /**
@@ -47,7 +54,7 @@ export function generateStaticParams() {
 }
 
 /** Una solicitud: qué pasa, dónde, sus fotos, su avance y, para la gestión, el menú para gestionarla. */
-export default function MaintenanceRequestPage({ params }: PageProps<"/mantencion/[id]">) {
+export default function MaintenanceRequestPage({ params }: PageProps<"/solicitudes/mantencion/[id]">) {
   if (!site.modules.maintenance) notFound();
   return (
     <Container className="max-w-3xl space-y-4 py-6 lg:py-10">
@@ -56,7 +63,7 @@ export default function MaintenanceRequestPage({ params }: PageProps<"/mantencio
         className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
       >
         <ChevronLeftIcon className="h-4 w-4" />
-        Volver a {site.labels.maintenance}
+        Volver a {MAINTENANCE_TITLE}
       </Link>
       <Suspense fallback={<RequestSkeleton />}>
         <RequestContent params={params} />
@@ -65,7 +72,7 @@ export default function MaintenanceRequestPage({ params }: PageProps<"/mantencio
   );
 }
 
-async function RequestContent({ params }: Pick<PageProps<"/mantencion/[id]">, "params">) {
+async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencion/[id]">, "params">) {
   const [{ id }, session, modules, features, now] = await Promise.all([
     params,
     getSession(),
