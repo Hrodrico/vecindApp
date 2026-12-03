@@ -17,6 +17,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
 import { setCommitteeEmailAction } from "./actions";
 import { AUDIT_HREF } from "./auditoria/view";
+import { STAFF_HREF } from "./personal/view";
 import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { PLATES_HREF } from "./patentes/view";
@@ -102,6 +103,25 @@ async function AdminContent() {
               <span className="block font-semibold">Quién cambió o borró qué</span>
               <span className="block text-sm text-muted">
                 Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves.
+              </span>
+            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+          </Link>
+        </section>
+      )}
+      {can(resident.role, "staff:manage") && (
+        <section aria-labelledby="personal" className="space-y-3">
+          <h2 id="personal" className="text-lg font-semibold">
+            Personal
+          </h2>
+          <Link
+            href={STAFF_HREF}
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+          >
+            <span>
+              <span className="block font-semibold">Conserjería, administración y comité</span>
+              <span className="block text-sm text-muted">
+                Agrega o da de baja cuentas de personal y ve quiénes ya ingresan a la app.
               </span>
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />

@@ -11,6 +11,7 @@ import type {
   Person,
   PersonInput,
   Resident,
+  ResidentRole,
   UpcomingEvent,
   Vehicle,
   VisitorEntry,
@@ -58,6 +59,8 @@ type Store = {
    */
   people: Person[];
   vehicles: Vehicle[];
+  /** Último ingreso por persona (sección Personal): en el modo demo nadie inicia sesión. */
+  signIns: Record<string, string>;
   maintenance: {
     requests: StoredMaintenance[];
     photos: Map<string, { requestId: string; bytes: Uint8Array; type: string }>;
@@ -77,6 +80,19 @@ const demoPeople = (): Person[] =>
   }));
 const demoVehicles = (): Vehicle[] =>
   (demo.vehicles ?? []).map((vehicle, i) => ({ id: `vehiculo-${i + 1}`, ...vehicle }));
+
+/**
+ * * Últimos ingresos ficticios para la sección Personal: la primera persona de algunos perfiles entró hace
+ * * unas horas o días; conserjería y el encargado de eventos aún no, para ver "Nunca ha ingresado".
+ */
+const signInHoursAgo: Partial<Record<ResidentRole, number>> = { superadmin: 1, admin: 26, committee: 74 };
+const demoSignIns = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(signInHoursAgo).flatMap(([role, hours]) => {
+      const person = demo.residents.find((resident) => resident.role === role);
+      return person ? [[person.id, new Date(Date.now() - hours * 3_600_000).toISOString()]] : [];
+    }),
+  );
 
 /** Solicitudes de demo.ts, con quien reportó buscado por su correo. */
 const emptyMaintenance = (): Store["maintenance"] => ({
@@ -131,6 +147,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   enabledToggles: [],
   people: demoPeople(),
   vehicles: demoVehicles(),
+  signIns: demoSignIns(),
   maintenance: emptyMaintenance(),
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
@@ -138,6 +155,7 @@ store.visitorEntries ??= [];
 store.wall ??= emptyWall();
 store.people ??= demoPeople();
 store.vehicles ??= demoVehicles();
+store.signIns ??= demoSignIns();
 store.maintenance ??= emptyMaintenance();
 store.enabledToggles ??= [];
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
@@ -216,11 +234,15 @@ export const memoryStore: DataStore = {
       .flatMap((person) => person.memberships.map((m) => ({ unitId: m.unitId, name: shortName(person.name) })));
   },
 
+  async getLastSignIns() {
+    return { ...store.signIns };
+  },
+
   async createPerson(input, membership) {
     const duplicate = duplicateOf(input);
     if (duplicate) return duplicate;
     const id = crypto.randomUUID();
-    store.people.push({ ...input, id, active: true, memberships: [membership] });
+    store.people.push({ ...input, id, active: true, memberships: membership ? [membership] : [] });
     return { ok: true, id };
   },
 

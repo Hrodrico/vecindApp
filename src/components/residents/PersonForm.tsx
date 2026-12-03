@@ -18,7 +18,8 @@ type Props = {
   /** Valores iniciales (vacíos para una persona nueva). */
   initial: Fields;
   roleOptions: Option[];
-  relationOptions: Option[];
+  /** Sin ellas, una persona sin vivienda (personal): no se pregunta la relación. */
+  relationOptions?: Option[];
   /** Si no se puede cambiar el perfil (ej: es el tuyo), por qué. */
   roleLockedReason?: string;
   submitLabel: string;
@@ -27,7 +28,7 @@ type Props = {
 };
 
 /**
- * Datos de una persona y su relación con la vivienda. Valida cada campo al salir de él con el mismo
+ * Datos de una persona y, si tiene vivienda, su relación con ella. Valida cada campo al salir de él con el mismo
  * esquema que el servidor (lib/residents.ts). El correo es lo que le permite ingresar con su código.
  */
 export function PersonForm({
@@ -44,7 +45,7 @@ export function PersonForm({
   const check = (values: Fields): Partial<Record<Field, string>> => {
     const parsed = parsePerson(values);
     const errors: PersonFieldErrors & { relation?: string } = parsed.ok ? {} : { ...parsed.fieldErrors };
-    if (!parseRelation(values.relation)) errors.relation = "Elige la relación con la vivienda.";
+    if (relationOptions && !parseRelation(values.relation)) errors.relation = "Elige la relación con la vivienda.";
     return errors;
   };
   const { values, setValues, errors, validate, change, submitTo } = useValidatedFields<Fields, Field>(
@@ -136,21 +137,23 @@ export function PersonForm({
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
-          id={id("relation")}
-          name="relation"
-          label="Relación con la vivienda"
-          value={values.relation}
-          error={errors.relation}
-          onChange={(e) => change("relation", e.target.value)}
-          onBlur={() => validate("relation")}
-        >
-          {relationOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </SelectField>
+        {relationOptions && (
+          <SelectField
+            id={id("relation")}
+            name="relation"
+            label="Relación con la vivienda"
+            value={values.relation}
+            error={errors.relation}
+            onChange={(e) => change("relation", e.target.value)}
+            onBlur={() => validate("relation")}
+          >
+            {relationOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </SelectField>
+        )}
         <SelectField
           id={id("role")}
           name="role"

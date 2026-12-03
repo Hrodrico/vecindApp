@@ -2,11 +2,10 @@
 
 import type { PersonFormFields } from "@/lib/residents";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
-import { FormMessage } from "@/components/ui/FormMessage";
+import { ConfirmForm } from "./ConfirmForm";
 import { MovePersonForm } from "./MovePersonForm";
 import { PersonForm } from "./PersonForm";
-import type { Option, ResidentAction, ResidentFormState } from "./types";
-import { useResultAction } from "@/components/ui/useNotifyResult";
+import type { Option, ResidentAction } from "./types";
 
 export type UnitPersonItem = {
   id: string;
@@ -42,37 +41,6 @@ type Props = {
   /** Recibe `personId` y `active` ("false" para dar de baja). */
   setActiveAction: ResidentAction;
 };
-
-const confirmButton =
-  "min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto";
-
-/** Confirmación de una acción con su resultado (ej: quitar de la vivienda, dar de baja). */
-function ConfirmForm({
-  action,
-  fields,
-  text,
-  button,
-}: {
-  action: ResidentAction;
-  fields: Record<string, string>;
-  text: string;
-  button: string;
-}) {
-  // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
-  const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
-  return (
-    <form action={formAction} className="space-y-3">
-      {Object.entries(fields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-      <p>{text}</p>
-      <FormMessage state={state} />
-      <button type="submit" disabled={pending} className={confirmButton}>
-        {button}
-      </button>
-    </form>
-  );
-}
 
 /** Persona de una vivienda con su menú ⋮: editar sus datos, mudarla, quitarla de la vivienda o darla de baja. */
 export function UnitPersonCard({

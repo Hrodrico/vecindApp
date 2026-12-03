@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getLastSignIns, getPeople, getUnits } from "@/lib/data";
+import { ADMIN_HREF } from "@/lib/navigation";
+import { can } from "@/lib/roles";
+import { getNow, getSession } from "@/lib/session";
+import { activeStaff, committeeMembers, inactiveStaff } from "@/lib/staff";
+import { Container } from "@/components/layout/Container";
+import { PersonForm } from "@/components/residents/PersonForm";
+import { SignInList } from "@/components/staff/SignInList";
+import { StaffCard } from "@/components/staff/StaffCard";
+import { ActionForm } from "@/components/ui/ActionForm";
+import { ChevronLeftIcon } from "@/components/ui/icons";
+import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
+import { saveStaffAction, setStaffActiveAction } from "./actions";
+import { committeeItems, staffItem, staffRoleOptions } from "./view";
+
+export const metadata: Metadata = {
+  title: "Personal",
+};
+
+/** Personal: cuentas de conserjería y administración, y si el personal y el comité ya ingresan. Solo el super administrador. */
+export default function StaffPage() {
+  return (
+    <Container className="max-w-4xl space-y-6 py-6 lg:py-10">
+      <header>
+        <Link href={ADMIN_HREF} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
+          <ChevronLeftIcon className="h-4 w-4" />
+          Volver a Administración
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Personal</h1>
+        <p className="mt-1 text-muted">Cuentas de conserjería y administración, y quiénes ya ingresan a la app.</p>
+      </header>
+      <Suspense fallback={<StaffSkeleton />}>
+        <StaffContent />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function StaffContent() {
+  const [{ resident }, now] = await Promise.all([getSession(), getNow()]);
+  if (!can(resident.role, "staff:manage")) notFound();
+  const [people, units, lastSignIns] = await Promise.all([getPeople(), getUnits(), getLastSignIns()]);
+  const staff = activeStaff(people);
+  const committee = committeeMembers(people);
+  const inactive = inactiveStaff(people);
+
+  return (
+    <div className="space-y-8">
+      <section aria-labelledby="personal" className="space-y-3">
+        <h2 id="personal" className="text-lg font-semibold">
+          Cuentas de personal
+        </h2>
+        <ul aria-label="Cuentas de personal" className="grid gap-3 sm:grid-cols-2">
+          {staff.map((person) => (
+            <li key={person.id}>
+              <StaffCard
+                person={staffItem(person, resident, lastSignIns, now)}
+                roleOptions={staffRoleOptions(resident, person)}
+                saveAction={saveStaffAction}
+                setActiveAction={setStaffActiveAction}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="agregar-personal" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
+        <h2 id="agregar-personal" className="text-lg font-semibold">
+          Agregar cuenta de personal
+        </h2>
+        <p className="text-sm text-muted">
+          Conserjería o administración. No vive en el condominio: no se le asigna vivienda. Ingresa con el código que le
+          llega al correo.
+        </p>
+        <PersonForm
+          action={saveStaffAction}
+          extra={{ intent: "create" }}
+          initial={{ name: "", email: "", phone: "", rut: "", foreignDocument: "", role: "concierge", relation: "" }}
+          roleOptions={staffRoleOptions(resident)}
+          submitLabel="Agregar cuenta"
+          idPrefix="new-staff"
+        />
+      </section>
+
+      <section aria-labelledby="comite" className="space-y-3">
+        <h2 id="comite" className="text-lg font-semibold">
+          Comité
+        </h2>
+        <p className="text-sm text-muted">
+          Si ya ingresan a la app. Sus datos y su perfil se cambian en Vecinos, desde su vivienda.
+        </p>
+        {committee.length ? (
+          <SignInList label="Comité" items={committeeItems(committee, units, lastSignIns, now)} />
+        ) : (
+          <p className="rounded-2xl border border-border p-4 text-muted">Nadie tiene el perfil de comité.</p>
+        )}
+      </section>
+
+      {inactive.length > 0 && (
+        <section aria-labelledby="personal-de-baja" className="space-y-3">
+          <h2 id="personal-de-baja" className="text-lg font-semibold">
+            Dados de baja
+          </h2>
+          <p className="text-sm text-muted">No pueden ingresar. Se conserva su historial; si vuelven, reactívalos.</p>
+          <ul className="divide-y divide-border rounded-2xl border border-border">
+            {inactive.map((person) => (
+              <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{person.name}</p>
+                  <p className="text-sm break-all text-muted">{person.email ?? "Sin correo"}</p>
+                </div>
+                <ActionForm action={setStaffActiveAction}>
+                  <input type="hidden" name="personId" value={person.id} />
+                  <input type="hidden" name="active" value="true" />
+                  <button
+                    type="submit"
+                    aria-label={`Reactivar a ${person.name}`}
+                    className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface"
+                  >
+                    Reactivar
+                  </button>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function StaffSkeleton() {
+  return (
+    <SkeletonPage>
+      <Skeleton className="h-6 w-48 rounded-lg" />
+      <SkeletonList rows={3} />
+      <Skeleton className="h-6 w-32 rounded-lg" />
+      <SkeletonList rows={4} />
+    </SkeletonPage>
+  );
+}

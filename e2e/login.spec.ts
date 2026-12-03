@@ -21,7 +21,7 @@ test.describe("ingreso con código", () => {
       await page.goto("/ingresar");
       await page.getByLabel("Correo").fill("nadie@demo.invalid");
       await page.getByRole("button", { name: "Enviarme un código" }).click();
-      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
       await expect(page.getByLabel("Código de 6 dígitos")).toHaveCount(0);
 
       // * Un código equivocado no deja entrar; el correcto, sí.
@@ -33,7 +33,7 @@ test.describe("ingreso con código", () => {
       await expect.poll(async () => (code = await readCode(resident.email))).toMatch(/^\d{6}$/);
       await page.getByLabel("Código de 6 dígitos").fill(code === "000000" ? "111111" : "000000");
       await page.getByRole("button", { name: "Ingresar" }).click();
-      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
       await expect(page).toHaveURL(/\/ingresar/);
       // * React vacía el formulario al terminar la acción: se espera para no escribir antes y perder el código.
       await expect(page.getByLabel("Código de 6 dígitos")).toHaveValue("");
