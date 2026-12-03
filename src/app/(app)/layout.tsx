@@ -48,10 +48,19 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 /**
  * * La navegación depende del perfil y de los módulos encendidos, que se leen por petición.
  * * Mientras llegan, se muestra la de la config (el caso habitual) para no dejar el hueco vacío.
+ * ! El fallback va en su propio Suspense: AppNavigation lee la URL (usePathname) y un fallback queda
+ * ! fuera de su Suspense. Sin esto, al regenerar el esqueleto de una ruta con parámetros (ej: /muro/[id]
+ * ! tras encender un módulo, que revalida el layout) Next se detiene con error y la página no carga.
  */
 function Navigation({ variant }: { variant: Variant }) {
   return (
-    <Suspense fallback={<AppNavigation items={buildNavigation(site)} variant={variant} />}>
+    <Suspense
+      fallback={
+        <Suspense fallback={null}>
+          <AppNavigation items={buildNavigation(site)} variant={variant} />
+        </Suspense>
+      }
+    >
       <SessionNavigation variant={variant} />
     </Suspense>
   );

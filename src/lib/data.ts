@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { activeSite } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
+import { committeeEmail } from "@/lib/directory";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
@@ -11,8 +12,14 @@ import type {
   MaintenanceRequest,
   MaintenanceStatusChange,
   AuditEntry,
+  BankAccount,
   BusySlot,
   CommunityDirectory,
+  CommunityLinkInput,
+  CommunityNoteInput,
+  ContactBasicsInput,
+  ContactGroupInput,
+  ContactInput,
   Member,
   Membership,
   ParkingReservation,
@@ -432,12 +439,17 @@ export function deleteUpcomingEvent(id: string): Promise<void> {
  * Apagar un módulo lo oculta y bloquea su uso, pero conserva sus datos (ej: reservas).
  */
 export async function getEnabledModules(): Promise<Record<ModuleKey, boolean>> {
-  return resolveToggles(activeSite.config, await store.getDisabledToggles()).modules;
+  return (await getToggles()).modules;
 }
 
 /** Secciones encendidas: contratadas, no apagadas y con su módulo encendido. */
 export async function getEnabledFeatures(): Promise<Record<FeatureKey, boolean>> {
-  return resolveToggles(activeSite.config, await store.getDisabledToggles()).features;
+  return (await getToggles()).features;
+}
+
+async function getToggles() {
+  const { disabled, enabled } = await store.getToggleState();
+  return resolveToggles(activeSite.config, disabled, enabled);
 }
 
 /** Enciende o apaga un módulo o una sección. La clave debe venir validada con `isContractedToggle`. */
@@ -445,9 +457,9 @@ export function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void
   return store.setToggleEnabled(key, enabled);
 }
 
-/** Correo compartido del comité: copia de las solicitudes si "Copia al comité" está encendida. */
-export function getCommitteeEmail(): Promise<string | null> {
-  return store.getCommitteeEmail();
+/** Correo del grupo del comité en el directorio: copia de las solicitudes si "Copia al comité" está encendida. */
+export async function getCommitteeEmail(): Promise<string | null> {
+  return committeeEmail(await store.getCommunityDirectory());
 }
 
 export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {
@@ -460,6 +472,62 @@ export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {
  */
 export function getCommunityDirectory(): Promise<CommunityDirectory> {
   return store.getCommunityDirectory();
+}
+
+/**
+ * * Edición del directorio (Administración → Directorio). Las Server Actions revisan antes el permiso
+ * * con `directoryAccess()`; con Supabase, la base lo vuelve a exigir.
+ */
+export function saveDirectoryGroup(id: string | null, input: ContactGroupInput): Promise<ChangeResult> {
+  return store.saveDirectoryGroup(id, input);
+}
+
+export function deleteDirectoryGroup(id: string): Promise<ChangeResult> {
+  return store.deleteDirectoryGroup(id);
+}
+
+export function saveDirectoryContact(groupId: string, id: string | null, input: ContactInput): Promise<ChangeResult> {
+  return store.saveDirectoryContact(groupId, id, input);
+}
+
+export function deleteDirectoryContact(id: string): Promise<ChangeResult> {
+  return store.deleteDirectoryContact(id);
+}
+
+export function saveDirectoryLink(id: string | null, input: CommunityLinkInput): Promise<ChangeResult> {
+  return store.saveDirectoryLink(id, input);
+}
+
+export function deleteDirectoryLink(id: string): Promise<ChangeResult> {
+  return store.deleteDirectoryLink(id);
+}
+
+export function saveDirectoryNote(id: string | null, input: CommunityNoteInput): Promise<ChangeResult> {
+  return store.saveDirectoryNote(id, input);
+}
+
+export function deleteDirectoryNote(id: string): Promise<ChangeResult> {
+  return store.deleteDirectoryNote(id);
+}
+
+export function saveBankAccount(input: BankAccount): Promise<ChangeResult> {
+  return store.saveBankAccount(input);
+}
+
+export function updateDirectoryGroupPhone(id: string, phone: string | undefined): Promise<ChangeResult> {
+  return store.updateDirectoryGroupPhone(id, phone);
+}
+
+export function updateDirectoryContactBasics(id: string, input: ContactBasicsInput): Promise<ChangeResult> {
+  return store.updateDirectoryContactBasics(id, input);
+}
+
+export function moveDirectoryContact(id: string, offset: -1 | 1): Promise<ChangeResult> {
+  return store.moveDirectoryContact(id, offset);
+}
+
+export function updateDirectoryNoteText(id: string, text: string): Promise<ChangeResult> {
+  return store.updateDirectoryNoteText(id, text);
 }
 
 export { demoDefaultResident, demoResidentByUnit, demoStaffMember } from "./store/memory";

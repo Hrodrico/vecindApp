@@ -36,7 +36,7 @@ import {
 import { currentForUnit } from "@/lib/parking";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
-import { isContractedToggle } from "@/lib/features";
+import { isContractedToggle, togglePermission } from "@/lib/features";
 import { formatMoment, formatRange, localTime, zonedToUtc } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
 import { can, isRole, roleLabels } from "@/lib/roles";
@@ -370,6 +370,8 @@ export async function setModuleEnabledAction(_prev: ActionResult, formData: Form
     return { status: "error", message: "Tu perfil no puede cambiar los módulos." };
   const key = String(formData.get("key") ?? "");
   if (!isContractedToggle(site, key)) return { status: "error", message: "Ese módulo no está contratado." };
+  if (!can(resident.role, togglePermission(key)))
+    return { status: "error", message: `${toggleLabel(key)} lo enciende o apaga la administración.` };
   const enabled = formData.get("enabled") === "true";
   await setToggleEnabled(key, enabled);
   // * refresh() no basta: el cambio afecta al layout (la navegación), no solo a la página actual.

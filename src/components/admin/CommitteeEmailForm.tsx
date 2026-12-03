@@ -15,7 +15,11 @@ type Props = {
   action: ResultAction;
 };
 
-/** Correo compartido del comité (no son cuentas de la app): recibe copia de las solicitudes. */
+/**
+ * Correo compartido del comité (no son cuentas de la app): recibe copia de las solicitudes. Se guarda en
+ * el grupo del comité del directorio, así hay un solo lugar. Lo cambian el comité, la administración y el
+ * super administrador.
+ */
 export function CommitteeEmailForm({ email, copyEnabled, action }: Props) {
   const [state, formAction, pending] = useActionState(action, idle);
   useNotifyResult(state);
@@ -30,7 +34,7 @@ export function CommitteeEmailForm({ email, copyEnabled, action }: Props) {
         defaultValue={email ?? ""}
         placeholder="comite@ejemplo.cl"
         autoComplete="off"
-        hint="El correo que lee todo el comité. Déjalo vacío para no enviar copias."
+        hint="El correo que lee todo el comité; es el mismo de su grupo en el directorio. Déjalo vacío para no enviar copias."
       />
       {copyEnabled && !email && (
         <p role="status" className="text-sm font-medium text-danger">

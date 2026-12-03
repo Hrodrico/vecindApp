@@ -1,0 +1,93 @@
+"use client";
+
+import { useActionState } from "react";
+import { controlClass, TextField } from "@/components/ui/FormField";
+import { FormMessage } from "@/components/ui/FormMessage";
+import type { DirectoryAction, DirectoryField } from "./types";
+
+type Props = {
+  /** Server Action que recibe los campos y `hidden`. */
+  action: DirectoryAction;
+  /** Datos fijos, ej: `{ id }` del contacto que se edita. */
+  hidden?: Record<string, string>;
+  fields: DirectoryField[];
+  submitLabel: string;
+  /** Prefijo de los ids: varios formularios conviven en la página. */
+  idPrefix: string;
+};
+
+/**
+ * Formulario del directorio (grupo, contacto, enlace, información útil, cuenta bancaria). El servidor
+ * valida con lib/directory.ts y devuelve el error de cada campo, que se marca en rojo.
+ */
+export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPrefix }: Props) {
+  const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
+
+  return (
+    <form action={formAction} noValidate className="space-y-4">
+      {Object.entries(hidden).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {fields.map((field) => {
+        const id = `${idPrefix}-${field.name}`;
+        const label = field.optional ? (
+          <>
+            {field.label} <span className="font-normal text-muted">(opcional)</span>
+          </>
+        ) : (
+          field.label
+        );
+        if (field.multiline) {
+          const error = errors[field.name];
+          return (
+            <div key={field.name}>
+              <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+                {label}
+              </label>
+              <textarea
+                id={id}
+                name={field.name}
+                rows={4}
+                defaultValue={field.value}
+                maxLength={field.maxLength}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${id}-error` : undefined}
+                className={`${controlClass(error)} h-auto py-3`}
+              />
+              {error && (
+                <p id={`${id}-error`} className="mt-1 text-sm font-medium text-danger">
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+        }
+        return (
+          <TextField
+            key={field.name}
+            id={id}
+            name={field.name}
+            type={field.type ?? "text"}
+            inputMode={field.type === "tel" ? "tel" : field.type === "email" ? "email" : undefined}
+            autoComplete="off"
+            label={label}
+            hint={field.hint}
+            placeholder={field.placeholder}
+            defaultValue={field.value}
+            maxLength={field.maxLength}
+            error={errors[field.name]}
+          />
+        );
+      })}
+      <FormMessage state={state} />
+      <button
+        type="submit"
+        disabled={pending}
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
+      >
+        {pending ? "Guardando…" : submitLabel}
+      </button>
+    </form>
+  );
+}

@@ -12,7 +12,13 @@ import type {
   AuditAction,
   AuditEntry,
   BusySlot,
+  BankAccount,
   CommunityDirectory,
+  CommunityLinkInput,
+  CommunityNoteInput,
+  ContactBasicsInput,
+  ContactGroupInput,
+  ContactInput,
   Member,
   Membership,
   ParkingReservation,
@@ -231,10 +237,35 @@ export type DataStore = {
   deleteUpcomingEvent(id: string): Promise<void>;
   /** Directorio de la comunidad (contactos, cuenta para pagos, documentos e información útil). */
   getCommunityDirectory(): Promise<CommunityDirectory>;
-  getDisabledToggles(): Promise<readonly string[]>;
+  /**
+   * Directorio completo (administración y super administrador; con Supabase, RLS lo exige). Un `id`
+   * null crea; si no, edita.
+   */
+  saveDirectoryGroup(id: string | null, input: ContactGroupInput): Promise<ChangeResult>;
+  deleteDirectoryGroup(id: string): Promise<ChangeResult>;
+  saveDirectoryContact(groupId: string, id: string | null, input: ContactInput): Promise<ChangeResult>;
+  deleteDirectoryContact(id: string): Promise<ChangeResult>;
+  saveDirectoryLink(id: string | null, input: CommunityLinkInput): Promise<ChangeResult>;
+  deleteDirectoryLink(id: string): Promise<ChangeResult>;
+  saveDirectoryNote(id: string | null, input: CommunityNoteInput): Promise<ChangeResult>;
+  deleteDirectoryNote(id: string): Promise<ChangeResult>;
+  saveBankAccount(input: BankAccount): Promise<ChangeResult>;
+  /**
+   * Cambios simples: también el comité con "El comité edita el directorio" (con Supabase, funciones de
+   * la base que revisan el perfil y la sección).
+   */
+  updateDirectoryGroupPhone(id: string, phone: string | undefined): Promise<ChangeResult>;
+  updateDirectoryContactBasics(id: string, input: ContactBasicsInput): Promise<ChangeResult>;
+  moveDirectoryContact(id: string, offset: -1 | 1): Promise<ChangeResult>;
+  updateDirectoryNoteText(id: string, text: string): Promise<ChangeResult>;
+  /** Apagados (lo contratado parte encendido) y encendidos (las secciones que parten apagadas). */
+  getToggleState(): Promise<ToggleState>;
   setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void>;
-  /** Correo compartido del comité (copia de las solicitudes); null si no se ha cargado. */
-  getCommitteeEmail(): Promise<string | null>;
-  /** Lo cambia la gestión (null lo borra). Con Supabase, set_committee_email() exige el perfil. */
+  /**
+   * Correo del grupo del comité en el directorio (null lo borra). Lo cambian el comité, la administración
+   * y el super administrador; con Supabase, set_committee_email() exige el perfil.
+   */
   setCommitteeEmail(email: string | null): Promise<ChangeResult>;
 };
+
+export type ToggleState = { disabled: readonly string[]; enabled: readonly string[] };

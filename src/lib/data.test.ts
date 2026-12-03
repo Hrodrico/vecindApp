@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { activeSite } from "@/sites";
-import { featureParents } from "@/lib/features";
+import { featureParents, isOptInToggle } from "@/lib/features";
 import type { FeatureKey } from "@/types/site";
 import {
   cancelParkingReservation,
@@ -47,6 +47,13 @@ import {
   confirmMaintenance,
   getHousehold,
   getCommitteeEmail,
+  getCommunityDirectory,
+  moveDirectoryContact,
+  saveBankAccount,
+  saveDirectoryContact,
+  saveDirectoryNote,
+  updateDirectoryContactBasics,
+  updateDirectoryNoteText,
   setCommitteeEmail,
 } from "./data";
 
@@ -145,7 +152,55 @@ describe("módulos", () => {
     );
     expect(communityFeatures.every((key) => !features[key])).toBe(true);
     await setToggleEnabled("community", true);
-    expect(await getEnabledFeatures()).toEqual(activeSite.config.features);
+    // * Vuelven como estaban: las que parten apagadas siguen apagadas.
+    expect(await getEnabledFeatures()).toEqual(
+      Object.fromEntries(
+        Object.entries(activeSite.config.features).map(([key, on]) => [key, on && !isOptInToggle(key as FeatureKey)]),
+      ),
+    );
+  });
+
+  it.runIf(activeSite.config.features.communityCommitteeEdits)(
+    "las secciones que parten apagadas se encienden y se apagan",
+    async () => {
+      expect((await getEnabledFeatures()).communityCommitteeEdits).toBe(false);
+      await setToggleEnabled("communityCommitteeEdits", true);
+      expect((await getEnabledFeatures()).communityCommitteeEdits).toBe(true);
+      await setToggleEnabled("communityCommitteeEdits", false);
+      expect((await getEnabledFeatures()).communityCommitteeEdits).toBe(false);
+    },
+  );
+});
+
+describe("directorio", () => {
+  it("edita grupos, contactos, información útil y la cuenta", async () => {
+    const before = await getCommunityDirectory();
+    const group = before.groups[0];
+    expect(await saveDirectoryContact(group.id, null, { name: "Nueva Demo", role: "Vocal" })).toEqual({ ok: true });
+    const added = (await getCommunityDirectory()).groups[0].contacts.at(-1);
+    expect(added).toMatchObject({ name: "Nueva Demo", role: "Vocal" });
+
+    await updateDirectoryContactBasics(added?.id ?? "", { phone: "+56 9 1234 5678" });
+    const updated = (await getCommunityDirectory()).groups[0].contacts.at(-1);
+    expect(updated).toMatchObject({ name: "Nueva Demo", phone: "+56 9 1234 5678", role: undefined });
+
+    await moveDirectoryContact(added?.id ?? "", -1);
+    const contacts = (await getCommunityDirectory()).groups[0].contacts;
+    expect(contacts.at(-2)?.name).toBe("Nueva Demo");
+
+    await saveBankAccount({ holder: "H", taxId: "11.111.111-1", bank: "B", accountType: "T", accountNumber: "1" });
+    expect((await getCommunityDirectory()).bankAccount?.bank).toBe("B");
+
+    await saveDirectoryNote(null, { title: "Nota", text: "Texto" });
+    const note = (await getCommunityDirectory()).notes.at(-1);
+    await updateDirectoryNoteText(note?.id ?? "", "Otro texto");
+    expect((await getCommunityDirectory()).notes.at(-1)).toMatchObject({ title: "Nota", text: "Otro texto" });
+  });
+
+  it("quien lee no cambia el directorio guardado", async () => {
+    const directory = await getCommunityDirectory();
+    directory.groups[0].title = "Cambiado";
+    expect((await getCommunityDirectory()).groups[0].title).not.toBe("Cambiado");
   });
 });
 
@@ -556,9 +611,11 @@ describe("personas de una vivienda (certificado de residencia)", () => {
     expect(household.every((person) => "name" in person && !("email" in person))).toBe(true);
   });
 
-  it("guarda y borra el correo del comité", async () => {
+  it("guarda y borra el correo del comité en su grupo del directorio", async () => {
     expect(await setCommitteeEmail("comite@example.com")).toEqual({ ok: true });
     expect(await getCommitteeEmail()).toBe("comite@example.com");
+    const group = (await getCommunityDirectory()).groups.find((g) => g.key === "committee");
+    expect(group?.email).toBe("comite@example.com");
     await setCommitteeEmail(null);
     expect(await getCommitteeEmail()).toBeNull();
   });

@@ -1,15 +1,17 @@
-import type { CommunityDirectory } from "@/types/content";
+import type { DirectoryFile } from "@/types/content";
 import { optional, quote } from "./sql.ts";
 
 /**
  * SQL que reemplaza el directorio de un condominio en la base. Lo usan el seed (directorio ficticio
  * de `demo.ts`) y `npm run db:directory` (el real de `private/<id>/directory.json`, para el remoto).
  *
- * * Borra antes lo que haya: se puede volver a correr cuando cambie el archivo.
+ * * Borra antes lo que haya: se puede volver a correr cuando cambie el archivo. El `id` de cada grupo
+ * * queda como su clave (ej: "committee", el grupo que recibe la copia de las solicitudes).
+ * ! Pisa lo editado desde la app (Administración → Directorio): actualiza antes el .json.
  * ! Solo importa: no lee archivos ni usa alias (`@/`) en tiempo de ejecución, porque el script lo
  * ! corre Node directamente.
  */
-export function buildDirectorySql(communityId: string, directory: CommunityDirectory): string {
+export function buildDirectorySql(communityId: string, directory: DirectoryFile): string {
   const c = quote(communityId);
   const groups = directory.groups.map((group, index) => {
     const contacts = group.contacts.map(
@@ -17,8 +19,8 @@ export function buildDirectorySql(communityId: string, directory: CommunityDirec
         `    (${c}, g, ${quote(contact.name)}, ${optional(contact.role)}, ${optional(contact.unitLabel)}, ${optional(contact.phone)}, ${optional(contact.email)}, ${order})`,
     );
     return [
-      `  insert into public.directory_groups (community_id, title, email, phone, sort_order)`,
-      `    values (${c}, ${quote(group.title)}, ${optional(group.email)}, ${optional(group.phone)}, ${index})`,
+      `  insert into public.directory_groups (community_id, key, title, email, phone, sort_order)`,
+      `    values (${c}, ${quote(group.id)}, ${quote(group.title)}, ${optional(group.email)}, ${optional(group.phone)}, ${index})`,
       "    returning id into g;",
       ...(contacts.length
         ? [

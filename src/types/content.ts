@@ -168,6 +168,7 @@ export type Member = { resident: Resident; units: Unit[] };
 
 /** Persona de contacto de la comunidad (comité, administración, mayordomía). */
 export type Contact = {
+  id: string;
   name: string;
   /** Cargo, ej: "Presidenta" o "Tesorero". */
   role?: string;
@@ -181,6 +182,8 @@ export type Contact = {
 /** Grupo del directorio, ej: Comité, Administración, Conserjería. */
 export type ContactGroup = {
   id: string;
+  /** Clave estable del grupo, ej: "committee" (el del comité recibe la copia de las solicitudes). */
+  key?: string;
   title: string;
   /** Contacto del grupo como tal (ej: correo del comité o teléfono de conserjería). */
   email?: string;
@@ -220,6 +223,27 @@ export type CommunityDirectory = {
   links: CommunityLink[];
   notes: CommunityNote[];
 };
+
+/**
+ * Directorio como se escribe a mano (`private/<id>/directory.json` y `demo.ts`): el `id` de cada grupo
+ * es su clave (ej: "committee") y los contactos no llevan id (la base o el modo demo se lo asignan).
+ */
+export type DirectoryFile = Omit<CommunityDirectory, "groups"> & {
+  groups: (Omit<ContactGroup, "key" | "contacts"> & { contacts: Omit<Contact, "id">[] })[];
+};
+
+/** Datos de un contacto que edita la administración (ya validados y normalizados). */
+export type ContactInput = Omit<Contact, "id">;
+
+/** Lo que el comité puede cambiar de un contacto (con "El comité edita el directorio"). */
+export type ContactBasicsInput = Pick<Contact, "role" | "unitLabel" | "phone">;
+
+/** Datos de un grupo que edita la administración. */
+export type ContactGroupInput = Pick<ContactGroup, "title" | "email" | "phone">;
+
+/** Enlace o información útil, sin su id. */
+export type CommunityLinkInput = Omit<CommunityLink, "id">;
+export type CommunityNoteInput = Omit<CommunityNote, "id">;
 
 /** Relación de una persona con su vivienda (mismos valores que `unit_relation` en la base). */
 export type UnitRelation = "owner" | "owner_spouse" | "tenant" | "other";

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Geist } from "next/font/google";
@@ -60,7 +61,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         {/* * Notificaciones de toda la app (ej: "Patente BBCC-12 agregada"): una sola vez, aquí. */}
         <Toaster />
-        <FlashToast cookie={FLASH_COOKIE} />
+        {/* ! Lee la URL (usePathname): en su Suspense, o las rutas con parámetros no regeneran su esqueleto. */}
+        <Suspense fallback={null}>
+          <FlashToast cookie={FLASH_COOKIE} />
+        </Suspense>
         {/* Visitas y páginas vistas en el panel de Vercel (Analytics); fuera de Vercel no envía nada. */}
         <Analytics />
       </body>

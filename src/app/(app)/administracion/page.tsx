@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getCommitteeEmail, getEnabledFeatures, getEnabledModules } from "@/lib/data";
-import { featureParents } from "@/lib/features";
+import { directoryAccess } from "@/lib/directory";
+import { featureParents, togglePermission } from "@/lib/features";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -15,6 +16,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
 import { setCommitteeEmailAction } from "./actions";
 import { AUDIT_HREF } from "./auditoria/view";
+import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { features } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
@@ -60,7 +62,11 @@ async function AdminContent() {
 
   // * Solo los módulos contratados: los demás los activa quien mantiene la app, en la config.
   const keys = (Object.keys(site.modules) as ModuleKey[]).filter((key) => site.modules[key]);
-  const featureKeys = (Object.keys(site.features) as FeatureKey[]).filter((key) => site.features[key]);
+  // * Lo que este perfil puede encender (ej: "El comité edita el directorio" solo la administración).
+  const featureKeys = (Object.keys(site.features) as FeatureKey[]).filter(
+    (key) => site.features[key] && can(resident.role, togglePermission(key)),
+  );
+  const directory = site.modules.community ? directoryAccess(resident.role, enabledFeatures) : null;
 
   return (
     <div className="space-y-8">
@@ -96,6 +102,27 @@ async function AdminContent() {
               <span className="block font-semibold">Personas, viviendas y patentes</span>
               <span className="block text-sm text-muted">
                 Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas.
+              </span>
+            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+          </Link>
+        </section>
+      )}
+      {directory && (
+        <section aria-labelledby="directorio" className="space-y-3">
+          <h2 id="directorio" className="text-lg font-semibold">
+            Directorio
+          </h2>
+          <Link
+            href={DIRECTORY_HREF}
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+          >
+            <span>
+              <span className="block font-semibold">Contactos, cuenta y documentos de {site.labels.community}</span>
+              <span className="block text-sm text-muted">
+                {directory === "full"
+                  ? "Edita contactos, la cuenta del condominio, documentos e información útil."
+                  : "Cambia teléfonos, cargos, el orden de los contactos y el texto de la información útil."}
               </span>
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />

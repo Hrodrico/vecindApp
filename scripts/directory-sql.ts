@@ -10,7 +10,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildDirectorySql } from "../src/sites/directory-sql.ts";
 import { communityGuardSql } from "../src/sites/sql.ts";
-import type { CommunityDirectory } from "../src/types/content.ts";
+import type { DirectoryFile } from "../src/types/content.ts";
 
 const siteId = process.env.SITE_ID;
 if (!siteId || !/^[a-z0-9-]+$/.test(siteId)) {
@@ -19,9 +19,9 @@ if (!siteId || !/^[a-z0-9-]+$/.test(siteId)) {
 }
 
 const folder = join(process.cwd(), "private", siteId);
-const directory = JSON.parse(await readFile(join(folder, "directory.json"), "utf8")) as CommunityDirectory;
+const directory = JSON.parse(await readFile(join(folder, "directory.json"), "utf8")) as DirectoryFile;
 if (!Array.isArray(directory.groups) || !Array.isArray(directory.links) || !Array.isArray(directory.notes)) {
-  console.error("directory.json debe tener groups, links y notes (ver CommunityDirectory en src/types/content.ts).");
+  console.error("directory.json debe tener groups, links y notes (ver DirectoryFile en src/types/content.ts).");
   process.exit(1);
 }
 

@@ -1,5 +1,5 @@
 import type { Site } from "@/sites";
-import type { CommunityDirectory, Resident, ResidentRole, Unit } from "@/types/content";
+import type { DirectoryFile, Resident, ResidentRole, Unit } from "@/types/content";
 
 /**
  * ! Datos ficticios solo para el modo demo (sin login ni base de datos). Las viviendas y
@@ -54,11 +54,8 @@ const staff: Resident[] = [
 
 export const residents: Resident[] = [...neighbors, ...spouses, ...staff];
 
-/** Correo compartido ficticio del comité: copia de las solicitudes (ej: certificado de residencia). */
-export const committeeEmail = "comite@demo.invalid";
-
 /** Directorio ficticio: los datos reales no se versionan (el repo es público). */
-export const directory: CommunityDirectory = {
+export const directory: DirectoryFile = {
   groups: [
     {
       id: "committee",

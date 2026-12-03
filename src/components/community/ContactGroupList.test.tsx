@@ -8,10 +8,10 @@ const groups: ContactGroup[] = [
     id: "committee",
     title: "Comité",
     email: "comite@demo.invalid",
-    contacts: [{ name: "Ana Demo", role: "Presidenta", unitLabel: "Casa 1" }],
+    contacts: [{ id: "c1", name: "Ana Demo", role: "Presidenta", unitLabel: "Casa 1" }],
   },
   { id: "concierge", title: "Conserjería", phone: "+56 9 0000 0002", contacts: [] },
-  { id: "admin", title: "Administración", contacts: [{ name: "Juan Demo", phone: "+56 9 0000 0001" }] },
+  { id: "admin", title: "Administración", contacts: [{ id: "c2", name: "Juan Demo", phone: "+56 9 0000 0001" }] },
 ];
 
 describe("ContactGroupList", () => {

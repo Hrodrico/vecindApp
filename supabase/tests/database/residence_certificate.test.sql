@@ -46,9 +46,9 @@ select throws_ok(
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated"}', true);
 select lives_ok($$select public.set_committee_email('comite@demo.invalid')$$, 'el comité sí');
 select is(
-  (select committee_email::text from public.community_settings where community_id = 'test-condo'),
+  (select email from public.directory_groups where community_id = 'test-condo' and key = 'committee'),
   'comite@demo.invalid',
-  'y queda guardado para las copias'
+  'y queda en el grupo del comité del directorio (lo crea si no existe)'
 );
 
 select * from finish();

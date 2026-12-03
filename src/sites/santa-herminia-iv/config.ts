@@ -58,6 +58,8 @@ export const config: SiteConfig = {
   features: {
     communityDocuments: true,
     communityInfo: true,
+    // * El comité edita lo simple del directorio (teléfonos, cargos); parte apagado y lo enciende la administración.
+    communityCommitteeEdits: true,
     // * Escanear el QR de la cédula al registrar una visita (llena el RUT; usa la cámara del celular).
     visitorsIdScan: true,
     // * Mantención: correos de aviso y "A mí también me pasa" (se apagan desde Administración).
@@ -65,7 +67,7 @@ export const config: SiteConfig = {
     maintenanceSupport: true,
     // * Solicitudes: pedir el certificado de residencia desde la app (correo a la administración).
     residenceCertificate: true,
-    // * Copia de las solicitudes al correo compartido del comité (se carga en Administración).
+    // * Copia de las solicitudes al correo del grupo del comité en el directorio (se edita en Administración).
     requestsCommitteeCopy: true,
   },
   labels: {

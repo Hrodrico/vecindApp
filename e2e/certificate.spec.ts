@@ -53,7 +53,10 @@ test.describe("certificado de residencia", () => {
         await expect(page.getByText("En el modo demo no se envían correos")).toBeVisible();
         return;
       }
-      const committee = config.features.requestsCommitteeCopy ? demo.committeeEmail : undefined;
+      // * El correo del comité es el de su grupo en el directorio.
+      const committee = config.features.requestsCommitteeCopy
+        ? demo.directory.groups.find((group) => group.id === "committee")?.email
+        : undefined;
       const copy = committee ? " con copia al comité" : "";
       await expect(notification(page, `Solicitud enviada a la administración${copy}`)).toBeVisible();
       // * El correo real (Mailpit): ya escrito, con copia al comité y la respuesta a quien lo pidió.

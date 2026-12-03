@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isContractedToggle, resolveToggles } from "./features";
+import { isContractedToggle, isOptInToggle, resolveToggles, togglePermission } from "./features";
 
 const contracted = {
   modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
   features: {
     communityDocuments: true,
     communityInfo: false,
+    communityCommitteeEdits: true,
     visitorsIdScan: true,
     maintenanceEmails: true,
     maintenanceSupport: true,
@@ -21,6 +22,7 @@ describe("resolveToggles", () => {
       features: {
         communityDocuments: true,
         communityInfo: false,
+        communityCommitteeEdits: false,
         visitorsIdScan: true,
         maintenanceEmails: true,
         maintenanceSupport: true,
@@ -40,6 +42,7 @@ describe("resolveToggles", () => {
     expect(resolveToggles(contracted, ["community"]).features).toEqual({
       communityDocuments: false,
       communityInfo: false,
+      communityCommitteeEdits: false,
       visitorsIdScan: true,
       maintenanceEmails: true,
       maintenanceSupport: true,
@@ -57,6 +60,34 @@ describe("resolveToggles", () => {
 
   it("una sección no contratada sigue apagada aunque nadie la apague", () => {
     expect(resolveToggles(contracted, []).features.communityInfo).toBe(false);
+  });
+});
+
+describe("secciones que parten apagadas", () => {
+  it("siguen apagadas hasta que alguien las enciende", () => {
+    expect(isOptInToggle("communityCommitteeEdits")).toBe(true);
+    expect(isOptInToggle("communityDocuments")).toBe(false);
+    expect(resolveToggles(contracted, []).features.communityCommitteeEdits).toBe(false);
+    expect(resolveToggles(contracted, [], ["communityCommitteeEdits"]).features.communityCommitteeEdits).toBe(true);
+  });
+
+  it("se apagan con su módulo aunque estén encendidas", () => {
+    expect(
+      resolveToggles(contracted, ["community"], ["communityCommitteeEdits"]).features.communityCommitteeEdits,
+    ).toBe(false);
+  });
+
+  it("no se encienden si no están contratadas", () => {
+    const notContracted = { ...contracted, features: { ...contracted.features, communityCommitteeEdits: false } };
+    expect(resolveToggles(notContracted, [], ["communityCommitteeEdits"]).features.communityCommitteeEdits).toBe(false);
+  });
+});
+
+describe("togglePermission", () => {
+  it("lo que da permisos al comité lo decide la administración; lo demás, la gestión", () => {
+    expect(togglePermission("communityCommitteeEdits")).toBe("directory:manage");
+    expect(togglePermission("parking")).toBe("modules:manage");
+    expect(togglePermission("requestsCommitteeCopy")).toBe("modules:manage");
   });
 });
 

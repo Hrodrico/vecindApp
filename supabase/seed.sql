@@ -3,7 +3,7 @@
 
 -- * Santa Herminia IV (santa-herminia-iv)
 insert into public.communities (id, name, time_zone) values ('santa-herminia-iv', 'Santa Herminia IV', 'America/Santiago');
-insert into public.community_settings (community_id, committee_email) values ('santa-herminia-iv', 'comite@demo.invalid');
+insert into public.community_settings (community_id) values ('santa-herminia-iv');
 
 insert into public.units (community_id, code, label) values
   ('santa-herminia-iv', 'casa-1', 'Casa 1'),
@@ -234,20 +234,20 @@ do $directory$
 declare
   g uuid;
 begin
-  insert into public.directory_groups (community_id, title, email, phone, sort_order)
-    values ('santa-herminia-iv', 'Comité', 'comite@demo.invalid', null, 0)
+  insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
+    values ('santa-herminia-iv', 'committee', 'Comité', 'comite@demo.invalid', null, 0)
     returning id into g;
   insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
     ('santa-herminia-iv', g, 'Vecina demo 1', 'Presidenta', 'Casa 1', null, null, 0),
     ('santa-herminia-iv', g, 'Vecino demo 2', 'Tesorero', 'Casa 2', null, null, 1),
     ('santa-herminia-iv', g, 'Vecino demo 3', 'Secretario', 'Casa 3', null, null, 2);
-  insert into public.directory_groups (community_id, title, email, phone, sort_order)
-    values ('santa-herminia-iv', 'Administración', null, null, 1)
+  insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
+    values ('santa-herminia-iv', 'administration', 'Administración', null, null, 1)
     returning id into g;
   insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
     ('santa-herminia-iv', g, 'Administrador demo', null, null, '+56 9 0000 0001', 'administracion@demo.invalid', 0);
-  insert into public.directory_groups (community_id, title, email, phone, sort_order)
-    values ('santa-herminia-iv', 'Conserjería', null, '+56 9 0000 0002', 2)
+  insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
+    values ('santa-herminia-iv', 'concierge', 'Conserjería', null, '+56 9 0000 0002', 2)
     returning id into g;
 end;
 $directory$;
