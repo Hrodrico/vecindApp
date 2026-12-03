@@ -15,6 +15,8 @@ import {
 } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
+import { ClearableField } from "@/components/ui/ClearableField";
+import { ComboboxField } from "@/components/ui/ComboboxField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { IdScanner } from "./IdScanner";
@@ -160,7 +162,13 @@ export function VisitorEntryForm({
         ...(firstName && { firstName: undefined }),
         ...(lastName && { lastName: undefined }),
       }));
-      setKnown(firstName ? "Leímos el RUT y el nombre de la cédula. Revisa tildes y ñ." : undefined);
+      setKnown(
+        firstName
+          ? "Leímos el RUT y el nombre de la cédula. Revisa tildes y ñ."
+          : "De la cédula solo leímos el RUT: escribe el nombre y los apellidos.",
+      );
+      // * Sin nombre, el cursor queda donde hay que escribirlo (una visita conocida lo completa igual).
+      if (!firstName) requestAnimationFrame(() => document.getElementById("visitor-first-name")?.focus());
       lookup({ rut });
     },
     [lookup, setValues, setErrors],
@@ -196,24 +204,19 @@ export function VisitorEntryForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <SelectField
+      <ComboboxField
         id="visitor-unit"
         name="unitId"
         label="Vivienda a la que va"
+        placeholder="Escribe el número, ej: 14"
+        options={units}
         value={values.unitId}
         error={errors.unitId}
-        onChange={(e) => change("unitId", e.target.value)}
-        onBlur={() => validate("unitId")}
-      >
-        <option value="" disabled>
-          Elige la vivienda
-        </option>
-        {units.map((unit) => (
-          <option key={unit.value} value={unit.value}>
-            {unit.label}
-          </option>
-        ))}
-      </SelectField>
+        clearLabel="Borrar la vivienda"
+        emptyMessage="Ninguna vivienda coincide."
+        onValueChange={(value) => change("unitId", value)}
+        onBlur={(unitId) => validate("unitId", { ...values, unitId })}
+      />
 
       <fieldset>
         <legend className="mb-1 block text-sm font-semibold">Tipo</legend>
@@ -290,7 +293,7 @@ export function VisitorEntryForm({
           />
         ) : (
           <>
-            <TextField
+            <ClearableField
               id="visitor-first-name"
               name="firstName"
               label="Nombre"
@@ -298,10 +301,12 @@ export function VisitorEntryForm({
               maxLength={60}
               value={values.firstName}
               error={errors.firstName}
-              onChange={(e) => change("firstName", nameInput(e.target.value))}
+              filter={nameInput}
+              clearLabel="Borrar el nombre"
+              onValueChange={(value) => change("firstName", value)}
               onBlur={() => validate("firstName")}
             />
-            <TextField
+            <ClearableField
               id="visitor-last-name"
               name="lastName"
               label="Apellido"
@@ -309,7 +314,9 @@ export function VisitorEntryForm({
               maxLength={60}
               value={values.lastName}
               error={errors.lastName}
-              onChange={(e) => change("lastName", nameInput(e.target.value))}
+              filter={nameInput}
+              clearLabel="Borrar el apellido"
+              onValueChange={(value) => change("lastName", value)}
               onBlur={() => validate("lastName")}
             />
             <div>

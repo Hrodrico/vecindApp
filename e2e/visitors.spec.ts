@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
 import { config, demo, goToSection, notification, openSections } from "./site";
@@ -19,6 +19,12 @@ function fixtureFor(projectName: string) {
   };
 }
 
+/** Escribe el número de la vivienda (el atajo de conserjería) y la elige en la lista. */
+async function chooseUnit(page: Page, label: string) {
+  await page.getByRole("combobox", { name: "Vivienda a la que va" }).fill(label.replace(/\D/g, ""));
+  await page.getByRole("listbox").getByRole("option", { name: label, exact: true }).click();
+}
+
 test.describe("visitas", () => {
   test.skip(!config.modules.visitors, "El condominio no tiene el registro de visitas.");
 
@@ -29,7 +35,7 @@ test.describe("visitas", () => {
     await goToSection(page, config.labels.visitors);
     await expect(page).toHaveURL(/\/visitas$/);
 
-    await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });
+    await chooseUnit(page, unit.label);
     await page.getByLabel("Nombre", { exact: true }).fill(visitor);
     await page.getByLabel("Apellido", { exact: true }).fill("Prueba");
     await page.getByLabel("RUT", { exact: true }).fill("12.345.678-5");
@@ -56,7 +62,7 @@ test.describe("visitas", () => {
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
 
-    await page.getByLabel("Vivienda a la que va").selectOption({ label: otherUnit.label });
+    await chooseUnit(page, otherUnit.label);
     await page.getByLabel("Nombre", { exact: true }).fill(name);
     await page.getByLabel("Apellido", { exact: true }).fill("Pasaporte");
     await page.getByLabel("Es extranjero (sin RUT chileno)").check();
@@ -77,7 +83,7 @@ test.describe("visitas", () => {
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
 
-    await page.getByLabel("Vivienda a la que va").selectOption({ label: otherUnit.label });
+    await chooseUnit(page, otherUnit.label);
     await page.getByRole("radio", { name: "Repartidor" }).check();
     await page.getByLabel(/Registrar sin identificar/).check();
     await expect(page.getByText(/no se podrá saber quién entró/)).toBeVisible();
@@ -100,7 +106,7 @@ test.describe("visitas", () => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
-    await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });
+    await chooseUnit(page, unit.label);
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Rut`);
     await page.getByLabel("Apellido", { exact: true }).fill("Prueba");
     const rut = page.getByLabel("RUT", { exact: true });
@@ -126,7 +132,7 @@ test.describe("visitas", () => {
     const { unit, otherUnit, visitor } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
-    await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });
+    await chooseUnit(page, unit.label);
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Vecino`);
     await page.getByLabel("Apellido", { exact: true }).fill("Prueba");
     await page.getByLabel("RUT", { exact: true }).fill("11.111.111-1");
@@ -192,7 +198,7 @@ test.describe("visitas: mejoras", () => {
     const spot = spots[spots.length - 5 - (testInfo.project.name === "mobile" ? 0 : 1)];
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
-    await page.getByLabel("Vivienda a la que va").selectOption({ label: otherUnit.label });
+    await chooseUnit(page, otherUnit.label);
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Auto`);
     await page.getByLabel("Apellido", { exact: true }).fill("Prueba");
     await page.getByLabel("RUT", { exact: true }).fill("11.111.111-1");
@@ -240,7 +246,7 @@ test.describe("visitas: mejoras", () => {
     const rut = testInfo.project.name === "mobile" ? "22.222.222-2" : "33.333.333-3";
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
-    await page.getByLabel("Vivienda a la que va").selectOption({ label: unit.label });
+    await chooseUnit(page, unit.label);
     await page.getByLabel("Nombre", { exact: true }).fill(`${visitor}Frecuente`);
     await page.getByLabel("Apellido", { exact: true }).fill("Soto");
     await page.getByLabel("RUT", { exact: true }).fill(rut);

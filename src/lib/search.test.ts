@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesSearch, normalizeSearch, searchWords } from "./search";
+import { exactOption, matchesSearch, normalizeSearch, searchOptions, searchWords } from "./search";
 
 describe("búsqueda", () => {
   it("normaliza sin tildes, en minúsculas y con un solo espacio", () => {
@@ -15,5 +15,24 @@ describe("búsqueda", () => {
     expect(matchesSearch("casa 7 jose perez bbcc12", ["perez", "bbcc12"])).toBe(true);
     expect(matchesSearch("casa 7 jose perez", ["soto"])).toBe(false);
     expect(matchesSearch(undefined, [])).toBe(true);
+  });
+
+  const units = ["Casa 1", "Casa 14", "Casa 114", "Casa 140", "Depto 14B"].map((label) => ({ label }));
+  const labels = (options: { label: string }[]) => options.map((option) => option.label);
+
+  it("ordena las opciones por número: el mismo, luego los que empiezan con él y al final el resto", () => {
+    expect(labels(searchOptions(units, "14"))).toEqual(["Casa 14", "Depto 14B", "Casa 140", "Casa 114"]);
+    expect(labels(searchOptions(units, "casa 14"))).toEqual(["Casa 14", "Casa 140", "Casa 114"]);
+    expect(labels(searchOptions(units, ""))).toEqual(labels(units));
+    expect(searchOptions(units, "99")).toEqual([]);
+  });
+
+  it("elige la opción solo si no hay duda", () => {
+    expect(exactOption(units, "1")?.label).toBe("Casa 1");
+    expect(exactOption(units, "casa 140")?.label).toBe("Casa 140");
+    expect(exactOption(units, "depto")?.label).toBe("Depto 14B");
+    // * "14" está en la Casa 14 y en el Depto 14B: no se adivina.
+    expect(exactOption(units, "14")).toBeUndefined();
+    expect(exactOption(units, "casa")).toBeUndefined();
   });
 });
