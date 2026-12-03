@@ -1,26 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { idCardFromMrz, idCardFromQr, sameIdCard, type IdCardData } from "@/lib/id-card";
+import { formatRut } from "@/lib/rut";
 import { CloseIcon } from "@/components/ui/icons";
+import { createMrzReader, type MrzReader } from "./mrz-reader";
 
 type Props = {
-  /** Lee el RUT desde el texto del QR (null si no es una cédula). */
-  parse: (text: string) => string | null;
-  onScan: (rut: string) => void;
+  onScan: (card: IdCardData) => void;
 };
 
 type DetectorLike = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 
+/** Cuánto se sigue buscando el nombre en la MRZ después de leer el QR, antes de seguir solo con el RUT. */
+const NAME_WAIT_MS = 6000;
+
+const START_MESSAGE = "Apunta la cámara al reverso de la cédula: el código QR y las 3 líneas de abajo.";
+
 /**
- * Escanea el QR de la cédula con la cámara trasera, en el mismo celular y sin servicios externos:
- * usa el lector del navegador si existe (Chrome en Android) y si no, jsqr (Safari en iPhone).
- * * La cámara se apaga al leer, al cerrar o al salir de la página.
+ * Escanea el reverso de la cédula con la cámara trasera, en el mismo celular y sin servicios externos:
+ * - el QR (solo el RUT), con el lector del navegador si existe (Chrome en Android) o con jsqr (Safari);
+ * - la MRZ (RUT y nombre), con OCR. Un nombre se acepta tras dos lecturas iguales: no tiene dígito de control.
+ * Si el QR se lee primero, sigue buscando el nombre unos segundos o hasta "Usar solo el RUT".
+ * * Ninguna imagen se guarda ni sale del celular. La cámara se apaga al leer, al cerrar o al salir.
  */
-export function IdScanner({ parse, onScan }: Props) {
+export function IdScanner({ onScan }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  // * El lector de la MRZ se prepara una vez y sirve para cada escaneo mientras el formulario esté abierto.
+  const readerRef = useRef<Promise<MrzReader | null> | null>(null);
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState("Apunta la cámara al código QR del reverso de la cédula.");
+  const [message, setMessage] = useState(START_MESSAGE);
+  const [qrCard, setQrCard] = useState<IdCardData | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -29,13 +40,56 @@ export function IdScanner({ parse, onScan }: Props) {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  useEffect(
+    () => () => {
+      readerRef.current?.then((reader) => reader?.terminate());
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!open) return;
     let stream: MediaStream | undefined;
     let frame = 0;
     let stopped = false;
+    let fromQr: IdCardData | null = null;
+    let qrAt = 0;
+    let previous: IdCardData | null = null;
+    let reading = false;
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d", { willReadFrequently: true });
+
+    const finish = (card: IdCardData) => {
+      if (stopped) return;
+      stopped = true;
+      onScan(card);
+      setOpen(false);
+    };
+
+    // * Si el OCR no carga (sin conexión la primera vez), el escáner sigue con el QR.
+    readerRef.current ??= createMrzReader().catch(() => null);
+    let reader: MrzReader | null | undefined;
+    readerRef.current.then((ready) => {
+      reader = ready;
+    });
+
+    /** Lee la MRZ de a un cuadro a la vez: el OCR tarda más que un cuadro del video. */
+    const readMrz = (video: HTMLVideoElement) => {
+      if (!reader || reading) return;
+      reading = true;
+      reader
+        .read(video)
+        .then((lines) => {
+          const card = idCardFromMrz(lines);
+          if (!card || (fromQr && card.rut !== fromQr.rut)) return;
+          if (sameIdCard(previous, card)) finish(card);
+          previous = card;
+        })
+        .catch(() => {})
+        .finally(() => {
+          reading = false;
+        });
+    };
 
     async function start() {
       try {
@@ -55,28 +109,42 @@ export function IdScanner({ parse, onScan }: Props) {
       const jsQR = detector ? null : (await import("jsqr")).default;
 
       const scan = async () => {
-        if (stopped || !video.videoWidth) {
-          if (!stopped) frame = requestAnimationFrame(scan);
+        if (stopped) return;
+        if (!video.videoWidth) {
+          frame = requestAnimationFrame(scan);
           return;
         }
-        let text: string | undefined;
-        if (detector) {
-          text = (await detector.detect(video).catch(() => []))[0]?.rawValue;
-        } else if (jsQR && context) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          context.drawImage(video, 0, 0);
-          text = jsQR(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)?.data;
-        }
-        if (text) {
-          const rut = parse(text);
-          if (rut) {
-            onScan(rut);
-            setOpen(false);
-            return;
+        if (!fromQr) {
+          let text: string | undefined;
+          if (detector) {
+            text = (await detector.detect(video).catch(() => []))[0]?.rawValue;
+          } else if (jsQR && context) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0);
+            text = jsQR(
+              context.getImageData(0, 0, canvas.width, canvas.height).data,
+              canvas.width,
+              canvas.height,
+            )?.data;
           }
-          setMessage("Ese código no es el de una cédula. Busca el QR del reverso.");
+          if (text) {
+            const card = idCardFromQr(text);
+            if (!card) {
+              setMessage("Ese código no es el de una cédula. Busca el QR del reverso.");
+            } else if (reader === null) {
+              // * Sin lector de nombres: basta con el RUT.
+              return finish(card);
+            } else {
+              fromQr = card;
+              qrAt = Date.now();
+              setQrCard(card);
+              setMessage(`RUT ${formatRut(card.rut)} leído. Ahora enfoca las 3 líneas de abajo para leer el nombre.`);
+            }
+          }
         }
+        if (fromQr && Date.now() - qrAt > NAME_WAIT_MS) return finish(fromQr);
+        readMrz(video);
         frame = requestAnimationFrame(scan);
       };
       frame = requestAnimationFrame(scan);
@@ -88,14 +156,15 @@ export function IdScanner({ parse, onScan }: Props) {
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [open, parse, onScan]);
+  }, [open, onScan]);
 
   return (
     <>
       <button
         type="button"
         onClick={() => {
-          setMessage("Apunta la cámara al código QR del reverso de la cédula.");
+          setMessage(START_MESSAGE);
+          setQrCard(null);
           setOpen(true);
         }}
         className="min-h-11 shrink-0 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100"
@@ -132,6 +201,18 @@ export function IdScanner({ parse, onScan }: Props) {
         <p role="status" className="mt-3 text-sm">
           {message}
         </p>
+        {qrCard && (
+          <button
+            type="button"
+            onClick={() => {
+              onScan(qrCard);
+              setOpen(false);
+            }}
+            className="mt-3 min-h-11 w-full rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface"
+          >
+            Usar solo el RUT
+          </button>
+        )}
       </dialog>
     </>
   );

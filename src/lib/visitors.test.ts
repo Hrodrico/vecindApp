@@ -7,7 +7,6 @@ import {
   matchesVisitorQuery,
   overstaySlots,
   parseVisitorEntry,
-  rutFromIdCardQr,
   visitorOccupancy,
   visitorStay,
   type VisitorFormFields,
@@ -240,20 +239,6 @@ describe("plazo de una visita", () => {
   it("no extiende si otra reserva ya ocupa el estacionamiento", () => {
     const meanwhile = reservation("entremedio", "2026-12-01T15:05:00Z", "2026-12-01T16:00:00Z", { unitId: "casa-2" });
     expect(extendedStay(own, [own, meanwhile], 1, now)).toBeNull();
-  });
-});
-
-describe("rutFromIdCardQr", () => {
-  it("lee el RUT del enlace del Registro Civil", () => {
-    expect(
-      rutFromIdCardQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&type=CEDULA&serial=123&mrz=456"),
-    ).toBe("12345678-5");
-  });
-
-  it("ignora un QR que no es de una cédula o con un RUT inválido", () => {
-    expect(rutFromIdCardQr("https://example.com/otro")).toBeNull();
-    expect(rutFromIdCardQr("hola")).toBeNull();
-    expect(rutFromIdCardQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-9")).toBeNull();
   });
 });
 

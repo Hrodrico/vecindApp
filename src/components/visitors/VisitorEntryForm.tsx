@@ -3,13 +3,8 @@
 import { useActionState, useCallback, useState } from "react";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
-import {
-  parseVisitorEntry,
-  rutFromIdCardQr,
-  type FieldErrors,
-  type VisitorField,
-  type VisitorFormFields,
-} from "@/lib/visitors";
+import type { IdCardData } from "@/lib/id-card";
+import { parseVisitorEntry, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -137,9 +132,21 @@ export function VisitorEntryForm({
 
   // * Estable (useCallback): el escáner reinicia la cámara si cambia.
   const onScan = useCallback(
-    (rut: string) => {
-      setValues((current) => ({ ...current, rut: formatRut(rut) }));
-      setErrors((current) => ({ ...current, rut: undefined }));
+    ({ rut, firstName, lastName }: IdCardData) => {
+      // * El nombre viene de la MRZ (si se leyó): sin tildes ni ñ, por eso se pide revisarlo.
+      setValues((current) => ({
+        ...current,
+        rut: formatRut(rut),
+        firstName: firstName ?? current.firstName,
+        lastName: lastName ?? current.lastName,
+      }));
+      setErrors((current) => ({
+        ...current,
+        rut: undefined,
+        ...(firstName && { firstName: undefined }),
+        ...(lastName && { lastName: undefined }),
+      }));
+      setKnown(firstName ? "Leímos el RUT y el nombre de la cédula. Revisa tildes y ñ." : undefined);
       lookup({ rut });
     },
     [lookup, setValues, setErrors],
@@ -288,7 +295,7 @@ export function VisitorEntryForm({
           </label>
           {idScan && !foreign && (
             <div className="mt-2">
-              <IdScanner parse={rutFromIdCardQr} onScan={onScan} />
+              <IdScanner onScan={onScan} />
             </div>
           )}
         </div>
