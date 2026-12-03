@@ -728,6 +728,11 @@ isOneToOne: false
               "ends_at": string,"spot_id": string,"starts_at": string
             }[]
                            },
+"people_last_sign_in":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "last_sign_in_at": string,"person_id": string
+            }[]
+                           },
 "purge_old_audit_log":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
