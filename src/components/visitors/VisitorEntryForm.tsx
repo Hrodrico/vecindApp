@@ -240,7 +240,7 @@ export function VisitorEntryForm({
           ))}
         </div>
         {allowsUnidentified && (
-          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+          <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"
               name="unidentified"
@@ -344,7 +344,7 @@ export function VisitorEntryForm({
                   if (!values.firstName) lookup({ rut });
                 }}
               />
-              <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+              <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   name="foreignDocument"
@@ -429,7 +429,7 @@ export function VisitorEntryForm({
                 if (!values.firstName && !unidentified) lookup({ plate });
               }}
             />
-            <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+            <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 name="foreignPlate"
