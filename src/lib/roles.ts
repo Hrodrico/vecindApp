@@ -9,6 +9,7 @@ export type Permission =
   | "parking:view-all"
   | "parking:cancel-any"
   | "residents:manage"
+  | "staff:manage"
   | "visitors:manage"
   | "wall:publish"
   | "wall:moderate";
@@ -41,6 +42,8 @@ const grants: Record<Permission, ResidentRole[]> = {
   "parking:cancel-any": ["concierge", "admin"],
   // * Mantención de vecinos: personas, viviendas, perfiles de vecinos y patentes (datos personales: solo administración).
   "residents:manage": ["admin"],
+  // * Sección Personal: cuentas de conserjería y administración, y cuándo ingresó cada una y el comité.
+  "staff:manage": [],
   // * Registrar ingresos y salidas de visitas y ver las de todas las viviendas.
   "visitors:manage": ["concierge", "admin"],
   // * Publicar en el muro y manejar sus etiquetas y el próximo evento.

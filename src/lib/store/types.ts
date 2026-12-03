@@ -111,8 +111,13 @@ export type DataStore = {
    * Supabase, vacío si el perfil no puede manejar patentes de otras viviendas.
    */
   getUnitShortNames(): Promise<{ unitId: string; name: string }[]>;
-  /** Crea una persona y la deja en una vivienda. */
-  createPerson(input: PersonInput, membership: Membership): Promise<ChangeResult & { id?: string }>;
+  /** Crea una persona y la deja en una vivienda; sin `membership`, una cuenta de personal (no vive en el condominio). */
+  createPerson(input: PersonInput, membership?: Membership): Promise<ChangeResult & { id?: string }>;
+  /**
+   * Último ingreso a la app de cada persona que ya entró (id → fecha ISO). Con Supabase, vacío salvo para
+   * el super administrador (`people_last_sign_in()`).
+   */
+  getLastSignIns(): Promise<Record<string, string>>;
   updatePerson(personId: string, input: PersonInput): Promise<ChangeResult>;
   /** Dar de baja (no ingresa; se conserva su historial) o reactivar. */
   setPersonActive(personId: string, active: boolean): Promise<ChangeResult>;

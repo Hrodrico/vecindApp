@@ -18,8 +18,8 @@
     "db:residents": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/residents-sql.ts",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "test:e2e:supabase": "supabase db reset && E2E_BACKEND=supabase playwright test",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .prettierignore.local",
+    "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .prettierignore.local"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -102,8 +102,14 @@ export function getVehicles(): Promise<Vehicle[]> {
   return store.getVehicles();
 }
 
-export function createPerson(input: PersonInput, membership: Membership): Promise<ChangeResult & { id?: string }> {
+/** Sin `membership`: una cuenta de personal, que no vive en el condominio. */
+export function createPerson(input: PersonInput, membership?: Membership): Promise<ChangeResult & { id?: string }> {
   return store.createPerson(input, membership);
+}
+
+/** Último ingreso a la app de cada persona (id → fecha ISO); solo lo ve el super administrador. */
+export function getLastSignIns(): Promise<Record<string, string>> {
+  return store.getLastSignIns();
 }
 
 export function updatePerson(personId: string, input: PersonInput): Promise<ChangeResult> {

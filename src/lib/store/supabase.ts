@@ -385,6 +385,7 @@ export const supabaseStore: DataStore = {
       .select("id")
       .single();
     if (error) return changeError("agregar a la persona", error);
+    if (!membership) return { ok: true, id: data.id };
     const linked = await this.setMembership(data.id, membership);
     if (!linked.ok) {
       // * Sin vivienda quedaría suelta: se deshace para que se pueda reintentar.
@@ -441,6 +442,15 @@ export const supabaseStore: DataStore = {
       p_relation: move.relation,
     });
     return error ? changeError("cambiar de vivienda", error) : { ok: true };
+  },
+
+  async getLastSignIns() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("people_last_sign_in");
+    if (error) fail("leer los últimos ingresos", error);
+    return Object.fromEntries(
+      (data ?? []).flatMap((row) => (row.last_sign_in_at ? [[row.person_id, row.last_sign_in_at]] : [])),
+    );
   },
 
   async getUnitShortNames() {
