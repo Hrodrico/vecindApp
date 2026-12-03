@@ -155,7 +155,7 @@ export function setMaintenanceSupport(requestId: string, personId: string, suppo
 export function addMaintenanceComment(
   requestId: string,
   body: MaintenanceComment["body"],
-  author: { id: string; name: string },
+  author: { id: string; name: string; manager: boolean },
 ): Promise<ChangeResult> {
   return store.addMaintenanceComment(requestId, body, author);
 }
@@ -168,12 +168,8 @@ export function editOwnMaintenance(
   return store.editOwnMaintenance(requestId, personId, input);
 }
 
-export function withdrawOwnMaintenance(
-  requestId: string,
-  personId: string,
-  author: { name: string },
-): Promise<ChangeResult> {
-  return store.withdrawOwnMaintenance(requestId, personId, author);
+export function withdrawOwnMaintenance(requestId: string, personId: string): Promise<ChangeResult> {
+  return store.withdrawOwnMaintenance(requestId, personId);
 }
 
 export function confirmMaintenance(

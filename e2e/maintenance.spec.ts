@@ -58,10 +58,15 @@ test.describe("mantención", () => {
       const list = page.getByRole("list", { name: "Solicitudes" });
       await expect(list.getByRole("link", { name: new RegExp(common) })).toBeVisible();
       await expect(list.getByRole("link", { name: new RegExp(privateTitle) })).toHaveCount(0);
+      // * Ni sabe quién la reportó (evita conflictos entre vecinos).
+      await page.goto(commonUrl);
+      await expect(page.getByRole("heading", { level: 1, name: common })).toBeVisible();
+      await expect(page.getByText(/Reportó:/)).toHaveCount(0);
 
       // * La administración la resuelve con proveedor y costo.
       await actAs(page, { role: "admin" });
       await page.goto(commonUrl);
+      await expect(page.getByText(/Reportó: \S/)).toBeVisible();
       await page.getByRole("button", { name: `Gestionar "${common}"` }).click();
       await page.getByRole("button", { name: "Cambiar estado" }).click();
       const panel = page.getByRole("region", { name: "Cambiar estado" });

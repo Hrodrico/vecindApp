@@ -29,9 +29,9 @@ set local role authenticated;
 -- * Ana (Casa 1) reporta una común y una de su casa; no puede reportar por otra casa.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
 select lives_ok(
-  $$insert into public.maintenance_requests (id, community_id, title, category, scope, reporter_id, reporter_name)
+  $$insert into public.maintenance_requests (id, community_id, title, category, scope, reporter_id)
     values ('00000000-0000-0000-0000-0000000000e1', 'test-condo', 'Luminaria quemada', 'lighting', 'common',
-            '00000000-0000-0000-0000-0000000000b2', 'Otra persona')$$,
+            '00000000-0000-0000-0000-0000000000b2')$$,
   'una vecina reporta un problema común'
 );
 select lives_ok(
@@ -47,8 +47,8 @@ select throws_ok(
 );
 reset role;
 select is(
-  (select reporter_name from public.maintenance_requests where id = '00000000-0000-0000-0000-0000000000e1'),
-  'Ana Demo',
+  (select reporter_id::text from public.maintenance_requests where id = '00000000-0000-0000-0000-0000000000e1'),
+  '00000000-0000-0000-0000-0000000000b1',
   'quien reporta sale de la sesión y no se puede suplantar'
 );
 set local role authenticated;

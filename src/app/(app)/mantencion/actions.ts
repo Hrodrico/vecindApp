@@ -246,6 +246,7 @@ export async function commentMaintenanceAction(_prev: ActionResult, formData: Fo
   const result = await addMaintenanceComment(request.id, parsed.body, {
     id: session.resident.id,
     name: session.resident.name,
+    manager: viewer.manager,
   });
   if (!result.ok) return { status: "error", message: result.message };
   if (viewer.manager) await emailReporter(request, session, { kind: "reply", message: parsed.body });
@@ -282,7 +283,7 @@ export async function withdrawOwnMaintenanceAction(_prev: ActionResult, formData
   if (!session) return off;
   const request = await getMaintenanceRequest(field(formData, "id"), maintenanceViewer(session));
   if (!request) return { status: "error", message: "La solicitud ya no existe." };
-  const result = await withdrawOwnMaintenance(request.id, session.resident.id, { name: session.resident.name });
+  const result = await withdrawOwnMaintenance(request.id, session.resident.id);
   if (!result.ok) return { status: "error", message: result.message };
   return done(`Retiraste "${request.title}".`);
 }

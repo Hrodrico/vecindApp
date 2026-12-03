@@ -64,8 +64,8 @@ export function buildSeedSql(sites: Record<string, Site>): string {
         : []),
       ...(maintenance.length
         ? [
-            "insert into public.maintenance_requests (community_id, title, description, category, priority, scope, unit_id, reporter_id, reporter_name, status, assignee)",
-            `select ${c}, m.title, m.description, m.category, m.priority::public.maintenance_priority, m.scope::public.maintenance_scope, u.id, p.id, p.full_name, m.status::public.maintenance_status, m.assignee`,
+            "insert into public.maintenance_requests (community_id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee)",
+            `select ${c}, m.title, m.description, m.category, m.priority::public.maintenance_priority, m.scope::public.maintenance_scope, u.id, p.id, m.status::public.maintenance_status, m.assignee`,
             "from (values",
             `${maintenance.join(",\n")}`,
             ") as m (title, description, category, priority, scope, unit_code, email, status, assignee)",

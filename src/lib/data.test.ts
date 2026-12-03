@@ -489,11 +489,13 @@ describe("mantención (almacenamiento en memoria)", () => {
     expect((await editOwnMaintenance(id, "beto", edit)).ok).toBe(false);
     expect(await editOwnMaintenance(id, "ana", edit)).toEqual({ ok: true });
     expect(await getMaintenanceRequest(id, neighbor)).toMatchObject(edit);
-    expect(await withdrawOwnMaintenance(id, "ana", { name: "Ana" })).toEqual({ ok: true });
+    expect(await withdrawOwnMaintenance(id, "ana")).toEqual({ ok: true });
     expect(await getMaintenanceRequest(id, neighbor)).toMatchObject({
       status: "discarded",
       updates: [{ status: "discarded", note: "Retirada por quien la reportó." }],
     });
+    // * Sin su nombre: el historial lo ve todo el condominio.
+    expect((await getMaintenanceRequest(id, other))?.updates[0].authorName).toBeUndefined();
     expect((await editOwnMaintenance(id, "ana", edit)).ok).toBe(false);
   });
 
@@ -518,9 +520,23 @@ describe("mantención (almacenamiento en memoria)", () => {
 
   it("preguntas y respuestas en el detalle, con su autor", async () => {
     const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
-    expect(await addMaintenanceComment(id, "¿Cuándo vienen?", { id: "ana", name: "Ana" })).toEqual({ ok: true });
-    expect((await getMaintenanceRequest(id, manager))?.comments).toMatchObject([
-      { body: "¿Cuándo vienen?", authorId: "ana", authorName: "Ana" },
+    const ana = { id: "ana", name: "Ana", manager: false };
+    expect(await addMaintenanceComment(id, "¿Cuándo vienen?", ana)).toEqual({ ok: true });
+    await addMaintenanceComment(id, "El lunes", { id: "carla", name: "Carla", manager: true });
+    // * El nombre de un vecino no se guarda (lo leería todo el condominio); el de la gestión, sí.
+    const comments = (await getMaintenanceRequest(id, manager))?.comments;
+    expect(comments?.[0].authorName).toBeUndefined();
+    expect(comments).toMatchObject([
+      { body: "¿Cuándo vienen?", authorId: "ana" },
+      { body: "El lunes", authorId: "carla", authorName: "Carla" },
     ]);
+  });
+
+  it("quién reportó solo lo ve la gestión", async () => {
+    const id = await createMaintenanceRequest({ ...base, scope: "common" }, { id: "ana", name: "Ana" });
+    expect((await getMaintenanceRequest(id, manager))?.reporterName).toBe("Ana");
+    expect((await getMaintenanceRequest(id, other))?.reporterName).toBeUndefined();
+    const { requests } = await getMaintenanceRequests({ ...all, statuses: ["open"], viewer: other });
+    expect(requests.every((request) => request.reporterName === undefined)).toBe(true);
   });
 });

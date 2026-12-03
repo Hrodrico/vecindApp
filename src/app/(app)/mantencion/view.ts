@@ -99,7 +99,8 @@ export function maintenanceDetail(request: MaintenanceRequest, units: Unit[], no
     status: update.status,
     statusLabel: statusLabels[update.status],
     note: update.note,
-    byLine: [update.authorName, moment(update.createdAt, now)].filter(Boolean).join(" · "),
+    // * Sin nombre: lo anotó quien reportó (al retirarla o decir que no quedó resuelta).
+    byLine: [update.authorName ?? "Quien la reportó", moment(update.createdAt, now)].join(" · "),
   }));
   return {
     statusLabel: statusLabels[request.status],
@@ -133,8 +134,8 @@ export function maintenanceDetail(request: MaintenanceRequest, units: Unit[], no
 }
 
 /**
- * * La gestión ve los nombres. En una común (la ve todo el condominio) solo conversan quien reportó y la
- * * gestión, y el nombre de quien reportó no se muestra al resto; en una de vivienda, todos son de la casa.
+ * * Quién escribió: la base guarda el nombre solo si es de la gestión. Lo demás es de quien reportó (su
+ * * nombre solo lo ve la gestión) o de otra persona de esa vivienda. Al vecino, la gestión es "Gestión".
  */
 function commentAuthorLabel(
   comment: MaintenanceRequest["comments"][number],
@@ -142,8 +143,9 @@ function commentAuthorLabel(
   viewer: MaintenanceViewer,
 ): string {
   if (comment.authorId === viewer.id) return "Tú";
-  if (viewer.manager || request.scope === "unit") return comment.authorName ?? "Vecino";
-  return comment.authorId === request.reporterId ? "Quien la reportó" : "Gestión";
+  if (comment.authorName) return viewer.manager ? comment.authorName : "Gestión";
+  if (comment.authorId !== request.reporterId) return "Vecino de la vivienda";
+  return (viewer.manager && request.reporterName) || "Quien la reportó";
 }
 
 function gallery(request: MaintenanceRequest, kind: MaintenancePhoto["kind"], prefix: string) {

@@ -1,6 +1,6 @@
 -- * Tests de las mejoras de mantención (pgTAP): apoyos, preguntas, editar o retirar, confirmar y correos.
 begin;
-select plan(15);
+select plan(18);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -20,9 +20,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c2', 'beto@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c5', 'carla@demo.invalid');
 -- * Una común y una de la Casa 1, reportadas por Ana (sin sesión: el seed respeta quien reporta).
-insert into public.maintenance_requests (id, community_id, title, category, scope, unit_id, reporter_id, reporter_name) values
-  ('00000000-0000-0000-0000-0000000000e1', 'test-condo', 'Luminaria', 'lighting', 'common', null, '00000000-0000-0000-0000-0000000000b1', 'Ana Demo'),
-  ('00000000-0000-0000-0000-0000000000e2', 'test-condo', 'Filtración', 'water', 'unit', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'Ana Demo');
+insert into public.maintenance_requests (id, community_id, title, category, scope, unit_id, reporter_id) values
+  ('00000000-0000-0000-0000-0000000000e1', 'test-condo', 'Luminaria', 'lighting', 'common', null, '00000000-0000-0000-0000-0000000000b1'),
+  ('00000000-0000-0000-0000-0000000000e2', 'test-condo', 'Filtración', 'water', 'unit', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1');
 
 set local role authenticated;
 
@@ -47,7 +47,11 @@ select throws_ok(
   $$select public.edit_own_maintenance('00000000-0000-0000-0000-0000000000e1', 'Cambiado', '', 'other', 'normal')$$,
   '42501', null, 'ni edita una ajena'
 );
-select is(public.maintenance_reporter_email('00000000-0000-0000-0000-0000000000e1'), null, 'ni ve el correo de quien reportó');
+select is_empty(
+  $$select * from public.maintenance_reporter('00000000-0000-0000-0000-0000000000e1')$$,
+  'ni sabe quién la reportó'
+);
+select hasnt_column('public', 'maintenance_requests', 'reporter_name', 'el nombre de quien reportó no queda en la solicitud');
 select is((select array_agg(e) from public.maintenance_alert_emails() e), array['oficina@demo.invalid'], 'los avisos van solo a la administración');
 
 -- * Ana edita la suya y pregunta; la gestión le responde.
@@ -61,8 +65,22 @@ select lives_ok(
     values ('test-condo', '00000000-0000-0000-0000-0000000000e2', '¿Cuándo vienen?')$$,
   'y pregunta'
 );
+select is(
+  (select author_name from public.maintenance_comments where request_id = '00000000-0000-0000-0000-0000000000e2'),
+  null,
+  'sin guardar su nombre (lo leería quien ve la solicitud)'
+);
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated"}', true);
-select is(public.maintenance_reporter_email('00000000-0000-0000-0000-0000000000e2'), 'ana@demo.invalid', 'la gestión obtiene el correo para avisarle');
+select results_eq(
+  $$select name, email from public.maintenance_reporter('00000000-0000-0000-0000-0000000000e2')$$,
+  $$values ('Ana Demo', 'ana@demo.invalid')$$,
+  'la gestión ve quién la reportó y su correo para avisarle'
+);
+select lives_ok(
+  $$insert into public.maintenance_comments (community_id, request_id, body)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000e2', 'Vamos el lunes')$$,
+  'la gestión responde'
+);
 select lives_ok(
   $$select public.change_maintenance_status('00000000-0000-0000-0000-0000000000e2', 'resolved', 'Listo')$$,
   'la gestión la resuelve'

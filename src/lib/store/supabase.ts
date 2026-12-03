@@ -134,7 +134,7 @@ async function storePhoto(
 
 // * Un solo literal (no concatenado): así supabase-js deduce el tipo de cada fila.
 const MAINTENANCE_COLUMNS =
-  "id, title, description, category, priority, scope, unit_id, reporter_id, reporter_name, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
+  "id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
 const MAINTENANCE_DETAIL_COLUMNS =
   `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount), maintenance_comments(id, body, author_id, author_name, created_at)` as const;
 
@@ -148,7 +148,6 @@ type MaintenanceRow = Pick<
   | "scope"
   | "unit_id"
   | "reporter_id"
-  | "reporter_name"
   | "status"
   | "assignee"
   | "created_at"
@@ -172,7 +171,6 @@ function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceReques
     scope: row.scope,
     unitId: row.unit_id ?? undefined,
     reporterId: row.reporter_id ?? undefined,
-    reporterName: row.reporter_name ?? undefined,
     status: row.status,
     assignee: row.assignee ?? undefined,
     createdAt: iso(row.created_at),
@@ -194,6 +192,14 @@ function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceReques
     supportCount: row.maintenance_supports.length,
     supportedByMe: row.maintenance_supports.some((support) => support.person_id === viewerId),
   };
+}
+
+/** Nombre y correo de quien reportó: la función solo responde a la gestión (al resto, nada). */
+async function maintenanceReporter(supabase: Supabase, requestId: string) {
+  const { data, error } = await supabase.rpc("maintenance_reporter", { p_id: requestId });
+  if (error) fail("leer quién reportó la solicitud", error);
+  const [reporter] = data ?? [];
+  return reporter ?? null;
 }
 
 /** Descarga una foto ya autorizada (su fila se leyó con RLS). */
@@ -461,6 +467,7 @@ export const supabaseStore: DataStore = {
     return { requests: data.map((row) => toMaintenance(row, viewer.id)), total: count ?? 0 };
   },
 
+  /** Quién reportó: nombre (y correo) solo para la gestión; al resto la base no se lo entrega. */
   async getMaintenanceRequest(id, viewer) {
     const supabase = await createSupabaseClient();
     // * Proveedor y costo vienen vacíos para quien no gestiona: RLS de maintenance_costs.
@@ -472,8 +479,10 @@ export const supabaseStore: DataStore = {
     if (!data) return null;
     // * La relación es por llave compuesta: llega como lista (de 0 o 1).
     const [cost] = data.maintenance_costs;
+    const reporter = viewer.manager ? await maintenanceReporter(supabase, id) : null;
     return {
       ...toMaintenance(data, viewer.id),
+      reporterName: reporter?.name ?? undefined,
       updates: data.maintenance_updates
         .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
         .map((u) => ({
@@ -582,9 +591,7 @@ export const supabaseStore: DataStore = {
 
   async getMaintenanceReporterEmail(requestId) {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.rpc("maintenance_reporter_email", { p_id: requestId });
-    if (error) fail("leer el correo de quien reportó", error);
-    return data ?? null;
+    return (await maintenanceReporter(supabase, requestId))?.email ?? null;
   },
 
   async getMaintenanceAlertEmails() {

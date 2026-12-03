@@ -120,15 +120,19 @@ export type DataStore = {
   addMaintenancePhoto(requestId: string, photo: NewPhoto, kind?: MaintenancePhotoKind): Promise<void>;
   /** "A mí también me pasa": apoya o quita el apoyo a una común pendiente. */
   setMaintenanceSupport(requestId: string, personId: string, supported: boolean): Promise<ChangeResult>;
-  /** Pregunta o respuesta (quien reportó, su vivienda o la gestión). */
-  addMaintenanceComment(requestId: string, body: string, author: { id: string; name: string }): Promise<ChangeResult>;
+  /** Pregunta o respuesta (quien reportó, su vivienda o la gestión). El nombre solo se guarda si es de la gestión. */
+  addMaintenanceComment(
+    requestId: string,
+    body: string,
+    author: { id: string; name: string; manager: boolean },
+  ): Promise<ChangeResult>;
   /** Quien reportó corrige o retira la suya mientras siga abierta. */
   editOwnMaintenance(
     requestId: string,
     personId: string,
     input: Pick<MaintenanceInput, "title" | "description" | "category" | "priority">,
   ): Promise<ChangeResult>;
-  withdrawOwnMaintenance(requestId: string, personId: string, author: { name: string }): Promise<ChangeResult>;
+  withdrawOwnMaintenance(requestId: string, personId: string): Promise<ChangeResult>;
   /** ¿Quedó resuelto? Quien reportó confirma o reabre; la gestión la cierra definitivamente. */
   confirmMaintenance(
     requestId: string,

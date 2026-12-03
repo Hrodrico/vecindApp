@@ -3,6 +3,12 @@
  * * retirar la propia, confirmar si quedó resuelto y los correos de aviso.
  */
 
+/**
+ * ! Quién reportó no lo ve el resto del condominio (evita conflictos entre vecinos): RLS no oculta
+ * ! columnas, así que el nombre sale de la tabla y solo lo entrega maintenance_reporter() a la gestión.
+ */
+alter table public.maintenance_requests drop column reporter_name;
+
 -- * "A mí también me pasa": vecinos que apoyan un problema común pendiente en vez de reportarlo de nuevo.
 create table public.maintenance_supports (
   community_id text not null,
@@ -80,7 +86,10 @@ create trigger maintenance_comments_audit_fields before insert or update on publ
 create trigger maintenance_comments_audit_log after insert or update or delete on public.maintenance_comments
   for each row execute function public.write_audit_log();
 
--- * El autor de las preguntas también lo pone la base desde la sesión (como en el historial).
+/**
+ * * El autor de las preguntas también lo pone la base desde la sesión (como en el historial). El nombre
+ * * se guarda solo si escribe la gestión: el de un vecino (quien reportó) lo leería todo el condominio.
+ */
 create or replace function public.set_maintenance_author() returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -90,7 +99,6 @@ declare
 begin
   if tg_table_name = 'maintenance_requests' and tg_op = 'UPDATE' then
     new.reporter_id := old.reporter_id;
-    new.reporter_name := old.reporter_name;
     if new.status is distinct from old.status then
       if new.status = 'in_progress' and new.started_at is null then new.started_at := now(); end if;
       if new.status in ('resolved', 'discarded') then new.resolved_at := now(); end if;
@@ -114,10 +122,9 @@ begin
   end if;
   if tg_table_name = 'maintenance_requests' then
     new.reporter_id := p.id;
-    new.reporter_name := p.full_name;
   else
     new.author_id := p.id;
-    new.author_name := p.full_name;
+    new.author_name := case when p.role in ('committee', 'admin', 'superadmin') then p.full_name end;
   end if;
   return new;
 end;
@@ -227,14 +234,14 @@ begin
 end;
 $$;
 
-/** * Correo de quien reportó, para avisarle cambios. Solo lo pide la gestión. */
-create function public.maintenance_reporter_email(p_id uuid) returns text
+/** * Nombre y correo de quien reportó (para mostrarlo y avisarle cambios). Solo la gestión. */
+create function public.maintenance_reporter(p_id uuid) returns table (name text, email text)
 language sql stable security definer
 set search_path = ''
 as $$
-  select p.email::text
+  select p.full_name, case when p.active then p.email::text end
   from public.maintenance_requests r
-  join public.people p on p.id = r.reporter_id and p.active
+  join public.people p on p.id = r.reporter_id
   where r.id = p_id
     and r.community_id = public.current_community_id()
     and public.has_any_role('{committee,admin,superadmin}');
@@ -254,6 +261,6 @@ as $$
 $$;
 
 revoke execute on function public.edit_own_maintenance, public.withdraw_own_maintenance, public.confirm_maintenance,
-  public.maintenance_reporter_email, public.maintenance_alert_emails from public, anon;
+  public.maintenance_reporter, public.maintenance_alert_emails from public, anon;
 grant execute on function public.edit_own_maintenance, public.withdraw_own_maintenance, public.confirm_maintenance,
-  public.maintenance_reporter_email, public.maintenance_alert_emails to authenticated;
+  public.maintenance_reporter, public.maintenance_alert_emails to authenticated;

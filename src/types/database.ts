@@ -239,14 +239,14 @@ isOneToOne: false
                   ]
                 },"maintenance_requests": {
                   Row: {
-                    "assignee": string | null,"category": string,"community_id": string,"confirmed_at": string | null,"confirmed_by_reporter": boolean | null,"created_at": string,"created_by": string | null,"description": string,"id": string,"priority": Database["public"]['Enums']["maintenance_priority"],"reporter_id": string | null,"reporter_name": string | null,"resolved_at": string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at": string | null,"status": Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id": string | null,"updated_at": string,"updated_by": string | null
+                    "assignee": string | null,"category": string,"community_id": string,"confirmed_at": string | null,"confirmed_by_reporter": boolean | null,"created_at": string,"created_by": string | null,"description": string,"id": string,"priority": Database["public"]['Enums']["maintenance_priority"],"reporter_id": string | null,"resolved_at": string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at": string | null,"status": Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee"?: string | null,"category": string,"community_id": string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"reporter_name"?: string | null,"resolved_at"?: string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "assignee"?: string | null,"category": string,"community_id": string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"resolved_at"?: string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "assignee"?: string | null,"category"?: string,"community_id"?: string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"reporter_name"?: string | null,"resolved_at"?: string | null,"scope"?: Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title"?: string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "assignee"?: string | null,"category"?: string,"community_id"?: string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"resolved_at"?: string | null,"scope"?: Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title"?: string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -706,8 +706,10 @@ isOneToOne: false
 "maintenance_alert_emails":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
-"maintenance_reporter_email":
-{ Args: { "p_id": string }; Returns: string
+"maintenance_reporter":
+{ Args: { "p_id": string }; Returns: {
+              "email": string,"name": string
+            }[]
                            },
 "move_person":
 { Args: { "p_from_unit": string,"p_person_id": string,"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined

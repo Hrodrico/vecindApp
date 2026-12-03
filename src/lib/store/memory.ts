@@ -97,7 +97,8 @@ function forViewer({ supporters, ...request }: StoredMaintenance, viewer: Mainte
     supportCount: supporters.length,
     supportedByMe: supporters.includes(viewer.id),
   };
-  return viewer.manager ? copy : { ...copy, cost: undefined };
+  // * Como en la base: quién reportó y el costo solo los ve la gestión.
+  return viewer.manager ? copy : { ...copy, cost: undefined, reporterName: undefined };
 }
 
 function findMaintenance(id: string): StoredMaintenance | undefined {
@@ -359,7 +360,8 @@ export const memoryStore: DataStore = {
       id: crypto.randomUUID(),
       body,
       authorId: author.id,
-      authorName: author.name,
+      // * Como set_maintenance_author(): el nombre de un vecino lo leería todo el condominio.
+      authorName: author.manager ? author.name : undefined,
       createdAt: new Date().toISOString(),
     });
     return { ok: true };
@@ -374,7 +376,7 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
-  async withdrawOwnMaintenance(requestId, personId, author) {
+  async withdrawOwnMaintenance(requestId, personId) {
     const request = findMaintenance(requestId);
     if (!request || request.reporterId !== personId || request.status !== "open")
       return { ok: false, message: "Solo quien la reportó la retira, y mientras siga abierta." };
@@ -385,7 +387,6 @@ export const memoryStore: DataStore = {
       id: crypto.randomUUID(),
       status: "discarded",
       note: "Retirada por quien la reportó.",
-      authorName: author.name,
       createdAt: now,
     });
     return { ok: true };
@@ -408,7 +409,6 @@ export const memoryStore: DataStore = {
           id: crypto.randomUUID(),
           status: "open",
           note: answer.note || "Quien la reportó indica que no quedó resuelto.",
-          authorName: actor.name,
           createdAt: now,
         });
       }
