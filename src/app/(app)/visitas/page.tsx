@@ -10,6 +10,7 @@ import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import {
   MAX_VISITOR_NOTE,
+  visitorKindAllowsUnidentified,
   visitorKindCountsTowardLimit,
   visitorKindHints,
   visitorKindLabels,
@@ -125,6 +126,7 @@ async function StaffView({ now }: { now: Date }) {
             label: visitorKindLabels[kind],
             hint: visitorKindHints[kind],
             countsTowardLimit: visitorKindCountsTowardLimit[kind],
+            allowsUnidentified: visitorKindAllowsUnidentified[kind],
           }))}
           parkingOptions={visitorParkingOptions.map((option) => ({
             value: option,

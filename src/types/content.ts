@@ -74,8 +74,11 @@ export type ParkingReservation = {
  */
 export type BusySlot = Pick<ParkingReservation, "spotId" | "startsAt" | "endsAt">;
 
-/** Visita particular o maestro/empresa (construcción, aire acondicionado, mudanza). */
-export type VisitorKind = "visit" | "contractor";
+/**
+ * Visita particular, maestro/empresa (construcción, aire acondicionado, mudanza), repartidor (comida,
+ * paquetes) o transporte (Uber, taxi: deja o recoge a alguien).
+ */
+export type VisitorKind = "visit" | "contractor" | "delivery" | "ride";
 
 /** Dónde deja el vehículo: estacionamiento de visitas, el de la vivienda, afuera o sin vehículo. */
 export type VisitorParking = "visitor_spot" | "unit_parking" | "street" | "none";
@@ -84,10 +87,18 @@ export type VisitorParking = "visitor_spot" | "unit_parking" | "street" | "none"
 export type VisitorEntryInput = {
   unitId: string;
   kind: VisitorKind;
-  firstName: string;
-  lastName: string;
-  /** Sin puntos y con guion, ej: "12345678-5" (ver `normalizeRut`). */
-  /** RUT chileno, o `foreignId` si es extranjera sin RUT: siempre uno de los dos. */
+  /**
+   * Registro rápido de un repartidor o un transporte cuando hay apuro: sin nombre ni documento, pero
+   * con patente o `description`. Si después hay un problema, no se puede saber quién entró.
+   */
+  unidentified?: true;
+  /** Nombre y apellido: siempre, salvo `unidentified`. */
+  firstName?: string;
+  lastName?: string;
+  /**
+   * RUT chileno sin puntos y con guion (ej: "12345678-5", ver `normalizeRut`), o `foreignId` si es
+   * extranjera sin RUT: siempre uno de los dos, salvo `unidentified`.
+   */
   rut?: string;
   /** Pasaporte o documento de una persona extranjera (ej: "AAB123456"). */
   foreignId?: string;
@@ -97,6 +108,8 @@ export type VisitorEntryInput = {
   parking: VisitorParking;
   /** Solo con `parking: "visitor_spot"`. */
   spotId?: string;
+  /** Cómo reconocerlo si entra sin identificar (ej: "Rappi, bicicleta roja"). */
+  description?: string;
 };
 
 /**

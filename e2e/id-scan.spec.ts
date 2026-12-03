@@ -13,8 +13,9 @@ test("conserjería escanea la cédula y se completan el RUT y el nombre", async 
   await page.goto("/visitas");
   await page.getByRole("button", { name: "Escanear cédula" }).click();
   await expect(page.getByRole("dialog", { name: "Escanear cédula" })).toBeVisible();
-  // * La primera vez descarga el modelo (~10 MB, desde la propia app).
-  await expect(page.getByRole("dialog", { name: "Escanear cédula" })).toBeHidden({ timeout: 45_000 });
+  // * La primera vez descarga el modelo (~10 MB, desde la propia app). Al leerla avisa antes de cerrar.
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText(/Cédula leída/, { timeout: 45_000 });
+  await expect(page.getByRole("dialog", { name: "Escanear cédula" })).toBeHidden();
 
   await expect(page.getByLabel("RUT", { exact: true })).toHaveValue("12.345.678-5");
   await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue("Ana Maria");

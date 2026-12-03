@@ -66,6 +66,8 @@ type VisitorRow = Pick<
   | "id"
   | "unit_id"
   | "kind"
+  | "unidentified"
+  | "description"
   | "first_name"
   | "last_name"
   | "rut"
@@ -81,15 +83,17 @@ type VisitorRow = Pick<
 >;
 
 const VISITOR_COLUMNS =
-  "id, unit_id, kind, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes";
+  "id, unit_id, kind, unidentified, description, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes";
 
 function toVisitorEntry(row: VisitorRow): VisitorEntry {
   return {
     id: row.id,
     unitId: row.unit_id,
     kind: row.kind,
-    firstName: row.first_name,
-    lastName: row.last_name,
+    ...(row.unidentified && { unidentified: true }),
+    firstName: row.first_name ?? undefined,
+    lastName: row.last_name ?? undefined,
+    description: row.description ?? undefined,
     rut: row.rut ?? undefined,
     foreignId: row.foreign_id ?? undefined,
     phone: row.phone ?? undefined,
@@ -843,7 +847,12 @@ export const supabaseStore: DataStore = {
   async findLastVisitor({ plate, rut, foreignId }) {
     if (!plate && !rut && !foreignId) return null;
     const supabase = await createSupabaseClient();
-    let query = supabase.from("visitor_entries").select(VISITOR_COLUMNS).eq("community_id", communityId);
+    // * Un ingreso sin identificar no tiene datos que completar.
+    let query = supabase
+      .from("visitor_entries")
+      .select(VISITOR_COLUMNS)
+      .eq("community_id", communityId)
+      .eq("unidentified", false);
     if (plate) query = query.eq("plate", plate);
     else if (rut) query = query.eq("rut", rut);
     else query = query.eq("foreign_id", foreignId ?? "");
@@ -881,8 +890,10 @@ export const supabaseStore: DataStore = {
         community_id: communityId,
         unit_id: input.unitId,
         kind: input.kind,
-        first_name: input.firstName,
-        last_name: input.lastName,
+        unidentified: input.unidentified ?? false,
+        description: input.description ?? null,
+        first_name: input.firstName ?? null,
+        last_name: input.lastName ?? null,
         rut: input.rut ?? null,
         foreign_id: input.foreignId ?? null,
         phone: input.phone ?? null,

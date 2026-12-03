@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { documentSchema, optionalEmailSchema, optionalMobileSchema, requiredText } from "@/lib/form-schemas";
+import { documentSchema, optionalEmailSchema, optionalMobileSchema, personNameSchema } from "@/lib/form-schemas";
 import { can, requiresUnit, roles } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
 import type { Membership, Person, PersonInput, ResidentRole, Unit, UnitRelation, Vehicle } from "@/types/content";
@@ -144,7 +144,7 @@ export type ParsedPerson =
 export const MAX_PERSON_NAME = 100;
 
 export const personSchema = z.object({
-  name: requiredText("nombre", MAX_PERSON_NAME),
+  name: personNameSchema("nombre", MAX_PERSON_NAME),
   email: optionalEmailSchema,
   phone: optionalMobileSchema,
   role: z.enum(roles as [ResidentRole, ...ResidentRole[]], { error: "Elige un perfil." }),

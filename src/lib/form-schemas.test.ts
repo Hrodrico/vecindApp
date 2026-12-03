@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   documentSchema,
+  nameInput,
   optionalEmailSchema,
   optionalMobileSchema,
   plateSchema,
@@ -58,5 +59,12 @@ describe("documentSchema (RUT o documento extranjero)", () => {
   it("obligatorio en visitas; opcional en vecinos", () => {
     expect(documentSchema(false, true).safeParse("").success).toBe(false);
     expect(documentSchema(true, false).safeParse("")).toMatchObject({ success: true, data: {} });
+  });
+});
+
+describe("nameInput", () => {
+  it("quita números y signos, deja letras, espacios, apóstrofo y guion", () => {
+    expect(nameInput("Juan2 Pérez!")).toBe("Juan Pérez");
+    expect(nameInput("O'Higgins Peña-Soto")).toBe("O'Higgins Peña-Soto");
   });
 });

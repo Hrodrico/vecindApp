@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeEmail, normalizePhone, telHref, whatsappHref } from "./contact";
+import { normalizeEmail, normalizePhone, telHref, whatsappHref, phoneInput } from "./contact";
 
 describe("telHref", () => {
   it("quita espacios y conserva el +", () => {
@@ -29,5 +29,13 @@ describe("normalizePhone", () => {
     expect(normalizePhone("56912345678")).toBe("+56 9 1234 5678");
     expect(normalizePhone("9 1234 5678")).toBe("+56 9 1234 5678");
     expect(normalizePhone("1234")).toBeNull();
+  });
+});
+
+describe("phoneInput", () => {
+  it("deja números, espacios y un + al inicio", () => {
+    expect(phoneInput("+56 9 7214 5566")).toBe("+56 9 7214 5566");
+    expect(phoneInput("9-7214-5566 cel")).toBe("972145566 ");
+    expect(phoneInput("56+9")).toBe("569");
   });
 });
