@@ -82,7 +82,13 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
                 submitLabel="Guardar cuenta"
                 fields={[
                   { name: "holder", label: "Titular", value: directory.bankAccount?.holder, maxLength: 120 },
-                  { name: "taxId", label: "RUT del titular", value: directory.bankAccount?.taxId, maxLength: 20 },
+                  {
+                    name: "taxId",
+                    label: "RUT del titular",
+                    value: directory.bankAccount?.taxId,
+                    rut: true,
+                    placeholder: "12.345.678-5",
+                  },
                   { name: "bank", label: "Banco", value: directory.bankAccount?.bank, maxLength: 60 },
                   {
                     name: "accountType",

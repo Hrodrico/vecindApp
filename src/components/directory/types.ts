@@ -21,6 +21,8 @@ export type DirectoryField = {
   hint?: ReactNode;
   placeholder?: string;
   maxLength?: number;
+  /** Campo de RUT (`RutField`): solo números, puntos, guion y la K final, con una X para borrarlo. */
+  rut?: boolean;
 };
 
 /** Acciones del editor: las de un botón (borrar, mover) usan `ResultAction`. */

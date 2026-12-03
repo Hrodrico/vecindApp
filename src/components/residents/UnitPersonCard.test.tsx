@@ -44,6 +44,14 @@ describe("UnitPersonCard", () => {
     }
   });
 
+  it("en el RUT no deja escribir letras, salvo la K final", () => {
+    render(<UnitPersonCard {...props} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Editar datos" }));
+    fireEvent.change(screen.getByLabelText(/^RUT/), { target: { value: "1x2.345.678-5" } });
+    expect(screen.getByLabelText(/^RUT/)).toHaveValue("12.345.678-5");
+  });
+
   it("la propia cuenta no se quita ni se da de baja", () => {
     render(
       <UnitPersonCard
