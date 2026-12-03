@@ -682,6 +682,9 @@ isOneToOne: false
 "change_maintenance_status":
 { Args: { "p_amount"?: number,"p_assignee"?: string,"p_id": string,"p_note"?: string,"p_provider"?: string,"p_status": Database["public"]['Enums']["maintenance_status"] }; Returns: undefined
                            },
+"committee_edits_vehicles":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "confirm_maintenance":
 { Args: { "p_id": string,"p_note"?: string,"p_ok": boolean }; Returns: undefined
                            },
@@ -746,9 +749,17 @@ isOneToOne: false
 "set_toggle_enabled":
 { Args: { "p_enabled": boolean,"p_key": string }; Returns: undefined
                            },
+"short_name":
+{ Args: { "p_full_name": string }; Returns: string
+                           },
 "unit_household":
 { Args: { "p_unit_id": string }; Returns: {
               "foreign_id": string,"full_name": string,"id": string,"rut": string
+            }[]
+                           },
+"unit_short_names":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "short_name": string,"unit_id": string
             }[]
                            },
 "update_directory_contact_basics":
