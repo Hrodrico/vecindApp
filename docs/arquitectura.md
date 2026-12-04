@@ -242,6 +242,19 @@ La app está en pruebas, aún no sale a producción. Por decidir si se hacen y e
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `EMAIL_FROM_ADDRESS`: correos de la app (puede ser el mismo Gmail de Supabase Auth). En local, el Mailpit de Supabase (`127.0.0.1:54325`). Sin ellos no se envían correos.
 - `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: públicas por diseño (la privacidad la da RLS). La app nunca usa `SUPABASE_SECRET_KEY` para leer datos de vecinos: saltaría RLS.
 
+## Seguridad
+
+Estado revisado el 2026-12-04 (en código y en las cabeceras que responde Vercel). Lo pendiente está en "Pendientes por evaluar".
+
+- **Cabeceras** (`securityHeaders` en `next.config.ts`; en Next.js cumplen el papel de Helmet): `Content-Security-Policy` (scripts, estilos, imágenes y conexiones solo del propio dominio y de Vercel; `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` y `Permissions-Policy` (cámara solo desde la app; sin micrófono ni ubicación). Un recurso externo nuevo se agrega a la CSP (ver Cómo crecer).
+- **Datos:** RLS en todas las tablas y en los buckets, con tests pgTAP. La clave pública no da acceso a nada que el perfil no permita y la app nunca usa la clave secreta para leer datos.
+- **Permisos:** cada Server Action vuelve a revisar sesión y permiso (`can()`), aunque la UI oculte la acción. Next.js rechaza las Server Actions que llegan de otro origen (CSRF).
+- **Sin sesión:** las páginas redirigen a `/ingresar` y no entregan datos; las fotos se sirven con la sesión de quien las pide (`/muro/fotos/[id]`, `/solicitudes/mantencion/fotos/[id]`).
+- **Login:** código de un solo uso al correo, solo para correos habilitados (Auth Hook); sin contraseñas. Supabase limita los envíos y los intentos.
+- **CORS:** la app no ofrece una API a otros sitios y no agrega cabeceras CORS. Vercel agrega `Access-Control-Allow-Origin: *` a las páginas prerenderizadas: sin sesión solo traen el esqueleto, pero conviene cerrarlo antes de salir a producción.
+- **Dependencias:** Dependabot (`.github/dependabot.yml`); `npm audit --omit=dev` sin vulnerabilidades al revisarlo.
+- **Lo más débil hoy:** `'unsafe-inline'` en `script-src` (pasar a CSP con nonce) y la falta de respaldos de la base.
+
 ## Calidad mínima
 
 - **Accesibilidad:** HTML semántico, `alt` descriptivo en imágenes informativas, `aria-label` en botones de solo icono, foco visible, navegación por teclado, contraste suficiente con los colores del tema.
