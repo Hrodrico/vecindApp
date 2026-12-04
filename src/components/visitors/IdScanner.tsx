@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { idCardFromMrz, idCardFromQr, sameIdCard, type IdCardData } from "@/lib/id-card";
 import { formatRut } from "@/lib/rut";
 import { AlertCircleIcon, CameraIcon, CloseIcon } from "@/components/ui/icons";
+import { Spinner } from "@/components/ui/Spinner";
 import { createMrzReader, GUIDE, guideBox, looksLikeMrz, type MrzReader } from "./mrz-reader";
 
 type Props = {
@@ -344,15 +345,5 @@ export function IdScanner({ onScan }: Props) {
         )}
       </dialog>
     </>
-  );
-}
-
-/** Círculo de carga. Con movimiento reducido queda quieto: el texto de al lado dice qué pasa. */
-function Spinner({ className }: { className: string }) {
-  return (
-    <span
-      aria-hidden
-      className={`inline-block animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none ${className}`}
-    />
   );
 }
