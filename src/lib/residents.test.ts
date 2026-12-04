@@ -121,7 +121,7 @@ describe("parsePerson", () => {
       input: {
         name: "Ana Pérez",
         email: "ana@demo.invalid",
-        phone: "+56 9 1234 5678",
+        phone: "9 1234 5678",
         rut: "12345678-5",
         role: "resident",
       },

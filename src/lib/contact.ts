@@ -1,15 +1,25 @@
-/** Enlaces para contactar desde el celular a partir de un teléfono tal como se muestra. */
+/**
+ * Teléfonos de la app. Uno chileno (9 dígitos, celular o fijo) se guarda y se muestra como "9 1234 5678",
+ * sin el +56; uno extranjero, con "+" y el código de su país ("+58 412 1234567"). Los enlaces para llamar
+ * y para WhatsApp le agregan el 56 al chileno.
+ */
 
 const digits = (phone: string) => phone.replace(/\D/g, "");
 
-/** `tel:` con el número completo, ej: "+56 9 1234 5678" → "tel:+56912345678". */
-export function telHref(phone: string): string {
-  return `tel:${phone.trim().startsWith("+") ? "+" : ""}${digits(phone)}`;
+/** Dígitos con código de país: al chileno (9 dígitos, sin +) se le agrega el 56. */
+function internationalDigits(phone: string): string {
+  const all = digits(phone);
+  return !phone.trim().startsWith("+") && all.length === 9 ? `56${all}` : all;
 }
 
-/** Chat de WhatsApp; requiere el número con código de país, ej: "+56 9 1234 5678" → "https://wa.me/56912345678". */
+/** `tel:` con el número completo, ej: "9 1234 5678" → "tel:+56912345678". */
+export function telHref(phone: string): string {
+  return `tel:+${internationalDigits(phone)}`;
+}
+
+/** Chat de WhatsApp; requiere el código de país, ej: "9 1234 5678" → "https://wa.me/56912345678". */
 export function whatsappHref(phone: string): string {
-  return `https://wa.me/${digits(phone)}`;
+  return `https://wa.me/${internationalDigits(phone)}`;
 }
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/;
@@ -23,26 +33,37 @@ export function normalizeEmail(value: string): string | null {
   return EMAIL.test(email) ? email : null;
 }
 
-/** Largo máximo de un teléfono escrito, con código de país y espacios: "+56 9 1234 5678" o uno extranjero. */
+/** Largo máximo de un teléfono escrito, con código de país y espacios: uno extranjero. */
 export const PHONE_INPUT_MAX = 20;
 
-/**
- * Filtra lo que se escribe en un teléfono: solo números, espacios y un "+" al inicio
- * ("+56 9 7214 5566", "972145566", "9 7214 5566"). La validación sigue en `normalizePhone`.
- */
-export function phoneInput(value: string): string {
-  return value
-    .replace(/[^\d+ ]/g, "")
-    .replace(/(?!^)\+/g, "")
-    .slice(0, PHONE_INPUT_MAX);
+/** "912345678" → "9 1234 5678"; con menos dígitos, lo que haya ("91234" → "9 1234"). */
+function groupChilean(value: string): string {
+  return [value.slice(0, 1), value.slice(1, 5), value.slice(5, 9)].filter(Boolean).join(" ");
 }
 
 /**
- * Celular chileno como se muestra en la app ("+56 9 1234 5678"), desde "56912345678",
- * "912345678" o "+56 9 1234 5678". null si no tiene 9 dígitos después del 56.
+ * Formatea el teléfono mientras se escribe, en todos los campos de teléfono de la app: uno chileno queda
+ * "9 1234 5678" (si se pega con el 56 adelante, se le quita); uno que empieza con "+" es extranjero y
+ * conserva lo escrito (números y espacios). La validación sigue en `normalizePhone`.
+ */
+export function phoneInput(value: string): string {
+  if (value.trim().startsWith("+")) {
+    return `+${value
+      .trim()
+      .slice(1)
+      .replace(/[^\d ]/g, "")
+      .replace(/ {2,}/g, " ")}`.slice(0, PHONE_INPUT_MAX);
+  }
+  let all = digits(value).slice(0, 11);
+  if (all.length > 9 && all.startsWith("56")) all = all.slice(2);
+  return groupChilean(all.slice(0, 9));
+}
+
+/**
+ * Teléfono chileno como se guarda y se muestra ("9 1234 5678"), desde "912345678", "56912345678" o
+ * "+56 9 1234 5678". null si no tiene 9 dígitos después del 56.
  */
 export function normalizePhone(value: string): string | null {
-  const digits = value.replace(/\D/g, "").replace(/^56(?=\d{9}$)/, "");
-  if (!/^\d{9}$/.test(digits)) return null;
-  return `+56 ${digits[0]} ${digits.slice(1, 5)} ${digits.slice(5)}`;
+  const all = digits(value).replace(/^56(?=\d{9}$)/, "");
+  return /^\d{9}$/.test(all) ? groupChilean(all) : null;
 }

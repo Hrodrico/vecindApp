@@ -187,7 +187,7 @@ export type Contact = {
   role?: string;
   /** Vivienda, si vive en el condominio (ej: "Casa 33"). */
   unitLabel?: string;
-  /** Teléfono tal como se muestra, ej: "+56 9 1234 5678". */
+  /** Teléfono tal como se muestra, ej: "9 1234 5678" (o "+58 412 1234567" si es extranjero). */
   phone?: string;
   email?: string;
 };

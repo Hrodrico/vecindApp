@@ -13,7 +13,7 @@ export type StaffItem = {
   name: string;
   /** Ej: "Conserjería". */
   roleLabel: string;
-  /** Ej: "conserjeria@correo.cl · +56 9 1234 5678"; sin correo, el aviso de que no puede ingresar. */
+  /** Ej: "conserjeria@correo.cl · 9 1234 5678"; sin correo, el aviso de que no puede ingresar. */
   contact: string;
   signIn: SignInItem;
   /** Datos para el formulario de edición. */

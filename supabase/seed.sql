@@ -245,9 +245,9 @@ begin
     values ('santa-herminia-iv', 'administration', 'Administración', null, null, 1)
     returning id into g;
   insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
-    ('santa-herminia-iv', g, 'Administrador demo', null, null, '+56 9 0000 0001', 'administracion@demo.invalid', 0);
+    ('santa-herminia-iv', g, 'Administrador demo', null, null, '9 0000 0001', 'administracion@demo.invalid', 0);
   insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
-    values ('santa-herminia-iv', 'concierge', 'Conserjería', null, '+56 9 0000 0002', 2)
+    values ('santa-herminia-iv', 'concierge', 'Conserjería', null, '9 0000 0002', 2)
     returning id into g;
 end;
 $directory$;

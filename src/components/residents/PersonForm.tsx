@@ -101,6 +101,7 @@ export function PersonForm({
             </>
           }
           placeholder="9 1234 5678"
+          clearLabel="Borrar el celular"
           value={values.phone}
           error={errors.phone}
           onChange={(e) => change("phone", phoneInput(e.target.value))}

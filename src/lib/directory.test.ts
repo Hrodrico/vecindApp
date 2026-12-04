@@ -60,7 +60,7 @@ describe("validación", () => {
         name: "Ana Demo",
         role: undefined,
         unitLabel: "Casa 1",
-        phone: "+56 9 1234 5678",
+        phone: "9 1234 5678",
         email: "ana@example.com",
       },
     });

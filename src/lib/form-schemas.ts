@@ -69,7 +69,7 @@ export const optionalEmailSchema = z.string().transform((value, ctx) => {
   return email;
 });
 
-/** Celular chileno opcional: vacío → undefined; si viene, como "+56 9 1234 5678" o error. */
+/** Celular chileno opcional: vacío → undefined; si viene, como "9 1234 5678" o error. */
 export const optionalMobileSchema = z.string().transform((value, ctx) => {
   if (!value.trim()) return undefined;
   const phone = normalizePhone(value);

@@ -70,12 +70,12 @@ export const directory: DirectoryFile = {
     {
       id: "administration",
       title: "Administración",
-      contacts: [{ name: "Administrador demo", phone: "+56 9 0000 0001", email: "administracion@demo.invalid" }],
+      contacts: [{ name: "Administrador demo", phone: "9 0000 0001", email: "administracion@demo.invalid" }],
     },
     {
       id: "concierge",
       title: "Conserjería",
-      phone: "+56 9 0000 0002",
+      phone: "9 0000 0002",
       contacts: [],
     },
   ],

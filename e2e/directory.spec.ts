@@ -24,7 +24,8 @@ async function contactName(page: Page, index: number) {
 
 test("la administración cambia el teléfono de un contacto y se ve en Comunidad", async ({ page }, testInfo) => {
   const index = testInfo.project.name === "mobile" ? 0 : 1;
-  const phone = index === 0 ? "+56 9 1111 2222" : "+56 9 3333 4444";
+  // * Se escribe sin espacios: el campo los agrega (phoneInput) y se guarda como "9 1111 2222".
+  const phone = index === 0 ? "9 1111 2222" : "9 3333 4444";
   await actAs(page, { role: "admin" });
   await page.goto("/administracion");
   await page.getByRole("link", { name: /Contactos, cuenta y documentos/ }).click();
@@ -34,7 +35,8 @@ test("la administración cambia el teléfono de un contacto y se ve en Comunidad
   const name = await contactName(page, index);
   await page.locator(`summary[aria-label="Editar ${name}"]`).click();
   const panel = page.locator(`details:has(> summary[aria-label="Editar ${name}"])`);
-  await panel.getByLabel(/Teléfono/).fill(phone.replace("+56 ", ""));
+  await panel.getByLabel(/Teléfono/).fill(phone.replaceAll(" ", ""));
+  await expect(panel.getByLabel(/Teléfono/)).toHaveValue(phone);
   await panel.getByRole("button", { name: "Guardar" }).click();
   await expect(notification(page, `${name}: datos guardados.`)).toBeVisible();
 

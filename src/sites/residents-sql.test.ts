@@ -33,7 +33,7 @@ describe("buildResidentsSql", () => {
     expect(sql).toContain("ya tiene personas");
     expect(sql).toContain("('test-condo', 'casa-2', 'Casa 2')");
     expect(sql).toContain("('test-condo', '1', 'Estacionamiento 1', true, 0)");
-    expect(sql).toContain("'Ana O''Brien', 'ana@demo.invalid', '12345678-5', '+56 9 1234 5678', 'resident'");
+    expect(sql).toContain("'Ana O''Brien', 'ana@demo.invalid', '12345678-5', '9 1234 5678', 'resident'");
     expect(sql).toContain("'BBCC12'");
     expect(sql).toContain("'Super Admin', 'admin@demo.invalid', null, null, 'superadmin'");
     expect(warnings).toEqual([]);
