@@ -211,10 +211,11 @@ Dos scripts en `supabase/scripts/` (fuera de `migrations`: nunca se aplican solo
 
 ### Próximos módulos (por refinar)
 
-Ambos los gestionan conserjería y administración; el vecino ve lo suyo. Su alcance está por definir.
+Encomiendas y Avisos y novedades los gestionan conserjería y administración; el vecino ve lo suyo. Su alcance está por definir.
 
 - **Encomiendas:** conserjería y administración registran las que llegan para una vivienda y su entrega; el vecino ve las suyas.
 - **Avisos y novedades:** conserjería y administración publican avisos para el condominio; los vecinos los leen.
+- **Indicadores** (dashboards y gráficos: uso de estacionamientos y otros): lo último que se hará, después de los demás módulos.
 
 ## Variables de entorno y secretos
 

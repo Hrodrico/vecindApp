@@ -16,9 +16,9 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 | Muro: publicaciones con fotos, etiquetas, me gusta, comentarios moderados y aviso del próximo evento                                                     | ✅                                    |
 | Solicitudes: mantención (fotos, estados, plazos, confirmación de quien reportó) y certificado de residencia por correo                                   | ✅ (el certificado en PDF, pendiente) |
 | Administración: módulos y secciones encendibles, vecinos y patentes, personal y último ingreso, auditoría                                                | ✅                                    |
-| Indicadores (uso de estacionamientos y otros)                                                                                                            | Pendiente                             |
 | Encomiendas: conserjería y administración las registran; el vecino ve las suyas                                                                          | Por refinar                           |
 | Avisos y novedades: conserjería y administración los publican; los vecinos los leen                                                                      | Por refinar                           |
+| Indicadores: dashboards y gráficos (uso de estacionamientos y otros)                                                                                     | Lo último                             |
 
 ## Formatos al escribir
 
