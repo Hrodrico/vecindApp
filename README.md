@@ -1,6 +1,6 @@
 # vecindApp
 
-App privada para los residentes de un condominio: estacionamientos de visitas, registro de visitas, directorio de la comunidad, muro de noticias y solicitudes (mantención y certificado de residencia). Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel** ([vecindapp-fawn.vercel.app](https://vecindapp-fawn.vercel.app)), con los datos en **Supabase**. Primer condominio: **Santa Herminia IV**.
+App privada para los residentes de un condominio: estacionamientos de visitas, registro de visitas, directorio de la comunidad, muro de noticias y solicitudes (mantención y certificado de residencia). Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel** ([vecindapp-fawn.vercel.app](https://vecindapp-fawn.vercel.app)), con los datos en **Supabase**. Comunidad de este repo: **Santa Herminia IV**. Cada comunidad tiene su propio repo, base de datos y despliegue (ver "Llevar la app a otra comunidad").
 
 > Nació del template `business-web-starter` (Next.js 16 + Tailwind 4), del que conserva el tema por configuración, los tests y el CI. La arquitectura, las reglas y las convenciones están en [`docs/arquitectura.md`](docs/arquitectura.md).
 
@@ -17,6 +17,8 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 | Solicitudes: mantención (fotos, estados, plazos, confirmación de quien reportó) y certificado de residencia por correo                                   | ✅ (el certificado en PDF, pendiente) |
 | Administración: módulos y secciones encendibles, vecinos y patentes, personal y último ingreso, auditoría                                                | ✅                                    |
 | Indicadores (uso de estacionamientos y otros)                                                                                                            | Pendiente                             |
+| Encomiendas: conserjería y administración las registran; el vecino ve las suyas                                                                          | Por refinar                           |
+| Avisos y novedades: conserjería y administración los publican; los vecinos los leen                                                                      | Por refinar                           |
 
 ## Formatos al escribir
 
@@ -99,13 +101,25 @@ Para desarrollar sin base de datos, la app entra sin login y guarda las reservas
 - En un build de producción solo con `DEMO_MODE=true` (E2E, vistas previas y la demo publicada). Sin él, la app usa Supabase y pide ingresar.
 - **Nunca** activarlo en el sitio real de los vecinos.
 
-## Otro condominio
+## Llevar la app a otra comunidad
 
-1. Copia `src/sites/santa-herminia-iv/` a `src/sites/<id>/` y ajusta nombre, colores, estacionamientos y reglas.
-2. Regístralo en `src/sites/index.ts` y en la matriz `site` de `.github/workflows/ci.yml`.
-3. Despliega con `SITE_ID=<id>`.
+Un repo es una comunidad: para otra se clona todo (repo, base de Supabase y proyecto de Vercel).
 
-`src/sites/sites.test.ts` valida cada configuración (contraste de colores WCAG AA, zona horaria, reglas, etc.).
+1. Crear el repo nuevo desde este e importar la protección de `main` (`.github/rulesets/main.json`).
+2. Copiar `src/sites/santa-herminia-iv/` a `src/sites/<id>/`, ajustar nombre, URL, logos, colores, estacionamientos, reglas y módulos; registrarla en `src/sites/index.ts`, borrar la carpeta anterior y cambiar el id en la matriz `site` del CI.
+3. Base: un proyecto nuevo de Supabase con las migraciones, o una copia vaciada con `supabase/scripts/limpiar-todo.sql`; luego crear la comunidad, la carga inicial (`npm run db:residents`) y el directorio (`npm run db:directory`).
+4. Vercel: un proyecto nuevo con `SITE_ID=<id>` y las variables de Supabase y SMTP.
+
+El detalle de cada paso está en [`docs/arquitectura.md`](docs/arquitectura.md) ("Llevar la app a otra comunidad"). `src/sites/sites.test.ts` valida la configuración (contraste de colores WCAG AA, zona horaria, reglas, etc.).
+
+## Limpieza de la base
+
+Dos scripts en `supabase/scripts/`, para ejecutar a mano en el SQL Editor (cada uno pide confirmación cambiando `'no'` por `'si'`):
+
+- `limpiar-movimientos.sql`: borra reservas, visitas, muro, solicitudes y auditoría; conserva viviendas, personas, patentes, estacionamientos y directorio.
+- `limpiar-todo.sql`: deja la base vacía, solo con el esquema, para cargar otra comunidad.
+
+Las fotos se borran vaciando los buckets `wall` y `maintenance` en el panel de Supabase. Al agregar una tabla, súmala a los scripts (un test lo exige).
 
 ## Despliegue (Vercel)
 
