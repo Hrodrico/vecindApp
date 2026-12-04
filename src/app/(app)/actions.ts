@@ -151,7 +151,7 @@ export async function staffReservationAction(
 
   const spotLabel = site.parking.spots.find((spot) => spot.id === before.spotId)?.label ?? before.spotId;
   const startsAt = new Date(before.startsAt);
-  if (startsAt <= now) return { status: "success", message: `Liberado: ${spotLabel} queda disponible desde ahora.` };
+  if (startsAt <= now) return { status: "success", message: `${spotLabel} liberado.` };
 
   const rangeLabel = formatRange(startsAt, new Date(before.endsAt), now, site.locale, site.timeZone);
   const owner = (await getResidents()).find((r) => r.id === before.residentId);
@@ -256,7 +256,6 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
         note += ` Ojo: ${unitLabel} ya tenía ${load} reservas vigentes (máximo ${maxActivePerUnit}); con esta visita son ${load + 1}.`;
       }
     }
-    note += " Se libera al registrar su salida.";
   }
 
   let entryId: string;
@@ -381,7 +380,7 @@ export async function setModuleEnabledAction(_prev: ActionResult, formData: Form
   revalidatePath("/", "layout");
   return {
     status: "success",
-    message: `${toggleLabel(key)} ${enabled ? "encendido" : "apagado"} para toda la comunidad.`,
+    message: `${toggleLabel(key)}: ${enabled ? "encendido" : "apagado"}.`,
   };
 }
 

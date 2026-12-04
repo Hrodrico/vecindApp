@@ -66,10 +66,9 @@ export async function requestResidenceCertificateAction(
   );
 
   if (sent === "sent") {
-    const copy = cc.length ? " con copia al comité" : "";
     return {
       status: "success",
-      message: `Solicitud enviada a la administración${copy}. Te responderán a ${resident.email ?? "tu correo"}.`,
+      message: `Certificado pedido: te responderán a ${resident.email ?? "tu correo"}.`,
     };
   }
   return {

@@ -368,7 +368,7 @@ export async function createUpcomingEventAction(_prev: FormState, formData: Form
   if (!parsed.ok) return { status: "error", message: parsed.message };
   await createUpcomingEvent(parsed.input);
   refresh();
-  return { status: "success", message: `"${parsed.input.title}" aparecerá en el inicio hasta el día del evento.` };
+  return { status: "success", message: `Evento "${parsed.input.title}" publicado en el inicio.` };
 }
 
 export async function deleteUpcomingEventAction(_prev: FormState, formData: FormData): Promise<FormState> {

@@ -8,8 +8,8 @@ describe("Toaster", () => {
     render(<Toaster />);
     act(() => notify.success("Comentario borrado."));
     const region = await screen.findByRole("region", { name: /^Notificaciones/ });
-    expect(await screen.findByText("Comentario borrado.")).toBeInTheDocument();
-    expect(region).toContainElement(screen.getByText("Comentario borrado."));
+    expect(await screen.findByText("Comentario borrado")).toBeInTheDocument();
+    expect(region).toContainElement(screen.getByText("Comentario borrado"));
     expect(screen.getByRole("button", { name: "Cerrar notificación" })).toBeInTheDocument();
   });
 });

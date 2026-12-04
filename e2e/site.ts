@@ -39,9 +39,11 @@ export async function openSections(page: Page, moduleLabel: string) {
 }
 
 /**
- * Notificación de la app (ej: "Patente BBCC-12 agregada."): los éxitos salen en la región
- * "Notificaciones" (Sonner, ver `ui/Toaster`). Coincide con parte del texto.
+ * Notificación de la app (ej: "Patente BBCC-12 agregada"): los éxitos salen en la región
+ * "Notificaciones" (Sonner, ver `ui/Toaster`). Coincide con parte del texto. Las notificaciones van sin
+ * punto final (`toastText`): se le quita también al texto buscado, así el test usa el mensaje de la acción.
  */
 export function notification(page: Page, text: string | RegExp) {
-  return page.getByRole("region", { name: /^Notificaciones/ }).getByText(text);
+  const wanted = typeof text === "string" ? text.trim().replace(/(?<!\.)\.$/, "") : text;
+  return page.getByRole("region", { name: /^Notificaciones/ }).getByText(wanted);
 }
