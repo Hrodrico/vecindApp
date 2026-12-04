@@ -29,4 +29,20 @@ describe("ActionForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Borrar" }));
     await waitFor(() => expect(notify.error).toHaveBeenCalledWith("El comentario ya no existe."));
   });
+
+  it("no deja volver a tocar el botón mientras la acción responde", async () => {
+    let resolve: (value: { status: "success"; message: string }) => void = () => {};
+    const action = vi.fn(() => new Promise<{ status: "success"; message: string }>((r) => (resolve = r)));
+    render(
+      <ActionForm action={action}>
+        <button type="submit">Borrar</button>
+      </ActionForm>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Borrar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Borrar" })).toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "Borrar" }));
+    expect(action).toHaveBeenCalledTimes(1);
+    resolve({ status: "success", message: "Comentario borrado." });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Borrar" })).toBeEnabled());
+  });
 });
