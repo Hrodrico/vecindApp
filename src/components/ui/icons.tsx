@@ -205,6 +205,14 @@ export const SunIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Cámara (escanear la cédula). */
+export const CameraIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </svg>
+);
+
 /** Tres puntos verticales (menú de opciones, "kebab"). Relleno: con trazo se ven muy finos. */
 export const MoreVerticalIcon = (props: IconProps) => (
   <svg {...base} fill="currentColor" stroke="none" {...props}>
