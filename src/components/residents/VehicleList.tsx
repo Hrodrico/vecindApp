@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { TextField } from "@/components/ui/FormField";
+import { PlateField } from "@/components/ui/PlateField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import type { Option, ResidentAction } from "./types";
 
@@ -22,10 +22,14 @@ export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction
   const [deleteState, remove, removing] = useActionState(deleteAction, { status: "idle" });
   // * Controlado: si la patente no es válida se conserva lo escrito para corregirlo; se limpia al agregarla.
   const [plate, setPlate] = useState("");
+  const [foreign, setForeign] = useState(false);
   const [seen, setSeen] = useState(addState);
   if (addState !== seen) {
     setSeen(addState);
-    if (addState.status === "success") setPlate("");
+    if (addState.status === "success") {
+      setPlate("");
+      setForeign(false);
+    }
   }
 
   return (
@@ -60,20 +64,25 @@ export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction
 
       <form action={add} className="space-y-3">
         <input type="hidden" name="unitId" value={unitId} />
-        <TextField
+        <PlateField
           id={`plate-${unitId}`}
           name="plate"
           label="Agregar patente"
-          placeholder="BBCC-12"
-          autoComplete="off"
-          className="[&_input]:uppercase"
+          placeholder={foreign ? "AB123CD" : "BBCC-12"}
           error={addState.status === "error" ? addState.message : undefined}
           value={plate}
-          onChange={(event) => setPlate(event.target.value)}
+          foreign={foreign}
+          onValueChange={setPlate}
           required
         />
         <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" name="foreign" className="h-5 w-5 accent-primary" />
+          <input
+            type="checkbox"
+            name="foreign"
+            checked={foreign}
+            onChange={(event) => setForeign(event.target.checked)}
+            className="h-5 w-5 accent-primary"
+          />
           Es extranjera (sin formato chileno)
         </label>
         {addState.status === "success" && <FormMessage state={addState} />}

@@ -111,20 +111,23 @@ describe("VisitorEntryForm", () => {
     expect(rut).toHaveValue("12.345.678-5");
   });
 
-  it("valida la patente chilena, la escribe con guion y acepta una extranjera si se marca", () => {
+  it("formatea la patente al escribir, valida la chilena y acepta una extranjera si se marca", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
     const plate = screen.getByLabelText("Patente");
-    fireEvent.change(plate, { target: { value: "AB123CD" } });
+    fireEvent.change(plate, { target: { value: "bbcc12" } });
+    expect(plate).toHaveValue("BBCC-12");
+    fireEvent.change(plate, { target: { value: "ab12" } });
+    expect(plate).toHaveValue("AB-12");
     fireEvent.blur(plate);
     expect(plate).toHaveAttribute("aria-invalid", "true");
 
+    // * Extranjera (ej: Argentina): sin formato chileno ni separadores.
     fireEvent.click(screen.getByLabelText("Patente extranjera"));
     expect(plate).not.toHaveAttribute("aria-invalid");
-
-    fireEvent.click(screen.getByLabelText("Patente extranjera"));
-    fireEvent.change(plate, { target: { value: "bbcc12" } });
+    fireEvent.change(plate, { target: { value: "ab 123 cd" } });
+    expect(plate).toHaveValue("AB123CD");
     fireEvent.blur(plate);
-    expect(plate).toHaveValue("BBCC-12");
+    expect(plate).not.toHaveAttribute("aria-invalid");
   });
 
   it("no deja elegir un estacionamiento ocupado, salvo por la vivienda que lo reservó", () => {
@@ -161,7 +164,7 @@ describe("VisitorEntryForm", () => {
     await waitFor(() => expect(action).toHaveBeenCalled());
     const data = action.mock.calls[0][1];
     expect(data.get("unidentified")).toBe("on");
-    expect(data.get("plate")).toBe("bbcc12");
+    expect(data.get("plate")).toBe("BBCC-12");
   });
 
   it("sin identificar y sin vehículo pide cómo reconocerlo", () => {

@@ -15,6 +15,7 @@ import {
 } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
+import { PlateField } from "@/components/ui/PlateField";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -413,22 +414,20 @@ export function VisitorEntryForm({
       {values.parking !== "none" && (
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <TextField
+            <PlateField
               id="visitor-plate"
               name="plate"
               label="Patente"
-              autoComplete="off"
-              autoCapitalize="characters"
               placeholder={values.foreignPlate ? "AB123CD" : "AAAA-00"}
               hint={
                 values.foreignPlate
                   ? "Patente extranjera: 4 a 8 letras y números."
                   : "Autos: AAAA-00 o AA-0000. Motos: AAA-00 o AA-000."
               }
-              className="[&_input]:uppercase"
               value={values.plate}
               error={errors.plate}
-              onChange={(e) => change("plate", e.target.value)}
+              foreign={values.foreignPlate === "on"}
+              onValueChange={(value) => change("plate", value)}
               onBlur={() => {
                 const plate = normalizePlate(values.plate, { foreign: Boolean(values.foreignPlate) });
                 validate("plate");
