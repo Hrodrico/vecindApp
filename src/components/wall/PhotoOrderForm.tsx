@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
+import { useReorderAnimation } from "@/components/ui/useReorderAnimation";
 import type { FormState } from "./types";
 
 type Photo = { id: string; src: string; alt: string };
@@ -30,10 +31,15 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const byId = new Map(photos.map((photo) => [photo.id, photo]));
   const changed = order.join() !== photos.map((photo) => photo.id).join();
+  // * La foto que se movió se desliza a su lugar y queda resaltada un momento.
+  const listRef = useRef<HTMLOListElement>(null);
+  const movedId = useRef<string | null>(null);
+  useReorderAnimation(listRef, () => movedId.current);
 
   function move(index: number, delta: -1 | 1) {
     const next = [...order];
     [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    movedId.current = order[index];
     setOrder(next);
     setMoved(`Foto movida a la posición ${index + delta + 1} de ${next.length}.`);
   }
@@ -42,12 +48,12 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="postId" value={postId} />
       <p>Sube o baja cada foto; la primera es la portada en el muro.</p>
-      <ol aria-label="Orden de las fotos" className="space-y-2">
+      <ol ref={listRef} aria-label="Orden de las fotos" className="space-y-2">
         {order.map((id, index) => {
           const photo = byId.get(id);
           if (!photo) return null;
           return (
-            <li key={id} className="flex items-center gap-3 rounded-xl bg-background p-2">
+            <li key={id} data-reorder-key={id} className="flex items-center gap-3 rounded-xl bg-background p-2">
               <input type="hidden" name="photoId" value={id} />
               <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-surface">
                 <Image src={photo.src} alt={photo.alt} fill sizes="80px" unoptimized className="object-cover" />
