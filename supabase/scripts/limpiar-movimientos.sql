@@ -1,0 +1,51 @@
+-- ! LIMPIEZA NIVEL 1: MOVIMIENTOS. Borra para siempre lo que se genera al usar la app.
+-- ! Se ejecuta a mano en el SQL Editor (nunca va en supabase/migrations). Antes, respalda la base.
+--
+-- * Borra: reservas y su historial mensual, visitas, muro (publicaciones, fotos, me gusta, comentarios),
+-- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos) y
+-- * la auditoría.
+-- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
+-- * estacionamientos, directorio y etiquetas del muro.
+-- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall` y
+-- * `maintenance` en el panel de Supabase (Storage → bucket → Empty bucket).
+-- * Uso: tras pruebas con datos de ejemplo, o al partir de cero con los mismos vecinos.
+
+begin;
+
+-- ! Para ejecutarlo, cambia 'no' por 'si' en la línea siguiente.
+select set_config('limpieza.confirmar', 'no', true);
+
+do $$
+begin
+  if current_setting('limpieza.confirmar') <> 'si' then
+    raise exception 'Limpieza no confirmada: cambia ''no'' por ''si'' en set_config para ejecutarla.';
+  end if;
+end;
+$$;
+
+-- * TRUNCATE no dispara los triggers de auditoría por fila: la limpieza no llena audit_log.
+truncate table
+  public.visitor_entries,
+  public.parking_reservations,
+  public.parking_usage_monthly,
+  public.wall_comments,
+  public.wall_likes,
+  public.wall_photos,
+  public.wall_posts,
+  public.upcoming_events,
+  public.maintenance_supports,
+  public.maintenance_comments,
+  public.maintenance_costs,
+  public.maintenance_photos,
+  public.maintenance_updates,
+  public.maintenance_requests,
+  public.audit_log;
+
+commit;
+
+-- * Verificación: todo en 0.
+select 'reservas' as tabla, count(*) from public.parking_reservations
+union all select 'visitas', count(*) from public.visitor_entries
+union all select 'muro', count(*) from public.wall_posts
+union all select 'mantención', count(*) from public.maintenance_requests
+union all select 'auditoría', count(*) from public.audit_log;

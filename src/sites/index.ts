@@ -19,8 +19,8 @@ export type Site = {
 };
 
 /**
- * Condominios disponibles. Para llevar la app a otra comunidad, agrega su carpeta aquí
- * (config.ts + demo.ts) y despliégala con SITE_ID=<id>.
+ * * La comunidad de este repo (un repo por comunidad). Para llevar la app a otra, se clona todo y aquí se
+ * * cambia su carpeta (config.ts + demo.ts): ver "Llevar la app a otra comunidad" en docs/arquitectura.md.
  */
 export const sites = {
   "santa-herminia-iv": { config: santaHerminiaIv.config, demo: santaHerminiaIvDemo },
