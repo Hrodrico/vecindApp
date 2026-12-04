@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { CommunityDirectory, Contact, ContactGroup } from "@/types/content";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { ReorderList } from "@/components/ui/ReorderList";
-import { ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
 import { DirectoryForm } from "./DirectoryForm";
 import type { DirectoryActions, DirectoryField } from "./types";
 
@@ -20,8 +19,6 @@ const summaryClass =
   "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition hover:border-primary";
 const dangerButton =
   "min-h-11 rounded-full border border-danger px-4 text-sm font-semibold text-danger transition active:scale-95 motion-reduce:active:scale-100";
-const iconButton =
-  "inline-flex h-11 w-11 items-center justify-center rounded-full border border-border transition hover:border-primary disabled:opacity-40";
 
 /**
  * Editor del directorio de Comunidad. Con `full` se edita todo; con `basic` (el comité, si la
@@ -230,40 +227,26 @@ function GroupCard({
       </Panel>
 
       {group.contacts.length > 0 && (
-        <ReorderList className="divide-y divide-border border-t border-border">
-          {group.contacts.map((contact, index) => (
-            <li key={contact.id} data-reorder-key={contact.id} className="space-y-2 py-3 last:pb-0">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-medium">{contact.name}</p>
-                  {(contact.role || contact.unitLabel) && (
-                    <p className="text-sm text-muted">
-                      {[contact.role, contact.unitLabel].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
-                  {(contact.phone || contact.email) && (
-                    <p className="text-sm break-all text-muted">
-                      {[contact.phone, contact.email].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <MoveButton
-                    action={actions.moveContact}
-                    id={contact.id}
-                    offset={-1}
-                    label={`Subir a ${contact.name}`}
-                    disabled={index === 0}
-                  />
-                  <MoveButton
-                    action={actions.moveContact}
-                    id={contact.id}
-                    offset={1}
-                    label={`Bajar a ${contact.name}`}
-                    disabled={index === group.contacts.length - 1}
-                  />
-                </div>
-              </div>
+        <ReorderList
+          className="divide-y divide-border border-t border-border"
+          action={actions.moveContact}
+          items={group.contacts.map((contact) => ({
+            key: contact.id,
+            name: contact.name,
+            summary: (
+              <>
+                <p className="font-medium">{contact.name}</p>
+                {(contact.role || contact.unitLabel) && (
+                  <p className="text-sm text-muted">{[contact.role, contact.unitLabel].filter(Boolean).join(" · ")}</p>
+                )}
+                {(contact.phone || contact.email) && (
+                  <p className="text-sm break-all text-muted">
+                    {[contact.phone, contact.email].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </>
+            ),
+            details: (
               <Panel label="Editar" name={contact.name}>
                 <DirectoryForm
                   action={actions.saveContact}
@@ -281,9 +264,9 @@ function GroupCard({
                   />
                 )}
               </Panel>
-            </li>
-          ))}
-        </ReorderList>
+            ),
+          }))}
+        />
       )}
 
       {full && (
@@ -332,32 +315,6 @@ function DeleteButton({
       {warning && <p className="text-sm text-muted">{warning}</p>}
       <button type="submit" className={dangerButton} aria-label={`${label} ${name}`}>
         {label}
-      </button>
-    </ActionForm>
-  );
-}
-
-function MoveButton({
-  action,
-  id,
-  offset,
-  label,
-  disabled,
-}: {
-  action: DirectoryActions["moveContact"];
-  id: string;
-  offset: -1 | 1;
-  label: string;
-  disabled: boolean;
-}) {
-  const Icon = offset < 0 ? ChevronUpIcon : ChevronDownIcon;
-  return (
-    // * quiet: el contacto se desliza a su nuevo lugar (ReorderList); no hace falta una notificación.
-    <ActionForm action={action} quiet>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="offset" value={String(offset)} />
-      <button type="submit" className={iconButton} aria-label={label} disabled={disabled}>
-        <Icon className="h-5 w-5" />
       </button>
     </ActionForm>
   );

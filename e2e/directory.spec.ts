@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { config, notification, openSections } from "./site";
 import { actAs } from "./session";
+import { backend } from "./env";
 
 /**
  * * Directorio editable. Los proyectos corren en paralelo contra el mismo almacenamiento: cada uno edita
@@ -117,4 +118,43 @@ test("sin correo del comité, Administración avisa hasta que se agrega", async 
   await expect(notification(page, /Correo del comité guardado/)).toBeVisible();
   await page.reload();
   await expect(notice(page)).toHaveCount(0);
+});
+
+test("subir y bajar mueve el contacto al tiro, sin guardar dos veces con un doble clic", async ({ page }, testInfo) => {
+  /**
+   * * Solo en un proyecto (escritorio en demo; con Supabase hay solo celular) y con el 3.er contacto del
+   * * primer grupo, que no es el que edita el otro proyecto (el 1.º).
+   */
+  test.skip(backend === "demo" && testInfo.project.name !== "desktop", "Cambia el orden compartido.");
+  await actAs(page, { role: "admin" });
+  await page.goto("/administracion/directorio");
+  const list = page
+    .getByRole("list")
+    .filter({ has: page.getByRole("button", { name: /^Subir a / }) })
+    .first();
+  const items = list.getByRole("listitem");
+  // * La lista llega por streaming: se espera antes de contar.
+  await expect(items.first()).toBeVisible();
+  test.skip((await items.count()) < 3, "El primer grupo no tiene 3 contactos.");
+  const order = async () =>
+    (await list
+      .getByRole("button", { name: /^Bajar a / })
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.getAttribute("aria-label")?.replace(/^Bajar a /, "")),
+      )) as string[];
+  const before = await order();
+  const name = before[2];
+
+  // * Un doble clic sube una sola posición: el segundo llega mientras se guarda el primero.
+  await list.getByRole("button", { name: `Subir a ${name}` }).dblclick();
+  await expect.poll(order).toEqual([before[0], name, before[1], ...before.slice(3)]);
+  await expect(list).not.toHaveAttribute("aria-busy");
+  await page.reload();
+  await expect.poll(order).toEqual([before[0], name, before[1], ...before.slice(3)]);
+
+  // * Vuelve a su lugar, para dejar el orden como estaba.
+  await list.getByRole("button", { name: `Bajar a ${name}` }).click();
+  await expect(list).not.toHaveAttribute("aria-busy");
+  await page.reload();
+  await expect.poll(order).toEqual(before);
 });

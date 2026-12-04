@@ -159,15 +159,16 @@ export async function deleteContactAction(_prev: ActionResult, formData: FormDat
   return done(await deleteDirectoryContact(id), `${contact.name} quitado del directorio.`);
 }
 
-/** Sube o baja un contacto dentro de su grupo (también el comité, si está habilitado). */
+/**
+ * Sube o baja un contacto dentro de su grupo (también el comité, si está habilitado).
+ * * Sin leer el directorio para el mensaje: la lista ya muestra el cambio y arma el aviso con el nombre.
+ */
 export async function moveContactAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   if (!(await access())) return forbidden;
   const id = field(formData, "id");
   const offset = Number(formData.get("offset"));
   if (offset !== -1 && offset !== 1) return { status: "error", message: "Movimiento no válido." };
-  const contact = (await names()).contact(id);
-  if (!contact) return { status: "error", message: "El contacto ya no existe. Recarga la página." };
-  return done(await moveDirectoryContact(id, offset), `${contact.name} ${offset < 0 ? "subido" : "bajado"}.`);
+  return done(await moveDirectoryContact(id, offset), `Contacto ${offset < 0 ? "subido" : "bajado"}.`);
 }
 
 export async function saveLinkAction(_prev: DirectoryFormState, formData: FormData): Promise<DirectoryFormState> {
