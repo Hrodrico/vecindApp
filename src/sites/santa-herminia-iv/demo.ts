@@ -54,7 +54,7 @@ const staff: Resident[] = [
 
 export const residents: Resident[] = [...neighbors, ...spouses, ...staff];
 
-/** Directorio ficticio: los datos reales no se versionan (el repo es público). */
+/** Directorio ficticio: los datos reales nunca se versionan (ver private/<id>/). */
 export const directory: DirectoryFile = {
   groups: [
     {

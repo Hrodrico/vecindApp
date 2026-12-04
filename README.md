@@ -80,7 +80,7 @@ supabase db push --remote         # aplica las migraciones nuevas al proyecto re
 
 ### Datos reales de la comunidad
 
-El repo es público: los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, el modo demo muestra un directorio ficticio. En producción se leen de Supabase y se editan desde la app (`/administracion/directorio`); la carga inicial: `SITE_ID=<id> npm run db:directory` convierte ese archivo en `private/<SITE_ID>/directory.sql`, que se pega en el SQL Editor del proyecto.
+El repo es privado, pero igual **nunca guarda datos reales** (se clona para cada comunidad): los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, el modo demo muestra un directorio ficticio. En producción se leen de Supabase y se editan desde la app (`/administracion/directorio`); la carga inicial: `SITE_ID=<id> npm run db:directory` convierte ese archivo en `private/<SITE_ID>/directory.sql`, que se pega en el SQL Editor del proyecto.
 
 Lo mismo con los residentes: la planilla de la administración se convierte a `private/<SITE_ID>/residents.json` y `SITE_ID=<id> npm run db:residents` genera la carga inicial (viviendas, estacionamientos, personas y patentes).
 
