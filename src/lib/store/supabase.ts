@@ -312,6 +312,9 @@ function changeError(what: string, error: { code?: string; message: string }): C
       message: error.message.includes("row-level security") ? `No tienes permiso para ${what}.` : error.message,
     };
   }
+  // * P0002: la función no encontró el registro (otra persona lo borró); 22P02: un id que no es uuid.
+  if (error.code === "P0002" || error.code === "22P02")
+    return { ok: false, message: "Ya no existe. Recarga la página." };
   fail(what, error);
 }
 
