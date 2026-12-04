@@ -2,7 +2,10 @@
 <!--
   * Correo con el código de ingreso. En el proyecto remoto se copia en Authentication → Emails
   * ("Magic link or OTP" y "Confirm sign up"), con este asunto:
-  * Tu código de acceso a {{ if .Data.community_name }}{{ .Data.community_name }}{{ else }}vecindApp{{ end }}
+  * Tu código de verificación de {{ if .Data.community_name }}{{ .Data.community_name }}{{ else }}vecindApp{{ end }}
+  * Gmail muestra su botón "Copiar código" (y el iPhone sugiere el código en el teclado) cuando reconoce
+  * un código de verificación: por eso el asunto, la vista previa y el texto dicen "código de verificación"
+  * junto al número, como texto simple. ? La detección no está documentada: probarla con correos reales.
   ! Estilos en línea y tablas: Gmail y Outlook ignoran casi todo el CSS.
   * El nombre del condominio viene de la cuenta (`community_name`, lo guarda src/lib/auth.ts): un mismo
   * proyecto de Supabase sirve a varios. Sin él, dice "vecindApp".
@@ -12,12 +15,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light only" />
-    <title>Tu código de acceso</title>
+    <title>Tu código de verificación</title>
   </head>
   <body style="margin: 0; padding: 0; background-color: #f4f4f5">
     <!-- * Vista previa en la bandeja de entrada (texto oculto). -->
     <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
-      Tu código para entrar es {{ .Token }}. Vence en una hora.
+      Tu código de verificación es {{ .Token }}. Vence en una hora.
     </div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5">
       <tr>
@@ -36,9 +39,9 @@
                 <p style="margin: 0 0 24px; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #71717a; text-transform: uppercase">
                   {{ if .Data.community_name }}{{ .Data.community_name }}{{ else }}vecindApp{{ end }}
                 </p>
-                <h1 style="margin: 0 0 12px; font-size: 24px; line-height: 32px; color: #18181b">Tu código de acceso</h1>
+                <h1 style="margin: 0 0 12px; font-size: 24px; line-height: 32px; color: #18181b">Tu código de verificación</h1>
                 <p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #3f3f46">
-                  Escribe este código en la app {{ if .Data.community_name }}de {{ .Data.community_name }}{{ else }}de tu condominio{{ end }} para entrar:
+                  Tu código de verificación para entrar a la app {{ if .Data.community_name }}de {{ .Data.community_name }}{{ else }}de tu condominio{{ end }} es:
                 </p>
               </td>
             </tr>
