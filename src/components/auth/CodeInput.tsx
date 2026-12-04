@@ -66,7 +66,8 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
   const box = (index: number) => (
     <span
       key={index}
-      className={`flex h-14 max-w-12 flex-1 items-center justify-center rounded-xl border-2 bg-background text-2xl font-bold tabular-nums transition ${
+      data-digit
+      className={`flex h-14 w-12 items-center justify-center rounded-xl border-2 bg-background text-2xl font-bold tabular-nums transition max-[380px]:w-9 ${
         focused && index === active ? "border-primary" : invalid ? "border-danger" : "border-border"
       }`}
     >
@@ -77,12 +78,11 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
   return (
     <div>
       <div className="relative">
-        <div aria-hidden className="flex justify-center gap-4">
-          {[0, GROUP].map((start) => (
-            <div key={start} className="flex flex-1 justify-center gap-2">
-              {Array.from({ length: GROUP }, (_, i) => box(start + i))}
-            </div>
-          ))}
+        {/* * Dos grupos de 3 juntos, con un guion entre ellos: se lee como "123-456" (como en el correo). */}
+        <div aria-hidden className="flex items-center justify-center gap-2">
+          {Array.from({ length: GROUP }, (_, i) => box(i))}
+          <span className="w-3 text-center text-xl font-bold text-muted">-</span>
+          {Array.from({ length: GROUP }, (_, i) => box(GROUP + i))}
         </div>
         <input
           id={id}
