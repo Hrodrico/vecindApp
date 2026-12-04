@@ -217,6 +217,23 @@ Encomiendas y Avisos y Novedades los gestionan conserjería y administración; e
 - **Avisos y Novedades:** conserjería y administración publican avisos para el condominio; los vecinos los leen.
 - **Indicadores** (dashboards y gráficos: uso de estacionamientos y otros): lo último que se hará, después de los demás módulos.
 
+**Fuera del alcance:** los gastos comunes (GGCC) los llevan otras apps (Kastor, ComunidadFeliz, Edifito); esta app no se mete en eso. A lo más, un enlace a la que use la comunidad, que ya se puede agregar en los enlaces del directorio (Administración → Directorio).
+
+### Pendientes por evaluar (por release)
+
+La app está en pruebas, aún no sale a producción. Por decidir si se hacen y en qué release:
+
+- **Respaldos de la base:** un respaldo diario (`pg_dump` desde GitHub Actions) en un lugar privado; el plan gratis de Supabase no ofrece respaldos descargables. Clave antes de usar los scripts de limpieza.
+- **Aviso de privacidad (Ley 21.719):** página de privacidad (qué se guarda, para qué, por cuánto tiempo y a quién pedir que se borre) y aviso breve en el registro de visitas. Los plazos de borrado ya existen (visitas 12 meses, auditoría 24).
+- **Monitoreo de errores:** saber cuándo falla algo en producción (registros de Vercel o un servicio de errores).
+- **Aviso al vecino al instante:** por correo o notificación push de la PWA (sobre todo para Encomiendas).
+- **Guía de uso:** para conserjería y para los vecinos (ingresar con el código, reservar, registrar una visita).
+- **Reserva de espacios comunes** (quincho, sala multiuso): reutilizaría la lógica de reservas de estacionamientos.
+- **Seguridad antes de salir a producción:**
+  - una revisión completa;
+  - CSP con nonce en vez de `'unsafe-inline'` en `script-src`;
+  - el `Access-Control-Allow-Origin: *` que Vercel agrega a las páginas prerenderizadas (sin sesión solo entregan el esqueleto y redirigen a `/ingresar`, pero conviene cerrarlo).
+
 ## Variables de entorno y secretos
 
 - Documentar cada variable en `.env.example` (sí se versiona; `.env*` está ignorado salvo ese archivo).
