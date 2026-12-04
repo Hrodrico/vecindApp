@@ -148,8 +148,8 @@ export function VisitorEntryForm({
 
   // * Estable (useCallback): el escáner reinicia la cámara si cambia.
   const onScan = useCallback(
-    ({ rut, firstName, lastName }: IdCardData) => {
-      // * El nombre viene de la MRZ (si se leyó): sin tildes ni ñ, por eso se pide revisarlo.
+    ({ rut, firstName, lastName, source }: IdCardData) => {
+      // * Si el nombre viene de la MRZ (cédula antigua), no trae tildes ni ñ: por eso se pide revisarlo.
       setValues((current) => ({
         ...current,
         rut: formatRut(rut),
@@ -164,7 +164,7 @@ export function VisitorEntryForm({
       }));
       setKnown(
         firstName
-          ? "Leímos el RUT y el nombre de la cédula. Revisa tildes y ñ."
+          ? `Leímos el RUT y el nombre de la cédula.${source === "mrz" ? " Revisa tildes y ñ." : ""}`
           : "De la cédula solo leímos el RUT: escribe el nombre y los apellidos.",
       );
       // * Sin nombre, el cursor queda donde hay que escribirlo (una visita conocida lo completa igual).

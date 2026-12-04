@@ -36,9 +36,10 @@ const START_MESSAGE =
 
 /**
  * Escanea el reverso de la cédula con la cámara trasera, en el mismo celular y sin servicios externos:
- * - el QR (solo el RUT), con el lector del navegador si existe (Chrome en Android) o con jsqr (Safari);
+ * - el QR, con el lector del navegador si existe (Chrome en Android) o con jsqr (Safari). El de la cédula
+ *   nueva trae RUT y nombre, y basta; el de la antigua, solo el RUT;
  * - la MRZ (RUT y nombre), con OCR. Un nombre se acepta tras dos lecturas iguales: no tiene dígito de control.
- * Si el QR se lee primero, sigue buscando el nombre unos segundos o hasta "Usar solo el RUT".
+ * Si el QR se lee primero sin el nombre, sigue buscándolo en la MRZ unos segundos o hasta "Usar solo el RUT".
  * El lector de la MRZ se empieza a preparar al abrir el formulario, no al tocar el botón.
  * * Ninguna imagen se guarda ni sale del celular. La cámara se apaga al leer, al cerrar o al salir.
  */
@@ -204,8 +205,8 @@ export function IdScanner({ onScan }: Props) {
             const card = idCardFromQr(text);
             if (!card) {
               setMessage("Ese código no es el de una cédula. Busca el QR del reverso.");
-            } else if (reader === null) {
-              // * Sin lector de nombres: basta con el RUT.
+            } else if (card.firstName || reader === null) {
+              // * Cédula nueva (el QR trae el nombre) o sin lector de nombres: basta con el QR.
               return finish(card);
             } else {
               fromQr = card;

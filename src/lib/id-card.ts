@@ -3,12 +3,15 @@ import { normalizeRut } from "@/lib/rut";
 
 /**
  * Lectura de la cédula de identidad chilena en el celular de conserjería, sin servicios externos:
- * el QR del reverso (solo el RUT) y la zona de lectura mecánica (MRZ: las 3 líneas con "<<<", con RUT
- * y nombre). Funciones puras: la cámara y el OCR viven en `IdScanner`.
+ * el QR del reverso (RUT y, en la cédula nueva, el nombre) y la zona de lectura mecánica (MRZ: las 3 líneas
+ * con "<<<", con RUT y nombre). Funciones puras: la cámara y el OCR viven en `IdScanner`.
  */
 
-/** Lo que se lee de una cédula. El nombre solo viene en la MRZ. */
-export type IdCardData = { rut: string; firstName?: string; lastName?: string };
+/**
+ * Lo que se lee de una cédula. El nombre viene en la MRZ y en el QR de la cédula nueva.
+ * * `source`: de dónde salió el nombre. La MRZ no lleva tildes ni ñ (hay que revisarlo); el QR sí.
+ */
+export type IdCardData = { rut: string; firstName?: string; lastName?: string; source: "qr" | "mrz" };
 
 /** Un carácter reconocido por el OCR y su borde izquierdo en la imagen. */
 export type OcrSymbol = { char: string; x: number };
@@ -16,17 +19,46 @@ export type OcrSymbol = { char: string; x: number };
 export type OcrLine = OcrSymbol[];
 
 /**
+ * Valor de un parámetro del enlace, decodificado a mano: el QR de la cédula nueva codifica el nombre en
+ * Latin-1 ("M%D3NICA" = "MÓNICA"), que `URLSearchParams` convierte en "�". Si es UTF-8, se respeta.
+ */
+function queryParam(url: string, name: string): string | null {
+  const raw = url.match(new RegExp(`[?&]${name}=([^&#]*)`))?.[1];
+  if (raw === undefined) return null;
+  const value = raw.replace(/\+/g, " ");
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    const bytes = value.match(/%[0-9A-Fa-f]{2}|[^%]/g) ?? [];
+    return bytes.map((part) => (part.length === 3 ? String.fromCharCode(parseInt(part.slice(1), 16)) : part)).join("");
+  }
+}
+
+/**
+ * Nombre del QR de la cédula nueva: "NOMBRES  APELLIDOS", separados por dos espacios.
+ * ! Sin esa separación no se sabe dónde terminan los nombres (hay apellidos compuestos): se ignora.
+ */
+function nameFromQr(value: string | null): Pick<IdCardData, "firstName" | "lastName"> {
+  const [first, last, ...rest] = (value ?? "").trim().split(/\s{2,}/);
+  if (!first || !last || rest.length > 0) return {};
+  return { firstName: titleCase(first), lastName: titleCase(last) };
+}
+
+/**
  * Datos de la cédula desde el texto de su código QR: un enlace del Registro Civil
- * (…/docstatus?RUN=12345678-5&type=CEDULA&serial=…). El QR no trae el nombre.
+ * (…/docstatus?RUN=12345678-5&type=CEDULA&serial=…). La cédula nueva agrega el nombre (`&name=…`);
+ * la antigua solo trae el RUT.
  */
 export function idCardFromQr(text: string): IdCardData | null {
+  const url = text.trim();
   try {
-    const run = new URL(text.trim()).searchParams.get("RUN");
-    const rut = run ? normalizeRut(run) : null;
-    return rut ? { rut } : null;
+    new URL(url);
   } catch {
     return null;
   }
+  const run = queryParam(url, "RUN");
+  const rut = run ? normalizeRut(run) : null;
+  return rut ? { rut, ...nameFromQr(queryParam(url, "name")), source: "qr" } : null;
 }
 
 const MRZ_LENGTH = 30;
@@ -116,7 +148,7 @@ function validMrz([line1, line2, line3]: [string, string, string]): MrzResult | 
   return null;
 }
 
-/** "RAGGI PALMA" → "Raggi Palma". La MRZ no lleva tildes ni ñ: conserjería las corrige si hace falta. */
+/** "PEREZ SOTO" → "Perez Soto" (y "MÓNICA" → "Mónica"). La MRZ no lleva tildes ni ñ: conserjería las corrige. */
 function titleCase(value: string): string {
   return value
     .toLowerCase()
@@ -139,7 +171,7 @@ export function idCardFromMrz(lines: OcrLine[]): IdCardData | null {
   const rut = run ? normalizeRut(`${run[1]}-${run[2]}`) : null;
   const { firstName, lastName } = result.fields;
   if (!rut || !firstName || !lastName) return null;
-  return { rut, firstName: titleCase(firstName), lastName: titleCase(lastName) };
+  return { rut, firstName: titleCase(firstName), lastName: titleCase(lastName), source: "mrz" };
 }
 
 /** Dos lecturas de la misma cédula con los mismos datos (para aceptar un nombre, que no tiene dígito de control). */
