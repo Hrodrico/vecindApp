@@ -19,14 +19,18 @@ type Props = {
 
 /**
  * Formulario de una acción de un botón (cancelar, borrar, reactivar…): su resultado, éxito o error, sale
- * como notificación. Sin JavaScript, la acción se ejecuta igual (solo sin notificación).
+ * como notificación. Mientras la acción responde, el botón no se puede volver a tocar (dos toques seguidos
+ * la enviarían dos veces). Sin JavaScript, la acción se ejecuta igual (solo sin notificación).
  */
 export function ActionForm({ action, children, className, quiet = false }: Props) {
   // * La fila suele desaparecer con el éxito (ej: el comentario borrado): se notifica al responder.
-  const [state, formAction] = useResultAction(action, idle, { errors: true, success: !quiet });
+  const [state, formAction, pending] = useResultAction(action, idle, { errors: true, success: !quiet });
   return (
-    <form action={formAction} className={className}>
-      {children}
+    <form action={formAction} className={className} aria-busy={pending || undefined}>
+      {/* * Un fieldset deshabilitado deshabilita su botón sin que cada uso lo tenga que recibir. */}
+      <fieldset disabled={pending} className="contents">
+        {children}
+      </fieldset>
       {quiet && (
         <p aria-live="polite" className="sr-only">
           {state.status === "success" ? state.message : ""}
