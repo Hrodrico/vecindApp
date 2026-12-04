@@ -86,7 +86,7 @@ export function nameSchema(label: "nombre" | "apellido") {
 }
 
 /**
- * Teléfono opcional de la visita: chileno de 9 dígitos (se guarda como "+56 9 1234 5678") o, si es
+ * Teléfono opcional de la visita: chileno de 9 dígitos (se guarda como "9 1234 5678") o, si es
  * extranjero (ej: un repartidor), con "+" y el código de su país (8 a 15 dígitos).
  */
 export const phoneSchema = z

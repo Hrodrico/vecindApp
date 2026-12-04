@@ -14,7 +14,7 @@ export type UnitPersonItem = {
   relationLabel: string;
   /** Solo si no es vecino, ej: "Comité". */
   roleLabel?: string;
-  /** Ej: "ana@correo.cl · +56 9 1234 5678"; sin correo, el aviso de que no puede ingresar. */
+  /** Ej: "ana@correo.cl · 9 1234 5678"; sin correo, el aviso de que no puede ingresar. */
   contact: string;
   /** Datos para el formulario de edición. */
   fields: PersonFormFields;

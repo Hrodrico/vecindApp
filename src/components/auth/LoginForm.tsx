@@ -4,6 +4,7 @@ import { useActionState, useState, type FormEvent } from "react";
 import { normalizeEmail } from "@/lib/contact";
 import { controlClass } from "@/components/ui/FormField";
 import { CodeInput } from "./CodeInput";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 export type LoginFormState = {
   step: "email" | "code";
@@ -72,8 +73,9 @@ export function LoginForm({ action }: Props) {
           <label htmlFor="login-email" className="mb-1 block text-sm font-semibold">
             Correo
           </label>
-          <input
+          <ClearableInput
             id="login-email"
+            clearLabel="Borrar el correo"
             name="email"
             type="email"
             required
@@ -110,7 +112,7 @@ export function LoginForm({ action }: Props) {
         </div>
       )}
 
-      <div aria-live="polite" className="min-h-6">
+      <div aria-live="polite">
         {/* * En el paso del correo, el error va bajo el campo. */}
         {state.error && !emailStep ? (
           <p role="alert" className="font-semibold text-foreground">

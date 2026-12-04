@@ -34,7 +34,7 @@ describe("campos de formulario compartidos", () => {
     });
     expect(optionalEmailSchema.safeParse("ana@").success).toBe(false);
     expect(optionalMobileSchema.safeParse("")).toMatchObject({ success: true, data: undefined });
-    expect(optionalMobileSchema.safeParse("912345678")).toMatchObject({ success: true, data: "+56 9 1234 5678" });
+    expect(optionalMobileSchema.safeParse("912345678")).toMatchObject({ success: true, data: "9 1234 5678" });
     expect(optionalMobileSchema.safeParse("1234").success).toBe(false);
   });
 });

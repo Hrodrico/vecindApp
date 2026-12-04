@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { CommunityDirectory, Contact, ContactGroup } from "@/types/content";
 import { ActionForm } from "@/components/ui/ActionForm";
+import { ReorderList } from "@/components/ui/ReorderList";
 import { ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
 import { DirectoryForm } from "./DirectoryForm";
 import type { DirectoryActions, DirectoryField } from "./types";
@@ -229,9 +230,9 @@ function GroupCard({
       </Panel>
 
       {group.contacts.length > 0 && (
-        <ul className="divide-y divide-border border-t border-border">
+        <ReorderList className="divide-y divide-border border-t border-border">
           {group.contacts.map((contact, index) => (
-            <li key={contact.id} className="space-y-2 py-3 last:pb-0">
+            <li key={contact.id} data-reorder-key={contact.id} className="space-y-2 py-3 last:pb-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium">{contact.name}</p>
@@ -282,7 +283,7 @@ function GroupCard({
               </Panel>
             </li>
           ))}
-        </ul>
+        </ReorderList>
       )}
 
       {full && (
@@ -351,7 +352,8 @@ function MoveButton({
 }) {
   const Icon = offset < 0 ? ChevronUpIcon : ChevronDownIcon;
   return (
-    <ActionForm action={action}>
+    // * quiet: el contacto se desliza a su nuevo lugar (ReorderList); no hace falta una notificación.
+    <ActionForm action={action} quiet>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="offset" value={String(offset)} />
       <button type="submit" className={iconButton} aria-label={label} disabled={disabled}>

@@ -140,7 +140,7 @@ test.describe("muro", () => {
     await page.getByLabel(/^Lugar/).fill("Plaza");
     await page.getByLabel(/^Enlace/).fill("https://forms.example.com/navidad");
     await page.getByRole("button", { name: "Anunciar en el inicio" }).click();
-    await expect(notification(page, "aparecerá en el inicio")).toBeVisible();
+    await expect(notification(page, "publicado en el inicio")).toBeVisible();
 
     await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/");

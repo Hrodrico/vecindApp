@@ -9,9 +9,17 @@ import { toast } from "sonner";
  * * errores de acciones sin formulario (ej: borrar un comentario).
  */
 export const notify = {
-  success: (message: string) => toast.success(message, { duration: durationFor(message) }),
-  error: (message: string) => toast.error(message, { duration: durationFor(message) + 2000 }),
+  success: (message: string) => toast.success(toastText(message), { duration: durationFor(message) }),
+  error: (message: string) => toast.error(toastText(message), { duration: durationFor(message) + 2000 }),
 };
+
+/**
+ * Las notificaciones van sin punto final (son avisos cortos, no frases de un texto). Se quita aquí, en un
+ * solo lugar: las acciones devuelven el mismo mensaje que se muestra junto a un formulario, que sí lo lleva.
+ */
+export function toastText(message: string): string {
+  return message.trim().replace(/(?<!\.)\.$/, "");
+}
 
 /** Mensajes largos (ej: un ingreso con su estacionamiento) quedan más tiempo para alcanzar a leerlos. */
 function durationFor(message: string): number {

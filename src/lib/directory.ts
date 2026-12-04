@@ -48,7 +48,7 @@ const optionalText = (max: number) =>
     .max(max, `Como máximo ${max} caracteres.`)
     .transform((value) => value || undefined);
 
-/** Teléfono opcional (celular o fijo de 9 dígitos), como "+56 9 1234 5678". */
+/** Teléfono opcional (celular o fijo de 9 dígitos), como "9 1234 5678". */
 const optionalPhoneSchema = z.string().transform((value, ctx) => {
   if (!value.trim()) return undefined;
   const phone = normalizePhone(value);

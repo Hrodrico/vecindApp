@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { exactOption, searchOptions } from "@/lib/search";
-import { ClearButton } from "./ClearableField";
+import { ClearButton } from "./ClearableInput";
 import { controlClass, describedBy, FieldText, labelClass } from "./FormField";
 
 type Option = { value: string; label: string };

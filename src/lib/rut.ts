@@ -28,20 +28,21 @@ export function normalizeRut(value: string): string | null {
   return rutCheckDigit(body) === digit ? `${body}-${digit}` : null;
 }
 
-/** Largo máximo de un RUT escrito con puntos y guion: "12.345.678-5". */
-export const RUT_INPUT_MAX = 12;
-
 /**
- * Filtra lo que se escribe en un campo de RUT: solo números, puntos, guion y la K del dígito verificador,
- * que va al final ("12.345.678-k" → "12.345.678-K"; "12a3" → "123"). Se usa en cada campo de RUT de la
- * app; el RUT completo lo sigue validando `normalizeRut` (formato y dígito verificador).
+ * Formatea el RUT mientras se escribe, en todos los campos de RUT de la app: deja solo números y la K del
+ * dígito verificador, quita los ceros iniciales y pone puntos y guion ("123456785" → "12.345.678-5",
+ * "12.345.678-k" → "12.345.678-K"). El último carácter es siempre el dígito verificador. La validación
+ * (formato y dígito verificador) sigue en `normalizeRut`.
  */
 export function rutInput(value: string): string {
-  return value
+  const clean = value
     .toUpperCase()
-    .replace(/[^\dK.-]/g, "")
+    .replace(/[^\dK]/g, "")
     .replace(/K(?=.)/g, "")
-    .slice(0, RUT_INPUT_MAX);
+    .replace(/^0+/, "")
+    .slice(0, 9);
+  if (clean.length < 2) return clean;
+  return formatRut(`${clean.slice(0, -1)}-${clean.slice(-1)}`);
 }
 
 /** Pasaporte o documento extranjero listo para guardar (sin separadores, en mayúsculas), o null si no sirve. */

@@ -10,8 +10,8 @@ const groups: ContactGroup[] = [
     email: "comite@demo.invalid",
     contacts: [{ id: "c1", name: "Ana Demo", role: "Presidenta", unitLabel: "Casa 1" }],
   },
-  { id: "concierge", title: "Conserjería", phone: "+56 9 0000 0002", contacts: [] },
-  { id: "admin", title: "Administración", contacts: [{ id: "c2", name: "Juan Demo", phone: "+56 9 0000 0001" }] },
+  { id: "concierge", title: "Conserjería", phone: "9 0000 0002", contacts: [] },
+  { id: "admin", title: "Administración", contacts: [{ id: "c2", name: "Juan Demo", phone: "9 0000 0001" }] },
 ];
 
 describe("ContactGroupList", () => {
@@ -24,7 +24,7 @@ describe("ContactGroupList", () => {
 
   it("enlaza el teléfono para llamar y por WhatsApp", () => {
     render(<ContactGroupList groups={groups} />);
-    expect(screen.getByRole("link", { name: "Llamar a Conserjería: +56 9 0000 0002" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Llamar a Conserjería: 9 0000 0002" })).toHaveAttribute(
       "href",
       "tel:+56900000002",
     );

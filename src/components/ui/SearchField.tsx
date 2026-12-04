@@ -1,3 +1,5 @@
+import { ClearableInput } from "./ClearableInput";
+
 type Props = {
   id: string;
   /** Lo que se busca, ej: "Buscar por nombre, vivienda o patente". Es la etiqueta (oculta) y el texto de ayuda. */
@@ -13,9 +15,10 @@ export function SearchField({ id, label, value, onChange }: Props) {
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <input
+      <ClearableInput
         id={id}
         type="search"
+        clearLabel="Borrar la búsqueda"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={label}

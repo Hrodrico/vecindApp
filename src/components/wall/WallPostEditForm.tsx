@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { FormatHint } from "./FormatHint";
 import type { FormState } from "./types";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 type Option = { value: string; label: string };
 
@@ -32,8 +33,9 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
         <label htmlFor="edit-title" className={labelClass}>
           Título
         </label>
-        <input
+        <ClearableInput
           id="edit-title"
+          clearLabel="Borrar el título"
           name="title"
           required
           maxLength={maxTitle}

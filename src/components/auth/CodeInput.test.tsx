@@ -22,7 +22,7 @@ describe("CodeInput", () => {
     const input = screen.getByLabelText("Código");
     fireEvent.input(input, { target: { value: "12a3" } });
     expect(input).toHaveValue("123");
-    const boxes = input.previousElementSibling?.querySelectorAll("span");
+    const boxes = input.previousElementSibling?.querySelectorAll("[data-digit]");
     expect([...(boxes ?? [])].map((box) => box.textContent)).toEqual(["1", "2", "3", "", "", ""]);
   });
 
@@ -36,7 +36,8 @@ describe("CodeInput", () => {
     const input = screen.getByLabelText("Código");
     fireEvent.input(input, { target: { value: "123456" } });
     fireEvent.reset(screen.getByTestId("form"));
-    expect(input.previousElementSibling).toHaveTextContent("");
+    const boxes = input.previousElementSibling?.querySelectorAll("[data-digit]");
+    expect([...(boxes ?? [])].map((box) => box.textContent).join("")).toBe("");
   });
 
   describe("Pegar código", () => {

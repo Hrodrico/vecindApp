@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Toaster as SonnerToaster } from "sonner";
 import { AlertCircleIcon, CheckCircleIcon, CloseIcon } from "@/components/ui/icons";
 
@@ -13,6 +14,9 @@ export function Toaster() {
     <SonnerToaster
       position="bottom-center"
       containerAriaLabel="Notificaciones"
+      // * Más ancho que el de Sonner (356 px) en escritorio: los avisos caben en una línea. En el celular ocupa
+      // * el ancho de la pantalla menos los márgenes.
+      style={{ "--width": "26rem" } as CSSProperties}
       closeButton
       offset={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       mobileOffset={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
@@ -26,13 +30,15 @@ export function Toaster() {
         closeButtonAriaLabel: "Cerrar notificación",
         classNames: {
           toast:
-            "flex w-full items-start gap-3 rounded-2xl border border-border bg-background p-4 pr-10 text-sm font-semibold text-foreground shadow-lg",
+            "flex w-full items-center gap-3 rounded-2xl border border-border bg-background py-3 pr-11 pl-4 text-sm font-semibold text-foreground shadow-lg",
           success: "border-primary",
           error: "border-danger",
-          icon: "mt-0.5 shrink-0",
+          icon: "shrink-0",
           content: "min-w-0 flex-1",
+          // * Si no cabe en una línea, corta parejo (sin una palabra sola abajo).
+          title: "leading-snug text-pretty",
           closeButton:
-            "absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-foreground",
+            "absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-foreground",
         },
       }}
     />

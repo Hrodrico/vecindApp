@@ -12,7 +12,7 @@ export type NeighborPersonItem = {
   relationLabel: string;
   /** Solo si no es vecino, ej: "Comité". */
   roleLabel?: string;
-  /** Correo y teléfono, ej: "ana@correo.cl · +56 9 1234 5678". */
+  /** Correo y teléfono, ej: "ana@correo.cl · 9 1234 5678". */
   contact?: string;
 };
 

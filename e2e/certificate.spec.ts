@@ -57,8 +57,7 @@ test.describe("certificado de residencia", () => {
       const committee = config.features.requestsCommitteeCopy
         ? demo.directory.groups.find((group) => group.id === "committee")?.email
         : undefined;
-      const copy = committee ? " con copia al comité" : "";
-      await expect(notification(page, `Solicitud enviada a la administración${copy}`)).toBeVisible();
+      await expect(notification(page, "Certificado pedido")).toBeVisible();
       // * El correo real (Mailpit): ya escrito, con copia al comité y la respuesta a quien lo pidió.
       let email: MailpitMessage | null = null;
       await expect.poll(async () => (email = await certificateEmail(unit?.label ?? ""))).not.toBeNull();

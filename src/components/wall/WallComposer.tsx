@@ -7,6 +7,7 @@ import { FormatHint } from "./FormatHint";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 type Option = { value: string; label: string };
 
@@ -113,7 +114,14 @@ export function WallComposer({
         <label htmlFor="post-title" className={labelClass}>
           Título
         </label>
-        <input id="post-title" name="title" required maxLength={maxTitle} className={`${fieldClass} h-12`} />
+        <ClearableInput
+          id="post-title"
+          name="title"
+          required
+          maxLength={maxTitle}
+          clearLabel="Borrar el título"
+          className={`${fieldClass} h-12`}
+        />
       </div>
       <div>
         <label htmlFor="post-body" className={labelClass}>
