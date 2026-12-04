@@ -46,8 +46,9 @@ test.describe("vecinos", () => {
       await page.getByRole("link", { name: `Editar ${unit.label}` }).click();
       await expect(page.getByRole("heading", { level: 1, name: unit.label })).toBeVisible();
 
-      // * Una patente inválida se avisa; una válida queda en la vivienda.
-      await page.getByLabel("Agregar patente").fill("123");
+      // * Se formatea al escribir; una incompleta se avisa y una válida queda en la vivienda.
+      await page.getByLabel("Agregar patente").fill("ab12");
+      await expect(page.getByLabel("Agregar patente")).toHaveValue("AB-12");
       await page.getByRole("button", { name: "Agregar patente" }).click();
       await expect(page.getByText(/La patente no es válida/)).toBeVisible();
       await page.getByLabel("Agregar patente").fill(withDash(newPlate));
