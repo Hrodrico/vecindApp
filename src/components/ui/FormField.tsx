@@ -1,3 +1,4 @@
+import { ClearableInput } from "./ClearableInput";
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from "react";
 
 type FieldProps = {
@@ -42,40 +43,45 @@ export function FieldText({ id, error, hint }: Pick<FieldProps, "id" | "error" |
 
 export const labelClass = "mb-1 block text-sm font-semibold";
 
+/** Tipos de campo de una línea donde se escribe texto: llevan la X para borrar. */
+const CLEARABLE_TYPES = new Set(["text", "email", "tel", "url", "search", "password"]);
+
 export type TextFieldProps = FieldProps &
   Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
-    /**
-     * Botón dentro del campo, a la derecha (ej: la X para borrar de `RutField`). Con `null` se reserva el
-     * espacio sin mostrar nada: el campo no cambia de estructura (ni pierde el foco) al aparecer el botón.
-     */
-    trailing?: ReactNode;
+    /** Nombre accesible de la X, ej: "Borrar el RUT". */
+    clearLabel?: string;
+    /** Sin la X (ej: un campo de solo lectura que igual se puede escribir). */
+    clearable?: boolean;
     ref?: Ref<HTMLInputElement>;
   };
 
-/** Campo de texto con etiqueta, ayuda y error (borde rojo). */
-export function TextField({ id, label, error, hint, className, trailing, ...input }: TextFieldProps) {
-  const hasTrailing = trailing !== undefined;
-  const control = (
-    <input
-      id={id}
-      aria-invalid={error ? true : undefined}
-      aria-describedby={describedBy(id, error, hint)}
-      className={hasTrailing ? `${controlClass(error)} pr-12` : controlClass(error)}
-      {...input}
-    />
-  );
+/** Campo de texto con etiqueta, ayuda, error (borde rojo) y una X para borrarlo. */
+export function TextField({
+  id,
+  label,
+  error,
+  hint,
+  className,
+  clearLabel,
+  clearable = true,
+  ...input
+}: TextFieldProps) {
+  const props = {
+    id,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy(id, error, hint),
+    className: controlClass(error),
+    ...input,
+  };
   return (
     <div className={className}>
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
-      {hasTrailing ? (
-        <div className="relative">
-          {control}
-          {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-1">{trailing}</div>}
-        </div>
+      {clearable && CLEARABLE_TYPES.has(input.type ?? "text") ? (
+        <ClearableInput {...props} clearLabel={clearLabel} />
       ) : (
-        control
+        <input {...props} />
       )}
       <FieldText id={id} error={error} hint={hint} />
     </div>

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 export type TagManagerItem = {
   id: string;
@@ -54,8 +55,10 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
           Nueva etiqueta
         </label>
         <div className="flex gap-2">
-          <input
+          <ClearableInput
             id="tag-new"
+            wrapperClassName="min-w-0 flex-1"
+            clearLabel="Borrar el nombre"
             name="name"
             required
             maxLength={maxLength}
@@ -95,8 +98,10 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
                     <label htmlFor={`tag-${tag.id}`} className="sr-only">
                       Nuevo nombre de {tag.name}
                     </label>
-                    <input
+                    <ClearableInput
                       id={`tag-${tag.id}`}
+                      wrapperClassName="min-w-0 flex-1"
+                      clearLabel="Borrar el nombre"
                       name="name"
                       required
                       maxLength={maxLength}

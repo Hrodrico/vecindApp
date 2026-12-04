@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 type Props = {
   /** Fecha mínima (hoy, en la zona del condominio), "AAAA-MM-DD". */
@@ -25,8 +26,9 @@ export function UpcomingEventForm({ minDate, action }: Props) {
         <label htmlFor="event-title" className={labelClass}>
           Evento
         </label>
-        <input
+        <ClearableInput
           id="event-title"
+          clearLabel="Borrar el nombre del evento"
           name="title"
           required
           maxLength={120}
@@ -52,14 +54,21 @@ export function UpcomingEventForm({ minDate, action }: Props) {
         <label htmlFor="event-location" className={labelClass}>
           Lugar {optional}
         </label>
-        <input id="event-location" name="location" maxLength={120} className={fieldClass} />
+        <ClearableInput
+          id="event-location"
+          name="location"
+          maxLength={120}
+          clearLabel="Borrar el lugar"
+          className={fieldClass}
+        />
       </div>
       <div>
         <label htmlFor="event-link" className={labelClass}>
           Enlace al formulario o grupo {optional}
         </label>
-        <input
+        <ClearableInput
           id="event-link"
+          clearLabel="Borrar el enlace"
           name="linkUrl"
           type="url"
           maxLength={500}

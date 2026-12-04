@@ -6,6 +6,7 @@ import type { StayStatus } from "@/lib/visitors";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { SearchField } from "@/components/ui/SearchField";
 import type { ActionResult } from "@/components/ui/action-result";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 export type VisitorEntryItem = {
   id: string;
@@ -188,8 +189,9 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
             <label htmlFor={`${fieldId}-note`} className="mb-1 block text-sm font-semibold">
               Nota <span className="font-normal text-muted">(opcional)</span>
             </label>
-            <input
+            <ClearableInput
               id={`${fieldId}-note`}
+              clearLabel="Borrar la nota"
               name="note"
               maxLength={maxNoteLength}
               autoComplete="off"

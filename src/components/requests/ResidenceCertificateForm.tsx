@@ -5,6 +5,7 @@ import { certificateRequestText, MAX_PURPOSE, personLine } from "@/lib/certifica
 import type { HouseholdMember } from "@/types/content";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 type Props = {
   /** Personas activas de la vivienda; `selfId` parte marcada. */
@@ -76,8 +77,9 @@ export function ResidenceCertificateForm({ household, selfId, purposes, preview,
         <label htmlFor="certificate-purpose" className="mb-1 block text-sm font-semibold">
           ¿Para qué lo necesitas? <span className="font-normal text-muted">(opcional)</span>
         </label>
-        <input
+        <ClearableInput
           id="certificate-purpose"
+          clearLabel="Borrar el motivo"
           name="purpose"
           list="certificate-purposes"
           maxLength={MAX_PURPOSE}

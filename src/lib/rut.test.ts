@@ -47,23 +47,29 @@ describe("documento extranjero", () => {
 });
 
 describe("rutInput", () => {
-  it("deja números, puntos, guion y la K final, en mayúscula", () => {
+  it("formatea con puntos y guion mientras se escribe", () => {
+    expect(rutInput("1")).toBe("1");
+    expect(rutInput("12")).toBe("1-2");
+    expect(rutInput("1234")).toBe("123-4");
+    expect(rutInput("12345")).toBe("1.234-5");
+    expect(rutInput("123456785")).toBe("12.345.678-5");
     expect(rutInput("12.345.678-5")).toBe("12.345.678-5");
-    expect(rutInput("10.000.013-k")).toBe("10.000.013-K");
-    expect(rutInput("6k")).toBe("6K");
   });
 
-  it("quita letras, espacios y otros signos mientras se escribe", () => {
-    expect(rutInput("12a3b4")).toBe("1234");
-    expect(rutInput("12 345 678 5")).toBe("123456785");
+  it("la K solo como dígito verificador, en mayúscula", () => {
+    expect(rutInput("10000013k")).toBe("10.000.013-K");
+    expect(rutInput("6k")).toBe("6-K");
+    expect(rutInput("12K345")).toBe("1.234-5");
+  });
+
+  it("quita letras, espacios, signos y ceros iniciales", () => {
+    expect(rutInput("12a3b4")).toBe("123-4");
+    expect(rutInput("12 345 678 5")).toBe("12.345.678-5");
     expect(rutInput("RUT: 12.345.678-5")).toBe("12.345.678-5");
+    expect(rutInput("0012345")).toBe("1.234-5");
   });
 
-  it("no acepta una K en medio del número", () => {
-    expect(rutInput("12K345")).toBe("12345");
-  });
-
-  it("corta en el largo de un RUT con puntos y guion", () => {
-    expect(rutInput("12.345.678-55555")).toBe("12.345.678-5");
+  it("no pasa de 9 caracteres (8 del número y el verificador)", () => {
+    expect(rutInput("1234567890")).toBe("12.345.678-9");
   });
 });

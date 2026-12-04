@@ -15,7 +15,6 @@ import {
 } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
-import { ClearableField } from "@/components/ui/ClearableField";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -293,7 +292,7 @@ export function VisitorEntryForm({
           />
         ) : (
           <>
-            <ClearableField
+            <TextField
               id="visitor-first-name"
               name="firstName"
               label="Nombre"
@@ -301,12 +300,11 @@ export function VisitorEntryForm({
               maxLength={60}
               value={values.firstName}
               error={errors.firstName}
-              filter={nameInput}
               clearLabel="Borrar el nombre"
-              onValueChange={(value) => change("firstName", value)}
+              onChange={(e) => change("firstName", nameInput(e.target.value))}
               onBlur={() => validate("firstName")}
             />
-            <ClearableField
+            <TextField
               id="visitor-last-name"
               name="lastName"
               label="Apellido"
@@ -314,9 +312,8 @@ export function VisitorEntryForm({
               maxLength={60}
               value={values.lastName}
               error={errors.lastName}
-              filter={nameInput}
               clearLabel="Borrar el apellido"
-              onValueChange={(value) => change("lastName", value)}
+              onChange={(e) => change("lastName", nameInput(e.target.value))}
               onBlur={() => validate("lastName")}
             />
             <div>
@@ -383,6 +380,10 @@ export function VisitorEntryForm({
             </>
           }
           autoComplete="off"
+          inputMode="tel"
+          placeholder="9 1234 5678"
+          hint="Si es extranjero, con + y el código de su país."
+          clearLabel="Borrar el teléfono"
           value={values.phone}
           error={errors.phone}
           onChange={(e) => change("phone", phoneInput(e.target.value))}

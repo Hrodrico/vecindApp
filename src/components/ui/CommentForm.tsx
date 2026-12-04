@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { ActionResult } from "./action-result";
 import { FormMessage } from "./FormMessage";
+import { ClearableInput } from "./ClearableInput";
 
 type Props = {
   /** Id único en la página (asocia la etiqueta con el campo). */
@@ -38,14 +39,15 @@ export function CommentForm({
         {label}
       </label>
       <div className="flex gap-2">
-        <input
+        <ClearableInput
           id={id}
           name="body"
+          wrapperClassName="min-w-0 flex-1"
           required
           maxLength={maxLength}
           placeholder={placeholder}
           autoComplete="off"
-          className="h-11 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-base"
+          className="h-11 w-full rounded-full border border-border bg-background px-4 text-base"
         />
         <button
           type="submit"

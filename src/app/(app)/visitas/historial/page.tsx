@@ -13,6 +13,7 @@ import { Container } from "@/components/layout/Container";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
 import { visitorEntryItems } from "../view";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { ClearableInput } from "@/components/ui/ClearableInput";
 
 export const metadata: Metadata = {
   title: "Historial de visitas",
@@ -81,8 +82,9 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
           <label htmlFor="history-search" className="mb-1 block text-sm font-semibold">
             Buscar
           </label>
-          <input
+          <ClearableInput
             id="history-search"
+            clearLabel="Borrar la búsqueda"
             name="buscar"
             type="search"
             defaultValue={query}
