@@ -59,7 +59,7 @@ next-env.d.ts
 /graphify-out/.graphify_root
 /graphify-out/cost.json
 
-# datos reales de cada condominio (personas, teléfonos, cuentas): nunca al repo público
+# datos reales de cada condominio (personas, teléfonos, cuentas): nunca se versionan (el repo se clona para cada comunidad)
 /private/
 
 # supabase: estado local de la CLI (proyecto vinculado, URL de conexión). Las migraciones sí se versionan.

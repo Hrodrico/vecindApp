@@ -1,6 +1,6 @@
 # vecindApp
 
-App privada para los residentes de un condominio: estacionamientos de visitas, registro de visitas, directorio de la comunidad, muro de noticias y solicitudes (mantención y certificado de residencia). Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel** ([vecindapp-fawn.vercel.app](https://vecindapp-fawn.vercel.app)), con los datos en **Supabase**. Comunidad de este repo: **Santa Herminia IV**. Cada comunidad tiene su propio repo, base de datos y despliegue (ver "Llevar la app a otra comunidad").
+App privada para los residentes de un condominio: estacionamientos de visitas, registro de visitas, directorio de la comunidad, muro de noticias y solicitudes (mantención y certificado de residencia). Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel** ([vecindapp-fawn.vercel.app](https://vecindapp-fawn.vercel.app)), con los datos en **Supabase**. **En pruebas:** aún no sale a producción. Comunidad de este repo: **Santa Herminia IV**. Cada comunidad tiene su propio repo, base de datos y despliegue (ver "Llevar la app a otra comunidad").
 
 > Nació del template `business-web-starter` (Next.js 16 + Tailwind 4), del que conserva el tema por configuración, los tests y el CI. La arquitectura, las reglas y las convenciones están en [`docs/arquitectura.md`](docs/arquitectura.md).
 
@@ -9,7 +9,7 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 | Módulo                                                                                                                                                   | Estado                                |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Base: navegación móvil, modo claro/oscuro, PWA                                                                                                           | ✅                                    |
-| Login con código de 6 dígitos al correo, solo para correos habilitados (Supabase Auth)                                                                   | ✅ en producción                      |
+| Login con código de 6 dígitos al correo, solo para correos habilitados (Supabase Auth)                                                                   | ✅                                    |
 | Estacionamientos de visitas: reservas por vivienda con sus reglas; ocupación para el personal (liberar o cancelar, con aviso por correo)                 | ✅                                    |
 | Visitas: ingresos y salidas, plazo de estadía, visitas frecuentes, escaneo de la cédula (QR y MRZ, en el celular), historial; cada vivienda ve las suyas | ✅                                    |
 | Comunidad: contactos, cuenta del condominio, documentos e información útil, editables desde Administración                                               | ✅                                    |
@@ -80,7 +80,7 @@ supabase db push --remote         # aplica las migraciones nuevas al proyecto re
 
 ### Datos reales de la comunidad
 
-El repo es público: los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, el modo demo muestra un directorio ficticio. En producción se leen de Supabase y se editan desde la app (`/administracion/directorio`); la carga inicial: `SITE_ID=<id> npm run db:directory` convierte ese archivo en `private/<SITE_ID>/directory.sql`, que se pega en el SQL Editor del proyecto.
+El repo es privado, pero igual **nunca guarda datos reales** (se clona para cada comunidad): los contactos del comité, la administración y la cuenta del condominio **no se versionan**. Se guardan en `private/<SITE_ID>/directory.json` (ignorado por git, con la forma de `CommunityDirectory` en `src/types/content.ts`). Sin ese archivo, el modo demo muestra un directorio ficticio. En producción se leen de Supabase y se editan desde la app (`/administracion/directorio`); la carga inicial: `SITE_ID=<id> npm run db:directory` convierte ese archivo en `private/<SITE_ID>/directory.sql`, que se pega en el SQL Editor del proyecto.
 
 Lo mismo con los residentes: la planilla de la administración se convierte a `private/<SITE_ID>/residents.json` y `SITE_ID=<id> npm run db:residents` genera la carga inicial (viviendas, estacionamientos, personas y patentes).
 
