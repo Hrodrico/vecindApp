@@ -7,6 +7,8 @@ import {
   addVehicle,
   deleteVehicle,
   getAdministrationEmails,
+  getContactChangeConciergeEmails,
+  getEnabledFeatures,
   getOwnPhone,
   getVehicles,
   updateOwnPhone,
@@ -27,15 +29,24 @@ import { PLATES_HREF } from "../administracion/patentes/view";
 /**
  * * Mi Perfil: cada persona cambia su celular y los titulares de la vivienda (propietario, cónyuge o
  * * arrendatario) sus patentes. Cada cambio le llega por correo a la administración, que hoy lo recibía
- * * escrito por el vecino. Con Supabase, la base lo vuelve a exigir.
+ * * escrito por el vecino, y a conserjería si el condominio encendió "Avisar a conserjería los cambios de
+ * * contacto". Con Supabase, la base lo vuelve a exigir.
  */
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");
 
-/** Aviso en segundo plano (no demora la respuesta). La administración no se avisa a sí misma. */
+/**
+ * Aviso en segundo plano (no demora la respuesta) a la administración y, si está encendido, a conserjería.
+ * Nadie se avisa a sí mismo: ni la administración ni la cuenta de conserjería de sus propios cambios.
+ */
 async function notifyChange(session: Session, notice: ContactChangeNotice) {
-  if (can(session.resident.role, "residents:manage")) return;
-  const to = await getAdministrationEmails();
+  const { role } = session.resident;
+  const features = await getEnabledFeatures();
+  const [admin, concierge] = await Promise.all([
+    can(role, "residents:manage") ? [] : getAdministrationEmails(),
+    features.contactChangeConcierge && role !== "concierge" ? getContactChangeConciergeEmails() : [],
+  ]);
+  const to = [...new Set([...admin, ...concierge])];
   if (!to.length) return;
   const content = contactChangeEmail({
     ...notice,

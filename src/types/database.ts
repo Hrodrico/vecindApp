@@ -746,6 +746,9 @@ isOneToOne: false
 "confirm_maintenance":
 { Args: { "p_id": string,"p_note"?: string,"p_ok": boolean }; Returns: undefined
                            },
+"contact_change_concierge_emails":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "current_community_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },

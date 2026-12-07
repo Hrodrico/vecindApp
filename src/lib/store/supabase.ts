@@ -716,6 +716,13 @@ export const supabaseStore: DataStore = {
     return data ?? [];
   },
 
+  async getContactChangeConciergeEmails() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("contact_change_concierge_emails");
+    if (error) fail("leer el correo de conserjería", error);
+    return data ?? [];
+  },
+
   async getMaintenancePhoto(photoId) {
     const supabase = await createSupabaseClient();
     const { data: photo } = await supabase

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { demo, notification } from "./site";
+import { config, demo, notification } from "./site";
 
 /**
  * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto usa
@@ -43,5 +43,15 @@ test.describe("mi perfil", () => {
     await page.getByRole("button", { name: `Quitar la patente ${plate}` }).click();
     await expect(notification(page, `Patente ${plate} quitada`)).toBeVisible();
     await expect(page.getByRole("button", { name: `Quitar la patente ${plate}` })).toHaveCount(0);
+  });
+
+  test("la administración ve el aviso a conserjería, que parte apagado", async ({ page }) => {
+    test.skip(!config.features.contactChangeConcierge, "El condominio no tiene el aviso a conserjería.");
+    await actAs(page, { role: "admin" });
+    await page.goto("/administracion");
+    await expect(page.getByRole("switch", { name: /Avisar a conserjería los cambios de contacto/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
   });
 });

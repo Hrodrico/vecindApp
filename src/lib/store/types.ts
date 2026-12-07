@@ -180,6 +180,11 @@ export type DataStore = {
   /** Correo de quien reportó (solo la gestión) y de las cuentas de administración (urgentes, certificados). */
   getMaintenanceReporterEmail(requestId: string): Promise<string | null>;
   getAdministrationEmails(): Promise<string[]>;
+  /**
+   * Correo de las cuentas de conserjería (el buzón compartido de la caseta) para los cambios de Mi Perfil.
+   * Con Supabase, vacío si "Avisar a conserjería los cambios de contacto" está apagada.
+   */
+  getContactChangeConciergeEmails(): Promise<string[]>;
   /** Personas activas de una vivienda con su documento. Con Supabase, solo si quien pide vive en ella. */
   getHousehold(unitId: string): Promise<HouseholdMember[]>;
   getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;

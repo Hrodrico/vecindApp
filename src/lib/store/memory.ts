@@ -549,6 +549,16 @@ export const memoryStore: DataStore = {
       .map((person) => person.email as string);
   },
 
+  async getContactChangeConciergeEmails() {
+    return [
+      ...new Set(
+        store.people
+          .filter((person) => person.role === "concierge" && person.active && person.email)
+          .map((person) => person.email as string),
+      ),
+    ];
+  },
+
   // * La auditoría la escriben los triggers de la base: el modo demo no la tiene.
   async getAuditLog() {
     return { entries: [], total: 0 };

@@ -221,6 +221,10 @@ export function getAdministrationEmails(): Promise<string[]> {
   return store.getAdministrationEmails();
 }
 
+export function getContactChangeConciergeEmails(): Promise<string[]> {
+  return store.getContactChangeConciergeEmails();
+}
+
 /** Personas activas de una vivienda (certificado de residencia). Con Supabase, solo de la vivienda propia. */
 export function getHousehold(unitId: string): Promise<HouseholdMember[]> {
   return store.getHousehold(unitId);

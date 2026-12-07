@@ -58,8 +58,12 @@ async function ProfileContent() {
     .filter((vehicle) => vehicle.unitId === unit?.id)
     .toSorted((a, b) => a.plate.localeCompare(b.plate))
     .map((vehicle) => ({ value: vehicle.id, label: formatPlate(vehicle.plate) }));
-  // * La administración ya sabe sus propios cambios: no se le avisa.
-  const notifies = !can(resident.role, "residents:manage");
+  // * A quién le avisamos (como en notifyChange de actions.ts): nadie se avisa a sí mismo.
+  const notified = [
+    !can(resident.role, "residents:manage") && "la administración",
+    features.contactChangeConcierge && resident.role !== "concierge" && "conserjería",
+  ].filter(Boolean);
+  const notice = notified.length ? `le avisamos a ${notified.join(" y a ")}` : "";
   const subtitle = unit
     ? [unit.label, resident.relation && relationLabels[resident.relation]].filter(Boolean).join(" · ")
     : roleLabels[resident.role];
@@ -91,9 +95,7 @@ async function ProfileContent() {
           phone={phone ?? ""}
           action={updateOwnPhoneAction}
           hint={
-            notifies
-              ? "Conserjería lo usa para avisarte. Al guardarlo, le avisamos a la administración."
-              : "Conserjería lo usa para avisarte."
+            notice ? `Conserjería lo usa para avisarte. Al guardarlo, ${notice}.` : "Conserjería lo usa para avisarte."
           }
         />
       </section>
@@ -105,7 +107,7 @@ async function ProfileContent() {
           </h2>
           <p className="text-sm text-muted">
             Conserjería da acceso con estas patentes.
-            {holder && notifies && " Al agregar o quitar una, le avisamos a la administración."}
+            {holder && notice && ` Al agregar o quitar una, ${notice}.`}
           </p>
           {holder ? (
             <VehicleList

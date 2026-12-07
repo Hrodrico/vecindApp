@@ -40,7 +40,8 @@ export type FeatureKey =
   | "maintenanceSupport"
   | "residenceCertificate"
   | "requestsCommitteeCopy"
-  | "committeeVehicles";
+  | "committeeVehicles"
+  | "contactChangeConcierge";
 
 /** Todo lo que se puede encender o apagar desde Administración. */
 export type ToggleKey = ModuleKey | FeatureKey;
