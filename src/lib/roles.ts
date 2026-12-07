@@ -4,6 +4,7 @@ import type { ResidentRole } from "@/types/content";
 export type Permission =
   | "audit:view"
   | "directory:manage"
+  | "frequent-visitors:review"
   | "maintenance:manage"
   | "modules:manage"
   | "parking:view-all"
@@ -33,6 +34,9 @@ const grants: Record<Permission, ResidentRole[]> = {
   // * Directorio de Comunidad completo (contactos, correos, enlaces, cuenta bancaria) y decidir si el comité
   // * edita lo simple (teléfonos, cargos): solo la administración.
   "directory:manage": ["admin"],
+  // * Visitas frecuentes: aprobar o rechazar las que pide cada vivienda, cargarlas directo y fijar el límite.
+  // * El comité no ve el libro (datos de personas externas).
+  "frequent-visitors:review": ["admin"],
   // * Mantención: tomar, resolver o descartar solicitudes, anotar responsable, proveedor y costo.
   "maintenance:manage": ["committee", "admin"],
   "modules:manage": ["committee", "admin"],

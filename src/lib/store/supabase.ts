@@ -3,6 +3,7 @@ import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import type {
   AuditAction,
+  FrequentVisitor,
   MaintenanceRequest,
   AuditEntry,
   ParkingReservation,
@@ -80,10 +81,11 @@ type VisitorRow = Pick<
   | "entered_at"
   | "exited_at"
   | "notes"
+  | "frequent_visitor_id"
 >;
 
 const VISITOR_COLUMNS =
-  "id, unit_id, kind, unidentified, description, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes";
+  "id, unit_id, kind, unidentified, description, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes, frequent_visitor_id";
 
 function toVisitorEntry(row: VisitorRow): VisitorEntry {
   return {
@@ -104,7 +106,69 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
     enteredAt: iso(row.entered_at),
     exitedAt: row.exited_at ? iso(row.exited_at) : undefined,
     notes: row.notes ?? undefined,
+    frequentVisitorId: row.frequent_visitor_id ?? undefined,
   };
+}
+
+const FREQUENT_COLUMNS =
+  "id, unit_id, first_name, last_name, rut, foreign_id, relation, status, requested_by, created_at, reviewed_at, review_note, frequent_visitor_plates (id, plate, approved)";
+
+type FrequentRow = Database["public"]["Tables"]["frequent_visitors"]["Row"] & {
+  frequent_visitor_plates: { id: string; plate: string; approved: boolean }[];
+};
+
+function toFrequentVisitor(
+  row: Pick<
+    FrequentRow,
+    | "id"
+    | "unit_id"
+    | "first_name"
+    | "last_name"
+    | "rut"
+    | "foreign_id"
+    | "relation"
+    | "status"
+    | "requested_by"
+    | "created_at"
+    | "reviewed_at"
+    | "review_note"
+    | "frequent_visitor_plates"
+  >,
+): FrequentVisitor {
+  return {
+    id: row.id,
+    unitId: row.unit_id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    rut: row.rut ?? undefined,
+    foreignId: row.foreign_id ?? undefined,
+    relation: row.relation ?? undefined,
+    status: row.status,
+    plates: row.frequent_visitor_plates
+      .map(({ id, plate, approved }) => ({ id, plate, approved }))
+      .toSorted((a, b) => a.plate.localeCompare(b.plate)),
+    requestedBy: row.requested_by ?? undefined,
+    createdAt: iso(row.created_at),
+    reviewedAt: row.reviewed_at ? iso(row.reviewed_at) : undefined,
+    reviewNote: row.review_note ?? undefined,
+  };
+}
+
+/**
+ * Error de un cambio en el libro de visitas frecuentes → mensaje. Las funciones de la base ya traen el
+ * mensaje en español (quién pide, límite, ya no existe); los de RLS y los repetidos, no.
+ */
+function frequentError(what: string, error: { code?: string; message: string }): ChangeResult {
+  if (error.code === "23505")
+    return {
+      ok: false,
+      message: error.message.includes("plates")
+        ? "Esa patente ya está en la visita frecuente."
+        : duplicateMessages.frequentVisitor,
+    };
+  if ((error.code === "42501" || error.code === "23514") && !/row-level security|violates check/.test(error.message))
+    return { ok: false, message: error.message };
+  return changeError(what, error);
 }
 
 const WALL_BUCKET = "wall";
@@ -447,8 +511,9 @@ export const supabaseStore: DataStore = {
       p_to_unit: move.toUnitId,
       p_vehicle_ids: move.vehicleIds,
       p_relation: move.relation,
+      p_frequent_visitor_ids: move.frequentVisitorIds,
     });
-    return error ? changeError("cambiar de vivienda", error) : { ok: true };
+    return error ? frequentError("cambiar de vivienda", error) : { ok: true };
   },
 
   async getLastSignIns() {
@@ -720,14 +785,16 @@ export const supabaseStore: DataStore = {
 
     const { data: person, error } = await supabase
       .from("people")
-      .select("id, full_name, email, role, unit_members(units(id, label))")
+      .select("id, full_name, email, role, unit_members(relation, units(id, label))")
       .eq("auth_user_id", userId)
       .eq("active", true)
       .maybeSingle();
     if (error) fail("leer tu perfil", error);
     if (!person) return null;
 
-    const units = person.unit_members.flatMap((member) => (member.units ? [member.units] : [])).toSorted(byLabel);
+    const units = person.unit_members
+      .flatMap((member) => (member.units ? [{ ...member.units, relation: member.relation }] : []))
+      .toSorted(byLabel);
     return {
       resident: {
         id: person.id,
@@ -847,6 +914,86 @@ export const supabaseStore: DataStore = {
     return data.map(toVisitorEntry);
   },
 
+  async getFrequentVisitors({ unitId, statuses }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("frequent_visitors")
+      .select(FREQUENT_COLUMNS)
+      .eq("community_id", communityId)
+      .in("status", statuses)
+      .order("first_name")
+      .order("last_name");
+    if (unitId !== undefined) query = query.eq("unit_id", unitId);
+    const { data, error } = await query;
+    if (error) fail("leer las visitas frecuentes", error);
+    return data.map(toFrequentVisitor);
+  },
+
+  // * Quién pide, el límite y si queda pendiente o aprobada lo decide la base (request_frequent_visitor).
+  async requestFrequentVisitor(input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("request_frequent_visitor", {
+      p_unit_id: input.unitId,
+      p_first_name: input.firstName,
+      p_last_name: input.lastName,
+      p_rut: input.rut ?? "",
+      p_foreign_id: input.foreignId ?? "",
+      p_relation: input.relation,
+      p_plates: input.plates,
+    });
+    return error ? frequentError("agregar la visita frecuente", error) : { ok: true, id: data };
+  },
+
+  async addFrequentVisitorPlate(id, plate) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("add_frequent_visitor_plate", { p_id: id, p_plate: plate });
+    return error ? frequentError("agregar la patente", error) : { ok: true };
+  },
+
+  async removeFrequentVisitorPlate(plateId) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("remove_frequent_visitor_plate", { p_plate_id: plateId });
+    return error ? frequentError("quitar la patente", error) : { ok: true };
+  },
+
+  async removeFrequentVisitor(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("remove_frequent_visitor", { p_id: id });
+    return error ? frequentError("dar de baja la visita frecuente", error) : { ok: true };
+  },
+
+  async reviewFrequentVisitor(id, approve, note) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("review_frequent_visitor", {
+      p_id: id,
+      p_approve: approve,
+      p_note: note ?? "",
+    });
+    return error ? frequentError("revisar la visita frecuente", error) : { ok: true };
+  },
+
+  async getFrequentVisitorLimit() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .select("frequent_visitors_per_unit")
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer el límite de visitas frecuentes", error);
+    return data?.frequent_visitors_per_unit ?? 10;
+  },
+
+  async setFrequentVisitorLimit(limit) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .update({ frequent_visitors_per_unit: limit })
+      .eq("community_id", communityId)
+      .select("community_id");
+    if (error) return changeError("cambiar el límite de visitas frecuentes", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
   async findLastVisitor({ plate, rut, foreignId }) {
     if (!plate && !rut && !foreignId) return null;
     const supabase = await createSupabaseClient();
@@ -904,6 +1051,7 @@ export const supabaseStore: DataStore = {
         parking: input.parking,
         spot_id: input.spotId ?? null,
         reservation_id: input.reservationId ?? null,
+        frequent_visitor_id: input.frequentVisitorId ?? null,
       })
       .select(VISITOR_COLUMNS)
       .single();

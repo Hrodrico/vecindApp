@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -18,7 +17,6 @@ import { StatusBadge } from "@/components/maintenance/StatusBadge";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { AddPhotosForm } from "@/components/ui/AddPhotosForm";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { ImageGallery } from "@/components/ui/ImageGallery";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import {
@@ -39,6 +37,7 @@ import {
   maintenanceViewer,
   statusOptions,
 } from "../view";
+import { BackLink } from "@/components/ui/BackLink";
 
 // * Sin el título de la solicitud: el metadato se genera sin sesión (puede ser de una vivienda).
 export const metadata: Metadata = {
@@ -58,13 +57,7 @@ export default function MaintenanceRequestPage({ params }: PageProps<"/solicitud
   if (!site.modules.maintenance) notFound();
   return (
     <Container className="max-w-3xl space-y-4 py-6 lg:py-10">
-      <Link
-        href={MAINTENANCE_HREF}
-        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      >
-        <ChevronLeftIcon className="h-4 w-4" />
-        Volver a {MAINTENANCE_TITLE}
-      </Link>
+      <BackLink href={MAINTENANCE_HREF} to={MAINTENANCE_TITLE} />
       <Suspense fallback={<RequestSkeleton />}>
         <RequestContent params={params} />
       </Suspense>

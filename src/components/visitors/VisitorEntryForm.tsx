@@ -6,12 +6,14 @@ import { nameInput } from "@/lib/form-schemas";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import type { IdCardData } from "@/lib/id-card";
+import { matchFrequentVisitors, type FrequentMatchable } from "@/lib/frequent-visitors";
 import {
   MAX_VISITOR_DESCRIPTION,
   parseVisitorEntry,
   type FieldErrors,
   type VisitorField,
   type VisitorFormFields,
+  type VisitorPhoneMode,
 } from "@/lib/visitors";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
@@ -22,6 +24,12 @@ import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { IdScanner } from "./IdScanner";
 
 type Option = { value: string; label: string };
+
+/** Visita frecuente aprobada (libro de conserjería), para avisar que entra sin anunciarse. */
+export type FrequentEntryOption = FrequentMatchable & {
+  /** Ej: "Ana Pérez · Familiar". */
+  label: string;
+};
 
 /** Estacionamiento de visitas y su estado ahora, para elegir uno disponible. */
 export type SpotOption = {
@@ -77,6 +85,10 @@ type Props = {
   action: (state: VisitorFormState, formData: FormData) => Promise<VisitorFormState>;
   /** Busca el último ingreso con esa patente, ese RUT o ese documento extranjero. */
   findAction: (query: { plate?: string; rut?: string; foreignId?: string }) => Promise<KnownVisitor | null>;
+  /** Teléfono de la visita: no se pregunta, opcional u obligatorio (`config.visitors.phone`). */
+  phone?: VisitorPhoneMode;
+  /** Libro de visitas frecuentes (solo las aprobadas): avisa si quien llega entra sin anunciarse. */
+  frequentVisitors?: FrequentEntryOption[];
 };
 
 const empty = (kind: string, parking: string): VisitorFormFields => ({
@@ -113,11 +125,17 @@ export function VisitorEntryForm({
   idScan,
   action,
   findAction,
+  phone = "optional",
+  frequentVisitors = [],
 }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const initial = empty(kinds[0]?.value ?? "", parkingOptions[0]?.value ?? "");
   const [known, setKnown] = useState<string>();
-  const context = { unitIds: units.map((u) => u.value), spots: spots.map((s) => ({ id: s.value, label: s.label })) };
+  const context = {
+    unitIds: units.map((u) => u.value),
+    spots: spots.map((s) => ({ id: s.value, label: s.label })),
+    phone,
+  };
   const check = (next: VisitorFormFields): FieldErrors => {
     const result = parseVisitorEntry(next, context);
     return result.ok ? {} : result.fieldErrors;
@@ -253,6 +271,29 @@ export function VisitorEntryForm({
   const foreign = values.foreignDocument === "on";
   const allowsUnidentified = kinds.find((kind) => kind.value === values.kind)?.allowsUnidentified === true;
   const unidentified = allowsUnidentified && values.unidentified === "on";
+
+  /**
+   * * Visita frecuente: por su documento (o, sin documento, por una patente aprobada). De esta vivienda,
+   * * entra sin anunciarse; de otra, conserjería sabe a cuál suele ir.
+   */
+  const rutValue = foreign ? normalizeForeignId(values.rut) : normalizeRut(values.rut);
+  const plateValue = values.plate ? normalizePlate(values.plate, { foreign: values.foreignPlate === "on" }) : null;
+  const frequentMatches = unidentified
+    ? []
+    : matchFrequentVisitors(frequentVisitors, {
+        ...(rutValue ? (foreign ? { foreignId: rutValue } : { rut: rutValue }) : {}),
+        plate: plateValue ?? undefined,
+      });
+  const frequentHere = frequentMatches.find((visitor) => visitor.unitId === values.unitId);
+  const labelOf = (unitId: string) => units.find((unit) => unit.value === unitId)?.label ?? unitId;
+  /** Sin vivienda elegida, la de su visita frecuente si es una sola. */
+  const suggestFrequentUnit = (query: { rut?: string; foreignId?: string; plate?: string }) => {
+    const unitIds = new Set(matchFrequentVisitors(frequentVisitors, query).map((visitor) => visitor.unitId));
+    if (unitIds.size !== 1) return;
+    const [unitId] = unitIds;
+    setValues((current) => (current.unitId ? current : { ...current, unitId }));
+    setErrors((current) => ({ ...current, unitId: undefined }));
+  };
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
@@ -392,12 +433,14 @@ export function VisitorEntryForm({
                     const foreignId = normalizeForeignId(values.rut);
                     if (!foreignId) return;
                     setValues((current) => ({ ...current, rut: foreignId }));
+                    suggestFrequentUnit({ foreignId });
                     if (!values.firstName) lookup({ foreignId });
                     return;
                   }
                   const rut = normalizeRut(values.rut);
                   if (!rut) return;
                   setValues((current) => ({ ...current, rut: formatRut(rut) }));
+                  suggestFrequentUnit({ rut });
                   if (!values.firstName) lookup({ rut });
                 }}
               />
@@ -423,25 +466,23 @@ export function VisitorEntryForm({
             </div>
           </>
         )}
-        <TextField
-          id="visitor-phone"
-          name="phone"
-          type="tel"
-          label={
-            <>
-              Teléfono <span className="font-normal text-muted">(opcional)</span>
-            </>
-          }
-          autoComplete="off"
-          inputMode="tel"
-          placeholder="9 1234 5678"
-          hint="Si es extranjero, con + y el código de su país."
-          clearLabel="Borrar el teléfono"
-          value={values.phone}
-          error={errors.phone}
-          onChange={(e) => change("phone", phoneInput(e.target.value))}
-          onBlur={() => validate("phone")}
-        />
+        {phone !== "hidden" && (
+          <TextField
+            id="visitor-phone"
+            name="phone"
+            type="tel"
+            label={<>Teléfono {phone === "optional" && <span className="font-normal text-muted">(opcional)</span>}</>}
+            autoComplete="off"
+            inputMode="tel"
+            placeholder="9 1234 5678"
+            hint="Si es extranjero, con + y el código de su país."
+            clearLabel="Borrar el teléfono"
+            value={values.phone}
+            error={errors.phone}
+            onChange={(e) => change("phone", phoneInput(e.target.value))}
+            onBlur={() => validate("phone")}
+          />
+        )}
       </div>
 
       <fieldset>
@@ -538,6 +579,22 @@ export function VisitorEntryForm({
             {unitLabel} ya tiene {load} reservas de estacionamiento vigentes (máximo {maxPerUnit}). La visita entra
             igual y sería la {load + 1}.ª: avisa a la vivienda.
           </p>
+        )}
+        {frequentHere ? (
+          <p data-frequent="here" className="rounded-xl border border-primary bg-background p-3 text-sm font-semibold">
+            Visita frecuente de {labelOf(frequentHere.unitId)} ({frequentHere.label}): entra sin anunciarse.
+          </p>
+        ) : (
+          frequentMatches.length > 0 && (
+            <p
+              data-frequent="other"
+              className="rounded-xl border border-border bg-background p-3 text-sm font-semibold"
+            >
+              Es visita frecuente de{" "}
+              {[...new Set(frequentMatches.map((visitor) => labelOf(visitor.unitId)))].join(", ")}
+              {values.unitId ? ", no de esta vivienda: anúnciala." : "."}
+            </p>
+          )
         )}
         {known && <p className="text-sm font-semibold text-accent-text">{known}</p>}
         <FormMessage state={state} />

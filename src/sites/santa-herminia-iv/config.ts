@@ -62,6 +62,8 @@ export const config: SiteConfig = {
     communityCommitteeEdits: true,
     // * Escanear el QR de la cédula al registrar una visita (llena el RUT; usa la cámara del celular).
     visitorsIdScan: true,
+    // * Visitas frecuentes ("libro rojo"): las pide la vivienda, las aprueba la administración y conserjería no las anuncia.
+    visitorsFrequent: true,
     // * Mantención: correos de aviso y "A mí también me pasa" (se apagan desde Administración).
     maintenanceEmails: true,
     maintenanceSupport: true,
@@ -118,6 +120,8 @@ export const config: SiteConfig = {
   visitors: {
     warningMinutes: 30,
     extendHourOptions: [1, 2, 4],
+    // * Teléfono de la visita: opcional (conserjería lo anota si la visita lo da).
+    phone: "optional",
   },
   // * Fotos del muro: se comprimen en el celular antes de subirlas y el servidor vuelve a validarlas.
   wall: {

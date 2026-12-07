@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -8,7 +7,6 @@ import { COMMITTEE_GROUP_KEY, directoryAccess } from "@/lib/directory";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { DirectoryEditor } from "@/components/directory/DirectoryEditor";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import {
   deleteContactAction,
@@ -22,6 +20,7 @@ import {
   saveLinkAction,
   saveNoteAction,
 } from "./actions";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Directorio",
@@ -34,13 +33,7 @@ export default function DirectoryPage() {
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <Link
-          href="/administracion"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-        >
-          <ChevronLeftIcon className="h-4 w-4" />
-          Volver a Administración
-        </Link>
+        <BackLink href="/administracion" to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Directorio</h1>
         <p className="mt-1 text-muted">
           Lo que los vecinos ven en {site.labels.community}. Cada cambio queda en la auditoría.

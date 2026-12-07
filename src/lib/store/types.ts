@@ -16,6 +16,9 @@ import type {
   CommunityDirectory,
   CommunityLinkInput,
   CommunityNoteInput,
+  FrequentVisitor,
+  FrequentVisitorInput,
+  FrequentVisitorStatus,
   ContactBasicsInput,
   ContactGroupInput,
   ContactInput,
@@ -72,6 +75,7 @@ export const duplicateMessages = {
   foreign_id: "Ya hay una persona con ese pasaporte o documento.",
   plate: "Esa patente ya está registrada en una vivienda.",
   membership: "La persona ya está en esa vivienda.",
+  frequentVisitor: "Esa persona ya está en las visitas frecuentes de la vivienda.",
 } as const;
 
 /** Página de la auditoría, del cambio más reciente al más antiguo. */
@@ -89,7 +93,20 @@ export type MaintenanceQuery = {
   perPage: number;
 };
 
-export type PersonMove = { fromUnitId: string; toUnitId: string; vehicleIds: string[]; relation?: UnitRelation };
+export type PersonMove = {
+  fromUnitId: string;
+  toUnitId: string;
+  vehicleIds: string[];
+  relation?: UnitRelation;
+  /** Visitas frecuentes que pidió y se lleva; las demás de la vivienda anterior se dan de baja. */
+  frequentVisitorIds: string[];
+};
+
+/** Visitas frecuentes de una vivienda (o de todas, para el personal), en los estados pedidos. */
+export type FrequentVisitorQuery = { unitId?: string; statuses: FrequentVisitorStatus[] };
+
+/** Quién toca el libro: la administración (lo suyo queda aprobado) o una persona de la vivienda (pendiente). */
+export type FrequentVisitorActor = { personId: string; admin: boolean };
 
 export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
 
@@ -181,7 +198,34 @@ export type DataStore = {
   /** Personal: cancela (futura) o libera (en curso) la reserva de cualquier vivienda. Devuelve cómo era, o null. */
   staffCancelParkingReservation(id: string, now: Date): Promise<ParkingReservation | null>;
   getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]>;
-  registerVisitorEntry(input: VisitorEntryInput & { reservationId?: string }, now: Date): Promise<VisitorEntry>;
+  registerVisitorEntry(
+    input: VisitorEntryInput & { reservationId?: string; frequentVisitorId?: string },
+    now: Date,
+  ): Promise<VisitorEntry>;
+  /**
+   * * Visitas frecuentes. Con Supabase, RLS decide qué ve cada uno (la vivienda las suyas, conserjería las
+   * * aprobadas) y las funciones de la base exigen quién pide (propietario, cónyuge o arrendatario) y el límite.
+   */
+  getFrequentVisitors(query: FrequentVisitorQuery): Promise<FrequentVisitor[]>;
+  /** Pendiente si la pide la vivienda; aprobada si la carga la administración. */
+  requestFrequentVisitor(
+    input: FrequentVisitorInput,
+    actor: FrequentVisitorActor,
+  ): Promise<ChangeResult & { id?: string }>;
+  addFrequentVisitorPlate(id: string, plate: string, actor: FrequentVisitorActor): Promise<ChangeResult>;
+  /** Quitar acceso es inmediato: la patente se borra. */
+  removeFrequentVisitorPlate(plateId: string): Promise<ChangeResult>;
+  removeFrequentVisitor(id: string, actor: FrequentVisitorActor): Promise<ChangeResult>;
+  /** Visto bueno de la administración: aprueba o rechaza la visita pendiente o sus patentes nuevas. */
+  reviewFrequentVisitor(
+    id: string,
+    approve: boolean,
+    note: string | undefined,
+    actor: FrequentVisitorActor,
+  ): Promise<ChangeResult>;
+  /** Cupos de visitas frecuentes por vivienda (lo ajusta la administración). */
+  getFrequentVisitorLimit(): Promise<number>;
+  setFrequentVisitorLimit(limit: number): Promise<ChangeResult>;
   /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
   findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;
   /**

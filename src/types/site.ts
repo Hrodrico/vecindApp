@@ -35,6 +35,7 @@ export type FeatureKey =
   | "communityInfo"
   | "communityCommitteeEdits"
   | "visitorsIdScan"
+  | "visitorsFrequent"
   | "maintenanceEmails"
   | "maintenanceSupport"
   | "residenceCertificate"
@@ -73,6 +74,8 @@ export type VisitorRules = {
   warningMinutes: number;
   /** Horas que conserjería o la administración pueden sumar al plazo, ej: [1, 2, 4]. */
   extendHourOptions: number[];
+  /** Teléfono de la visita en el registro de ingreso: no se pregunta, opcional u obligatorio. */
+  phone: "hidden" | "optional" | "required";
 };
 
 /**

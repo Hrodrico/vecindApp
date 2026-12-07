@@ -23,6 +23,25 @@ const entry = (over: Partial<AuditEntry>): AuditEntry => ({
 });
 
 describe("auditSentence y auditTarget", () => {
+  it("redacta el visto bueno y la baja de una visita frecuente, con su relación y estado legibles", () => {
+    const approved = entry({
+      table: "frequent_visitors",
+      action: "UPDATE",
+      oldData: { first_name: "Ana", last_name: "Pérez", unit_id: "u14", status: "pending", relation: "family" },
+      newData: { first_name: "Ana", last_name: "Pérez", unit_id: "u14", status: "approved", relation: "family" },
+    });
+    expect(auditSentence(approved)).toBe("aprobó la visita frecuente");
+    expect(auditTarget(approved, context)).toBe("Ana Pérez · Casa 14");
+    expect(auditChanges(approved, context)).toEqual([{ field: "Estado", before: "Por aprobar", after: "Aprobada" }]);
+    const removed = entry({
+      table: "frequent_visitors",
+      action: "UPDATE",
+      oldData: { status: "approved" },
+      newData: { status: "removed" },
+    });
+    expect(auditSentence(removed)).toBe("dio de baja la visita frecuente");
+  });
+
   it("redacta qué se hizo y sobre qué registro, con nombres y no ids", () => {
     const deleted = entry({ oldData: { id: "v1", unit_id: "u7", plate: "BBCC12" } });
     expect(auditSentence(deleted)).toBe("borró la patente");

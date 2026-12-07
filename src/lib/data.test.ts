@@ -56,6 +56,15 @@ import {
   updateDirectoryContactBasics,
   updateDirectoryNoteText,
   setCommitteeEmail,
+  getFrequentVisitors,
+  requestFrequentVisitor,
+  reviewFrequentVisitor,
+  removeFrequentVisitor,
+  addFrequentVisitorPlate,
+  removeFrequentVisitorPlate,
+  setFrequentVisitorLimit,
+  removeMembership,
+  setPersonActive,
 } from "./data";
 
 // * Datos del condominio activo: el test pasa con cualquier SITE_ID.
@@ -472,6 +481,7 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
         toUnitId: unitB.id,
         vehicleIds: [take?.id ?? ""],
         relation: "owner",
+        frequentVisitorIds: [],
       }),
     ).toEqual({ ok: true });
     expect((await getPeople()).find((p) => p.id === created.id)?.memberships).toEqual([
@@ -628,5 +638,105 @@ describe("nombres cortos por vivienda", () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names.every((n) => n.name.split(" ").length <= 2)).toBe(true);
     expect(names.every((n) => Object.keys(n).toSorted().join() === "name,unitId")).toBe(true);
+  });
+});
+
+describe("visitas frecuentes (almacenamiento en memoria)", () => {
+  beforeEach(() => resetStoreForTests());
+  const ana = { firstName: "Ana", lastName: "Pérez", rut: "12345678-5", plates: ["BBCC12"] };
+  const neighbor = (personId: string) => ({ personId, admin: false });
+  const admin = { personId: "administracion", admin: true };
+  const active = ["pending", "approved"] as const;
+
+  it("lo que pide la vivienda queda pendiente; lo que carga la administración, aprobado", async () => {
+    await requestFrequentVisitor({ ...ana, unitId: unitA.id }, neighbor("v1"));
+    await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, admin);
+    const list = await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] });
+    expect(list.map((v) => [v.rut, v.status, v.plates[0]?.approved])).toEqual([
+      ["12345678-5", "pending", false],
+      ["11111111-1", "approved", true],
+    ]);
+  });
+
+  it("respeta el límite por vivienda y no repite a la misma persona en una vivienda", async () => {
+    await setFrequentVisitorLimit(1);
+    expect(await requestFrequentVisitor({ ...ana, unitId: unitA.id }, neighbor("v1"))).toMatchObject({ ok: true });
+    expect(await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, neighbor("v1"))).toMatchObject(
+      {
+        ok: false,
+        message: expect.stringContaining("máximo de 1"),
+      },
+    );
+    await setFrequentVisitorLimit(5);
+    expect(await requestFrequentVisitor({ ...ana, unitId: unitA.id }, neighbor("v1"))).toMatchObject({ ok: false });
+    // * La misma persona sí puede ser frecuente de otra vivienda (cada una se aprueba aparte).
+    expect(await requestFrequentVisitor({ ...ana, unitId: unitB.id }, neighbor("v2"))).toMatchObject({ ok: true });
+  });
+
+  it("el visto bueno aprueba con sus patentes; rechazar una patente nueva la borra", async () => {
+    const { id = "" } = await requestFrequentVisitor({ ...ana, unitId: unitA.id }, neighbor("v1"));
+    await reviewFrequentVisitor(id, true, "Bienvenida", admin);
+    await addFrequentVisitorPlate(id, "XXYY11", neighbor("v1"));
+    let [visitor] = await getFrequentVisitors({ unitId: unitA.id, statuses: ["approved"] });
+    expect(visitor.plates.map((p) => [p.plate, p.approved])).toEqual([
+      ["BBCC12", true],
+      ["XXYY11", false],
+    ]);
+    await reviewFrequentVisitor(id, false, undefined, admin);
+    [visitor] = await getFrequentVisitors({ unitId: unitA.id, statuses: ["approved"] });
+    expect(visitor).toMatchObject({ status: "approved", plates: [{ plate: "BBCC12" }] });
+  });
+
+  it("quitar acceso es inmediato: patente y baja", async () => {
+    const { id = "" } = await requestFrequentVisitor({ ...ana, unitId: unitA.id }, admin);
+    const [visitor] = await getFrequentVisitors({ unitId: unitA.id, statuses: ["approved"] });
+    await removeFrequentVisitorPlate(visitor.plates[0].id);
+    expect((await getFrequentVisitors({ unitId: unitA.id, statuses: ["approved"] }))[0].plates).toEqual([]);
+    await removeFrequentVisitor(id, neighbor("v1"));
+    expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
+  });
+
+  it("quien deja la vivienda o se da de baja deja de dar acceso; las de otros siguen", async () => {
+    const tenant = await createPerson(
+      { name: "Arrendatario", role: "resident" },
+      { unitId: unitA.id, relation: "tenant" },
+    );
+    const owner = await createPerson({ name: "Dueña", role: "resident" }, { unitId: unitA.id, relation: "owner" });
+    await requestFrequentVisitor({ ...ana, unitId: unitA.id }, neighbor(tenant.id ?? ""));
+    await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, neighbor(owner.id ?? ""));
+    await removeMembership(tenant.id ?? "", unitA.id);
+    expect((await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).map((v) => v.rut)).toEqual([
+      "11111111-1",
+    ]);
+    await setPersonActive(owner.id ?? "", false);
+    expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
+  });
+
+  it("en una mudanza se lleva las elegidas, sin nuevo visto bueno y si caben; el resto se da de baja", async () => {
+    const tenant = await createPerson(
+      { name: "Arrendatario", role: "resident" },
+      { unitId: unitA.id, relation: "tenant" },
+    );
+    const by = neighbor(tenant.id ?? "");
+    const take = await requestFrequentVisitor({ ...ana, unitId: unitA.id }, by);
+    await reviewFrequentVisitor(take.id ?? "", true, undefined, admin);
+    await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, by);
+    const move = { fromUnitId: unitA.id, toUnitId: unitB.id, vehicleIds: [], frequentVisitorIds: [take.id ?? ""] };
+
+    await setFrequentVisitorLimit(1);
+    await requestFrequentVisitor({ ...ana, rut: "22222222-2", unitId: unitB.id }, admin);
+    expect(await movePerson(tenant.id ?? "", move)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("máximo"),
+    });
+
+    await setFrequentVisitorLimit(10);
+    expect(await movePerson(tenant.id ?? "", move)).toEqual({ ok: true });
+    expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
+    const moved = await getFrequentVisitors({ unitId: unitB.id, statuses: [...active] });
+    expect(moved.map((v) => [v.rut, v.status])).toEqual([
+      ["12345678-5", "approved"],
+      ["22222222-2", "approved"],
+    ]);
   });
 });

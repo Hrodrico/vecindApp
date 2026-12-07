@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   escapeHtml,
+  frequentVisitorEmail,
   maintenanceEmail,
   reservationCancelledByStaffEmail,
   residenceCertificateEmail,
@@ -79,5 +80,38 @@ describe("residenceCertificateEmail", () => {
     expect(email.subject).toBe("Solicitud de certificado de residencia · Casa 7");
     expect(email.text).toContain(body);
     expect(email.html).toContain("Ana &lt;Demo&gt;, RUT 12.345.678-5<br />- Beto Demo");
+  });
+});
+
+describe("frequentVisitorEmail", () => {
+  const base = {
+    communityName: "Condominio de prueba",
+    url: "https://ejemplo.invalid/administracion/visitas-frecuentes",
+  };
+
+  it("avisa a la administración lo que pide la vivienda, con enlace para revisarlo", () => {
+    const email = frequentVisitorEmail({
+      ...base,
+      kind: "requested",
+      unitLabel: "Casa 14",
+      visitorName: "Ana <Pérez>",
+    });
+    expect(email.subject).toBe("Casa 14 pide una visita frecuente");
+    expect(email.text).toContain(base.url);
+    expect(email.html).toContain("Ana &lt;Pérez&gt;");
+  });
+
+  it("responde a quien la pidió con el resultado y la nota", () => {
+    const email = frequentVisitorEmail({
+      ...base,
+      kind: "reviewed",
+      residentName: "Luis Soto",
+      visitorName: "Ana Pérez",
+      approved: false,
+      note: "Falta el RUT completo",
+    });
+    expect(email.subject).toBe("Visita frecuente rechazada: Ana Pérez");
+    expect(email.text).toContain("Hola Luis:");
+    expect(email.text).toContain("Nota: Falta el RUT completo");
   });
 });

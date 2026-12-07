@@ -11,7 +11,6 @@ import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { MaintenanceList } from "@/components/maintenance/MaintenanceList";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/PendingNavigation";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
@@ -24,6 +23,7 @@ import {
   maintenanceListItems,
   maintenanceViewer,
 } from "./view";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: MAINTENANCE_TITLE,
@@ -36,13 +36,7 @@ export default function MaintenancePage({ searchParams }: PageProps<"/solicitude
     <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link
-            href={REQUESTS_HREF}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-          >
-            <ChevronLeftIcon className="h-4 w-4" />
-            Volver a {site.labels.maintenance}
-          </Link>
+          <BackLink href={REQUESTS_HREF} to={site.labels.maintenance} />
           <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{MAINTENANCE_TITLE}</h1>
           <p className="mt-1 text-muted">Reporta un problema y sigue su avance.</p>
         </div>

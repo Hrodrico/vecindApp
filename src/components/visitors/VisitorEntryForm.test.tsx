@@ -64,6 +64,40 @@ function fill() {
 }
 
 describe("VisitorEntryForm", () => {
+  const frequent = [
+    {
+      unitId: "u2",
+      status: "approved" as const,
+      rut: "12345678-5",
+      plates: [],
+      label: "Ana Pérez · Familiar",
+    },
+  ];
+
+  it("avisa si quien llega es visita frecuente de esa vivienda y sugiere la vivienda", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} frequentVisitors={frequent} />);
+    const rut = screen.getByLabelText("RUT");
+    fireEvent.change(rut, { target: { value: "12.345.678-5" } });
+    fireEvent.blur(rut);
+    expect(screen.getByRole("combobox", { name: "Vivienda a la que va" })).toHaveValue("Casa 2");
+    expect(screen.getByText(/Visita frecuente de Casa 2 \(Ana Pérez · Familiar\): entra sin anunciarse/)).toBeVisible();
+  });
+
+  it("si va a otra vivienda, pide anunciarla", () => {
+    render(<VisitorEntryForm {...props} action={vi.fn()} frequentVisitors={frequent} />);
+    chooseUnit("Casa 1");
+    fireEvent.change(screen.getByLabelText("RUT"), { target: { value: "12.345.678-5" } });
+    expect(screen.getByText(/Es visita frecuente de Casa 2, no de esta vivienda: anúnciala/)).toBeVisible();
+  });
+
+  it("el teléfono se pregunta según el condominio", () => {
+    const { unmount } = render(<VisitorEntryForm {...props} action={vi.fn()} phone="hidden" />);
+    expect(screen.queryByLabelText(/Teléfono/)).not.toBeInTheDocument();
+    unmount();
+    render(<VisitorEntryForm {...props} action={vi.fn()} phone="required" />);
+    expect(screen.getByLabelText("Teléfono")).toBeInTheDocument();
+  });
+
   it("en el RUT no deja escribir letras, salvo la K final; en un pasaporte sí", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("RUT"), { target: { value: "12a.345.678-k" } });

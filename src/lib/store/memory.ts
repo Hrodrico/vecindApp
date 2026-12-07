@@ -4,6 +4,7 @@ import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
 import { overstaySlots } from "@/lib/visitors";
 import type {
+  FrequentVisitor,
   MaintenanceRequest,
   CommunityDirectory,
   DirectoryFile,
@@ -23,6 +24,7 @@ import type { ToggleKey } from "@/types/site";
 import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
 import { isOptInToggle } from "@/lib/features";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
+import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
 import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer } from "./types";
 
@@ -38,6 +40,10 @@ type StoredMaintenance = Omit<MaintenanceRequest, "supportCount" | "supportedByM
 type Store = {
   reservations: ParkingReservation[];
   visitorEntries: VisitorEntry[];
+  /** Libro de visitas frecuentes (todas, también las rechazadas y dadas de baja). */
+  frequentVisitors: FrequentVisitor[];
+  /** Cupos por vivienda (en la base, community_settings.frequent_visitors_per_unit). */
+  frequentVisitorLimit: number;
   wall: {
     tags: WallTag[];
     posts: StoredPost[];
@@ -129,6 +135,31 @@ function findMaintenance(id: string): StoredMaintenance | undefined {
   return store.maintenance.requests.find((request) => request.id === id);
 }
 
+/** Como el valor por defecto de la base. */
+const DEFAULT_FREQUENT_LIMIT = 10;
+
+/** Como remove_frequent_visitors_of() en la base: quien deja la vivienda deja de dar acceso. */
+function removeFrequentVisitorsOf(personId: string, unitId?: string) {
+  for (const visitor of store.frequentVisitors) {
+    if (
+      visitor.requestedBy === personId &&
+      (unitId === undefined || visitor.unitId === unitId) &&
+      isActiveFrequent(visitor)
+    )
+      visitor.status = "removed";
+  }
+}
+
+function findActiveFrequent(id: string): FrequentVisitor | undefined {
+  return store.frequentVisitors.find((visitor) => visitor.id === id && isActiveFrequent(visitor));
+}
+
+const frequentGone: ChangeResult = { ok: false, message: "Esa visita frecuente ya no existe." };
+
+function frequentLimitReached(): ChangeResult {
+  return { ok: false, message: `La vivienda llegó al máximo de ${store.frequentVisitorLimit} visitas frecuentes.` };
+}
+
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
 const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
 const emptyWall = (): Store["wall"] => ({
@@ -142,6 +173,8 @@ const emptyWall = (): Store["wall"] => ({
 const store: Store = (globalStore.__vecindappStore ??= {
   reservations: [],
   visitorEntries: [],
+  frequentVisitors: [],
+  frequentVisitorLimit: DEFAULT_FREQUENT_LIMIT,
   wall: emptyWall(),
   disabledToggles: [],
   enabledToggles: [],
@@ -152,6 +185,8 @@ const store: Store = (globalStore.__vecindappStore ??= {
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
+store.frequentVisitors ??= [];
+store.frequentVisitorLimit ??= DEFAULT_FREQUENT_LIMIT;
 store.wall ??= emptyWall();
 store.people ??= demoPeople();
 store.vehicles ??= demoVehicles();
@@ -261,7 +296,9 @@ export const memoryStore: DataStore = {
   },
 
   async setPersonActive(personId, active) {
-    findPerson(personId).active = active;
+    const person = findPerson(personId);
+    if (person.active && !active) removeFrequentVisitorsOf(personId);
+    person.active = active;
     return { ok: true };
   },
 
@@ -274,6 +311,7 @@ export const memoryStore: DataStore = {
   async removeMembership(personId, unitId) {
     const person = findPerson(personId);
     person.memberships = person.memberships.filter((m) => m.unitId !== unitId);
+    removeFrequentVisitorsOf(personId, unitId);
     return { ok: true };
   },
 
@@ -281,6 +319,27 @@ export const memoryStore: DataStore = {
     const person = findPerson(personId);
     if (person.memberships.some((m) => m.unitId === move.toUnitId))
       return { ok: false, message: duplicateMessages.membership };
+    // * Como move_person(): se lleva las visitas frecuentes elegidas (sin nuevo visto bueno) si caben en la nueva.
+    const moving = store.frequentVisitors.filter(
+      (v) =>
+        move.frequentVisitorIds.includes(v.id) &&
+        v.unitId === move.fromUnitId &&
+        v.requestedBy === personId &&
+        isActiveFrequent(v),
+    );
+    if (
+      moving.length &&
+      frequentCount(store.frequentVisitors, move.toUnitId) + moving.length > store.frequentVisitorLimit
+    )
+      return frequentLimitReached();
+    const document = (v: FrequentVisitor) => v.rut ?? v.foreignId;
+    const already = store.frequentVisitors
+      .filter((v) => v.unitId === move.toUnitId && isActiveFrequent(v))
+      .map(document);
+    if (moving.some((v) => already.includes(document(v))))
+      return { ok: false, message: duplicateMessages.frequentVisitor };
+    for (const visitor of moving) visitor.unitId = move.toUnitId;
+    removeFrequentVisitorsOf(personId, move.fromUnitId);
     person.memberships = person.memberships.map((m) =>
       m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
     );
@@ -558,6 +617,85 @@ export const memoryStore: DataStore = {
       )
       .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))
       .slice(0, limit);
+  },
+
+  async getFrequentVisitors({ unitId, statuses }) {
+    return structuredClone(
+      store.frequentVisitors
+        .filter((visitor) => (unitId === undefined || visitor.unitId === unitId) && statuses.includes(visitor.status))
+        .toSorted((a, b) => a.firstName.localeCompare(b.firstName, "es") || a.lastName.localeCompare(b.lastName, "es")),
+    );
+  },
+
+  async requestFrequentVisitor({ plates, ...input }, actor) {
+    if (frequentCount(store.frequentVisitors, input.unitId) >= store.frequentVisitorLimit)
+      return frequentLimitReached();
+    if (plates.length > MAX_FREQUENT_PLATES)
+      return { ok: false, message: `Como máximo ${MAX_FREQUENT_PLATES} patentes por visita frecuente.` };
+    const repeated = store.frequentVisitors.some(
+      (v) =>
+        v.unitId === input.unitId &&
+        isActiveFrequent(v) &&
+        ((input.rut && v.rut === input.rut) || (input.foreignId && v.foreignId === input.foreignId)),
+    );
+    if (repeated) return { ok: false, message: duplicateMessages.frequentVisitor };
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    store.frequentVisitors.push({
+      ...input,
+      id,
+      status: actor.admin ? "approved" : "pending",
+      plates: plates.map((plate) => ({ id: crypto.randomUUID(), plate, approved: actor.admin })),
+      ...(actor.admin ? { reviewedAt: now } : { requestedBy: actor.personId }),
+      createdAt: now,
+    });
+    return { ok: true, id };
+  },
+
+  async addFrequentVisitorPlate(id, plate, actor) {
+    const visitor = findActiveFrequent(id);
+    if (!visitor) return frequentGone;
+    if (visitor.plates.length >= MAX_FREQUENT_PLATES)
+      return { ok: false, message: `Como máximo ${MAX_FREQUENT_PLATES} patentes por visita frecuente.` };
+    if (visitor.plates.some((p) => p.plate === plate))
+      return { ok: false, message: "Esa patente ya está en la visita frecuente." };
+    visitor.plates.push({ id: crypto.randomUUID(), plate, approved: actor.admin });
+    return { ok: true };
+  },
+
+  async removeFrequentVisitorPlate(plateId) {
+    const visitor = store.frequentVisitors.find((v) => isActiveFrequent(v) && v.plates.some((p) => p.id === plateId));
+    if (!visitor) return { ok: false, message: "Esa patente ya no existe." };
+    visitor.plates = visitor.plates.filter((p) => p.id !== plateId);
+    return { ok: true };
+  },
+
+  async removeFrequentVisitor(id) {
+    const visitor = findActiveFrequent(id);
+    if (!visitor) return frequentGone;
+    visitor.status = "removed";
+    return { ok: true };
+  },
+
+  async reviewFrequentVisitor(id, approve, note) {
+    const visitor = findActiveFrequent(id);
+    if (!visitor) return frequentGone;
+    visitor.plates = approve
+      ? visitor.plates.map((p) => ({ ...p, approved: true }))
+      : visitor.plates.filter((p) => p.approved);
+    if (visitor.status === "pending") visitor.status = approve ? "approved" : "rejected";
+    visitor.reviewedAt = new Date().toISOString();
+    visitor.reviewNote = note;
+    return { ok: true };
+  },
+
+  async getFrequentVisitorLimit() {
+    return store.frequentVisitorLimit;
+  },
+
+  async setFrequentVisitorLimit(limit) {
+    store.frequentVisitorLimit = limit;
+    return { ok: true };
   },
 
   async findLastVisitor({ plate, rut, foreignId }) {
@@ -956,6 +1094,8 @@ export function demoDefaultResident(): Resident {
 export function resetMemoryStore() {
   store.reservations = [];
   store.visitorEntries = [];
+  store.frequentVisitors = [];
+  store.frequentVisitorLimit = DEFAULT_FREQUENT_LIMIT;
   store.wall = emptyWall();
   store.disabledToggles = [];
   store.enabledToggles = [];

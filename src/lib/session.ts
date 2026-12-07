@@ -33,7 +33,11 @@ export const getSession = cache(async (): Promise<Session> => {
   if (!member) redirect(LOGIN_PATH);
   const selected = cookieStore.get(ACTIVE_UNIT_COOKIE)?.value;
   const unit = member.units.find((u) => u.id === selected) ?? member.units[0] ?? null;
-  return { resident: { ...member.resident, unitId: unit?.id }, unit, units: member.units };
+  return {
+    resident: { ...member.resident, unitId: unit?.id, relation: unit?.relation },
+    unit,
+    units: member.units,
+  };
 });
 
 /** Modo demo: la vivienda y el perfil se eligen en el panel "Demo" del header (cookies). */
@@ -47,7 +51,11 @@ async function demoSession(unitId: string | undefined, demoRole: string | undefi
   if (resident.unitId && !unit)
     throw new Error(`La vivienda ${resident.unitId} del residente ${resident.id} no existe.`);
   return {
-    resident: isRole(demoRole) ? { ...resident, role: demoRole } : resident,
+    resident: {
+      ...resident,
+      relation: resident.relation ?? "owner",
+      ...(isRole(demoRole) && { role: demoRole }),
+    },
     unit: unit ?? null,
     units: unit ? [unit] : [],
   };

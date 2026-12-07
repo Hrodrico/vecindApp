@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { demoMode } from "@/lib/demo-mode";
@@ -10,12 +9,12 @@ import { getNow, getSession } from "@/lib/session";
 import { pageCount, parsePage } from "@/lib/pagination";
 import { Container } from "@/components/layout/Container";
 import { AuditList } from "@/components/audit/AuditList";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/PendingNavigation";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import { ADMIN_HREF } from "@/lib/navigation";
 import { AUDIT_PER_PAGE, auditContext, auditHref, auditItems } from "./view";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Auditoría",
@@ -26,10 +25,7 @@ export default function AuditPage({ searchParams }: PageProps<"/administracion/a
   return (
     <Container className="max-w-4xl space-y-6 py-6 lg:py-10">
       <header>
-        <Link href={ADMIN_HREF} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
-          <ChevronLeftIcon className="h-4 w-4" />
-          Volver a Administración
-        </Link>
+        <BackLink href={ADMIN_HREF} to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Auditoría</h1>
         <p className="mt-1 text-muted">Quién agregó, editó o borró qué y cuándo, con el antes y el después.</p>
       </header>

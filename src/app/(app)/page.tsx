@@ -5,12 +5,15 @@ import { site } from "@/lib/site";
 import {
   getPendingMaintenance,
   getBusySlots,
+  getEnabledFeatures,
   getEnabledModules,
+  getFrequentVisitors,
   getParkingReservations,
   getUpcomingEvents,
   getVisitorEntries,
 } from "@/lib/data";
-import { moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
+import { awaitsReview } from "@/lib/frequent-visitors";
+import { FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { spotStatus } from "@/lib/parking";
 import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
@@ -39,7 +42,12 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  const [{ resident, unit }, now, modules, features] = await Promise.all([
+    getSession(),
+    getNow(),
+    getEnabledModules(),
+    getEnabledFeatures(),
+  ]);
   // * Del resto de las viviendas solo se sabe qué horarios están ocupados (privacidad).
   const [busy, mine] = modules.parking
     ? await Promise.all([getBusySlots(now), unit ? getParkingReservations({ from: now, unitId: unit.id }) : []])
@@ -61,6 +69,11 @@ async function HomeContent() {
           site.maintenance.dueHours,
         )
       : { urgent: 0, overdue: 0 };
+  // * La administración ve cuántas visitas frecuentes (o patentes nuevas) esperan su visto bueno.
+  const frequentToReview =
+    features.visitorsFrequent && can(resident.role, "frequent-visitors:review")
+      ? (await getFrequentVisitors({ statuses: ["pending", "approved"] })).filter(awaitsReview).length
+      : 0;
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
     ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
@@ -143,6 +156,22 @@ async function HomeContent() {
           <span className="flex-1">
             <span className="block text-lg font-semibold">{MAINTENANCE_TITLE}</span>
             <span className="block text-sm font-semibold text-danger">{maintenanceAlertLabel(maintenance)}</span>
+          </span>
+          <ChevronRightIcon className="h-6 w-6 shrink-0" />
+        </Link>
+      )}
+
+      {frequentToReview > 0 && (
+        <Link
+          href={FREQUENT_REVIEW_HREF}
+          className="flex items-center gap-4 rounded-3xl border border-primary bg-background p-5 transition active:scale-[0.98] motion-reduce:active:scale-100"
+        >
+          <BadgeIcon className="h-10 w-10 shrink-0 text-primary" />
+          <span className="flex-1">
+            <span className="block text-lg font-semibold">Visitas frecuentes</span>
+            <span className="block text-sm text-muted">
+              {frequentToReview === 1 ? "1 solicitud por aprobar" : `${frequentToReview} solicitudes por aprobar`}
+            </span>
           </span>
           <ChevronRightIcon className="h-6 w-6 shrink-0" />
         </Link>

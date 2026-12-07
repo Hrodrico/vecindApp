@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getEnabledFeatures, getUnitShortNames, getUnits, getVehicles } from "@/lib/data";
@@ -7,10 +6,10 @@ import { canManagePlates, plateUnits } from "@/lib/residents";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { PlateDirectory } from "@/components/residents/PlateDirectory";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import { addPlateAction, deletePlateAction } from "./actions";
 import { plateUnitItems } from "./view";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Patentes",
@@ -21,13 +20,7 @@ export default function PlatesPage() {
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <Link
-          href="/administracion"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-        >
-          <ChevronLeftIcon className="h-4 w-4" />
-          Volver a Administración
-        </Link>
+        <BackLink href="/administracion" to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Patentes</h1>
         <p className="mt-1 text-muted">
           Agrega o quita patentes de cada vivienda. Cada cambio queda registrado con quién lo hizo.

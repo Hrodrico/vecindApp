@@ -34,6 +34,12 @@ export const ADMIN_HREF = "/administracion";
 /** Historial de visitas con búsqueda, para conserjería y administración. */
 export const VISITOR_HISTORY_HREF = "/visitas/historial";
 
+/** Visitas frecuentes: la vivienda pide las suyas; conserjería y administración ven el libro. */
+export const FREQUENT_VISITORS_HREF = "/visitas/frecuentes";
+
+/** Visto bueno de las visitas frecuentes y su límite. Para la administración. */
+export const FREQUENT_REVIEW_HREF = "/administracion/visitas-frecuentes";
+
 /** Mantenedor de etiquetas del muro. Para quien publica en el muro. */
 export const WALL_TAGS_HREF = "/muro/etiquetas";
 
