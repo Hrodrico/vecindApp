@@ -290,6 +290,7 @@ export async function findVisitorAction(query: {
   if (!last) return null;
   return {
     kind: last.kind,
+    unitId: last.unitId,
     firstName: last.firstName ?? "",
     lastName: last.lastName ?? "",
     // * Un extranjero vuelve con su documento en el mismo campo y la casilla marcada.

@@ -10,8 +10,14 @@ import { normalizeRut } from "@/lib/rut";
 /**
  * Lo que se lee de una cédula. El nombre viene en la MRZ y en el QR de la cédula nueva.
  * * `source`: de dónde salió el nombre. La MRZ no lleva tildes ni ñ (hay que revisarlo); el QR sí.
+ * * "history": la cédula antigua de una visita que ya vino; el nombre es el de su último ingreso.
  */
-export type IdCardData = { rut: string; firstName?: string; lastName?: string; source: "qr" | "mrz" };
+export type IdCardData = {
+  rut: string;
+  firstName?: string;
+  lastName?: string;
+  source: "qr" | "mrz" | "history";
+};
 
 /** Un carácter reconocido por el OCR y su borde izquierdo en la imagen. */
 export type OcrSymbol = { char: string; x: number };

@@ -192,6 +192,7 @@ describe("VisitorEntryForm", () => {
   it("completa los datos de una visita conocida por su RUT", async () => {
     const findAction = vi.fn<Find>(async () => ({
       kind: "contractor",
+      unitId: "u2",
       firstName: "María",
       lastName: "Soto",
       rut: "11.111.111-1",
@@ -208,7 +209,38 @@ describe("VisitorEntryForm", () => {
     expect(findAction).toHaveBeenCalledWith({ rut: "11111111-1" });
     expect(screen.getByLabelText("Patente")).toHaveValue("AB-1234");
     expect(screen.getByRole("radio", { name: /Servicio/ })).toBeChecked();
-    expect(screen.getByText(/Visita conocida/)).toBeInTheDocument();
+    // * Sugiere la vivienda de su último ingreso.
+    expect(screen.getByRole("combobox", { name: "Vivienda a la que va" })).toHaveValue("Casa 2");
+    expect(
+      screen.getByText("Visita conocida (último ingreso: Ayer, Casa 2): completamos sus datos. Revísalos."),
+    ).toBeInTheDocument();
+  });
+
+  it("no cambia la vivienda ya elegida por la de su último ingreso y busca una sola vez", async () => {
+    const findAction = vi.fn<Find>(async () => ({
+      kind: "visit",
+      unitId: "u2",
+      firstName: "María",
+      lastName: "Soto",
+      rut: "11.111.111-1",
+      foreignDocument: false,
+      phone: "",
+      plate: "",
+      lastVisit: "Ayer",
+    }));
+    render(<VisitorEntryForm {...props} findAction={findAction} action={vi.fn()} />);
+    chooseUnit("Casa 1");
+    const rut = screen.getByLabelText("RUT");
+    fireEvent.change(rut, { target: { value: "111111111" } });
+    fireEvent.blur(rut);
+    await waitFor(() => expect(screen.getByLabelText("Nombre")).toHaveValue("María"));
+    expect(screen.getByRole("combobox", { name: "Vivienda a la que va" })).toHaveValue("Casa 1");
+
+    // * Se borra el nombre y se vuelve a salir del RUT: reutiliza la respuesta anterior.
+    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "" } });
+    fireEvent.blur(rut);
+    await waitFor(() => expect(screen.getByLabelText("Nombre")).toHaveValue("María"));
+    expect(findAction).toHaveBeenCalledTimes(1);
   });
 
   it("envía los datos y tras registrar queda listo para la siguiente visita", async () => {
