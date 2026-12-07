@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -14,6 +13,7 @@ import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
 import { visitorEntryItems } from "../view";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { ClearableInput } from "@/components/ui/ClearableInput";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Historial de visitas",
@@ -33,9 +33,7 @@ export default function VisitorHistoryPage({ searchParams }: PageProps<"/visitas
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <Link href={moduleHrefs.visitors} className="text-sm font-semibold text-primary underline">
-          Volver a {site.labels.visitors.toLowerCase()}
-        </Link>
+        <BackLink href={moduleHrefs.visitors} to={site.labels.visitors} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Historial de visitas</h1>
         <p className="mt-1 text-muted">
           Busca por patente, nombre, apellido, RUT o vivienda, en las fechas que elijas.

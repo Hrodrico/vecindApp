@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -8,11 +7,11 @@ import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { MAX_BODY, MAX_TITLE } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { WallPostEditForm } from "@/components/wall/WallPostEditForm";
 import { updateWallPostAction } from "../../actions";
 import { wallPostHref } from "../../view";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: `Editar publicación · ${site.labels.wall}`,
@@ -44,13 +43,7 @@ async function EditContent({ params }: Pick<PageProps<"/muro/[id]/editar">, "par
 
   return (
     <>
-      <Link
-        href={wallPostHref(post.id)}
-        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      >
-        <ChevronLeftIcon className="h-4 w-4" />
-        Volver a la publicación
-      </Link>
+      <BackLink href={wallPostHref(post.id)} to="la publicación" />
       <h1 className="text-2xl font-bold tracking-tight">Editar publicación</h1>
       <p className="text-muted">Puedes cambiar el título, el texto y la etiqueta. Las fotos se mantienen.</p>
       <WallPostEditForm

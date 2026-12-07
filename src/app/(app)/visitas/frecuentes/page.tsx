@@ -24,7 +24,6 @@ import { Container } from "@/components/layout/Container";
 import { FrequentVisitorBook } from "@/components/visitors/FrequentVisitorBook";
 import { FrequentVisitorCard } from "@/components/visitors/FrequentVisitorCard";
 import { FrequentVisitorForm } from "@/components/visitors/FrequentVisitorForm";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import {
   addFrequentPlateAction,
@@ -33,6 +32,7 @@ import {
   requestFrequentVisitorAction,
 } from "./actions";
 import { frequentRelationOptions, frequentVisitorItem } from "./view";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Visitas frecuentes",
@@ -47,13 +47,7 @@ export default function FrequentVisitorsPage() {
 
   return (
     <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
-      <Link
-        href={moduleHrefs.visitors}
-        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      >
-        <ChevronLeftIcon className="h-4 w-4" />
-        Volver a {site.labels.visitors}
-      </Link>
+      <BackLink href={moduleHrefs.visitors} to={site.labels.visitors} />
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
         <p className="mt-1 text-muted">

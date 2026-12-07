@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -8,7 +7,6 @@ import { moduleHrefs } from "@/lib/navigation";
 import { getNow, getSession } from "@/lib/session";
 import { MAX_COMMENT } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { WallPostCard } from "@/components/wall/WallPostCard";
 import {
   addWallCommentAction,
@@ -21,6 +19,7 @@ import {
 } from "../actions";
 import { wallPostItems } from "../view";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
+import { BackLink } from "@/components/ui/BackLink";
 
 // * Sin el título de la publicación: el metadato se genera sin sesión y la publicación es privada.
 export const metadata: Metadata = {
@@ -42,13 +41,7 @@ export default function WallPostPage({ params }: PageProps<"/muro/[id]">) {
 
   return (
     <Container className="max-w-3xl space-y-4 py-6 lg:py-10">
-      <Link
-        href={moduleHrefs.wall}
-        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      >
-        <ChevronLeftIcon className="h-4 w-4" />
-        Volver al {site.labels.wall.toLowerCase()}
-      </Link>
+      <BackLink href={moduleHrefs.wall} to={site.labels.wall} />
       <Suspense fallback={<PostSkeleton />}>
         <PostContent params={params} />
       </Suspense>

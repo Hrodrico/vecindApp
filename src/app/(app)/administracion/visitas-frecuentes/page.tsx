@@ -18,7 +18,6 @@ import { Container } from "@/components/layout/Container";
 import { FrequentLimitForm } from "@/components/visitors/FrequentLimitForm";
 import { FrequentVisitorCard } from "@/components/visitors/FrequentVisitorCard";
 import { FrequentVisitorForm } from "@/components/visitors/FrequentVisitorForm";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import {
   requestFrequentVisitorAction,
@@ -26,6 +25,7 @@ import {
   setFrequentLimitAction,
 } from "../../visitas/frecuentes/actions";
 import { frequentRelationOptions, frequentVisitorItem } from "../../visitas/frecuentes/view";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Visitas frecuentes por aprobar",
@@ -37,10 +37,7 @@ export default function FrequentReviewPage() {
 
   return (
     <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
-      <Link href={ADMIN_HREF} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
-        <ChevronLeftIcon className="h-4 w-4" />
-        Volver a Administración
-      </Link>
+      <BackLink href={ADMIN_HREF} to="Administración" />
       <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
       <Suspense fallback={<ReviewSkeleton />}>
         <ReviewContent />

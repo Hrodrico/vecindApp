@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getFrequentVisitors, getPeople, getUnits, getVehicles } from "@/lib/data";
@@ -13,7 +12,6 @@ import { AssignPersonForm } from "@/components/residents/AssignPersonForm";
 import { PersonForm } from "@/components/residents/PersonForm";
 import { UnitPersonCard } from "@/components/residents/UnitPersonCard";
 import { VehicleList } from "@/components/residents/VehicleList";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import {
   addVehicleAction,
@@ -25,6 +23,7 @@ import {
   setPersonActiveAction,
 } from "../actions";
 import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonItem } from "../view";
+import { BackLink } from "@/components/ui/BackLink";
 
 // * Sin el nombre de la vivienda: el metadato se genera sin sesión.
 export const metadata: Metadata = {
@@ -43,13 +42,7 @@ export function generateStaticParams() {
 export default function NeighborUnitPage({ params }: PageProps<"/administracion/vecinos/[id]">) {
   return (
     <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
-      <Link
-        href={NEIGHBORS_HREF}
-        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      >
-        <ChevronLeftIcon className="h-4 w-4" />
-        Volver a Vecinos
-      </Link>
+      <BackLink href={NEIGHBORS_HREF} to="Vecinos" />
       <Suspense fallback={<UnitSkeleton />}>
         <UnitContent params={params} />
       </Suspense>

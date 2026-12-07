@@ -162,6 +162,12 @@ export const CloseIcon = (props: IconProps) => (
   </svg>
 );
 
+export const ArrowLeftIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </svg>
+);
+
 export const ChevronLeftIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M15 18l-6-6 6-6" />

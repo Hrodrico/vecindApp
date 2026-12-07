@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -12,6 +11,7 @@ import { Container } from "@/components/layout/Container";
 import { TagManager } from "@/components/wall/TagManager";
 import { manageWallTagAction } from "../actions";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Etiquetas del muro",
@@ -24,9 +24,7 @@ export default function WallTagsPage() {
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <Link href={moduleHrefs.wall} className="text-sm font-semibold text-primary underline">
-          Volver al {site.labels.wall.toLowerCase()}
-        </Link>
+        <BackLink href={moduleHrefs.wall} to={site.labels.wall} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Etiquetas del muro</h1>
         <p className="mt-1 text-muted">
           Agrupan las publicaciones de todos los años (ej: Navidad, Fiestas Patrias, Avisos). Para dejar de usar una,

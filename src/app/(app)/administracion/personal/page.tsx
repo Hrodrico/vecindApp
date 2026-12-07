@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getLastSignIns, getPeople, getUnits } from "@/lib/data";
@@ -12,10 +11,10 @@ import { PersonForm } from "@/components/residents/PersonForm";
 import { SignInList } from "@/components/staff/SignInList";
 import { StaffCard } from "@/components/staff/StaffCard";
 import { ActionForm } from "@/components/ui/ActionForm";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import { saveStaffAction, setStaffActiveAction } from "./actions";
 import { committeeItems, staffItem, staffRoleOptions } from "./view";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Personal",
@@ -26,10 +25,7 @@ export default function StaffPage() {
   return (
     <Container className="max-w-4xl space-y-6 py-6 lg:py-10">
       <header>
-        <Link href={ADMIN_HREF} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary">
-          <ChevronLeftIcon className="h-4 w-4" />
-          Volver a Administración
-        </Link>
+        <BackLink href={ADMIN_HREF} to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Personal</h1>
         <p className="mt-1 text-muted">Cuentas de conserjería y administración, y quiénes ya ingresan a la app.</p>
       </header>

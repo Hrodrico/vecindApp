@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -7,10 +6,10 @@ import { getEnabledFeatures, getEnabledModules, getPendingMaintenance, getUnits 
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { MaintenanceReportForm } from "@/components/maintenance/MaintenanceReportForm";
-import { ChevronLeftIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { startMaintenanceAction, uploadMaintenancePhotoAction } from "../actions";
 import { MAINTENANCE_HREF, MAINTENANCE_TITLE, maintenanceHref, maintenanceViewer, reportableUnitIds } from "../view";
+import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
   title: "Reportar un problema",
@@ -21,13 +20,7 @@ export default function ReportMaintenancePage() {
   return (
     <Container className="max-w-2xl space-y-6 py-6 lg:py-10">
       <header>
-        <Link
-          href={MAINTENANCE_HREF}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-        >
-          <ChevronLeftIcon className="h-4 w-4" />
-          Volver a {MAINTENANCE_TITLE}
-        </Link>
+        <BackLink href={MAINTENANCE_HREF} to={MAINTENANCE_TITLE} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Reportar un problema</h1>
         <p className="mt-1 text-muted">El comité y la administración lo revisan y te muestran el avance.</p>
       </header>
