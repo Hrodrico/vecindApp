@@ -1,0 +1,44 @@
+"use client";
+
+import { FingerprintIcon } from "@/components/ui/icons";
+import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "@/components/security/usePasskeyCeremony";
+import type { SignInChallengeResult } from "@/lib/webauthn";
+
+type Props = {
+  /** Server Action: desafío de Supabase para entrar. */
+  start: () => Promise<SignInChallengeResult>;
+  /** Server Action: verifica la passkey y, si sirve, redirige a la app. */
+  finish: FinishPasskey;
+};
+
+/**
+ * "Entrar con huella o Face ID": para quien registró una passkey en Mi Perfil. El navegador ofrece las
+ * passkeys de este sitio, sin escribir el correo. Sin soporte en el navegador, no aparece.
+ */
+export function PasskeySignIn({ start, finish }: Props) {
+  const supported = usePasskeySupport();
+  const { run, pending, error } = usePasskeyCeremony("sign-in", start, finish);
+  if (!supported) return null;
+
+  return (
+    <div className="w-full max-w-sm space-y-2 text-left">
+      <div className="flex items-center gap-3 text-sm text-muted" aria-hidden>
+        <span className="h-px flex-1 bg-border" />o<span className="h-px flex-1 bg-border" />
+      </div>
+      <button
+        type="button"
+        onClick={run}
+        disabled={pending}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border px-6 font-semibold transition hover:border-primary disabled:opacity-50"
+      >
+        <FingerprintIcon className="h-5 w-5" />
+        {pending ? "Esperando la huella…" : "Entrar con huella o Face ID"}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

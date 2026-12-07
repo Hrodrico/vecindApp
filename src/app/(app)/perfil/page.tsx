@@ -1,19 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getTotpFactorId, listPasskeys } from "@/lib/auth";
 import { getEnabledFeatures, getEnabledModules, getOwnPhone, getVehicles } from "@/lib/data";
+import { formatMoment } from "@/lib/datetime";
+import { demoMode } from "@/lib/demo-mode";
 import { FREQUENT_VISITORS_HREF } from "@/lib/navigation";
 import { formatPlate } from "@/lib/plate";
 import { isUnitHolder, relationLabels } from "@/lib/residents";
-import { can, roleLabels } from "@/lib/roles";
-import { getSession } from "@/lib/session";
+import { can, canUseTotp, roleLabels } from "@/lib/roles";
+import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { NavSideToggle } from "@/components/layout/NavSideToggle";
 import { PhoneForm } from "@/components/profile/PhoneForm";
+import { PasskeyManager } from "@/components/security/PasskeyManager";
+import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { addOwnPlateAction, deleteOwnPlateAction, updateOwnPhoneAction } from "./actions";
+import {
+  confirmTotpAction,
+  deletePasskeyAction,
+  disableTotpAction,
+  finishPasskeyRegistrationAction,
+  startPasskeyRegistrationAction,
+  startTotpAction,
+} from "./security-actions";
 
 export const metadata: Metadata = {
   title: "Mi perfil",
@@ -21,7 +35,7 @@ export const metadata: Metadata = {
 
 const sectionClass = "space-y-4 rounded-3xl bg-surface p-4 sm:p-6";
 
-/** Mi Perfil: datos de contacto, patentes de la vivienda, visitas frecuentes y preferencias. */
+/** Mi Perfil: datos de contacto, patentes de la vivienda, visitas frecuentes, seguridad del ingreso y preferencias. */
 export default function ProfilePage() {
   return (
     <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
@@ -148,6 +162,68 @@ async function ProfileContent() {
           </span>
           <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
         </Link>
+      )}
+
+      {(features.loginPasskey || (features.loginTotp && canUseTotp(resident.role))) && (
+        <section aria-labelledby="seguridad" className={sectionClass}>
+          <h2 id="seguridad" className="text-lg font-semibold">
+            Seguridad del ingreso
+          </h2>
+          <p className="text-sm text-muted">
+            El código al correo siempre sirve. Estas opciones son tuyas: las activas en cada dispositivo.
+          </p>
+          {demoMode ? (
+            <p className="text-sm">En el modo demo no hay cuentas: se prueban con la base real.</p>
+          ) : (
+            <SecurityOptions passkey={features.loginPasskey} totp={features.loginTotp && canUseTotp(resident.role)} />
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Passkeys y app de códigos de quien inició sesión (Supabase Auth, con su sesión). */
+async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: boolean }) {
+  const [passkeys, totpFactorId, now] = await Promise.all([
+    passkey ? listPasskeys() : [],
+    totp ? getTotpFactorId() : undefined,
+    getNow(),
+  ]);
+  const moment = (iso: string) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
+
+  return (
+    <>
+      {passkey && (
+        <div className="space-y-2">
+          <h3 className="font-semibold">Entrar con huella o Face ID (passkey)</h3>
+          <p className="text-sm text-muted">
+            En la pantalla de ingreso, &quot;Entrar con huella o Face ID&quot; y listo: sin esperar el correo.
+          </p>
+          <PasskeyManager
+            passkeys={passkeys.map((item) => ({
+              id: item.id,
+              detail: [
+                `Agregada: ${moment(item.createdAt)}`,
+                item.lastUsedAt ? `Último uso: ${moment(item.lastUsedAt)}` : "Aún sin usar",
+              ].join(" · "),
+            }))}
+            start={startPasskeyRegistrationAction}
+            finish={finishPasskeyRegistrationAction}
+            deleteAction={deletePasskeyAction}
+          />
+        </div>
+      )}
+      {totp && (
+        <div className="space-y-2">
+          <h3 className="font-semibold">App de códigos</h3>
+          <TotpManager
+            active={Boolean(totpFactorId)}
+            startAction={startTotpAction}
+            confirmAction={confirmTotpAction}
+            disableAction={disableTotpAction}
+          />
+        </div>
       )}
     </>
   );

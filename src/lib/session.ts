@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { demoDefaultResident, demoResidentByUnit, demoStaffMember, getCurrentMember, getUnit } from "@/lib/data";
+import { secondFactorPending } from "@/lib/auth";
 import { demoMode } from "@/lib/demo-mode";
 import { isRole, isStaff } from "@/lib/roles";
 import type { Resident, Unit } from "@/types/content";
@@ -22,6 +23,8 @@ export const ACTIVE_UNIT_COOKIE = "active_unit";
 export type Session = { resident: Resident; unit: Unit | null; units: Unit[] };
 
 export const LOGIN_PATH = "/ingresar";
+/** Paso del código de la app de códigos, después del código del correo. */
+export const SECOND_FACTOR_PATH = "/ingresar/codigo-app";
 
 /** Sesión de la petición. Sin sesión (fuera del modo demo) redirige al ingreso. */
 export const getSession = cache(async (): Promise<Session> => {
@@ -30,7 +33,8 @@ export const getSession = cache(async (): Promise<Session> => {
   if (demoMode) return demoSession(cookieStore.get(DEMO_UNIT_COOKIE)?.value, cookieStore.get(DEMO_ROLE_COOKIE)?.value);
 
   const member = await getCurrentMember();
-  if (!member) redirect(LOGIN_PATH);
+  // * Sin persona: no inició sesión o le falta el código de la app de códigos (la base aún no la reconoce).
+  if (!member) redirect((await secondFactorPending()) ? SECOND_FACTOR_PATH : LOGIN_PATH);
   const selected = cookieStore.get(ACTIVE_UNIT_COOKIE)?.value;
   const unit = member.units.find((u) => u.id === selected) ?? member.units[0] ?? null;
   return {

@@ -1,0 +1,183 @@
+import crypto from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { backend, CRITICAL } from "./env";
+import { actAs, mailpit, readCode } from "./session";
+import { config, demo, notification } from "./site";
+
+/**
+ * * Ingreso seguro: passkey (entrar sin el código del correo) y app de códigos (segundo factor). Con
+ * * Supabase, contra la base real: el modo demo no tiene cuentas. Cada test usa su propia vivienda (las
+ * * demás specs no la usan) y sale borrando las cookies, sin cerrar la sesión: cerrarla revocaría la de
+ * * los otros workers que comparten la cuenta.
+ */
+
+/** Código TOTP (RFC 6238, SHA-1, 30 s, 6 dígitos) como el de Google Authenticator. */
+function totp(secret: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...secret.replace(/=+$/, "")].map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const hmac = crypto.createHmac("sha1", key).update(counter).digest();
+  const offset = hmac[19] & 15;
+  return ((hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).toString().padStart(6, "0");
+}
+
+/** Un código que aún no se usó: Supabase no acepta dos veces el mismo en la misma ventana de 30 s. */
+async function freshCode(secret: string, used: string): Promise<string> {
+  let code = totp(secret);
+  while (code === used) {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    code = totp(secret);
+  }
+  return code;
+}
+
+/** El super administrador enciende una opción de "Ingreso" en Administración (si estaba apagada). */
+async function enableLoginOption(page: Page, label: string) {
+  await actAs(page, { role: "superadmin" });
+  await page.goto("/administracion");
+  const toggle = page.getByRole("region", { name: "Ingreso" }).getByRole("switch", { name: label });
+  if ((await toggle.getAttribute("aria-checked")) !== "true") {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+  }
+}
+
+/** Ingresa con el correo y el código de Mailpit, sin esperar llegar a la app (puede faltar el de la app). */
+async function enterEmailCode(page: Page, email: string) {
+  await mailpit("DELETE", email);
+  await page.goto("/ingresar");
+  await page.getByLabel("Correo").fill(email);
+  await page.getByRole("button", { name: "Enviarme un código" }).click();
+  let code = "";
+  await expect.poll(async () => (code = await readCode(email))).toMatch(/^\d{6}$/);
+  await page.getByLabel("Código de 6 dígitos").fill(code);
+  await page.getByRole("button", { name: "Ingresar" }).click();
+}
+
+test.describe("ingreso seguro", () => {
+  test.skip(backend !== "supabase", "Passkeys y app de códigos necesitan las cuentas de Supabase.");
+  test.skip(!config.features.loginPasskey || !config.features.loginTotp, "El condominio no tiene ingreso seguro.");
+
+  test(
+    "el vecino registra una passkey y entra con ella, sin el código del correo",
+    { tag: CRITICAL },
+    async ({ page }) => {
+      const unit = demo.units[41];
+      await enableLoginOption(page, "Ingreso con huella o Face ID (passkey)");
+
+      // * Autenticador virtual de Chromium: hace de huella o Face ID.
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("WebAuthn.enable");
+      await cdp.send("WebAuthn.addVirtualAuthenticator", {
+        options: {
+          protocol: "ctap2",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          automaticPresenceSimulation: true,
+        },
+      });
+
+      await actAs(page, { unitId: unit.id });
+      await page.goto("/perfil");
+      await page.getByRole("button", { name: "Agregar passkey de este dispositivo" }).click();
+      await expect(notification(page, "Passkey agregada")).toBeVisible();
+      await expect(page.getByRole("list", { name: "Tus passkeys" })).toContainText("Passkey 1");
+
+      await page.context().clearCookies();
+      await page.goto("/ingresar");
+      await page.getByRole("button", { name: "Entrar con huella o Face ID" }).click();
+      await expect(page).not.toHaveURL(/\/ingresar/);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    },
+  );
+
+  test(
+    "con la app de códigos, después del correo pide su código; la administración la restablece",
+    { tag: CRITICAL },
+    async ({ page }) => {
+      // * Puede esperar hasta 30 s un código nuevo de la app (no se acepta dos veces el mismo).
+      test.setTimeout(60_000);
+      const unit = demo.units[42];
+      const person = demo.residents.find((resident) => resident.unitId === unit.id && resident.role === "resident");
+      if (!person?.email) throw new Error(`demo.ts no tiene un vecino con correo en ${unit.label}.`);
+      await enableLoginOption(page, "App de códigos (segundo factor)");
+
+      // * La activa en Mi Perfil: la clave del QR y el primer código.
+      await actAs(page, { unitId: unit.id });
+      await page.goto("/perfil");
+      await page.getByRole("button", { name: "Activar app de códigos" }).click();
+      const secret = (await page.locator("[data-totp-secret]").getAttribute("data-totp-secret")) ?? "";
+      const first = totp(secret);
+      await page.getByLabel("Código de la app").fill(first);
+      await page.getByRole("button", { name: "Activar", exact: true }).click();
+      await expect(notification(page, "App de códigos activada")).toBeVisible();
+
+      // * Con solo el código del correo no entra: le falta el de la app.
+      await page.context().clearCookies();
+      await enterEmailCode(page, person.email);
+      await expect(page).toHaveURL(/\/ingresar\/codigo-app$/);
+      await page.goto("/");
+      await expect(page).toHaveURL(/\/ingresar\/codigo-app$/);
+      await page.getByLabel("Código de 6 dígitos").fill(await freshCode(secret, first));
+      await page.getByRole("button", { name: "Ingresar" }).click();
+      await expect(page).not.toHaveURL(/\/ingresar/);
+
+      // * Perdió el celular: la administración restablece su ingreso y vuelve a entrar solo con el correo.
+      await page.context().clearCookies();
+      await actAs(page, { role: "admin" });
+      // * Por el listado: en Supabase la vivienda tiene un uuid, no el id de demo.ts.
+      await page.goto("/administracion/vecinos");
+      await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(person.name);
+      await page.getByRole("link", { name: `Editar ${unit.label}` }).click();
+      await expect(page.getByRole("heading", { level: 1, name: unit.label })).toBeVisible();
+      const card = page.getByRole("article", { name: person.name });
+      await card.getByRole("button", { name: `Opciones de ${person.name}` }).click();
+      await page.getByRole("button", { name: "Restablecer ingreso seguro" }).click();
+      await page.getByRole("button", { name: "Sí, restablecer" }).click();
+      await expect(notification(page, `Ingreso de ${person.name} restablecido`)).toBeVisible();
+
+      await page.context().clearCookies();
+      await enterEmailCode(page, person.email);
+      await expect(page).not.toHaveURL(/\/ingresar/);
+    },
+  );
+});
+
+test.describe("ingreso seguro en Administración", () => {
+  test.skip(!config.features.loginPasskey, "El condominio no tiene ingreso seguro.");
+
+  test("solo el super administrador ve las opciones de ingreso", async ({ page }) => {
+    await actAs(page, { role: "admin" });
+    await page.goto("/administracion");
+    await expect(page.getByRole("heading", { name: "Vecinos" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ingreso" })).toHaveCount(0);
+
+    await actAs(page, { role: "superadmin" });
+    await page.goto("/administracion");
+    await expect(
+      page.getByRole("region", { name: "Ingreso" }).getByRole("switch", { name: "App de códigos (segundo factor)" }),
+    ).toBeVisible();
+  });
+
+  test("apagar la app de códigos pide confirmar con cuántos la usan", async ({ page }, testInfo) => {
+    // * Con Supabase, los otros tests la necesitan encendida; en demo, ambos proyectos comparten la memoria.
+    test.skip(backend !== "demo" || testInfo.project.name !== "desktop", "Solo en demo y en un proyecto.");
+    await enableLoginOption(page, "App de códigos (segundo factor)");
+    const region = page.getByRole("region", { name: "Ingreso" });
+    const toggle = region.getByRole("switch", { name: "App de códigos (segundo factor)" });
+
+    await toggle.click();
+    await expect(region.getByText("Nadie usa la app de códigos todavía. ¿Apagarla?")).toBeFocused();
+    await region.getByRole("button", { name: "Cancelar" }).click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+
+    await toggle.click();
+    await region.getByRole("button", { name: "Apagar" }).click();
+    await expect(notification(page, "App de códigos (segundo factor): apagado")).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+});

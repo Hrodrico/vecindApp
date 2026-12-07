@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, isRole, isStaff, requiresUnit, roles } from "./roles";
+import { can, canUseTotp, isRole, isStaff, requiresUnit, roles } from "./roles";
 
 describe("can", () => {
   it("permite al comité, la administración y el super administrador encender o apagar módulos", () => {
@@ -42,5 +42,15 @@ describe("vivienda por perfil", () => {
   it("el super administrador puede tener vivienda o no", () => {
     expect(requiresUnit("superadmin")).toBe(false);
     expect(isStaff("superadmin")).toBe(false);
+  });
+});
+
+describe("ingreso seguro", () => {
+  it("solo el super administrador lo enciende", () => {
+    expect(roles.filter((role) => can(role, "security:manage"))).toEqual(["superadmin"]);
+  });
+
+  it("conserjería no usa la app de códigos: su cuenta es compartida", () => {
+    expect(roles.filter((role) => !canUseTotp(role))).toEqual(["concierge"]);
   });
 });

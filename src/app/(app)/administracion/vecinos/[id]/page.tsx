@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getFrequentVisitors, getPeople, getUnits, getVehicles } from "@/lib/data";
+import { getFrequentVisitors, getPeople, getSecureLogins, getUnits, getVehicles } from "@/lib/data";
 import { frequentVisitorName, movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
-import { neighborUnits, peopleWithoutUnit } from "@/lib/residents";
+import { canResetSecureLogin, neighborUnits, peopleWithoutUnit, secureLoginText } from "@/lib/residents";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -22,6 +22,7 @@ import {
   savePersonAction,
   setPersonActiveAction,
 } from "../actions";
+import { resetSecureLoginAction } from "../../secure-login-actions";
 import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonItem } from "../view";
 import { BackLink } from "@/components/ui/BackLink";
 
@@ -53,7 +54,12 @@ export default function NeighborUnitPage({ params }: PageProps<"/administracion/
 async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[id]">, "params">) {
   const [{ id }, { resident }] = await Promise.all([params, getSession()]);
   if (!can(resident.role, "residents:manage")) notFound();
-  const [units, people, vehicles] = await Promise.all([getUnits(), getPeople(), getVehicles()]);
+  const [units, people, vehicles, secureLogins] = await Promise.all([
+    getUnits(),
+    getPeople(),
+    getVehicles(),
+    getSecureLogins(),
+  ]);
   const unit = units.find((u) => u.id === id);
   if (!unit) notFound();
   const [neighbor] = neighborUnits([unit], people, vehicles);
@@ -83,7 +89,10 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
             return (
               <UnitPersonCard
                 key={person.id}
-                person={unitPersonItem(person, resident)}
+                person={{
+                  ...unitPersonItem(person, resident),
+                  secureLogin: secureLogins[person.id] && secureLoginText(secureLogins[person.id]),
+                }}
                 unitId={unit.id}
                 unitLabel={unit.label}
                 roleOptions={roleOptions(resident, person.role)}
@@ -98,6 +107,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                 moveAction={movePersonAction}
                 removeAction={removeFromUnitAction}
                 setActiveAction={setPersonActiveAction}
+                resetLoginAction={canResetSecureLogin(resident, person) ? resetSecureLoginAction : undefined}
               />
             );
           })

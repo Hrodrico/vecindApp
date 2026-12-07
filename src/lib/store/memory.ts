@@ -549,6 +549,23 @@ export const memoryStore: DataStore = {
       .map((person) => person.email as string);
   },
 
+  // * El modo demo no tiene cuentas: no hay passkeys ni app de códigos.
+  async getLoginPasskeyEnabled() {
+    return false;
+  },
+
+  async getSecureLogins() {
+    return {};
+  },
+
+  async getSecureLoginUsage() {
+    return { totp: 0, passkeys: 0 };
+  },
+
+  async resetSecureLogin() {
+    return { ok: false, message: "En el modo demo no hay ingreso seguro que restablecer." };
+  },
+
   async getContactChangeConciergeEmails() {
     return [
       ...new Set(

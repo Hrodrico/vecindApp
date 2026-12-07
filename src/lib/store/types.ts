@@ -3,6 +3,8 @@ import type { PhotoType } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
   HouseholdMember,
+  SecureLogin,
+  SecureLoginUsage,
   MaintenancePhotoKind,
   MaintenanceInput,
   MaintenanceRequest,
@@ -187,6 +189,17 @@ export type DataStore = {
   getContactChangeConciergeEmails(): Promise<string[]>;
   /** Personas activas de una vivienda con su documento. Con Supabase, solo si quien pide vive en ella. */
   getHousehold(unitId: string): Promise<HouseholdMember[]>;
+  /** Si la pantalla de ingreso (sin sesión) ofrece entrar con passkey. */
+  getLoginPasskeyEnabled(): Promise<boolean>;
+  /**
+   * Personas con app de códigos o passkey que quien pide puede restablecer (id → qué tiene): la
+   * administración, los vecinos; el super administrador, todos.
+   */
+  getSecureLogins(): Promise<Record<string, SecureLogin>>;
+  /** Cuántas personas usan cada opción de ingreso, para advertir antes de apagarla. Solo el super administrador; al resto, ceros. */
+  getSecureLoginUsage(): Promise<SecureLoginUsage>;
+  /** Borra la app de códigos y las passkeys de la persona (perdió el celular); vuelve a entrar con el correo. */
+  resetSecureLogin(personId: string): Promise<ChangeResult>;
   getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
   /** Estado, nota en el historial, responsable y, al resolver, proveedor y costo (solo la gestión). */
   changeMaintenanceStatus(id: string, change: MaintenanceStatusChange, author: { name: string }): Promise<ChangeResult>;

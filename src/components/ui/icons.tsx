@@ -174,6 +174,17 @@ export const SidebarRightIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Passkey: entrar con huella o Face ID. */
+export const FingerprintIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M12 11v3a8 8 0 0 1-1.5 4.7" />
+    <path d="M8.5 12a3.5 3.5 0 0 1 7 0v1.5a12 12 0 0 1-.8 4.3" />
+    <path d="M5.3 15.5A9 9 0 0 1 5 13v-1a7 7 0 0 1 11.7-5.2" />
+    <path d="M18.6 9.3c.3.9.4 1.8.4 2.7v1.5c0 1.5-.2 3-.6 4.4" />
+    <path d="M7.5 20.3c.8-1.2 1.3-2.6 1.4-4.1" />
+  </svg>
+);
+
 export const CloseIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M6 6l12 12M18 6L6 18" />

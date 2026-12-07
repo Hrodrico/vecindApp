@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getCommitteeEmail, getEnabledFeatures, getEnabledModules } from "@/lib/data";
+import { getCommitteeEmail, getEnabledFeatures, getEnabledModules, getSecureLoginUsage } from "@/lib/data";
 import { directoryAccess } from "@/lib/directory";
 import { featureParents, togglePermission } from "@/lib/features";
+import { secureLoginOffNotice } from "@/lib/residents";
 import { FREQUENT_REVIEW_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
@@ -75,6 +76,18 @@ async function AdminContent() {
   const neighborToggles = (["committeeVehicles", "contactChangeConcierge"] as const)
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+  // * Ingreso seguro: solo el super administrador.
+  const securityKeys = (["loginPasskey", "loginTotp"] as const).filter(
+    (key) => site.features[key] && can(resident.role, togglePermission(key)),
+  );
+  // * Antes de apagarla, cuántas personas la usan: dejan de pedírsela hasta que se vuelva a encender.
+  const usage = securityKeys.length > 0 ? await getSecureLoginUsage() : null;
+  const securityToggles = securityKeys.map((key) => ({
+    key,
+    ...features[key],
+    enabled: enabledFeatures[key],
+    confirmOff: usage ? secureLoginOffNotice(key, usage) : undefined,
+  }));
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
   const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
@@ -128,6 +141,17 @@ async function AdminContent() {
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
           </Link>
+        </section>
+      )}
+      {securityToggles.length > 0 && (
+        <section aria-labelledby="ingreso" className="space-y-3">
+          <h2 id="ingreso" className="text-lg font-semibold">
+            Ingreso
+          </h2>
+          <p className="text-sm text-muted">
+            El código al correo siempre está. Estas opciones suman rapidez o seguridad; cada persona decide si las usa.
+          </p>
+          <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
         </section>
       )}
       {can(resident.role, "residents:manage") && (

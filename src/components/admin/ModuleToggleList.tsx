@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
 import { ChevronDownIcon } from "@/components/ui/icons";
+import { ConfirmOffRow } from "./ConfirmOffRow";
+import { ToggleSwitch, ToggleText } from "./ToggleSwitch";
 
 export type ModuleToggleItem = {
   key: string;
@@ -14,6 +16,8 @@ export type ModuleToggleItem = {
   locked?: boolean;
   /** Algo más que se configura con la sección (ej: el correo del comité bajo "Copia al comité"). */
   children?: ReactNode;
+  /** Encendido, pide confirmar antes de apagarlo con este aviso (ej: cuántas personas lo usan). */
+  confirmOff?: string;
 };
 
 /** Módulo con sus secciones, que se agrupan en un desplegable. */
@@ -68,38 +72,16 @@ export function ModuleToggleList({ items, toggleAction }: Props) {
 }
 
 function ToggleRow({ item, toggleAction }: { item: ModuleToggleItem; toggleAction: ResultAction }) {
+  const { confirmOff } = item;
+  if (item.enabled && confirmOff) return <ConfirmOffRow item={{ ...item, confirmOff }} toggleAction={toggleAction} />;
   return (
     <div className="flex items-center justify-between gap-4 p-4">
-      <div className="min-w-0">
-        <p id={`modulo-${item.key}`} className="font-semibold">
-          {item.label}
-        </p>
-        <p className="text-sm text-muted">{item.description}</p>
-        <p className="text-sm font-medium" data-state={item.enabled ? "on" : "off"}>
-          {item.locked ? `Apagada porque ${item.parentLabel} está apagado` : item.enabled ? "Encendido" : "Apagado"}
-        </p>
-      </div>
+      <ToggleText item={item} />
       <ActionForm action={toggleAction}>
         <input type="hidden" name="key" value={item.key} />
         <input type="hidden" name="enabled" value={String(!item.enabled)} />
         {/* * Interruptor: un botón que envía el estado contrario, así funciona sin JavaScript. */}
-        <button
-          type="submit"
-          role="switch"
-          aria-checked={item.enabled}
-          aria-labelledby={`modulo-${item.key}`}
-          disabled={item.locked}
-          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:active:scale-100 ${
-            item.enabled ? "border-primary bg-primary" : "border-border bg-surface"
-          }`}
-        >
-          <span
-            aria-hidden
-            className={`h-6 w-6 rounded-full shadow transition-transform motion-reduce:transition-none ${
-              item.enabled ? "translate-x-7 bg-primary-foreground" : "translate-x-1 bg-muted"
-            }`}
-          />
-        </button>
+        <ToggleSwitch item={item} />
       </ActionForm>
     </div>
   );

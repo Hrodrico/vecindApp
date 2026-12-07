@@ -716,6 +716,36 @@ export const supabaseStore: DataStore = {
     return data ?? [];
   },
 
+  async getLoginPasskeyEnabled() {
+    // * Sin sesión: la función solo dice si la passkey está encendida en el condominio.
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("login_passkey_enabled", { p_community_id: communityId });
+    if (error) fail("leer las opciones de ingreso", error);
+    return data ?? false;
+  },
+
+  async getSecureLogins() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("people_with_secure_login");
+    if (error) fail("leer el ingreso seguro de las personas", error);
+    return Object.fromEntries((data ?? []).map((row) => [row.person_id, { totp: row.totp, passkeys: row.passkeys }]));
+  },
+
+  async getSecureLoginUsage() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("secure_login_usage");
+    if (error) fail("leer cuántas personas usan el ingreso seguro", error);
+    return data?.[0] ?? { totp: 0, passkeys: 0 };
+  },
+
+  async resetSecureLogin(personId) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("reset_secure_login", { p_person_id: personId });
+    // * P0002: ya no tenía nada que restablecer (otra persona lo hizo antes).
+    if (error?.code === "P0002") return { ok: false, message: error.message };
+    return error ? changeError("restablecer su ingreso", error) : { ok: true };
+  },
+
   async getContactChangeConciergeEmails() {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("contact_change_concierge_emails");

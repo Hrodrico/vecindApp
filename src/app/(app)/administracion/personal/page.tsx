@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getLastSignIns, getPeople, getUnits } from "@/lib/data";
+import { getLastSignIns, getPeople, getSecureLogins, getUnits } from "@/lib/data";
+import { canResetSecureLogin, secureLoginText } from "@/lib/residents";
 import { ADMIN_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
@@ -12,6 +13,7 @@ import { SignInList } from "@/components/staff/SignInList";
 import { StaffCard } from "@/components/staff/StaffCard";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
+import { resetSecureLoginAction } from "../secure-login-actions";
 import { saveStaffAction, setStaffActiveAction } from "./actions";
 import { committeeItems, staffItem, staffRoleOptions } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
@@ -39,7 +41,12 @@ export default function StaffPage() {
 async function StaffContent() {
   const [{ resident }, now] = await Promise.all([getSession(), getNow()]);
   if (!can(resident.role, "staff:manage")) notFound();
-  const [people, units, lastSignIns] = await Promise.all([getPeople(), getUnits(), getLastSignIns()]);
+  const [people, units, lastSignIns, secureLogins] = await Promise.all([
+    getPeople(),
+    getUnits(),
+    getLastSignIns(),
+    getSecureLogins(),
+  ]);
   const staff = activeStaff(people);
   const committee = committeeMembers(people);
   const inactive = inactiveStaff(people);
@@ -54,10 +61,14 @@ async function StaffContent() {
           {staff.map((person) => (
             <li key={person.id}>
               <StaffCard
-                person={staffItem(person, resident, lastSignIns, now)}
+                person={{
+                  ...staffItem(person, resident, lastSignIns, now),
+                  secureLogin: secureLogins[person.id] && secureLoginText(secureLogins[person.id]),
+                }}
                 roleOptions={staffRoleOptions(resident, person)}
                 saveAction={saveStaffAction}
                 setActiveAction={setStaffActiveAction}
+                resetLoginAction={canResetSecureLogin(resident, person) ? resetSecureLoginAction : undefined}
               />
             </li>
           ))}
