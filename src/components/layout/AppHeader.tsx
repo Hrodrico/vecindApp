@@ -11,15 +11,19 @@ type Props = {
   logoDark?: string;
   /** Símbolo junto al nombre (PNG con transparencia); se tiñe con el color primario del tema. */
   mark?: string;
+  /** Botón para comprimir la barra lateral del computador; va antes del logo (o al final si la barra va a la derecha). */
+  navToggle?: ReactNode;
   /** Acciones de la derecha que dependen de la sesión (menú de la cuenta o, en modo demo, el panel "Demo"). */
   actions?: ReactNode;
 };
 
-export function AppHeader({ name, shortName, logo, logoDark, mark, actions }: Props) {
+export function AppHeader({ name, shortName, logo, logoDark, mark, navToggle, actions }: Props) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       {/* * A todo el ancho (no en Container): el logo queda alineado con la barra lateral del computador. */}
-      <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 lg:h-16">
+      {/* * En computador, px-4: el botón ☰ queda centrado sobre los íconos de la barra comprimida. */}
+      <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:h-16 lg:px-4">
+        {navToggle}
         <Link href="/" className="flex min-w-0 items-center gap-2 font-bold tracking-tight">
           {logo ? (
             <>
@@ -64,7 +68,7 @@ export function AppHeader({ name, shortName, logo, logoDark, mark, actions }: Pr
             </>
           )}
         </Link>
-        <div className="flex shrink-0 items-center gap-1">{actions}</div>
+        <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>
       </div>
     </header>
   );

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { site } from "@/lib/site";
 import { getEnabledFeatures, getEnabledModules, getOwnPhone, getVehicles } from "@/lib/data";
 import { FREQUENT_VISITORS_HREF } from "@/lib/navigation";
 import { formatPlate } from "@/lib/plate";
@@ -14,7 +13,6 @@ import { PhoneForm } from "@/components/profile/PhoneForm";
 import { VehicleList } from "@/components/residents/VehicleList";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { addOwnPlateAction, deleteOwnPlateAction, updateOwnPhoneAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -31,16 +29,16 @@ export default function ProfilePage() {
       <Suspense fallback={<ProfileSkeleton />}>
         <ProfileContent />
       </Suspense>
-      <section aria-labelledby="preferencias" className={sectionClass}>
+      {/**
+       * * Solo en computador: la barra lateral no existe en el celular (la navegación va abajo). El modo
+       * * oscuro no va aquí: ya está en el menú de la cuenta.
+       */}
+      <section aria-labelledby="preferencias" className={`${sectionClass} hidden lg:block`}>
         <h2 id="preferencias" className="text-lg font-semibold">
           Preferencias
         </h2>
         <p className="text-sm text-muted">Se guardan en este dispositivo.</p>
-        {site.themeDark && <ThemeToggle />}
-        {/* * La barra lateral solo existe en computador: en el celular la navegación va abajo. */}
-        <div className="hidden lg:block">
-          <NavSideToggle />
-        </div>
+        <NavSideToggle />
       </section>
     </Container>
   );

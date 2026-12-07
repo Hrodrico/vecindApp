@@ -96,6 +96,31 @@ test.describe("app de vecinos", () => {
       await expect(page.getByRole("complementary").getByRole("navigation", { name: "Principal" })).toBeVisible();
     }
   });
+
+  test("en computador, el botón ☰ comprime la barra lateral a solo íconos y se recuerda", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "La barra lateral es del computador.");
+    await page.goto("/");
+    const sidebar = page
+      .getByRole("complementary")
+      .filter({ has: page.getByRole("navigation", { name: "Principal" }) });
+    const toggle = page.getByRole("button", { name: "Menú lateral" });
+    const width = async () => (await sidebar.boundingBox())?.width ?? 0;
+    const full = await width();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(width).toBeLessThan(full / 2);
+    // * El enlace conserva su nombre accesible aunque solo se vea el ícono.
+    await expect(sidebar.getByRole("link", { name: "Inicio" })).toBeVisible();
+
+    // * El script inicial la deja comprimida al recargar, sin saltar de ancho.
+    await page.reload();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(await width()).toBeLessThan(full / 2);
+  });
 });
 
 test.describe("ocupación de estacionamientos", () => {

@@ -115,5 +115,11 @@ export type NavSide = "left" | "right";
 
 export const NAV_SIDE_STORAGE_KEY = "nav-side";
 
-/** Aplica el lado guardado antes de pintar (como el modo oscuro), así la barra no salta de lado. */
-export const navSideInitScript = `try{if(localStorage.getItem("${NAV_SIDE_STORAGE_KEY}")==="right")document.documentElement.dataset.navSide="right"}catch(_){}`;
+/** Barra lateral comprimida (solo íconos): se alterna con el botón ☰ del header y queda en el navegador. */
+export const NAV_COLLAPSED_STORAGE_KEY = "nav-collapsed";
+
+/**
+ * Aplica el lado y la compresión guardados antes de pintar (como el modo oscuro), así la barra no salta
+ * de lado ni cambia de ancho al cargar.
+ */
+export const navInitScript = `try{var s=localStorage,r=document.documentElement;if(s.getItem("${NAV_SIDE_STORAGE_KEY}")==="right")r.dataset.navSide="right";if(s.getItem("${NAV_COLLAPSED_STORAGE_KEY}")==="true")r.dataset.navCollapsed="true"}catch(_){}`;

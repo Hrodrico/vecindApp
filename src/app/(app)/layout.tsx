@@ -6,12 +6,15 @@ import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
+import { NavCollapseToggle } from "@/components/layout/NavCollapseToggle";
 import { AccountMenu } from "@/components/layout/AccountMenu";
 import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
 import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 
 type Variant = "side" | "bottom";
+
+const SIDEBAR_ID = "navegacion-lateral";
 
 /**
  * Layout de la app de vecinos: header con la cuenta, barra lateral en computador (al lado que elija cada
@@ -33,14 +36,22 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         logo={site.branding.logo}
         logoDark={site.themeDark ? site.branding.logoDark : undefined}
         mark={site.branding.mark}
+        navToggle={<NavCollapseToggle controls={SIDEBAR_ID} />}
         actions={
           // * Lee la sesión: va en su propio Suspense para no frenar el resto.
           <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
         }
       />
       <div className="flex flex-1 items-start">
-        {/* * La barra va a la derecha si la persona lo eligió (`data-nav-side` en <html>, ver NavSideToggle). */}
-        <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-border px-3 py-6 in-data-[nav-side=right]:order-last in-data-[nav-side=right]:border-r-0 in-data-[nav-side=right]:border-l lg:block">
+        {/**
+         * * La barra va a la derecha si la persona lo eligió (`data-nav-side` en <html>, ver NavSideToggle) y
+         * * queda en solo íconos si la comprimió (`data-nav-collapsed`, ver NavCollapseToggle). Es un panel con
+         * * el color de superficie, sin borde: el del header aparece solo con scroll y la línea se veía cortada.
+         */}
+        <aside
+          id={SIDEBAR_ID}
+          className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-x-hidden overflow-y-auto bg-surface px-3 py-6 transition-[width] duration-200 in-data-[nav-collapsed=true]:w-18 in-data-[nav-side=right]:order-last motion-reduce:transition-none lg:block"
+        >
           <Navigation variant="side" />
         </aside>
         {/* * En celular, espacio al final para que la barra inferior no tape el contenido. */}
