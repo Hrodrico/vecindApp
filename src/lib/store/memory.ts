@@ -558,6 +558,10 @@ export const memoryStore: DataStore = {
     return {};
   },
 
+  async getSecureLoginUsage() {
+    return { totp: 0, passkeys: 0 };
+  },
+
   async resetSecureLogin() {
     return { ok: false, message: "En el modo demo no hay ingreso seguro que restablecer." };
   },

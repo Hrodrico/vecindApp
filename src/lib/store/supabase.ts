@@ -731,6 +731,13 @@ export const supabaseStore: DataStore = {
     return Object.fromEntries((data ?? []).map((row) => [row.person_id, { totp: row.totp, passkeys: row.passkeys }]));
   },
 
+  async getSecureLoginUsage() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("secure_login_usage");
+    if (error) fail("leer cuántas personas usan el ingreso seguro", error);
+    return data?.[0] ?? { totp: 0, passkeys: 0 };
+  },
+
   async resetSecureLogin(personId) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("reset_secure_login", { p_person_id: personId });

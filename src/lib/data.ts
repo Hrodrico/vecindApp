@@ -7,6 +7,7 @@ import type { ReservationRequest } from "@/lib/parking";
 import type {
   HouseholdMember,
   SecureLogin,
+  SecureLoginUsage,
   MaintenanceComment,
   MaintenanceInput,
   MaintenancePhotoKind,
@@ -232,6 +233,10 @@ export function getLoginPasskeyEnabled(): Promise<boolean> {
 
 export function getSecureLogins(): Promise<Record<string, SecureLogin>> {
   return store.getSecureLogins();
+}
+
+export function getSecureLoginUsage(): Promise<SecureLoginUsage> {
+  return store.getSecureLoginUsage();
 }
 
 export function resetSecureLogin(personId: string): Promise<ChangeResult> {

@@ -13,6 +13,8 @@ import {
 import { roleLabels } from "@/lib/roles";
 import type { AuditEntry, Person, Unit } from "@/types/content";
 import type { AuditItem } from "@/components/audit/AuditList";
+import type { ToggleKey } from "@/types/site";
+import { features, toggleLabel } from "../toggles";
 
 /** Convierte la auditoría en lo que muestra la lista. */
 
@@ -34,6 +36,9 @@ export function auditContext(units: Unit[], people: Person[], now: Date): AuditC
     units: new Map(units.map((unit) => [unit.id, unit.label])),
     people: new Map(people.map((person) => [person.id, person.name])),
     spots: new Map(site.parking.spots.map((spot) => [spot.id, spot.label])),
+    toggles: new Map(
+      ([...Object.keys(site.modules), ...Object.keys(features)] as ToggleKey[]).map((key) => [key, toggleLabel(key)]),
+    ),
     now,
     locale: site.locale,
     timeZone: site.timeZone,

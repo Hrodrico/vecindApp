@@ -162,4 +162,22 @@ test.describe("ingreso seguro en Administración", () => {
       page.getByRole("region", { name: "Ingreso" }).getByRole("switch", { name: "App de códigos (segundo factor)" }),
     ).toBeVisible();
   });
+
+  test("apagar la app de códigos pide confirmar con cuántos la usan", async ({ page }, testInfo) => {
+    // * Con Supabase, los otros tests la necesitan encendida; en demo, ambos proyectos comparten la memoria.
+    test.skip(backend !== "demo" || testInfo.project.name !== "desktop", "Solo en demo y en un proyecto.");
+    await enableLoginOption(page, "App de códigos (segundo factor)");
+    const region = page.getByRole("region", { name: "Ingreso" });
+    const toggle = region.getByRole("switch", { name: "App de códigos (segundo factor)" });
+
+    await toggle.click();
+    await expect(region.getByText("Nadie usa la app de códigos todavía. ¿Apagarla?")).toBeFocused();
+    await region.getByRole("button", { name: "Cancelar" }).click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+
+    await toggle.click();
+    await region.getByRole("button", { name: "Apagar" }).click();
+    await expect(notification(page, "App de códigos (segundo factor): apagado")).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
 });

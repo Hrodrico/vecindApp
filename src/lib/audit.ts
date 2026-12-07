@@ -75,6 +75,8 @@ export type AuditContext = {
   units: Map<string, string>;
   people: Map<string, string>;
   spots: Map<string, string>;
+  /** Nombre de cada módulo y sección (interruptores de Administración). */
+  toggles: Map<string, string>;
   now: Date;
   locale: string;
   timeZone: string;
@@ -111,6 +113,25 @@ const nouns: Record<string, string> = {
   secure_login: "el ingreso seguro de",
 };
 
+const keys = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+/**
+ * Interruptores que cambió una edición de la configuración. Los que parten apagados se guardan en
+ * `enabled_toggles` y el resto en `disabled_toggles`: encender es entrar a la primera o salir de la segunda.
+ */
+function toggleChanges(entry: AuditEntry): { on: string[]; off: string[] } {
+  if (entry.table !== "community_settings" || entry.action !== "UPDATE") return { on: [], off: [] };
+  const before = entry.oldData ?? {};
+  const after = entry.newData ?? {};
+  const added = (field: string) => keys(after[field]).filter((key) => !keys(before[field]).includes(key));
+  const removed = (field: string) => keys(before[field]).filter((key) => !keys(after[field]).includes(key));
+  return {
+    on: [...added("enabled_toggles"), ...removed("disabled_toggles")],
+    off: [...removed("enabled_toggles"), ...added("disabled_toggles")],
+  };
+}
+
 const verbs: Record<AuditAction, string> = { INSERT: "agregó", UPDATE: "editó", DELETE: "borró" };
 
 /** Verbo del cambio; algunos cambios tienen uno más claro que "editó" (ej: cancelar una reserva). */
@@ -131,6 +152,9 @@ function verbFor(entry: AuditEntry): string {
   }
   if (entry.table === "visitor_entries" && entry.action === "INSERT") return "registró";
   if (entry.table === "secure_login") return "restableció";
+  const toggles = toggleChanges(entry);
+  if (toggles.on.length > 0 && toggles.off.length === 0) return "encendió";
+  if (toggles.off.length > 0 && toggles.on.length === 0) return "apagó";
   return verbs[entry.action];
 }
 
@@ -138,7 +162,8 @@ function verbFor(entry: AuditEntry): string {
 export function auditSentence(entry: AuditEntry): string {
   const verb = verbFor(entry);
   // * "registró la salida de" ya dice qué es: no se repite "el ingreso de".
-  if (verb === "registró la salida de") return verb;
+  // * Lo mismo al encender o apagar: el nombre de la opción va en `auditTarget`.
+  if (verb === "registró la salida de" || verb === "encendió" || verb === "apagó") return verb;
   return `${verb} ${nouns[entry.table] ?? `un registro de ${entry.table}`}`;
 }
 
@@ -171,8 +196,10 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
       return formatPlate(text(data.plate));
     case "wall_comments":
       return `"${excerpt(text(data.body), 60).text}"`;
-    case "community_settings":
-      return "";
+    case "community_settings": {
+      const { on, off } = toggleChanges(entry);
+      return [...on, ...off].map((key) => context.toggles.get(key) ?? key).join(", ");
+    }
     default:
       return text(data.title) || text(data.name) || text(data.label) || text(data.full_name);
   }
@@ -227,6 +254,7 @@ const fieldLabels: Record<string, string> = {
   tag_id: "Etiqueta",
   inactive_note: "Nota de mantención",
   disabled_toggles: "Secciones apagadas",
+  enabled_toggles: "Opciones encendidas",
   link_url: "Enlace",
   location: "Lugar",
   status: "Estado",
@@ -251,7 +279,10 @@ function moment(iso: string, context: AuditContext): string {
 function formatValue(field: string, value: unknown, context: AuditContext): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Sí" : "No";
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "—";
+  if (Array.isArray(value)) {
+    const names = field.endsWith("_toggles") ? value.map((key) => context.toggles.get(String(key)) ?? key) : value;
+    return names.length ? names.join(", ") : "—";
+  }
   if (typeof value === "object") return JSON.stringify(value);
   const raw = String(value);
   if (field === "role" && isRole(raw)) return roleLabels[raw];

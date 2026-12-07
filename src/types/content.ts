@@ -331,6 +331,9 @@ export type Person = {
 /** Ingreso seguro de una persona: si activó la app de códigos y cuántas passkeys registró. */
 export type SecureLogin = { totp: boolean; passkeys: number };
 
+/** Cuántas personas del condominio usan la app de códigos y cuántas tienen passkey. */
+export type SecureLoginUsage = { totp: number; passkeys: number };
+
 /** Persona activa de una vivienda, con su documento (ej: para el certificado de residencia). */
 export type HouseholdMember = Pick<Person, "id" | "name" | "rut" | "foreignId">;
 

@@ -5,6 +5,7 @@ import type { FeatureKey } from "@/types/site";
 import {
   canManagePlates,
   canResetSecureLogin,
+  secureLoginOffNotice,
   secureLoginText,
   plateSearchText,
   plateUnits,
@@ -222,6 +223,22 @@ describe("ingreso seguro", () => {
     expect(secureLoginText({ totp: false, passkeys: 1 })).toBe("1 passkey");
     expect(secureLoginText({ totp: true, passkeys: 0 })).toBe("app de códigos");
     expect(secureLoginText({ totp: false, passkeys: 0 })).toBeUndefined();
+  });
+
+  it("avisa cuántas personas dejarán de usar la opción al apagarla", () => {
+    expect(secureLoginOffNotice("loginTotp", { totp: 3, passkeys: 0 })).toMatch(
+      /^3 personas la usan: .*del correo\. .*¿Apagarla\?$/,
+    );
+    expect(secureLoginOffNotice("loginTotp", { totp: 1, passkeys: 0 })).toMatch(/^1 persona la usa:/);
+    expect(secureLoginOffNotice("loginTotp", { totp: 0, passkeys: 5 })).toBe(
+      "Nadie usa la app de códigos todavía. ¿Apagarla?",
+    );
+    expect(secureLoginOffNotice("loginPasskey", { totp: 0, passkeys: 2 })).toMatch(
+      /^2 personas tienen passkey: volverán/,
+    );
+    expect(secureLoginOffNotice("loginPasskey", { totp: 4, passkeys: 0 })).toBe(
+      "Nadie tiene una passkey todavía. ¿Apagarla?",
+    );
   });
 
   it("la administración restablece a los vecinos; el super administrador, a todos; nadie a sí mismo", () => {

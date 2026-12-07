@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ModuleToggleList, type ModuleToggleGroup } from "./ModuleToggleList";
 
@@ -61,5 +61,30 @@ describe("ModuleToggleList", () => {
     expect(screen.getByRole("switch", { name: "Documentos" })).toBeDisabled();
     expect(screen.getByRole("switch", { name: "Comunidad" })).toBeEnabled();
     expect(screen.getByText("Apagada porque Comunidad está apagado")).toBeInTheDocument();
+  });
+
+  it("pide confirmar antes de apagar una opción que lo exige, y no al encenderla", () => {
+    const totp = {
+      key: "loginTotp",
+      label: "App de códigos",
+      description: "Segundo factor.",
+      confirmOff: "3 personas la usan. ¿Apagarla?",
+    };
+    const { rerender } = render(<ModuleToggleList items={[{ ...totp, enabled: true }]} toggleAction={vi.fn()} />);
+    const toggle = screen.getByRole("switch", { name: "App de códigos" });
+    // * Encendida: el interruptor no envía, abre el aviso.
+    expect(toggle.closest("form")).toBeNull();
+    expect(screen.queryByText("3 personas la usan. ¿Apagarla?")).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("3 personas la usan. ¿Apagarla?")).toHaveFocus();
+    const form = screen.getByRole("button", { name: "Apagar" }).closest("form");
+    expect(Object.fromEntries(new FormData(form ?? undefined))).toEqual({ key: "loginTotp", enabled: "false" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
+
+    // * Apagada: se enciende al tiro.
+    rerender(<ModuleToggleList items={[{ ...totp, enabled: false }]} toggleAction={vi.fn()} />);
+    expect(screen.getByRole("switch", { name: "App de códigos" }).closest("form")).not.toBeNull();
   });
 });

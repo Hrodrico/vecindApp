@@ -9,6 +9,10 @@ const context: AuditContext = {
   ]),
   people: new Map([["p1", "Ana Pérez"]]),
   spots: new Map([["3", "Estacionamiento 3"]]),
+  toggles: new Map([
+    ["loginTotp", "App de códigos"],
+    ["wall", "Muro"],
+  ]),
   now: new Date("2026-12-02T15:00:00Z"),
   locale: "es-CL",
   timeZone: "America/Santiago",
@@ -128,5 +132,32 @@ describe("ingreso seguro restablecido", () => {
     });
     expect(auditSentence(reset)).toBe("restableció el ingreso seguro de");
     expect(auditTarget(reset, context)).toBe("Ana Pérez");
+  });
+});
+
+describe("interruptores de Administración", () => {
+  const settings = (oldData: Record<string, unknown>, newData: Record<string, unknown>) =>
+    entry({ table: "community_settings", action: "UPDATE", oldData, newData });
+
+  it("encender una opción que parte apagada se lee con su nombre", () => {
+    const on = settings({ enabled_toggles: [] }, { enabled_toggles: ["loginTotp"] });
+    expect(auditSentence(on)).toBe("encendió");
+    expect(auditTarget(on, context)).toBe("App de códigos");
+    expect(auditChanges(on, context)).toEqual([{ field: "Opciones encendidas", before: "—", after: "App de códigos" }]);
+  });
+
+  it("apagar se lee igual, sea una opción o un módulo", () => {
+    const totp = settings({ enabled_toggles: ["loginTotp"] }, { enabled_toggles: [] });
+    expect(auditSentence(totp)).toBe("apagó");
+    expect(auditTarget(totp, context)).toBe("App de códigos");
+    const wall = settings({ disabled_toggles: [] }, { disabled_toggles: ["wall"] });
+    expect(auditSentence(wall)).toBe("apagó");
+    expect(auditTarget(wall, context)).toBe("Muro");
+  });
+
+  it("otro cambio de la configuración sigue siendo una edición", () => {
+    const other = settings({ audit_retention_months: 24 }, { audit_retention_months: 12 });
+    expect(auditSentence(other)).toBe("editó la configuración");
+    expect(auditTarget(other, context)).toBe("");
   });
 });

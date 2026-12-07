@@ -850,6 +850,11 @@ isOneToOne: false
 "review_frequent_visitor":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
                            },
+"secure_login_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "passkeys": number,"totp": number
+            }[]
+                           },
 "session_verified":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

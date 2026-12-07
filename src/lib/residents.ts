@@ -2,7 +2,16 @@ import { z } from "zod";
 import { documentSchema, optionalEmailSchema, optionalMobileSchema, personNameSchema } from "@/lib/form-schemas";
 import { can, requiresUnit, roles } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
-import type { Membership, Person, PersonInput, ResidentRole, Unit, UnitRelation, Vehicle } from "@/types/content";
+import type {
+  Membership,
+  Person,
+  PersonInput,
+  ResidentRole,
+  SecureLoginUsage,
+  Unit,
+  UnitRelation,
+  Vehicle,
+} from "@/types/content";
 import type { FeatureKey } from "@/types/site";
 
 /**
@@ -123,6 +132,24 @@ export function secureLoginText({ totp, passkeys }: { totp: boolean; passkeys: n
   const parts = [totp && "app de códigos", passkeys > 0 && (passkeys === 1 ? "1 passkey" : `${passkeys} passkeys`)];
   const text = parts.filter(Boolean).join(" y ");
   return text || undefined;
+}
+
+/**
+ * Aviso antes de apagar una opción de ingreso, con cuántas personas la usan. Al apagarla vuelven al código
+ * del correo; lo que configuraron se conserva y vuelve a funcionar solo si se enciende de nuevo.
+ */
+export function secureLoginOffNotice(key: "loginPasskey" | "loginTotp", usage: SecureLoginUsage): string {
+  const again = "Si la vuelves a encender, todo vuelve a funcionar sin que tengan que configurar nada.";
+  if (key === "loginTotp") {
+    const count = usage.totp;
+    if (count === 0) return "Nadie usa la app de códigos todavía. ¿Apagarla?";
+    const who = count === 1 ? "1 persona la usa" : `${count} personas la usan`;
+    return `${who}: al entrar ya no se les pedirá el código de la app, solo el del correo. ${again} ¿Apagarla?`;
+  }
+  const count = usage.passkeys;
+  if (count === 0) return "Nadie tiene una passkey todavía. ¿Apagarla?";
+  const who = count === 1 ? "1 persona tiene" : `${count} personas tienen`;
+  return `${who} passkey: volverán a entrar con el código del correo. ${again} ¿Apagarla?`;
 }
 
 /** Celular que la persona cambia en Mi Perfil: obligatorio (conserjería lo usa para avisarle), "9 1234 5678". */

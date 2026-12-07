@@ -2,7 +2,7 @@
 -- * una sesión que entró solo con el código del correo no es nadie para la base hasta verificarla (la
 -- * passkey basta sola); restablecer el ingreso es de la administración (vecinos) y del super administrador.
 begin;
-select plan(18);
+select plan(20);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -60,6 +60,12 @@ select is(public.current_person_id(), '00000000-0000-0000-0000-0000000000b1'::uu
 -- * Quien no activó la app de códigos sigue igual que siempre.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c4", "role": "authenticated", "aal": "aal1"}', true);
 select is(public.current_person_id(), '00000000-0000-0000-0000-0000000000b4'::uuid, 'sin app de códigos no cambia nada');
+
+-- * Antes de apagarla, el super administrador sabe cuántos la usan; la administración no.
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c6", "role": "authenticated", "aal": "aal1"}', true);
+select results_eq($$select totp, passkeys from public.secure_login_usage()$$, $$values (1, 1)$$, 'el super administrador ve cuántos la usan');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated", "aal": "aal1"}', true);
+select results_eq($$select totp, passkeys from public.secure_login_usage()$$, $$values (0, 0)$$, 'la administración no');
 
 -- * La administración ve a quién puede restablecer: vecinos, no el personal.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated", "aal": "aal1"}', true);

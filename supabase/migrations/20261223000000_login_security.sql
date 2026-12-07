@@ -228,3 +228,24 @@ $$;
 
 revoke execute on function public.reset_secure_login from public, anon;
 grant execute on function public.reset_secure_login to authenticated;
+
+/**
+ * * Cuántas personas del condominio usan cada opción, para advertir antes de apagarla: dejarán de
+ * * pedirla, pero quedan configuradas y vuelven solas al encenderla. Solo el super administrador (es quien
+ * * la apaga); al resto, ceros.
+ */
+create function public.secure_login_usage() returns table (totp integer, passkeys integer)
+language sql stable security definer
+set search_path = ''
+as $$
+  select
+    (select count(*)::integer from public.people p
+      where p.community_id = public.current_community_id() and p.active and public.has_any_role('{superadmin}')
+        and exists (select 1 from auth.mfa_factors f where f.user_id = p.auth_user_id and f.factor_type = 'totp' and f.status = 'verified')),
+    (select count(*)::integer from public.people p
+      where p.community_id = public.current_community_id() and p.active and public.has_any_role('{superadmin}')
+        and exists (select 1 from auth.webauthn_credentials w where w.user_id = p.auth_user_id));
+$$;
+
+revoke execute on function public.secure_login_usage from public, anon;
+grant execute on function public.secure_login_usage to authenticated;

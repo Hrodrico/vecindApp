@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getCommitteeEmail, getEnabledFeatures, getEnabledModules } from "@/lib/data";
+import { getCommitteeEmail, getEnabledFeatures, getEnabledModules, getSecureLoginUsage } from "@/lib/data";
 import { directoryAccess } from "@/lib/directory";
 import { featureParents, togglePermission } from "@/lib/features";
+import { secureLoginOffNotice } from "@/lib/residents";
 import { FREQUENT_REVIEW_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
@@ -76,9 +77,17 @@ async function AdminContent() {
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
   // * Ingreso seguro: solo el super administrador.
-  const securityToggles = (["loginPasskey", "loginTotp"] as const)
-    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
-    .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+  const securityKeys = (["loginPasskey", "loginTotp"] as const).filter(
+    (key) => site.features[key] && can(resident.role, togglePermission(key)),
+  );
+  // * Antes de apagarla, cuántas personas la usan: dejan de pedírsela hasta que se vuelva a encender.
+  const usage = securityKeys.length > 0 ? await getSecureLoginUsage() : null;
+  const securityToggles = securityKeys.map((key) => ({
+    key,
+    ...features[key],
+    enabled: enabledFeatures[key],
+    confirmOff: usage ? secureLoginOffNotice(key, usage) : undefined,
+  }));
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
   const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
