@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getEnabledModules, getUnits } from "@/lib/data";
-import { buildNavigation, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
+import { buildNavigation, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
 import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -11,9 +11,12 @@ import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
 import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 
-type Variant = "bar" | "menu";
+type Variant = "side" | "bottom";
 
-/** Layout de la app de vecinos: header con la navegación (en celular, un menú desplegable). */
+/**
+ * Layout de la app de vecinos: header con la cuenta, barra lateral en computador (al lado que elija cada
+ * uno en Mi Perfil) y barra inferior en celular.
+ */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
@@ -30,16 +33,24 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         logo={site.branding.logo}
         logoDark={site.themeDark ? site.branding.logoDark : undefined}
         mark={site.branding.mark}
-        navigation={<Navigation variant="bar" />}
-        menu={<Navigation variant="menu" />}
         actions={
           // * Lee la sesión: va en su propio Suspense para no frenar el resto.
           <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
         }
       />
-      <main id="contenido" className="flex-1 pb-[calc(3rem+env(safe-area-inset-bottom))]">
-        {children}
-      </main>
+      <div className="flex flex-1 items-start">
+        {/* * La barra va a la derecha si la persona lo eligió (`data-nav-side` en <html>, ver NavSideToggle). */}
+        <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-border px-3 py-6 in-data-[nav-side=right]:order-last in-data-[nav-side=right]:border-r-0 in-data-[nav-side=right]:border-l lg:block">
+          <Navigation variant="side" />
+        </aside>
+        {/* * En celular, espacio al final para que la barra inferior no tape el contenido. */}
+        <main id="contenido" className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12">
+          {children}
+        </main>
+      </div>
+      <div className="lg:hidden">
+        <Navigation variant="bottom" />
+      </div>
     </>
   );
 }
@@ -88,6 +99,7 @@ async function DemoSwitcher() {
       rolesWithoutUnit={roles.filter(isStaff)}
       currentRole={resident.role}
       action={setDemoProfileAction}
+      profileHref={PROFILE_HREF}
       themeToggle={Boolean(site.themeDark)}
     />
   );
@@ -103,6 +115,7 @@ async function Account() {
       currentUnitId={unit?.id}
       unitAction={setActiveUnitAction}
       signOutAction={signOutAction}
+      profileHref={PROFILE_HREF}
       themeToggle={Boolean(site.themeDark)}
     />
   );

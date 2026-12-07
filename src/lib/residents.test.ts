@@ -9,9 +9,11 @@ import {
   assignableRoles,
   canAssignRole,
   inactiveNeighbors,
+  isUnitHolder,
   isValidMove,
   neighborSearchText,
   neighborUnits,
+  parseOwnPhone,
   parsePerson,
   peopleWithoutUnit,
 } from "./residents";
@@ -188,5 +190,26 @@ describe("patentes por el comité", () => {
     expect(grouped[1]).toMatchObject({ names: [], vehicles: [] });
     expect(matchesSearch(plateSearchText(grouped[0]), searchWords("bbcc12"))).toBe(true);
     expect(matchesSearch(plateSearchText(grouped[1]), searchWords("pérez"))).toBe(false);
+  });
+});
+
+describe("isUnitHolder", () => {
+  it("propietario, cónyuge y arrendatario son titulares; un residente no", () => {
+    expect(isUnitHolder("owner")).toBe(true);
+    expect(isUnitHolder("owner_spouse")).toBe(true);
+    expect(isUnitHolder("tenant")).toBe(true);
+    expect(isUnitHolder("other")).toBe(false);
+    expect(isUnitHolder(undefined)).toBe(false);
+  });
+});
+
+describe("parseOwnPhone", () => {
+  it("normaliza el celular", () => {
+    expect(parseOwnPhone("+56 912345678")).toEqual({ ok: true, phone: "9 1234 5678" });
+  });
+
+  it("no lo deja vacío ni con otro largo", () => {
+    expect(parseOwnPhone("  ")).toEqual({ ok: false, message: "Escribe tu celular." });
+    expect(parseOwnPhone("1234")).toMatchObject({ ok: false });
   });
 });

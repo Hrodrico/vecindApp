@@ -136,6 +136,10 @@ export type DataStore = {
    */
   getLastSignIns(): Promise<Record<string, string>>;
   updatePerson(personId: string, input: PersonInput): Promise<ChangeResult>;
+  /** Celular de la persona de la sesión (Mi Perfil). */
+  getOwnPhone(personId: string): Promise<string | undefined>;
+  /** La persona de la sesión cambia su celular (ya normalizado, "9 1234 5678"); el resto lo cambia la administración. */
+  updateOwnPhone(personId: string, phone: string): Promise<ChangeResult>;
   /** Dar de baja (no ingresa; se conserva su historial) o reactivar. */
   setPersonActive(personId: string, active: boolean): Promise<ChangeResult>;
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */
@@ -176,6 +180,11 @@ export type DataStore = {
   /** Correo de quien reportó (solo la gestión) y de las cuentas de administración (urgentes, certificados). */
   getMaintenanceReporterEmail(requestId: string): Promise<string | null>;
   getAdministrationEmails(): Promise<string[]>;
+  /**
+   * Correo de las cuentas de conserjería (el buzón compartido de la caseta) para los cambios de Mi Perfil.
+   * Con Supabase, vacío si "Avisar a conserjería los cambios de contacto" está apagada.
+   */
+  getContactChangeConciergeEmails(): Promise<string[]>;
   /** Personas activas de una vivienda con su documento. Con Supabase, solo si quien pide vive en ella. */
   getHousehold(unitId: string): Promise<HouseholdMember[]>;
   getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;

@@ -16,6 +16,8 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   residenceCertificate: "maintenance",
   requestsCommitteeCopy: "maintenance",
   committeeVehicles: null,
+  // * Avisos de Mi Perfil, que no es un módulo.
+  contactChangeConcierge: null,
 };
 
 /** Encendida si su módulo lo está (o si no depende de ninguno). */
@@ -29,7 +31,11 @@ function parentEnabled(modules: Record<ModuleKey, boolean>, key: FeatureKey): bo
  * permisos al comité). Se guardan aparte, en la lista de encendidas (`enabled_toggles`).
  * ! La base repite esta lista en set_toggle_enabled(): mantenerlas iguales.
  */
-export const optInFeatures: readonly FeatureKey[] = ["communityCommitteeEdits", "committeeVehicles"];
+export const optInFeatures: readonly FeatureKey[] = [
+  "communityCommitteeEdits",
+  "committeeVehicles",
+  "contactChangeConcierge",
+];
 
 export function isOptInToggle(key: ToggleKey): boolean {
   return (optInFeatures as readonly string[]).includes(key);
@@ -42,6 +48,8 @@ export function isOptInToggle(key: ToggleKey): boolean {
 const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   communityCommitteeEdits: "directory:manage",
   committeeVehicles: "residents:manage",
+  // * Enviar datos de los vecinos a más personas lo decide la administración.
+  contactChangeConcierge: "residents:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {

@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+import { CRITICAL } from "./env";
+import { actAs } from "./session";
+import { config, demo, notification } from "./site";
+
+/**
+ * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto usa
+ * * su vivienda (propietario, titular de sus patentes), su celular y su patente.
+ */
+function fixtureFor(projectName: string) {
+  const mobile = projectName === "mobile";
+  return {
+    unit: demo.units[mobile ? 37 : 38],
+    phone: mobile ? "9 4444 1111" : "9 5555 2222",
+    plate: mobile ? "PFRT-12" : "PFRT-34",
+  };
+}
+
+test.describe("mi perfil", () => {
+  test("el vecino cambia su celular y las patentes de su vivienda", { tag: CRITICAL }, async ({ page }, testInfo) => {
+    const { unit, phone, plate } = fixtureFor(testInfo.project.name);
+    await actAs(page, { unitId: unit.id });
+    await page.goto("/");
+
+    // * Se llega desde el menú de la cuenta (o el panel "Demo").
+    await page.getByRole("banner").locator("summary").click();
+    await page.getByRole("link", { name: "Mi perfil" }).click();
+    await expect(page).toHaveURL(/\/perfil$/);
+    await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
+
+    const field = page.getByLabel("Celular");
+    await field.fill(phone.replace(/ /g, ""));
+    await page.getByRole("button", { name: "Guardar celular" }).click();
+    await expect(notification(page, `Celular cambiado a ${phone}`)).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Celular")).toHaveValue(phone);
+
+    const plates = page.getByRole("region", { name: `Patentes de ${unit.label}` });
+    await plates.getByLabel("Agregar patente").fill(plate);
+    await plates.getByRole("button", { name: "Agregar patente" }).click();
+    await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).toContainText(plate);
+
+    await page.getByRole("button", { name: `Quitar la patente ${plate}` }).click();
+    await expect(notification(page, `Patente ${plate} quitada`)).toBeVisible();
+    await expect(page.getByRole("button", { name: `Quitar la patente ${plate}` })).toHaveCount(0);
+  });
+
+  test("la administración ve el aviso a conserjería, que parte apagado", async ({ page }) => {
+    test.skip(!config.features.contactChangeConcierge, "El condominio no tiene el aviso a conserjería.");
+    await actAs(page, { role: "admin" });
+    await page.goto("/administracion");
+    await expect(page.getByRole("switch", { name: /Avisar a conserjería los cambios de contacto/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+});

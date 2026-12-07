@@ -14,6 +14,7 @@ const contracted = {
     residenceCertificate: true,
     requestsCommitteeCopy: true,
     committeeVehicles: true,
+    contactChangeConcierge: true,
   },
 };
 
@@ -32,6 +33,7 @@ describe("resolveToggles", () => {
         residenceCertificate: true,
         requestsCommitteeCopy: true,
         committeeVehicles: false,
+        contactChangeConcierge: false,
       },
     });
   });
@@ -54,6 +56,7 @@ describe("resolveToggles", () => {
       residenceCertificate: true,
       requestsCommitteeCopy: true,
       committeeVehicles: false,
+      contactChangeConcierge: false,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
     expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
@@ -75,6 +78,13 @@ describe("secciones que parten apagadas", () => {
     expect(isOptInToggle("communityDocuments")).toBe(false);
     expect(resolveToggles(contracted, []).features.communityCommitteeEdits).toBe(false);
     expect(resolveToggles(contracted, [], ["communityCommitteeEdits"]).features.communityCommitteeEdits).toBe(true);
+  });
+
+  it("avisar a conserjería parte apagado y lo enciende solo la administración", () => {
+    expect(isOptInToggle("contactChangeConcierge")).toBe(true);
+    expect(resolveToggles(contracted, []).features.contactChangeConcierge).toBe(false);
+    expect(resolveToggles(contracted, [], ["contactChangeConcierge"]).features.contactChangeConcierge).toBe(true);
+    expect(togglePermission("contactChangeConcierge")).toBe("residents:manage");
   });
 
   it("se apagan con su módulo aunque estén encendidas", () => {

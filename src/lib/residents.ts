@@ -107,6 +107,26 @@ export function neighborSearchText(neighbor: NeighborUnit): string {
  * Quién agrega y quita patentes de cualquier vivienda: la administración y el super administrador, y el
  * comité si la administración encendió "El comité edita patentes".
  */
+/**
+ * ! Titulares de la vivienda: propietario, cónyuge o arrendatario. Piden visitas frecuentes y mantienen
+ * ! sus patentes desde Mi Perfil; un residente no (puede ser un hijo menor de edad). La base repite la
+ * ! regla en is_unit_holder().
+ */
+const holderRelations: readonly UnitRelation[] = ["owner", "owner_spouse", "tenant"];
+
+export function isUnitHolder(relation: UnitRelation | undefined): boolean {
+  return relation !== undefined && holderRelations.includes(relation);
+}
+
+/** Celular que la persona cambia en Mi Perfil: obligatorio (conserjería lo usa para avisarle), "9 1234 5678". */
+export function parseOwnPhone(value: string): { ok: true; phone: string } | { ok: false; message: string } {
+  if (!value.trim()) return { ok: false, message: "Escribe tu celular." };
+  const parsed = optionalMobileSchema.safeParse(value);
+  if (!parsed.success || !parsed.data)
+    return { ok: false, message: parsed.error?.issues[0]?.message ?? "Escribe tu celular." };
+  return { ok: true, phone: parsed.data };
+}
+
 export function canManagePlates(role: ResidentRole, features: Record<FeatureKey, boolean>): boolean {
   return can(role, "residents:manage") || (role === "committee" && features.committeeVehicles);
 }

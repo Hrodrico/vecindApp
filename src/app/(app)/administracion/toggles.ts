@@ -46,6 +46,11 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "Encendido, el comité agrega y quita patentes de cualquier vivienda, viendo solo la vivienda y el nombre corto de quienes viven ahí (sin RUT, correo ni teléfono). Parte apagado.",
   },
+  contactChangeConcierge: {
+    label: "Avisar a conserjería los cambios de contacto",
+    description:
+      "Cuando un vecino cambia su celular o una patente en Mi Perfil, también le llega el correo a conserjería (a su cuenta, el correo compartido de la caseta), que usa el celular para avisar y la patente para dar acceso. A la administración siempre le llega. Parte apagado.",
+  },
   requestsCommitteeCopy: {
     label: "Copia al comité",
     description:

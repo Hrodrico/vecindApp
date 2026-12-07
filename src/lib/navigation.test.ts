@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildNavigation, isActiveHref } from "./navigation";
+import { buildNavigation, isActiveHref, splitNavigation, type NavItem } from "./navigation";
 
 describe("buildNavigation", () => {
   it("incluye el inicio y los módulos activos con su etiqueta", () => {
@@ -80,5 +80,40 @@ describe("isActiveHref", () => {
     expect(isActiveHref("/estacionamientos", "/estacionamientos")).toBe(true);
     expect(isActiveHref("/estacionamientos", "/estacionamientos/historial")).toBe(true);
     expect(isActiveHref("/estacionamientos", "/estacionamientos-x")).toBe(false);
+  });
+});
+
+describe("splitNavigation", () => {
+  const items = (count: number): NavItem[] =>
+    Array.from({ length: count }, (_, index) => ({ href: `/${index}`, label: `Destino ${index}`, icon: "home" }));
+
+  it("muestra todos los destinos si caben en la barra", () => {
+    expect(splitNavigation(items(5), 5)).toEqual({ tabs: items(5), more: [] });
+  });
+
+  it("con más destinos deja el último lugar para Más, en el mismo orden", () => {
+    const { tabs, more } = splitNavigation(items(7), 5);
+    expect(tabs.map((item) => item.href)).toEqual(["/0", "/1", "/2", "/3"]);
+    expect(more.map((item) => item.href)).toEqual(["/4", "/5", "/6"]);
+  });
+});
+
+describe("nombres cortos", () => {
+  it("estacionamientos tiene un nombre corto para la pestaña del celular", () => {
+    const items = buildNavigation({
+      modules: { parking: true, wall: true, visitors: false, community: false, maintenance: false },
+      labels: {
+        parking: "Estacionamientos",
+        wall: "Muro",
+        visitors: "Visitas",
+        community: "Comunidad",
+        maintenance: "Solicitudes",
+      },
+    });
+    expect(items.find((item) => item.icon === "parking")).toMatchObject({
+      label: "Estacionamientos",
+      shortLabel: "Estacionar",
+    });
+    expect(items.find((item) => item.icon === "wall")?.shortLabel).toBeUndefined();
   });
 });

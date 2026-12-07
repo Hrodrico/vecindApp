@@ -122,6 +122,14 @@ export function updatePerson(personId: string, input: PersonInput): Promise<Chan
   return store.updatePerson(personId, input);
 }
 
+export function getOwnPhone(personId: string): Promise<string | undefined> {
+  return store.getOwnPhone(personId);
+}
+
+export function updateOwnPhone(personId: string, phone: string): Promise<ChangeResult> {
+  return store.updateOwnPhone(personId, phone);
+}
+
 export function setPersonActive(personId: string, active: boolean): Promise<ChangeResult> {
   return store.setPersonActive(personId, active);
 }
@@ -211,6 +219,10 @@ export function getMaintenanceReporterEmail(requestId: string): Promise<string |
 
 export function getAdministrationEmails(): Promise<string[]> {
   return store.getAdministrationEmails();
+}
+
+export function getContactChangeConciergeEmails(): Promise<string[]> {
+  return store.getContactChangeConciergeEmails();
 }
 
 /** Personas activas de una vivienda (certificado de residencia). Con Supabase, solo de la vivienda propia. */

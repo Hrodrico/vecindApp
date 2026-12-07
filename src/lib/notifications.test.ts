@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   escapeHtml,
+  contactChangeEmail,
   frequentVisitorEmail,
   maintenanceEmail,
   reservationCancelledByStaffEmail,
@@ -113,5 +114,35 @@ describe("frequentVisitorEmail", () => {
     expect(email.subject).toBe("Visita frecuente rechazada: Ana Pérez");
     expect(email.text).toContain("Hola Luis:");
     expect(email.text).toContain("Nota: Falta el RUT completo");
+  });
+});
+
+describe("contactChangeEmail", () => {
+  const base = { communityName: "Condominio de prueba", personName: "Ana Demo", unitLabel: "Casa 14" };
+
+  it("avisa el celular nuevo con la vivienda", () => {
+    const email = contactChangeEmail({ ...base, kind: "phone", phone: "9 1234 5678" });
+    expect(email.subject).toBe("Casa 14 cambió su celular");
+    expect(email.text).toContain("Ana Demo (Casa 14) cambió su celular a 9 1234 5678.");
+    expect(email.html).toContain("<strong>9 1234 5678</strong>");
+  });
+
+  it("avisa la patente agregada o quitada", () => {
+    expect(contactChangeEmail({ ...base, kind: "plate-added", plate: "DDFF-34" }).subject).toBe(
+      "Casa 14 agregó la patente DDFF-34",
+    );
+    expect(contactChangeEmail({ ...base, kind: "plate-removed", plate: "BBCC-12" }).text).toContain(
+      "quitó la patente BBCC-12.",
+    );
+  });
+
+  it("sin vivienda (personal) usa el nombre", () => {
+    const email = contactChangeEmail({ ...base, unitLabel: undefined, kind: "phone", phone: "9 1234 5678" });
+    expect(email.subject).toBe("Ana Demo cambió su celular");
+  });
+
+  it("escapa el HTML de lo que escribió la persona", () => {
+    const email = contactChangeEmail({ ...base, personName: "<b>Ana</b>", kind: "phone", phone: "9 1234 5678" });
+    expect(email.html).not.toContain("<b>Ana</b>");
   });
 });

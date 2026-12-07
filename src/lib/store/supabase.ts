@@ -473,6 +473,20 @@ export const supabaseStore: DataStore = {
     return data.length ? { ok: true } : notAllowed;
   },
 
+  async getOwnPhone(personId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("people").select("phone").eq("id", personId).maybeSingle();
+    if (error) fail("leer tu celular", error);
+    return data?.phone ?? undefined;
+  },
+
+  async updateOwnPhone(_personId, phone) {
+    // * La base cambia solo el celular de quien llama (la persona no puede editar su fila).
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("update_own_phone", { p_phone: phone });
+    return error ? changeError("guardar tu celular", error) : { ok: true };
+  },
+
   async setPersonActive(personId, active) {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.from("people").update({ active }).eq("id", personId).select("id");
@@ -699,6 +713,13 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("maintenance_alert_emails");
     if (error) fail("leer los correos de la administración", error);
+    return data ?? [];
+  },
+
+  async getContactChangeConciergeEmails() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("contact_change_concierge_emails");
+    if (error) fail("leer el correo de conserjería", error);
     return data ?? [];
   },
 

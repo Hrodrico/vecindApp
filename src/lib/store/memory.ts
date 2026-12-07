@@ -295,6 +295,17 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getOwnPhone(personId) {
+    return store.people.find((person) => person.id === personId)?.phone;
+  },
+
+  async updateOwnPhone(personId, phone) {
+    const person = store.people.find((p) => p.id === personId && p.active);
+    if (!person) return { ok: false, message: "No se encontró tu cuenta." };
+    person.phone = phone;
+    return { ok: true };
+  },
+
   async setPersonActive(personId, active) {
     const person = findPerson(personId);
     if (person.active && !active) removeFrequentVisitorsOf(personId);
@@ -536,6 +547,16 @@ export const memoryStore: DataStore = {
     return store.people
       .filter((person) => person.role === "admin" && person.active && person.email)
       .map((person) => person.email as string);
+  },
+
+  async getContactChangeConciergeEmails() {
+    return [
+      ...new Set(
+        store.people
+          .filter((person) => person.role === "concierge" && person.active && person.email)
+          .map((person) => person.email as string),
+      ),
+    ];
   },
 
   // * La auditoría la escriben los triggers de la base: el modo demo no la tiene.

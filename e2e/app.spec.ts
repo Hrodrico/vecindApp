@@ -73,24 +73,28 @@ test.describe("app de vecinos", () => {
     for (const notice of notices) await expect(region).toContainText(notice.message);
   });
 
-  test("en celular la navegación es un menú desplegable; en escritorio, enlaces en el header", async ({
+  test("en celular la navegación es una barra inferior con Más; en computador, una barra lateral", async ({
     page,
   }, testInfo) => {
     await page.goto("/");
-    const menuButton = page.getByRole("button", { name: "Abrir menú" });
+    const navigation = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
+    await expect(navigation).toHaveCount(1);
+    await expect(navigation.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
+    const more = navigation.getByRole("button", { name: "Más", exact: true });
     if (testInfo.project.name === "mobile") {
-      await expect(menuButton).toBeVisible();
-      await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toHaveCount(0);
-      // * openNavigation reintenta el toque si llega antes de hidratar (era la causa de una falla intermitente).
-      await openNavigation(page);
-      await expect(page.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true");
+      // * La barra queda abajo, dentro de la pantalla.
+      const box = await navigation.boundingBox();
+      const viewport = page.viewportSize();
+      expect(box && viewport && box.y + box.height).toBeGreaterThan((viewport?.height ?? 0) - 2);
+      if (await more.count()) {
+        await openNavigation(page);
+        await expect(more).toHaveAttribute("aria-expanded", "true");
+        await expect(navigation.getByRole("list", { name: "Más secciones" })).toBeVisible();
+      }
     } else {
-      await expect(menuButton).toBeHidden();
+      await expect(more).toHaveCount(0);
+      await expect(page.getByRole("complementary").getByRole("navigation", { name: "Principal" })).toBeVisible();
     }
-    await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
   });
 });
 

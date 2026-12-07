@@ -5,26 +5,26 @@ import { activeSite } from "../src/sites";
 export const { config, demo } = activeSite;
 
 /**
- * Abre la navegación principal si hace falta: en celular es un menú desplegable. Reintenta el toque
- * por si llega antes de que la página responda (aún sin hidratar).
+ * En celular abre "Más" en la barra inferior, si existe (las secciones que no caben). Reintenta el toque
+ * por si llega antes de que la página responda (aún sin hidratar). En computador no hace nada.
  */
 export async function openNavigation(page: Page) {
-  const menuButton = page.getByRole("button", { name: "Abrir menú" });
-  if (!(await menuButton.isVisible())) return;
+  const more = page.getByRole("button", { name: "Más", exact: true }).filter({ visible: true });
+  if (!(await more.count())) return;
   await expect(async () => {
-    if (await menuButton.isVisible()) await menuButton.click();
-    await expect(page.getByRole("button", { name: "Cerrar menú" })).toBeVisible({ timeout: 1000 });
+    if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
   }).toPass();
 }
 
-/** Va a una sección desde la navegación principal (en celular, abriendo antes el menú). */
+/** Va a una sección desde la navegación principal (en celular, si no está en la barra, desde "Más"). */
 export async function goToSection(page: Page, label: string) {
-  await openNavigation(page);
-  await page
+  const link = page
     .getByRole("navigation", { name: "Principal" })
     .getByRole("link", { name: label })
-    .filter({ visible: true })
-    .click();
+    .filter({ visible: true });
+  if (!(await link.count())) await openNavigation(page);
+  await link.click();
 }
 
 /**

@@ -220,6 +220,14 @@ export const CameraIcon = (props: IconProps) => (
 );
 
 /** Tres puntos verticales (menú de opciones, "kebab"). Relleno: con trazo se ven muy finos. */
+export const MoreHorizontalIcon = (props: IconProps) => (
+  <svg {...base} fill="currentColor" stroke="none" {...props}>
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </svg>
+);
+
 export const MoreVerticalIcon = (props: IconProps) => (
   <svg {...base} fill="currentColor" stroke="none" {...props}>
     <circle cx="12" cy="5" r="2" />

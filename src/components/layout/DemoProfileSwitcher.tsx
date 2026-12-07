@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
@@ -16,6 +17,8 @@ type Props = {
   rolesWithoutUnit: string[];
   /** Server Action que recibe `unitId` y `role`. */
   action: (formData: FormData) => Promise<void>;
+  /** Mi Perfil: celular, patentes y preferencias. */
+  profileHref: string;
   /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
   themeToggle?: boolean;
 };
@@ -30,6 +33,7 @@ export function DemoProfileSwitcher({
   currentRole,
   rolesWithoutUnit,
   action,
+  profileHref,
   themeToggle = false,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
@@ -94,6 +98,13 @@ export function DemoProfileSwitcher({
         >
           Cambiar
         </button>
+        <Link
+          href={profileHref}
+          onClick={() => details.current?.removeAttribute("open")}
+          className="flex min-h-11 w-full items-center justify-center rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface"
+        >
+          Mi perfil
+        </Link>
         {/* * El interruptor no envía el formulario: es type="button". */}
         {themeToggle && (
           <div className="border-t border-border pt-3">

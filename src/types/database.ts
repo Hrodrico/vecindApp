@@ -746,6 +746,9 @@ isOneToOne: false
 "confirm_maintenance":
 { Args: { "p_id": string,"p_note"?: string,"p_ok": boolean }; Returns: undefined
                            },
+"contact_change_concierge_emails":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "current_community_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -862,6 +865,9 @@ isOneToOne: false
 { Args: { "p_body": string,"p_id": string }; Returns: undefined
                            },
 "update_my_contact":
+{ Args: { "p_phone": string }; Returns: undefined
+                           },
+"update_own_phone":
 { Args: { "p_phone": string }; Returns: undefined
                            },
 "withdraw_own_maintenance":

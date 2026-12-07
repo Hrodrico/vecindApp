@@ -73,6 +73,7 @@ export const config: SiteConfig = {
     requestsCommitteeCopy: true,
     // * El comité agrega y quita patentes de las viviendas; parte apagado y lo enciende la administración.
     committeeVehicles: true,
+    contactChangeConcierge: true,
   },
   labels: {
     parking: "Estacionamientos",

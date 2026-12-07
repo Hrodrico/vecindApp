@@ -71,9 +71,10 @@ async function AdminContent() {
     (key) => site.features[key] && can(resident.role, togglePermission(key)),
   );
   const directory = site.modules.community ? directoryAccess(resident.role, enabledFeatures) : null;
-  // * Interruptor sin módulo: va junto a Vecinos, solo para quien puede encenderlo (la administración).
-  const committeeVehicles =
-    site.features.committeeVehicles && can(resident.role, togglePermission("committeeVehicles"));
+  // * Interruptores sin módulo: van junto a Vecinos, solo para quien puede encenderlos (la administración).
+  const neighborToggles = (["committeeVehicles", "contactChangeConcierge"] as const)
+    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
+    .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
   const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
@@ -146,17 +147,8 @@ async function AdminContent() {
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
           </Link>
-          {committeeVehicles && (
-            <ModuleToggleList
-              items={[
-                {
-                  key: "committeeVehicles",
-                  ...features.committeeVehicles,
-                  enabled: enabledFeatures.committeeVehicles,
-                },
-              ]}
-              toggleAction={setModuleEnabledAction}
-            />
+          {neighborToggles.length > 0 && (
+            <ModuleToggleList items={neighborToggles} toggleAction={setModuleEnabledAction} />
           )}
         </section>
       )}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { documentSchema, MAX_NAME, personNameSchema, plateSchema } from "@/lib/form-schemas";
 import { formatPlate } from "@/lib/plate";
+import { isUnitHolder } from "@/lib/residents";
 import { formatDocument } from "@/lib/rut";
 import { normalizeSearch } from "@/lib/search";
 import type {
@@ -39,14 +40,9 @@ export const MAX_FREQUENT_PLATES = 3;
 /** Largo máximo de la nota de la administración al aprobar o rechazar. Debe coincidir con la base. */
 export const MAX_REVIEW_NOTE = 200;
 
-/**
- * ! Quién de la vivienda pide o da de baja visitas frecuentes: propietario, cónyuge o arrendatario.
- * ! Un residente no (puede ser un hijo menor de edad). La base repite la regla en is_unit_holder().
- */
-const holderRelations: readonly UnitRelation[] = ["owner", "owner_spouse", "tenant"];
-
+/** Quién de la vivienda pide o da de baja visitas frecuentes: sus titulares (`isUnitHolder`). */
 export function canManageFrequentVisitors(relation: UnitRelation | undefined): boolean {
-  return relation !== undefined && holderRelations.includes(relation);
+  return isUnitHolder(relation);
 }
 
 /** Pendiente o aprobada: ocupa un cupo de la vivienda y se ve en su libro. */

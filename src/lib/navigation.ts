@@ -6,6 +6,8 @@ export type NavIcon = "home" | "parking" | "wall" | "visitors" | "community" | "
 export type NavItem = {
   href: string;
   label: string;
+  /** Nombre para la pestaña del celular cuando el completo no cabe (ej: "Estacionar"). */
+  shortLabel?: string;
   icon: NavIcon;
 };
 
@@ -26,10 +28,21 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   maintenance: "maintenance",
 };
 
+/**
+ * * Nombre corto de la pestaña del celular, cuando el completo no cabe en una línea. Es una decisión de
+ * * diseño de la app, no de cada condominio: por eso vive aquí y no en la config.
+ */
+const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
+  parking: "Estacionar",
+};
+
 // * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, solicitudes y comunidad).
 const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "maintenance", "community"];
 
 export const ADMIN_HREF = "/administracion";
+
+/** Mi Perfil: datos de contacto, patentes de la vivienda y preferencias. */
+export const PROFILE_HREF = "/perfil";
 
 /** Historial de visitas con búsqueda, para conserjería y administración. */
 export const VISITOR_HISTORY_HREF = "/visitas/historial";
@@ -67,7 +80,12 @@ export function buildNavigation(
   const items: NavItem[] = [{ href: "/", label: "Inicio", icon: "home" }];
   for (const key of moduleOrder) {
     if (config.modules[key]) {
-      items.push({ href: options.hrefs?.[key] ?? moduleHrefs[key], label: config.labels[key], icon: moduleIcons[key] });
+      items.push({
+        href: options.hrefs?.[key] ?? moduleHrefs[key],
+        label: config.labels[key],
+        shortLabel: moduleShortLabels[key],
+        icon: moduleIcons[key],
+      });
     }
   }
   if (options.admin) items.push({ href: ADMIN_HREF, label: "Administración", icon: "settings" });
@@ -79,3 +97,23 @@ export function isActiveHref(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** Pestañas de la barra inferior del celular: con más destinos, las últimas van en "Más". */
+export const BOTTOM_TABS = 5;
+
+/**
+ * Reparte los destinos en la barra inferior: si caben todos, van todos; si no, los primeros
+ * `BOTTOM_TABS - 1` y el resto en "Más" (el orden ya pone primero lo más usado).
+ */
+export function splitNavigation(items: NavItem[], tabs = BOTTOM_TABS): { tabs: NavItem[]; more: NavItem[] } {
+  if (items.length <= tabs) return { tabs: items, more: [] };
+  return { tabs: items.slice(0, tabs - 1), more: items.slice(tabs - 1) };
+}
+
+/** Lado de la barra lateral en computador; cada persona lo elige en Mi Perfil y queda en su navegador. */
+export type NavSide = "left" | "right";
+
+export const NAV_SIDE_STORAGE_KEY = "nav-side";
+
+/** Aplica el lado guardado antes de pintar (como el modo oscuro), así la barra no salta de lado. */
+export const navSideInitScript = `try{if(localStorage.getItem("${NAV_SIDE_STORAGE_KEY}")==="right")document.documentElement.dataset.navSide="right"}catch(_){}`;
