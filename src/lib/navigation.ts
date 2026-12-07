@@ -6,6 +6,8 @@ export type NavIcon = "home" | "parking" | "wall" | "visitors" | "community" | "
 export type NavItem = {
   href: string;
   label: string;
+  /** Nombre para la pestaña del celular cuando el completo no cabe (ej: "Estacionar"). */
+  shortLabel?: string;
   icon: NavIcon;
 };
 
@@ -24,6 +26,14 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   visitors: "visitors",
   community: "community",
   maintenance: "maintenance",
+};
+
+/**
+ * * Nombre corto de la pestaña del celular, cuando el completo no cabe en una línea. Es una decisión de
+ * * diseño de la app, no de cada condominio: por eso vive aquí y no en la config.
+ */
+const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
+  parking: "Estacionar",
 };
 
 // * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, solicitudes y comunidad).
@@ -70,7 +80,12 @@ export function buildNavigation(
   const items: NavItem[] = [{ href: "/", label: "Inicio", icon: "home" }];
   for (const key of moduleOrder) {
     if (config.modules[key]) {
-      items.push({ href: options.hrefs?.[key] ?? moduleHrefs[key], label: config.labels[key], icon: moduleIcons[key] });
+      items.push({
+        href: options.hrefs?.[key] ?? moduleHrefs[key],
+        label: config.labels[key],
+        shortLabel: moduleShortLabels[key],
+        icon: moduleIcons[key],
+      });
     }
   }
   if (options.admin) items.push({ href: ADMIN_HREF, label: "Administración", icon: "settings" });

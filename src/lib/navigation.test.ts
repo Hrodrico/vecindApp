@@ -97,3 +97,23 @@ describe("splitNavigation", () => {
     expect(more.map((item) => item.href)).toEqual(["/4", "/5", "/6"]);
   });
 });
+
+describe("nombres cortos", () => {
+  it("estacionamientos tiene un nombre corto para la pestaña del celular", () => {
+    const items = buildNavigation({
+      modules: { parking: true, wall: true, visitors: false, community: false, maintenance: false },
+      labels: {
+        parking: "Estacionamientos",
+        wall: "Muro",
+        visitors: "Visitas",
+        community: "Comunidad",
+        maintenance: "Solicitudes",
+      },
+    });
+    expect(items.find((item) => item.icon === "parking")).toMatchObject({
+      label: "Estacionamientos",
+      shortLabel: "Estacionar",
+    });
+    expect(items.find((item) => item.icon === "wall")?.shortLabel).toBeUndefined();
+  });
+});

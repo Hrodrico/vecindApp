@@ -75,16 +75,29 @@ export function BottomNavigation({ items }: Props) {
           const active = isActiveHref(item.href, pathname);
           const Icon = navIcons[item.icon];
           return (
-            <li key={item.href} className="min-w-0 flex-1">
+            <li key={item.href} className="@container min-w-0 flex-1">
               <Link
                 href={item.href}
                 onClick={() => setOpen(false)}
                 aria-current={active ? "page" : undefined}
+                // * El nombre accesible es siempre el completo, aunque se vea el corto.
+                aria-label={item.shortLabel ? item.label : undefined}
                 className={`${tabClass} ${active ? "text-primary" : "text-foreground/70"}`}
               >
                 <Icon className="h-6 w-6 shrink-0" />
-                {/* * Nombres largos ("Estacionamientos") se cortan en sílabas en dos líneas, sin puntos suspensivos. */}
-                <span className="line-clamp-2 max-w-full text-center break-words hyphens-auto">{item.label}</span>
+                {item.shortLabel ? (
+                  // * Según el ancho real de la pestaña: el completo si cabe en una línea (tablet), si no el corto.
+                  <>
+                    <span aria-hidden className="max-w-full truncate @[6.5rem]:hidden">
+                      {item.shortLabel}
+                    </span>
+                    <span aria-hidden className="hidden max-w-full truncate @[6.5rem]:inline">
+                      {item.label}
+                    </span>
+                  </>
+                ) : (
+                  <span className="line-clamp-2 max-w-full text-center break-words hyphens-auto">{item.label}</span>
+                )}
               </Link>
             </li>
           );

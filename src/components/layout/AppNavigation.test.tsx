@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/comunidad" }));
 const items: NavItem[] = [
   { href: "/", label: "Inicio", icon: "home" },
   { href: "/visitas", label: "Visitas", icon: "visitors" },
-  { href: "/estacionamientos", label: "Estacionamientos", icon: "parking" },
+  { href: "/estacionamientos", label: "Estacionamientos", shortLabel: "Estacionar", icon: "parking" },
   { href: "/muro", label: "Muro", icon: "wall" },
   { href: "/solicitudes", label: "Solicitudes", icon: "maintenance" },
   { href: "/comunidad", label: "Comunidad", icon: "community" },
@@ -48,6 +48,11 @@ describe("AppNavigation (bottom)", () => {
     await user.keyboard("{Escape}");
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(more).toHaveFocus();
+  });
+
+  it("con nombre corto, el nombre accesible sigue siendo el completo", () => {
+    render(<AppNavigation items={items} variant="bottom" />);
+    expect(screen.getByRole("link", { name: "Estacionamientos" })).toHaveTextContent("Estacionar");
   });
 
   it("sin destinos de sobra no muestra Más", () => {
