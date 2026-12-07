@@ -3,7 +3,7 @@
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
-import { FingerprintIcon } from "@/components/ui/icons";
+import { FingerprintIcon, TrashIcon } from "@/components/ui/icons";
 import { notify } from "@/components/ui/notify";
 import type { RegistrationChallengeResult } from "@/lib/webauthn";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
@@ -60,8 +60,9 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
                   <button
                     type="submit"
                     aria-label={`Quitar passkey ${index + 1}`}
-                    className="min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-danger underline"
+                    className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-danger underline"
                   >
+                    <TrashIcon className="h-4 w-4" />
                     Quitar
                   </button>
                 </ActionForm>

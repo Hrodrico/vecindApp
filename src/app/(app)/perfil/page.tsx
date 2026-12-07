@@ -172,6 +172,10 @@ async function ProfileContent() {
           </h2>
           <p className="text-sm text-muted">
             El código al correo siempre sirve. Estas opciones son tuyas: las activas en cada dispositivo.
+            {features.loginPasskey &&
+              features.loginTotp &&
+              canUseTotp(resident.role) &&
+              " Puedes usar ambas: la huella para entrar rápido y la app de códigos para proteger el ingreso con el correo."}
           </p>
           {demoMode ? (
             <p className="text-sm">En el modo demo no hay cuentas: se prueban con la base real.</p>
