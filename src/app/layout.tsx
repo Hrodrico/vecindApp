@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
 import { site } from "@/lib/site";
+import { navSideInitScript } from "@/lib/navigation";
 import { themeInitScript, themeToCssVars } from "@/lib/theme";
 import "./globals.css";
 import { Toaster } from "@/components/ui/Toaster";
@@ -58,6 +59,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {themeInitScript}
           </Script>
         )}
+        {/* * Lado de la barra de navegación en computador, antes de pintar: no salta de lado al cargar. */}
+        <Script id="nav-side-init" strategy="beforeInteractive">
+          {navSideInitScript}
+        </Script>
         {children}
         {/* * Notificaciones de toda la app (ej: "Patente BBCC-12 agregada"): una sola vez, aquí. */}
         <Toaster />

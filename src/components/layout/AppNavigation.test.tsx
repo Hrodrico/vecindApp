@@ -1,19 +1,58 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { NavItem } from "@/lib/navigation";
 import { AppNavigation } from "./AppNavigation";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/estacionamientos" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/comunidad" }));
 
 const items: NavItem[] = [
   { href: "/", label: "Inicio", icon: "home" },
+  { href: "/visitas", label: "Visitas", icon: "visitors" },
   { href: "/estacionamientos", label: "Estacionamientos", icon: "parking" },
+  { href: "/muro", label: "Muro", icon: "wall" },
+  { href: "/solicitudes", label: "Solicitudes", icon: "maintenance" },
+  { href: "/comunidad", label: "Comunidad", icon: "community" },
 ];
 
-describe.each(["bar", "menu"] as const)("AppNavigation (%s)", (variant) => {
-  it("marca como actual la sección de la ruta", () => {
-    render(<AppNavigation items={items} variant={variant} />);
-    expect(screen.getByRole("link", { name: "Estacionamientos" })).toHaveAttribute("aria-current", "page");
+describe("AppNavigation (side)", () => {
+  it("muestra todos los destinos y marca el actual", () => {
+    render(<AppNavigation items={items} variant="side" />);
+    expect(screen.getAllByRole("link")).toHaveLength(items.length);
+    expect(screen.getByRole("link", { name: "Comunidad" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("AppNavigation (bottom)", () => {
+  it("muestra las primeras pestañas y el resto en Más", async () => {
+    const user = userEvent.setup();
+    render(<AppNavigation items={items} variant="bottom" />);
+    const more = screen.getByRole("button", { name: "Más" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    // * Cerrado, el panel queda inerte: sus enlaces no se pueden usar.
+    expect(screen.getByRole("list", { name: "Más secciones", hidden: true })).toHaveAttribute("inert");
+
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByRole("list", { name: "Más secciones" });
+    expect(within(panel).getByRole("link", { name: "Comunidad" })).toHaveAttribute("aria-current", "page");
+    expect(within(panel).getByRole("link", { name: "Solicitudes" })).toBeInTheDocument();
+  });
+
+  it("se cierra con Esc y devuelve el foco a Más", async () => {
+    const user = userEvent.setup();
+    render(<AppNavigation items={items} variant="bottom" />);
+    const more = screen.getByRole("button", { name: "Más" });
+    await user.click(more);
+    await user.keyboard("{Escape}");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(more).toHaveFocus();
+  });
+
+  it("sin destinos de sobra no muestra Más", () => {
+    render(<AppNavigation items={items.slice(0, 5)} variant="bottom" />);
+    expect(screen.queryByRole("button", { name: "Más" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(5);
   });
 });

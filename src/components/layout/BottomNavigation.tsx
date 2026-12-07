@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import type { NavItem } from "@/lib/navigation";
+import { isActiveHref, splitNavigation } from "@/lib/navigation";
+import { MoreHorizontalIcon } from "@/components/ui/icons";
+import { useDismiss } from "@/components/ui/useDismiss";
+import { navIcons } from "./navIcons";
+
+type Props = {
+  items: NavItem[];
+};
+
+const tabClass =
+  "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight font-medium transition active:bg-accent/15";
+
+/**
+ * Barra inferior del celular, al alcance del pulgar: las secciones más usadas y "Más" con el resto, en
+ * un panel que sube sobre la barra. Se cierra con Esc, al tocar fuera o al elegir.
+ */
+export function BottomNavigation({ items }: Props) {
+  const pathname = usePathname();
+  const { tabs, more } = splitNavigation(items);
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  useDismiss(open, rootRef, (byKey) => {
+    setOpen(false);
+    if (byKey) moreRef.current?.focus();
+  });
+  const moreActive = more.some((item) => isActiveHref(item.href, pathname));
+
+  return (
+    <nav
+      ref={rootRef}
+      aria-label="Principal"
+      className="material-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+    >
+      {more.length > 0 && (
+        <ul
+          id="more-navigation"
+          aria-label="Más secciones"
+          inert={!open}
+          data-open={open}
+          // * Sube desde la barra y vuelve por el mismo camino.
+          className={`absolute inset-x-0 bottom-full origin-bottom border-t border-border bg-background px-4 py-2 shadow-lg transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-[opacity,visibility] ${
+            open ? "visible translate-y-0 opacity-100" : "invisible translate-y-2 opacity-0"
+          }`}
+        >
+          {more.map((item) => {
+            const active = isActiveHref(item.href, pathname);
+            const Icon = navIcons[item.icon];
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`-mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 text-base font-medium transition active:bg-accent/15 ${
+                    active ? "text-primary" : ""
+                  }`}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ul className="flex">
+        {tabs.map((item) => {
+          const active = isActiveHref(item.href, pathname);
+          const Icon = navIcons[item.icon];
+          return (
+            <li key={item.href} className="min-w-0 flex-1">
+              <Link
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={`${tabClass} ${active ? "text-primary" : "text-foreground/70"}`}
+              >
+                <Icon className="h-6 w-6 shrink-0" />
+                {/* * Nombres largos ("Estacionamientos") se cortan en sílabas en dos líneas, sin puntos suspensivos. */}
+                <span className="line-clamp-2 max-w-full text-center break-words hyphens-auto">{item.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+        {more.length > 0 && (
+          <li className="min-w-0 flex-1">
+            <button
+              ref={moreRef}
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-controls="more-navigation"
+              className={`${tabClass} ${moreActive || open ? "text-primary" : "text-foreground/70"}`}
+            >
+              <MoreHorizontalIcon className="h-6 w-6 shrink-0" />
+              <span>Más</span>
+            </button>
+          </li>
+        )}
+      </ul>
+    </nav>
+  );
+}

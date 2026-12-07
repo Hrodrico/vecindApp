@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Container } from "./Container";
 
 type Props = {
   name: string;
@@ -12,18 +11,15 @@ type Props = {
   logoDark?: string;
   /** Símbolo junto al nombre (PNG con transparencia); se tiñe con el color primario del tema. */
   mark?: string;
-  /** Navegación de escritorio (`AppNavigation` variante "bar"); depende del perfil del usuario. */
-  navigation: ReactNode;
-  /** Acciones de la derecha que dependen de la sesión (ej: selector de vivienda del modo demo). */
+  /** Acciones de la derecha que dependen de la sesión (menú de la cuenta o, en modo demo, el panel "Demo"). */
   actions?: ReactNode;
-  /** Menú desplegable de celular (`AppNavigation` variante "menu"), al extremo derecho. */
-  menu?: ReactNode;
 };
 
-export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, actions, menu }: Props) {
+export function AppHeader({ name, shortName, logo, logoDark, mark, actions }: Props) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-      <Container className="flex h-14 items-center justify-between gap-4 lg:h-16">
+      {/* * A todo el ancho (no en Container): el logo queda alineado con la barra lateral del computador. */}
+      <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 lg:h-16">
         <Link href="/" className="flex min-w-0 items-center gap-2 font-bold tracking-tight">
           {logo ? (
             <>
@@ -68,12 +64,8 @@ export function AppHeader({ name, shortName, logo, logoDark, mark, navigation, a
             </>
           )}
         </Link>
-        {navigation}
-        <div className="flex shrink-0 items-center gap-1">
-          {actions}
-          {menu}
-        </div>
-      </Container>
+        <div className="flex shrink-0 items-center gap-1">{actions}</div>
+      </div>
     </header>
   );
 }
