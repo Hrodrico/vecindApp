@@ -6,6 +6,7 @@ import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
   HouseholdMember,
+  SecureLogin,
   MaintenanceComment,
   MaintenanceInput,
   MaintenancePhotoKind,
@@ -223,6 +224,18 @@ export function getAdministrationEmails(): Promise<string[]> {
 
 export function getContactChangeConciergeEmails(): Promise<string[]> {
   return store.getContactChangeConciergeEmails();
+}
+
+export function getLoginPasskeyEnabled(): Promise<boolean> {
+  return store.getLoginPasskeyEnabled();
+}
+
+export function getSecureLogins(): Promise<Record<string, SecureLogin>> {
+  return store.getSecureLogins();
+}
+
+export function resetSecureLogin(personId: string): Promise<ChangeResult> {
+  return store.resetSecureLogin(personId);
 }
 
 /** Personas activas de una vivienda (certificado de residencia). Con Supabase, solo de la vivienda propia. */

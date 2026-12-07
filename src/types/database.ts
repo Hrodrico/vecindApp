@@ -441,9 +441,9 @@ isOneToOne: false
                   ]
                 },"people": {
                   Row: {
-                    "active": boolean,"auth_user_id": string | null,"community_id": string,"created_at": string,"created_by": string | null,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null
+                    "active": boolean,"auth_user_id": string | null,"community_id": string,"created_at": string,"created_by": string | null,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null,"can_reset_secure_login": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "can_reset_secure_login"
                   Insert: {
                     "active"?: boolean,"auth_user_id"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
@@ -731,6 +731,9 @@ isOneToOne: false
 "can_edit_directory_basics":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"can_reset_secure_login":
+{ Args: { "p_person": Omit<Database["public"]['Tables']["people"]['Row'], Database["public"]['Tables']["people"]['ComputedFields']> }; Returns: boolean
+                           },
 "cancel_parking_reservation":
 { Args: { "p_id": string }; Returns: boolean
                            },
@@ -779,6 +782,9 @@ isOneToOne: false
 "is_unit_member":
 { Args: { "p_unit_id": string }; Returns: boolean
                            },
+"login_passkey_enabled":
+{ Args: { "p_community_id": string }; Returns: boolean
+                           },
 "maintenance_alert_emails":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
@@ -801,6 +807,11 @@ isOneToOne: false
 "people_last_sign_in":
 { Args: Record<PropertyKey, never>; Returns: {
               "last_sign_in_at": string,"person_id": string
+            }[]
+                           },
+"people_with_secure_login":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "passkeys": number,"person_id": string,"totp": boolean
             }[]
                            },
 "purge_old_audit_log":
@@ -833,8 +844,14 @@ isOneToOne: false
 "request_frequent_visitor":
 { Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_plates"?: (string)[],"p_relation"?: Database["public"]['Enums']["frequent_visitor_relation"],"p_rut": string,"p_unit_id": string }; Returns: string
                            },
+"reset_secure_login":
+{ Args: { "p_person_id": string }; Returns: undefined
+                           },
 "review_frequent_visitor":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"session_verified":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "set_committee_email":
 { Args: { "p_email": string }; Returns: undefined

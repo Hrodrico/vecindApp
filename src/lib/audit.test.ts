@@ -118,3 +118,15 @@ describe("parseAuditParams", () => {
     expect(parseAuditParams({ accion: "x", area: "y" })).toEqual({ filter: "changes", area: undefined });
   });
 });
+
+describe("ingreso seguro restablecido", () => {
+  it("se lee como una acción sobre la persona", () => {
+    const reset = entry({
+      table: "secure_login",
+      action: "DELETE",
+      oldData: { full_name: "Ana Pérez", totp: true, passkeys: 1 },
+    });
+    expect(auditSentence(reset)).toBe("restableció el ingreso seguro de");
+    expect(auditTarget(reset, context)).toBe("Ana Pérez");
+  });
+});

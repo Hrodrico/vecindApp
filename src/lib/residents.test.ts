@@ -4,6 +4,8 @@ import type { Person } from "@/types/content";
 import type { FeatureKey } from "@/types/site";
 import {
   canManagePlates,
+  canResetSecureLogin,
+  secureLoginText,
   plateSearchText,
   plateUnits,
   assignableRoles,
@@ -211,5 +213,26 @@ describe("parseOwnPhone", () => {
   it("no lo deja vacío ni con otro largo", () => {
     expect(parseOwnPhone("  ")).toEqual({ ok: false, message: "Escribe tu celular." });
     expect(parseOwnPhone("1234")).toMatchObject({ ok: false });
+  });
+});
+
+describe("ingreso seguro", () => {
+  it("redacta qué tiene la persona", () => {
+    expect(secureLoginText({ totp: true, passkeys: 2 })).toBe("app de códigos y 2 passkeys");
+    expect(secureLoginText({ totp: false, passkeys: 1 })).toBe("1 passkey");
+    expect(secureLoginText({ totp: true, passkeys: 0 })).toBe("app de códigos");
+    expect(secureLoginText({ totp: false, passkeys: 0 })).toBeUndefined();
+  });
+
+  it("la administración restablece a los vecinos; el super administrador, a todos; nadie a sí mismo", () => {
+    const admin = { id: "a", role: "admin" as const };
+    const superadmin = { id: "s", role: "superadmin" as const };
+    expect(canResetSecureLogin(admin, { id: "v", role: "resident" })).toBe(true);
+    expect(canResetSecureLogin(admin, { id: "c", role: "committee" })).toBe(true);
+    expect(canResetSecureLogin(admin, { id: "k", role: "concierge" })).toBe(false);
+    expect(canResetSecureLogin(admin, { id: "a2", role: "admin" })).toBe(false);
+    expect(canResetSecureLogin(superadmin, { id: "k", role: "concierge" })).toBe(true);
+    expect(canResetSecureLogin(superadmin, superadmin)).toBe(false);
+    expect(canResetSecureLogin({ id: "x", role: "committee" }, { id: "v", role: "resident" })).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import {
   maintenanceEmail,
   reservationCancelledByStaffEmail,
   residenceCertificateEmail,
+  secureLoginResetEmail,
 } from "./notifications";
 
 const data = {
@@ -144,5 +145,21 @@ describe("contactChangeEmail", () => {
   it("escapa el HTML de lo que escribió la persona", () => {
     const email = contactChangeEmail({ ...base, personName: "<b>Ana</b>", kind: "phone", phone: "9 1234 5678" });
     expect(email.html).not.toContain("<b>Ana</b>");
+  });
+});
+
+describe("secureLoginResetEmail", () => {
+  it("dice qué se borró y cómo volver a entrar, con el enlace a Mi Perfil", () => {
+    const email = secureLoginResetEmail({
+      communityName: "Condominio Demo",
+      personName: "Ana <Pérez>",
+      removed: "app de códigos y 1 passkey",
+      url: "https://demo.invalid/perfil",
+    });
+    expect(email.subject).toBe("Restablecimos tu ingreso seguro");
+    expect(email.text).toContain("se borraron tu app de códigos y 1 passkey");
+    expect(email.text).toContain("código que te llega al correo");
+    expect(email.text).toContain("https://demo.invalid/perfil");
+    expect(email.html).toContain("Ana &lt;Pérez&gt;");
   });
 });

@@ -1,9 +1,21 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requestLoginCode, verifyLoginCode } from "@/lib/auth";
+import {
+  finishPasskeySignIn,
+  requestLoginCode,
+  secondFactorPending,
+  signOut,
+  startPasskeySignIn,
+  verifyLoginCode,
+  verifyTotp,
+} from "@/lib/auth";
 import { normalizeEmail } from "@/lib/contact";
 import { demoMode } from "@/lib/demo-mode";
+import { getLoginPasskeyEnabled } from "@/lib/data";
+import { LOGIN_PATH, SECOND_FACTOR_PATH } from "@/lib/session";
+import { isCredentialJSON, type SignInChallengeResult } from "@/lib/webauthn";
+import type { ActionResult } from "@/components/ui/action-result";
 import type { LoginFormState } from "@/components/auth/LoginForm";
 
 /** Pide el código al correo o lo verifica, según el botón que se usó (`intent`). */
@@ -20,7 +32,8 @@ export async function loginAction(state: LoginFormState, formData: FormData): Pr
   if (intent === "verify") {
     const result = await verifyLoginCode(email, String(formData.get("code") ?? "").trim());
     if (!result.ok) return { step: "code", email, error: result.message };
-    redirect("/");
+    // * Con la app de códigos activa, falta su código: hasta entonces la base no reconoce la sesión.
+    redirect((await secondFactorPending()) ? SECOND_FACTOR_PATH : "/");
   }
 
   const result = await requestLoginCode(email);
@@ -30,4 +43,35 @@ export async function loginAction(state: LoginFormState, formData: FormData): Pr
     email,
     notice: state.step === "code" ? "Te enviamos un código nuevo." : undefined,
   };
+}
+
+/** Passkey, paso 1: el desafío para el navegador (solo si el condominio la encendió). */
+export async function startPasskeySignInAction(): Promise<SignInChallengeResult> {
+  if (demoMode || !(await getLoginPasskeyEnabled()))
+    return { ok: false, message: "El ingreso con passkey no está disponible." };
+  return startPasskeySignIn();
+}
+
+/** Passkey, paso 2: verifica la huella o Face ID y entra (la passkey basta: no pide la app de códigos). */
+export async function finishPasskeySignInAction(challengeId: string, credential: unknown): Promise<{ error?: string }> {
+  if (demoMode) redirect("/");
+  if (typeof challengeId !== "string" || !isCredentialJSON(credential))
+    return { error: "No pudimos leer la passkey. Inténtalo de nuevo." };
+  const result = await finishPasskeySignIn(challengeId, credential);
+  if (!result.ok) return { error: result.message };
+  redirect("/");
+}
+
+/** Código de la app de códigos, después del código del correo. */
+export async function secondFactorAction(_state: ActionResult, formData: FormData): Promise<ActionResult> {
+  if (demoMode) redirect("/");
+  const result = await verifyTotp(String(formData.get("code") ?? "").trim());
+  if (!result.ok) return { status: "error", message: result.message };
+  redirect("/");
+}
+
+/** Salir del paso del código de la app (ej: entró con otro correo por error). */
+export async function cancelSecondFactorAction(): Promise<void> {
+  await signOut();
+  redirect(LOGIN_PATH);
 }

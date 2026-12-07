@@ -1,0 +1,87 @@
+"use client";
+
+import { ActionForm } from "@/components/ui/ActionForm";
+import type { ResultAction } from "@/components/ui/action-result";
+import { FingerprintIcon } from "@/components/ui/icons";
+import { notify } from "@/components/ui/notify";
+import type { RegistrationChallengeResult } from "@/lib/webauthn";
+import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
+
+export type PasskeyRow = {
+  id: string;
+  /** Ya formateado, ej: "Agregada el 7 dic. · Último uso: hoy, 10:15". */
+  detail: string;
+};
+
+type Props = {
+  passkeys: PasskeyRow[];
+  /** Server Action: desafío para registrar una passkey en este dispositivo. */
+  start: () => Promise<RegistrationChallengeResult>;
+  /** Server Action: guarda la passkey. */
+  finish: FinishPasskey;
+  /** Recibe `id`. */
+  deleteAction: ResultAction;
+};
+
+/** Passkeys de la persona: cada dispositivo con la suya (celular, computador); entra con huella o Face ID. */
+export function PasskeyManager({ passkeys, start, finish, deleteAction }: Props) {
+  const supported = usePasskeySupport();
+  const { run, pending, error } = usePasskeyCeremony("register", start, finish);
+
+  async function register() {
+    if (await run()) notify.success("Passkey agregada: la próxima vez entra con un toque");
+  }
+
+  return (
+    <div className="space-y-3">
+      {passkeys.length > 0 ? (
+        <ul aria-label="Tus passkeys" className="space-y-2">
+          {passkeys.map((passkey, index) => (
+            <li
+              key={passkey.id}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <FingerprintIcon className="h-5 w-5 shrink-0 text-primary" />
+                <span className="min-w-0">
+                  <span className="block font-semibold">Passkey {index + 1}</span>
+                  <span className="block text-sm text-muted">{passkey.detail}</span>
+                </span>
+              </span>
+              <ActionForm action={deleteAction}>
+                <input type="hidden" name="id" value={passkey.id} />
+                <button
+                  type="submit"
+                  aria-label={`Quitar passkey ${index + 1}`}
+                  className="min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-danger underline"
+                >
+                  Quitar
+                </button>
+              </ActionForm>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">Aún no tienes passkeys.</p>
+      )}
+      {supported ? (
+        <button
+          type="button"
+          onClick={register}
+          disabled={pending}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
+        >
+          <FingerprintIcon className="h-5 w-5" />
+          {pending ? "Esperando la huella…" : "Agregar passkey de este dispositivo"}
+        </button>
+      ) : (
+        <p className="text-sm">Este navegador no permite passkeys.</p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

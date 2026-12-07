@@ -15,6 +15,8 @@ const contracted = {
     requestsCommitteeCopy: true,
     committeeVehicles: true,
     contactChangeConcierge: true,
+    loginPasskey: true,
+    loginTotp: true,
   },
 };
 
@@ -34,6 +36,8 @@ describe("resolveToggles", () => {
         requestsCommitteeCopy: true,
         committeeVehicles: false,
         contactChangeConcierge: false,
+        loginPasskey: false,
+        loginTotp: false,
       },
     });
   });
@@ -57,6 +61,8 @@ describe("resolveToggles", () => {
       requestsCommitteeCopy: true,
       committeeVehicles: false,
       contactChangeConcierge: false,
+      loginPasskey: false,
+      loginTotp: false,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
     expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
@@ -85,6 +91,15 @@ describe("secciones que parten apagadas", () => {
     expect(resolveToggles(contracted, []).features.contactChangeConcierge).toBe(false);
     expect(resolveToggles(contracted, [], ["contactChangeConcierge"]).features.contactChangeConcierge).toBe(true);
     expect(togglePermission("contactChangeConcierge")).toBe("residents:manage");
+  });
+
+  it("el ingreso seguro parte apagado y lo enciende solo el super administrador", () => {
+    for (const key of ["loginPasskey", "loginTotp"] as const) {
+      expect(isOptInToggle(key)).toBe(true);
+      expect(resolveToggles(contracted, []).features[key]).toBe(false);
+      expect(resolveToggles(contracted, [], [key]).features[key]).toBe(true);
+      expect(togglePermission(key)).toBe("security:manage");
+    }
   });
 
   it("se apagan con su módulo aunque estén encendidas", () => {

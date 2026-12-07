@@ -3,10 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getCurrentMember } from "@/lib/data";
+import { secondFactorPending } from "@/lib/auth";
+import { getCurrentMember, getLoginPasskeyEnabled } from "@/lib/data";
+import { SECOND_FACTOR_PATH } from "@/lib/session";
+import { PasskeySignIn } from "@/components/auth/PasskeySignIn";
 import { demoMode } from "@/lib/demo-mode";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { loginAction } from "./actions";
+import { finishPasskeySignInAction, loginAction, startPasskeySignInAction } from "./actions";
 
 export const metadata: Metadata = {
   title: "Ingresar",
@@ -34,6 +37,7 @@ export default function LoginPage() {
           {/* * Quien ya inició sesión no necesita este formulario. Lee cookies: va en su propio Suspense. */}
           <Suspense fallback={null}>
             <RedirectIfSignedIn />
+            <PasskeyOption />
           </Suspense>
         </>
       )}
@@ -43,5 +47,13 @@ export default function LoginPage() {
 
 async function RedirectIfSignedIn() {
   if (await getCurrentMember()) redirect("/");
+  // * Entró con el código del correo pero le falta el de la app: sigue ahí.
+  if (await secondFactorPending()) redirect(SECOND_FACTOR_PATH);
   return null;
+}
+
+/** "Entrar con huella o Face ID", si el condominio encendió las passkeys. */
+async function PasskeyOption() {
+  if (!(await getLoginPasskeyEnabled())) return null;
+  return <PasskeySignIn start={startPasskeySignInAction} finish={finishPasskeySignInAction} />;
 }

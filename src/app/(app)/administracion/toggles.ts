@@ -51,6 +51,16 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "Cuando un vecino cambia su celular o una patente en Mi Perfil, también le llega el correo a conserjería (a su cuenta, el correo compartido de la caseta), que usa el celular para avisar y la patente para dar acceso. A la administración siempre le llega. Parte apagado.",
   },
+  loginPasskey: {
+    label: "Ingreso con huella o Face ID (passkey)",
+    description:
+      "Cada persona puede registrar una passkey en Mi Perfil y entrar con un toque, sin esperar el código del correo, que sigue sirviendo de respaldo. Antes de encenderlo, actívalo en el panel de Supabase con el dominio real: una passkey sirve solo en ese dominio. Parte apagado.",
+  },
+  loginTotp: {
+    label: "App de códigos (segundo factor)",
+    description:
+      "Cada persona puede activar en Mi Perfil una app como Google Authenticator: después del código del correo se le pide el de la app. Conserjería no la usa (su cuenta es compartida). Si alguien pierde el celular, la administración o el super administrador restablecen su ingreso. Parte apagado.",
+  },
   requestsCommitteeCopy: {
     label: "Copia al comité",
     description:

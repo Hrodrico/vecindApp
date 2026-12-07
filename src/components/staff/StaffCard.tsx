@@ -3,6 +3,7 @@
 import type { PersonFormFields } from "@/lib/residents";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
+import { resetLoginOption } from "@/components/residents/ResetLoginOption";
 import { PersonForm } from "@/components/residents/PersonForm";
 import type { Option, ResidentAction } from "@/components/residents/types";
 import { SignInText } from "./SignInText";
@@ -22,6 +23,8 @@ export type StaffItem = {
   roleLockedReason?: string;
   /** La propia cuenta: no se da de baja a sí misma. */
   isSelf: boolean;
+  /** Si tiene ingreso seguro, qué (ej: "1 passkey"). */
+  secureLogin?: string;
 };
 
 type Props = {
@@ -30,10 +33,12 @@ type Props = {
   saveAction: ResidentAction;
   /** Recibe `personId` y `active` ("false" para dar de baja). */
   setActiveAction: ResidentAction;
+  /** Recibe `personId`: restablecer su ingreso seguro. */
+  resetLoginAction?: ResidentAction;
 };
 
 /** Cuenta de personal con su último ingreso y su menú ⋮: editar sus datos o darla de baja. */
-export function StaffCard({ person, roleOptions, saveAction, setActiveAction }: Props) {
+export function StaffCard({ person, roleOptions, saveAction, setActiveAction, resetLoginAction }: Props) {
   const actions: MenuAction[] = [
     {
       id: "edit",
@@ -65,6 +70,9 @@ export function StaffCard({ person, roleOptions, saveAction, setActiveAction }: 
       ),
     });
   }
+
+  const resetLogin = resetLoginOption(person, resetLoginAction);
+  if (resetLogin) actions.push(resetLogin);
 
   return (
     <article aria-label={person.name} className="relative space-y-3 rounded-2xl border border-border bg-background p-4">

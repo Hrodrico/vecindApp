@@ -74,6 +74,10 @@ export const config: SiteConfig = {
     // * El comité agrega y quita patentes de las viviendas; parte apagado y lo enciende la administración.
     committeeVehicles: true,
     contactChangeConcierge: true,
+    // * Ingreso con passkey (huella o Face ID) y app de códigos como segundo factor; parten apagados y los
+    // * enciende el super administrador (antes, configurarlos en el panel de Supabase con el dominio real).
+    loginPasskey: true,
+    loginTotp: true,
   },
   labels: {
     parking: "Estacionamientos",

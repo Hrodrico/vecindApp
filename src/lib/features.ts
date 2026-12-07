@@ -18,6 +18,9 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   committeeVehicles: null,
   // * Avisos de Mi Perfil, que no es un módulo.
   contactChangeConcierge: null,
+  // * Ingreso seguro: es de la app entera, no de un módulo.
+  loginPasskey: null,
+  loginTotp: null,
 };
 
 /** Encendida si su módulo lo está (o si no depende de ninguno). */
@@ -35,6 +38,8 @@ export const optInFeatures: readonly FeatureKey[] = [
   "communityCommitteeEdits",
   "committeeVehicles",
   "contactChangeConcierge",
+  "loginPasskey",
+  "loginTotp",
 ];
 
 export function isOptInToggle(key: ToggleKey): boolean {
@@ -50,6 +55,9 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   committeeVehicles: "residents:manage",
   // * Enviar datos de los vecinos a más personas lo decide la administración.
   contactChangeConcierge: "residents:manage",
+  // * El ingreso depende del dominio y del panel de Supabase: lo decide quien mantiene la app.
+  loginPasskey: "security:manage",
+  loginTotp: "security:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {

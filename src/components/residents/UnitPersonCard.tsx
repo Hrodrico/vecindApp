@@ -2,6 +2,7 @@
 
 import type { PersonFormFields } from "@/lib/residents";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
+import { resetLoginOption } from "./ResetLoginOption";
 import { ConfirmForm } from "./ConfirmForm";
 import { MovePersonForm } from "./MovePersonForm";
 import { PersonForm } from "./PersonForm";
@@ -22,6 +23,8 @@ export type UnitPersonItem = {
   roleLockedReason?: string;
   /** La propia cuenta: no se da de baja ni se quita a sí misma. */
   isSelf: boolean;
+  /** Si tiene ingreso seguro, qué (ej: "app de códigos y 1 passkey"). */
+  secureLogin?: string;
 };
 
 type Props = {
@@ -42,6 +45,8 @@ type Props = {
   removeAction: ResidentAction;
   /** Recibe `personId` y `active` ("false" para dar de baja). */
   setActiveAction: ResidentAction;
+  /** Recibe `personId`; solo si quien mira puede restablecer su ingreso. */
+  resetLoginAction?: ResidentAction;
 };
 
 /** Persona de una vivienda con su menú ⋮: editar sus datos, mudarla, quitarla de la vivienda o darla de baja. */
@@ -58,6 +63,7 @@ export function UnitPersonCard({
   moveAction,
   removeAction,
   setActiveAction,
+  resetLoginAction,
 }: Props) {
   const actions: MenuAction[] = [
     {
@@ -128,6 +134,9 @@ export function UnitPersonCard({
       },
     );
   }
+
+  const resetLogin = resetLoginOption(person, resetLoginAction);
+  if (resetLogin) actions.push(resetLogin);
 
   return (
     <article aria-label={person.name} className="relative space-y-3 rounded-2xl border border-border bg-background p-4">

@@ -10,6 +10,7 @@ export type Permission =
   | "parking:view-all"
   | "parking:cancel-any"
   | "residents:manage"
+  | "security:manage"
   | "staff:manage"
   | "visitors:manage"
   | "wall:publish"
@@ -46,6 +47,8 @@ const grants: Record<Permission, ResidentRole[]> = {
   "parking:cancel-any": ["concierge", "admin"],
   // * Mantención de vecinos: personas, viviendas, perfiles de vecinos y patentes (datos personales: solo administración).
   "residents:manage": ["admin"],
+  // * Encender o apagar el ingreso con passkey y la app de códigos: solo el super administrador.
+  "security:manage": [],
   // * Sección Personal: cuentas de conserjería y administración, y cuándo ingresó cada una y el comité.
   "staff:manage": [],
   // * Registrar ingresos y salidas de visitas y ver las de todas las viviendas.
@@ -68,6 +71,14 @@ export function requiresUnit(role: ResidentRole): boolean {
 
 export function isStaff(role: ResidentRole): boolean {
   return staffRoles.includes(role);
+}
+
+/**
+ * La app de códigos va en el celular de una persona: conserjería no la usa, porque su cuenta es el correo
+ * compartido de la caseta y el código quedaría en el celular de un solo conserje.
+ */
+export function canUseTotp(role: ResidentRole): boolean {
+  return role !== "concierge";
 }
 
 export function can(role: ResidentRole, permission: Permission): boolean {

@@ -26,7 +26,11 @@ export type AuditArea = "residents" | "parking" | "visitors" | "wall" | "communi
 
 /** `slug`: cómo va en la URL (?area=vecinos), en español como las rutas. */
 export const auditAreas: Record<AuditArea, { slug: string; label: string; tables: string[] }> = {
-  residents: { slug: "vecinos", label: "Vecinos", tables: ["people", "unit_members", "vehicles", "units"] },
+  residents: {
+    slug: "vecinos",
+    label: "Vecinos",
+    tables: ["people", "unit_members", "vehicles", "units", "secure_login"],
+  },
   parking: { slug: "estacionamientos", label: "Estacionamientos", tables: ["parking_reservations", "parking_spots"] },
   visitors: {
     slug: "visitas",
@@ -103,6 +107,8 @@ const nouns: Record<string, string> = {
   directory_notes: "la información útil",
   communities: "el condominio",
   community_settings: "la configuración",
+  // * No es una tabla: lo registra reset_secure_login() (las tablas de auth no tienen auditoría).
+  secure_login: "el ingreso seguro de",
 };
 
 const verbs: Record<AuditAction, string> = { INSERT: "agregó", UPDATE: "editó", DELETE: "borró" };
@@ -124,6 +130,7 @@ function verbFor(entry: AuditEntry): string {
     if (entry.table === "frequent_visitor_plates" && !before.approved && after.approved) return "aprobó";
   }
   if (entry.table === "visitor_entries" && entry.action === "INSERT") return "registró";
+  if (entry.table === "secure_login") return "restableció";
   return verbs[entry.action];
 }
 
@@ -225,6 +232,8 @@ const fieldLabels: Record<string, string> = {
   status: "Estado",
   approved: "Aprobada",
   review_note: "Nota de la administración",
+  totp: "App de códigos",
+  passkeys: "Passkeys",
   requested_by: "Pedida por",
   reviewed_at: "Revisada",
   reviewed_by: "Revisada por",

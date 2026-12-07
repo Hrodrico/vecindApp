@@ -75,6 +75,10 @@ async function AdminContent() {
   const neighborToggles = (["committeeVehicles", "contactChangeConcierge"] as const)
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+  // * Ingreso seguro: solo el super administrador.
+  const securityToggles = (["loginPasskey", "loginTotp"] as const)
+    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
+    .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
   const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
@@ -128,6 +132,17 @@ async function AdminContent() {
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
           </Link>
+        </section>
+      )}
+      {securityToggles.length > 0 && (
+        <section aria-labelledby="ingreso" className="space-y-3">
+          <h2 id="ingreso" className="text-lg font-semibold">
+            Ingreso
+          </h2>
+          <p className="text-sm text-muted">
+            El código al correo siempre está. Estas opciones suman rapidez o seguridad; cada persona decide si las usa.
+          </p>
+          <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
         </section>
       )}
       {can(resident.role, "residents:manage") && (

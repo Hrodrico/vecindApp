@@ -247,3 +247,30 @@ export function contactChangeEmail(
     html: layout(data.communityName, escapeHtml(subject), [`${escapeHtml(person)} ${changeHtml}`, done]),
   };
 }
+
+/**
+ * * Aviso a quien le restablecieron el ingreso seguro: si no lo pidió, sabe que alguien lo hizo y puede
+ * * preguntar. Sin datos de la cuenta: solo qué se borró y cómo volver a configurarlo.
+ */
+export function secureLoginResetEmail(data: {
+  communityName: string;
+  personName: string;
+  /** Ej: "app de códigos y 1 passkey". */
+  removed: string;
+  url: string;
+}): EmailContent {
+  const subject = "Restablecimos tu ingreso seguro";
+  const lines = [
+    `Hola, ${data.personName}: se borraron tu ${data.removed}.`,
+    "Entra con el código que te llega al correo y, si quieres, vuelve a configurarlas en Mi Perfil.",
+    "Si no lo pediste, escríbele a la administración.",
+  ];
+  return {
+    subject,
+    text: [...lines, data.url].join("\n\n"),
+    html: layout(data.communityName, escapeHtml(subject), [
+      ...lines.map(escapeHtml),
+      `<a href="${escapeHtml(data.url)}">Ir a Mi Perfil</a>`,
+    ]),
+  };
+}

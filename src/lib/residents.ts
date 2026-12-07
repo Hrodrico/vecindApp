@@ -118,6 +118,13 @@ export function isUnitHolder(relation: UnitRelation | undefined): boolean {
   return relation !== undefined && holderRelations.includes(relation);
 }
 
+/** Qué ingreso seguro tiene una persona, para el aviso de restablecerlo: "app de códigos y 2 passkeys". */
+export function secureLoginText({ totp, passkeys }: { totp: boolean; passkeys: number }): string | undefined {
+  const parts = [totp && "app de códigos", passkeys > 0 && (passkeys === 1 ? "1 passkey" : `${passkeys} passkeys`)];
+  const text = parts.filter(Boolean).join(" y ");
+  return text || undefined;
+}
+
 /** Celular que la persona cambia en Mi Perfil: obligatorio (conserjería lo usa para avisarle), "9 1234 5678". */
 export function parseOwnPhone(value: string): { ok: true; phone: string } | { ok: false; message: string } {
   if (!value.trim()) return { ok: false, message: "Escribe tu celular." };
@@ -202,4 +209,18 @@ export function isValidMove(memberships: Membership[], from: string, to: string,
     memberships.some((m) => m.unitId === from) &&
     !memberships.some((m) => m.unitId === to)
   );
+}
+
+/**
+ * Quién restablece el ingreso seguro de quién (perdió el celular): la administración, a los vecinos; el
+ * super administrador, a todos. Nadie a sí mismo (lo hace en Mi Perfil). La base repite la regla en
+ * can_reset_secure_login().
+ */
+export function canResetSecureLogin(
+  actor: { id: string; role: ResidentRole },
+  target: { id: string; role: ResidentRole },
+): boolean {
+  if (actor.id === target.id) return false;
+  if (actor.role === "superadmin") return true;
+  return actor.role === "admin" && requiresUnit(target.role);
 }

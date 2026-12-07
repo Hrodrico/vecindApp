@@ -98,3 +98,17 @@ describe("UnitPersonCard: residente extranjero", () => {
     expect(screen.getByText(/4 a 20 letras y números/)).toBeInTheDocument();
   });
 });
+
+describe("UnitPersonCard: restablecer ingreso seguro", () => {
+  it("aparece solo si tiene ingreso seguro y quien mira puede restablecerlo", () => {
+    const { rerender } = render(
+      <UnitPersonCard {...props} person={{ ...person, secureLogin: "app de códigos" }} resetLoginAction={ok} />,
+    );
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Restablecer ingreso seguro" }));
+    expect(screen.getByText(/se borran su app de códigos/)).toBeInTheDocument();
+
+    rerender(<UnitPersonCard {...props} person={person} resetLoginAction={ok} />);
+    expect(screen.queryByRole("button", { name: "Restablecer ingreso seguro" })).not.toBeInTheDocument();
+  });
+});
