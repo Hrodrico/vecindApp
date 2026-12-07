@@ -29,6 +29,13 @@ describe("ThemeToggle", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
+  it("tocar el nombre no cambia el modo: solo el interruptor", async () => {
+    render(<ThemeToggle />);
+    await userEvent.click(screen.getByText("Modo oscuro"));
+    expect(document.documentElement).not.toHaveClass("dark");
+    expect(screen.getByRole("switch", { name: "Modo oscuro" })).toHaveAttribute("aria-checked", "false");
+  });
+
   it("refleja el tema que ya aplicó el script inicial", async () => {
     render(<ThemeToggle />);
     await act(async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useId, useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import { MoonIcon, SunIcon } from "./icons";
 
@@ -35,6 +35,7 @@ function readStored() {
  */
 export function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, isDarkNow, isDarkOnServer);
+  const labelId = useId();
 
   // Sin elección guardada, el sitio sigue al sistema también si cambia con la página abierta.
   useEffect(() => {
@@ -70,31 +71,35 @@ export function ThemeToggle() {
   }
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={dark}
-      onClick={toggle}
-      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl text-sm font-medium"
-    >
+    <div className="flex min-h-11 w-full items-center justify-between gap-3 text-sm font-medium">
       {/* * El ícono del interruptor dice el modo actual (sol: claro; luna: oscuro) y el texto, si está activado. */}
-      <span className="text-left">
+      <span id={labelId} className="text-left">
         Modo oscuro
         <span aria-hidden className="block text-xs font-normal text-muted">
           <span className="dark:hidden">Desactivado</span>
           <span className="hidden dark:inline">Activado</span>
         </span>
       </span>
-      {/* * El interruptor se pinta con la variante dark (CSS): así coincide desde el primer pintado. */}
-      <span
-        aria-hidden
-        className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-border bg-surface transition dark:border-primary dark:bg-primary"
+      {/* * Solo el interruptor cambia el modo: tocar el nombre no hace nada (evita cambios sin querer). */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={dark}
+        aria-labelledby={labelId}
+        onClick={toggle}
+        className="flex min-h-11 shrink-0 items-center rounded-full"
       >
-        <span className="flex h-5 w-5 translate-x-1 items-center justify-center rounded-full bg-muted text-background shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground dark:text-primary">
-          <SunIcon className="h-3.5 w-3.5 dark:hidden" />
-          <MoonIcon className="hidden h-3.5 w-3.5 dark:block" />
+        {/* * El interruptor se pinta con la variante dark (CSS): así coincide desde el primer pintado. */}
+        <span
+          aria-hidden
+          className="relative inline-flex h-7 w-12 items-center rounded-full border border-border bg-surface transition dark:border-primary dark:bg-primary"
+        >
+          <span className="flex h-5 w-5 translate-x-1 items-center justify-center rounded-full bg-muted text-background shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground dark:text-primary">
+            <SunIcon className="h-3.5 w-3.5 dark:hidden" />
+            <MoonIcon className="hidden h-3.5 w-3.5 dark:block" />
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }
