@@ -122,6 +122,14 @@ export function updatePerson(personId: string, input: PersonInput): Promise<Chan
   return store.updatePerson(personId, input);
 }
 
+export function getOwnPhone(personId: string): Promise<string | undefined> {
+  return store.getOwnPhone(personId);
+}
+
+export function updateOwnPhone(personId: string, phone: string): Promise<ChangeResult> {
+  return store.updateOwnPhone(personId, phone);
+}
+
 export function setPersonActive(personId: string, active: boolean): Promise<ChangeResult> {
   return store.setPersonActive(personId, active);
 }

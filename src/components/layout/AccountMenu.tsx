@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
@@ -16,6 +17,8 @@ type Props = {
   /** Server Action que recibe `unitId`. */
   unitAction: (formData: FormData) => Promise<void>;
   signOutAction: () => Promise<void>;
+  /** Mi Perfil: celular, patentes y preferencias. */
+  profileHref: string;
   /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
   themeToggle?: boolean;
 };
@@ -24,7 +27,7 @@ const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3
 const buttonClass =
   "min-h-11 w-full rounded-full px-4 text-sm font-semibold transition active:scale-95 motion-reduce:active:scale-100";
 
-/** Menú de la cuenta en el header: quién soy, con qué vivienda uso la app, modo oscuro y cerrar sesión. */
+/** Menú de la cuenta en el header: quién soy, Mi Perfil, con qué vivienda uso la app, modo oscuro y cerrar sesión. */
 export function AccountMenu({
   name,
   subtitle,
@@ -32,6 +35,7 @@ export function AccountMenu({
   currentUnitId,
   unitAction,
   signOutAction,
+  profileHref,
   themeToggle = false,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
@@ -57,6 +61,13 @@ export function AccountMenu({
           <p className="font-semibold">{name}</p>
           <p className="text-sm text-muted">{subtitle}</p>
         </div>
+        <Link
+          href={profileHref}
+          onClick={close}
+          className={`${buttonClass} flex items-center justify-center border border-border hover:bg-surface`}
+        >
+          Mi perfil
+        </Link>
         {units.length > 1 && (
           <form action={unitAction} onSubmit={close} className="space-y-2">
             <label className="block space-y-1 text-sm font-medium">

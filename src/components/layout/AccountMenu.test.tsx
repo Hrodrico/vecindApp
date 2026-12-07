@@ -11,6 +11,7 @@ describe("AccountMenu", () => {
   it("muestra a la persona y permite cerrar sesión", () => {
     render(
       <AccountMenu
+        profileHref="/perfil"
         name="Vecina Demo"
         subtitle="Casa 1"
         units={units.slice(0, 1)}
@@ -21,11 +22,13 @@ describe("AccountMenu", () => {
     );
     expect(screen.getByLabelText("Cuenta de Vecina Demo, Casa 1")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mi perfil" })).toHaveAttribute("href", "/perfil");
   });
 
   it("solo ofrece cambiar de vivienda a quien tiene más de una", () => {
     const { rerender } = render(
       <AccountMenu
+        profileHref="/perfil"
         name="Vecina Demo"
         subtitle="Casa 1"
         units={units.slice(0, 1)}
@@ -37,6 +40,7 @@ describe("AccountMenu", () => {
 
     rerender(
       <AccountMenu
+        profileHref="/perfil"
         name="Vecina Demo"
         subtitle="Casa 1"
         units={units}
@@ -52,6 +56,7 @@ describe("AccountMenu", () => {
   it("se cierra al tocar fuera o con Esc", async () => {
     const { container } = render(
       <AccountMenu
+        profileHref="/perfil"
         name="Vecina Demo"
         subtitle="Casa 1"
         units={units.slice(0, 1)}

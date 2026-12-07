@@ -16,6 +16,7 @@ const props = {
   currentRole: "committee",
   rolesWithoutUnit: ["concierge"],
   action: vi.fn(),
+  profileHref: "/perfil",
 };
 
 describe("DemoProfileSwitcher", () => {

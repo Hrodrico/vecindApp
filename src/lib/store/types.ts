@@ -136,6 +136,10 @@ export type DataStore = {
    */
   getLastSignIns(): Promise<Record<string, string>>;
   updatePerson(personId: string, input: PersonInput): Promise<ChangeResult>;
+  /** Celular de la persona de la sesión (Mi Perfil). */
+  getOwnPhone(personId: string): Promise<string | undefined>;
+  /** La persona de la sesión cambia su celular (ya normalizado, "9 1234 5678"); el resto lo cambia la administración. */
+  updateOwnPhone(personId: string, phone: string): Promise<ChangeResult>;
   /** Dar de baja (no ingresa; se conserva su historial) o reactivar. */
   setPersonActive(personId: string, active: boolean): Promise<ChangeResult>;
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */

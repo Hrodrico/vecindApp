@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getEnabledModules, getUnits } from "@/lib/data";
-import { buildNavigation, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
+import { buildNavigation, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
 import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -99,6 +99,7 @@ async function DemoSwitcher() {
       rolesWithoutUnit={roles.filter(isStaff)}
       currentRole={resident.role}
       action={setDemoProfileAction}
+      profileHref={PROFILE_HREF}
       themeToggle={Boolean(site.themeDark)}
     />
   );
@@ -114,6 +115,7 @@ async function Account() {
       currentUnitId={unit?.id}
       unitAction={setActiveUnitAction}
       signOutAction={signOutAction}
+      profileHref={PROFILE_HREF}
       themeToggle={Boolean(site.themeDark)}
     />
   );

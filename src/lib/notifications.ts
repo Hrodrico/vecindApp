@@ -206,3 +206,44 @@ export function frequentVisitorEmail(
   }
   return { subject, text: lines.join("\n\n"), html: layout(data.communityName, escapeHtml(subject), html) };
 }
+
+/** Cambio que hace una persona en Mi Perfil: celular nuevo o patente agregada o quitada. */
+export type ContactChangeNotice =
+  { kind: "phone"; phone: string } | { kind: "plate-added"; plate: string } | { kind: "plate-removed"; plate: string };
+
+/**
+ * * Aviso de un cambio de Mi Perfil a la administración (y a conserjería, si el condominio lo pide):
+ * * reemplaza el correo que hoy escribe el vecino. Lleva solo quién, su vivienda y el dato cambiado.
+ */
+export function contactChangeEmail(
+  data: ContactChangeNotice & { communityName: string; personName: string; unitLabel?: string },
+): EmailContent {
+  const who = data.unitLabel ?? data.personName;
+  const person = data.unitLabel ? `${data.personName} (${data.unitLabel})` : data.personName;
+  let subject: string;
+  let change: string;
+  let changeHtml: string;
+  switch (data.kind) {
+    case "phone":
+      subject = `${who} cambió su celular`;
+      change = `cambió su celular a ${data.phone}.`;
+      changeHtml = `cambió su celular a <strong>${escapeHtml(data.phone)}</strong>.`;
+      break;
+    case "plate-added":
+      subject = `${who} agregó la patente ${data.plate}`;
+      change = `agregó la patente ${data.plate}.`;
+      changeHtml = `agregó la patente <strong>${escapeHtml(data.plate)}</strong>.`;
+      break;
+    case "plate-removed":
+      subject = `${who} quitó la patente ${data.plate}`;
+      change = `quitó la patente ${data.plate}.`;
+      changeHtml = `quitó la patente <strong>${escapeHtml(data.plate)}</strong>.`;
+      break;
+  }
+  const done = "El cambio ya rige en la app. Actualízalo si lo tienes en otra lista.";
+  return {
+    subject,
+    text: [`${person} ${change}`, done].join("\n\n"),
+    html: layout(data.communityName, escapeHtml(subject), [`${escapeHtml(person)} ${changeHtml}`, done]),
+  };
+}

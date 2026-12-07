@@ -864,6 +864,9 @@ isOneToOne: false
 "update_my_contact":
 { Args: { "p_phone": string }; Returns: undefined
                            },
+"update_own_phone":
+{ Args: { "p_phone": string }; Returns: undefined
+                           },
 "withdraw_own_maintenance":
 { Args: { "p_id": string }; Returns: undefined
                            }

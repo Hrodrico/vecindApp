@@ -295,6 +295,17 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getOwnPhone(personId) {
+    return store.people.find((person) => person.id === personId)?.phone;
+  },
+
+  async updateOwnPhone(personId, phone) {
+    const person = store.people.find((p) => p.id === personId && p.active);
+    if (!person) return { ok: false, message: "No se encontró tu cuenta." };
+    person.phone = phone;
+    return { ok: true };
+  },
+
   async setPersonActive(personId, active) {
     const person = findPerson(personId);
     if (person.active && !active) removeFrequentVisitorsOf(personId);
