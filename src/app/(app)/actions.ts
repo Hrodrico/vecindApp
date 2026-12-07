@@ -10,7 +10,9 @@ import {
   extendVisitorStay,
   findLastVisitor,
   getBusySlots,
+  getEnabledFeatures,
   getEnabledModules,
+  getFrequentVisitors,
   getParkingReservations,
   getResidents,
   getUnit,
@@ -35,6 +37,7 @@ import {
   visitorOccupancy,
 } from "@/lib/visitors";
 import { currentForUnit } from "@/lib/parking";
+import { findFrequentVisitor } from "@/lib/frequent-visitors";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { isContractedToggle, togglePermission } from "@/lib/features";
@@ -208,11 +211,21 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       parking: field("parking"),
       spotId: field("spotId"),
     },
-    { unitIds: units.map((unit) => unit.id), spots: site.parking.spots },
+    { unitIds: units.map((unit) => unit.id), spots: site.parking.spots, phone: site.visitors.phone },
   );
   if (!parsed.ok) return { status: "error", message: "Revisa los campos marcados.", fieldErrors: parsed.fieldErrors };
 
   const { input } = parsed;
+  // * Visita frecuente aprobada de esa vivienda (por su documento o patente): el ingreso queda marcado.
+  const frequent =
+    !input.unidentified && (await getEnabledFeatures()).visitorsFrequent
+      ? findFrequentVisitor(await getFrequentVisitors({ unitId: input.unitId, statuses: ["approved"] }), {
+          unitId: input.unitId,
+          rut: input.rut,
+          foreignId: input.foreignId,
+          plate: input.plate,
+        })
+      : undefined;
   const now = new Date();
   const unitLabel = units.find((unit) => unit.id === input.unitId)?.label ?? input.unitId;
   const time = (date: Date) => localTime(date, site.timeZone);
@@ -260,14 +273,14 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
 
   let entryId: string;
   try {
-    entryId = (await registerVisitorEntry({ ...input, reservationId }, now)).id;
+    entryId = (await registerVisitorEntry({ ...input, reservationId, frequentVisitorId: frequent?.id }, now)).id;
   } catch {
     return { status: "error", message: "No se pudo registrar el ingreso. Inténtalo de nuevo." };
   }
   refresh();
   return {
     status: "success",
-    message: `Ingreso registrado: ${visitorName(input)} a ${unitLabel}.${note}`,
+    message: `Ingreso registrado: ${visitorName(input)} a ${unitLabel}${frequent ? " (visita frecuente)" : ""}.${note}`,
     entryId,
   };
 }

@@ -15,7 +15,12 @@ type Props = {
   currentRelation: string;
   /** Patentes de la vivienda actual: se elige cuáles se lleva. */
   plates: Option[];
-  /** Recibe `personId`, `fromUnitId`, `toUnitId`, `relation` y un `vehicleId` por patente. */
+  /**
+   * Visitas frecuentes que pidió para la vivienda actual: se elige cuáles se lleva (marcadas de partida,
+   * sin un nuevo visto bueno); las demás se dan de baja.
+   */
+  frequentVisitors?: Option[];
+  /** Recibe `personId`, `fromUnitId`, `toUnitId`, `relation`, un `vehicleId` por patente y un `frequentVisitorId` por visita. */
   action: ResidentAction;
 };
 
@@ -31,6 +36,7 @@ export function MovePersonForm({
   relationOptions,
   currentRelation,
   plates,
+  frequentVisitors = [],
   action,
 }: Props) {
   // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
@@ -73,6 +79,26 @@ export function MovePersonForm({
             <label key={plate.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
               <input type="checkbox" name="vehicleId" value={plate.value} className="h-5 w-5 accent-primary" />
               <span className="font-mono font-semibold">{plate.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {frequentVisitors.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-semibold">Visitas frecuentes que se lleva</legend>
+          <p className="text-sm text-muted">
+            Pasan a la nueva vivienda sin volver a aprobarlas, si caben en su límite. Las que desmarques se dan de baja.
+          </p>
+          {frequentVisitors.map((visitor) => (
+            <label key={visitor.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                name="frequentVisitorId"
+                value={visitor.value}
+                defaultChecked
+                className="h-5 w-5 accent-primary"
+              />
+              <span>{visitor.label}</span>
             </label>
           ))}
         </fieldset>

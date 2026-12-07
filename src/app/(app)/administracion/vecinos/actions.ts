@@ -5,6 +5,7 @@ import {
   addVehicle,
   createPerson,
   deleteVehicle,
+  getFrequentVisitors,
   getPeople,
   getUnits,
   getVehicles,
@@ -16,6 +17,7 @@ import {
   type ChangeResult,
 } from "@/lib/data";
 import { plateSchema } from "@/lib/form-schemas";
+import { movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
 import { canAssignRole, isValidMove, parsePerson, parseRelation } from "@/lib/residents";
 import { can, isStaff, requiresUnit } from "@/lib/roles";
@@ -120,7 +122,11 @@ export async function movePersonAction(_prev: ResidentFormState, formData: FormD
   if (!actor) return forbidden;
   const person = await editablePerson(actor, field(formData, "personId"));
   if (!person) return notFound;
-  const [units, vehicles] = await Promise.all([getUnits(), getVehicles()]);
+  const [units, vehicles, frequent] = await Promise.all([
+    getUnits(),
+    getVehicles(),
+    getFrequentVisitors({ statuses: ["pending", "approved"] }),
+  ]);
   const from = field(formData, "fromUnitId");
   const to = units.find((u) => u.id === field(formData, "toUnitId"));
   const relation = parseRelation(field(formData, "relation"));
@@ -138,8 +144,13 @@ export async function movePersonAction(_prev: ResidentFormState, formData: FormD
   }
   const requested = formData.getAll("vehicleId").map(String);
   const vehicleIds = vehicles.filter((v) => v.unitId === from && requested.includes(v.id)).map((v) => v.id);
+  // * Visitas frecuentes que pidió para esa vivienda y se lleva; las demás se dan de baja.
+  const requestedFrequent = formData.getAll("frequentVisitorId").map(String);
+  const frequentVisitorIds = movableFrequentVisitors(frequent, person.id, from)
+    .filter((v) => requestedFrequent.includes(v.id))
+    .map((v) => v.id);
   return done(
-    await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, vehicleIds, relation }),
+    await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, vehicleIds, relation, frequentVisitorIds }),
     `${person.name} se cambió a ${to.label}.`,
   );
 }

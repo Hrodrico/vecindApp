@@ -132,3 +132,77 @@ export function residenceCertificateEmail(data: {
     ]),
   };
 }
+
+/**
+ * Avisos de visitas frecuentes. A la administración: una vivienda pide una visita o una patente (para
+ * aprobarla) o quita acceso (baja o patente quitada, que ya rige). A quien la pidió: la respuesta.
+ */
+export type FrequentVisitorNotice =
+  | { kind: "requested"; unitLabel: string; visitorName: string }
+  | { kind: "plate-requested"; unitLabel: string; visitorName: string; plate: string }
+  | { kind: "removed"; unitLabel: string; visitorName: string }
+  | { kind: "plate-removed"; unitLabel: string; visitorName: string; plate: string }
+  | { kind: "reviewed"; residentName: string; visitorName: string; approved: boolean; note?: string };
+
+export function frequentVisitorEmail(
+  data: FrequentVisitorNotice & { communityName: string; url: string },
+): EmailContent {
+  const name = data.visitorName;
+  const link = (label: string) =>
+    `<a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">${escapeHtml(label)}</a>`;
+  let subject: string;
+  let lines: string[];
+  let html: string[];
+  switch (data.kind) {
+    case "requested":
+      subject = `${data.unitLabel} pide una visita frecuente`;
+      lines = [`${data.unitLabel} pide agregar a ${name} a sus visitas frecuentes.`, `Revísala en ${data.url}`];
+      html = [
+        `${escapeHtml(data.unitLabel)} pide agregar a <strong>${escapeHtml(name)}</strong> a sus visitas frecuentes.`,
+        `${link("Revisar en la app")} para aprobarla o rechazarla.`,
+      ];
+      break;
+    case "plate-requested":
+      subject = `${data.unitLabel} pide una patente para una visita frecuente`;
+      lines = [`${data.unitLabel} pide agregar la patente ${data.plate} a ${name}.`, `Revísala en ${data.url}`];
+      html = [
+        `${escapeHtml(data.unitLabel)} pide agregar la patente <strong>${escapeHtml(data.plate)}</strong> a ${escapeHtml(name)}.`,
+        `${link("Revisar en la app")} para aprobarla o rechazarla.`,
+      ];
+      break;
+    case "removed":
+      subject = `${data.unitLabel} dio de baja una visita frecuente`;
+      lines = [`${data.unitLabel} dio de baja a ${name}: desde ya, conserjería debe anunciarla.`];
+      html = [
+        `${escapeHtml(data.unitLabel)} dio de baja a <strong>${escapeHtml(name)}</strong>: desde ya, conserjería debe anunciarla.`,
+      ];
+      break;
+    case "plate-removed":
+      subject = `${data.unitLabel} quitó una patente de una visita frecuente`;
+      lines = [`${data.unitLabel} quitó la patente ${data.plate} de ${name}.`];
+      html = [
+        `${escapeHtml(data.unitLabel)} quitó la patente <strong>${escapeHtml(data.plate)}</strong> de ${escapeHtml(name)}.`,
+      ];
+      break;
+    case "reviewed": {
+      const firstName = data.residentName.split(" ")[0];
+      const result = data.approved ? "aprobó" : "rechazó";
+      const note = data.note?.trim();
+      subject = data.approved ? `Visita frecuente aprobada: ${name}` : `Visita frecuente rechazada: ${name}`;
+      lines = [
+        `Hola ${firstName}:`,
+        `La administración ${result} tu solicitud para ${name}.`,
+        ...(note ? [`Nota: ${note}`] : []),
+        `Ver tus visitas frecuentes: ${data.url}`,
+      ];
+      html = [
+        `Hola ${escapeHtml(firstName)}:`,
+        `La administración <strong>${result}</strong> tu solicitud para ${escapeHtml(name)}.`,
+        ...(note ? [`<strong>Nota:</strong> ${escapeHtml(note)}`] : []),
+        link("Ver tus visitas frecuentes"),
+      ];
+      break;
+    }
+  }
+  return { subject, text: lines.join("\n\n"), html: layout(data.communityName, escapeHtml(subject), html) };
+}

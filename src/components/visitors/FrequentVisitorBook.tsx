@@ -1,0 +1,60 @@
+"use client";
+
+import { useState } from "react";
+import { matchesSearch, searchWords } from "@/lib/search";
+import { SearchField } from "@/components/ui/SearchField";
+import type { ResultAction } from "@/components/ui/action-result";
+import { FrequentVisitorCard, type FrequentVisitorItem } from "./FrequentVisitorCard";
+
+type Props = {
+  /** Cada visita con su texto buscable (nombre, vivienda, documento y patentes, sin tildes). */
+  items: (FrequentVisitorItem & { searchText: string })[];
+  emptyText: string;
+  /** Solo la administración: dar de baja y quitar patentes. Conserjería solo lee. */
+  removeAction?: ResultAction;
+  removePlateAction?: ResultAction;
+  maxPlates: number;
+  maxNoteLength: number;
+};
+
+/**
+ * Libro de visitas frecuentes de todo el condominio, con buscador: conserjería ve si quien llega puede
+ * entrar sin anunciarse (por nombre, RUT, patente o vivienda).
+ */
+export function FrequentVisitorBook({
+  items,
+  emptyText,
+  removeAction,
+  removePlateAction,
+  maxPlates,
+  maxNoteLength,
+}: Props) {
+  const [query, setQuery] = useState("");
+  const words = searchWords(query);
+  const shown = items.filter((item) => matchesSearch(item.searchText, words));
+
+  if (!items.length) return <p className="text-sm text-muted">{emptyText}</p>;
+  return (
+    <div className="space-y-3">
+      <SearchField
+        id="buscar-frecuentes"
+        label="Buscar por nombre, RUT, patente o vivienda"
+        value={query}
+        onChange={setQuery}
+      />
+      <p aria-live="polite" className="text-sm text-muted">
+        {shown.length === items.length ? `${items.length} en el libro` : `${shown.length} de ${items.length}`}
+      </p>
+      {shown.map((item) => (
+        <FrequentVisitorCard
+          key={item.id}
+          item={item}
+          removeAction={removeAction}
+          removePlateAction={removePlateAction}
+          maxPlates={maxPlates}
+          maxNoteLength={maxNoteLength}
+        />
+      ))}
+    </div>
+  );
+}

@@ -44,7 +44,10 @@ export type Resident = {
    */
   unitId?: string;
   role: ResidentRole;
-  /** Relación con su vivienda (solo datos demo; por defecto, propietario). */
+  /**
+   * Relación con su vivienda activa (en la sesión) o con su vivienda (datos demo; por defecto, propietario).
+   * Decide, por ejemplo, quién pide visitas frecuentes.
+   */
   relation?: UnitRelation;
 };
 
@@ -125,6 +128,50 @@ export type VisitorEntry = VisitorEntryInput & {
   exitedAt?: string;
   /** Notas de conserjería, una por línea (ej: "Mayordoma autoriza 2 h más"). */
   notes?: string;
+  /** Visita frecuente aprobada de esa vivienda: conserjería no la anunció. */
+  frequentVisitorId?: string;
+};
+
+/**
+ * Estado de una visita frecuente (mismos valores que `frequent_visitor_status` en la base): la piden
+ * en la vivienda (`pending`), la administración la aprueba o rechaza, y se da de baja (`removed`).
+ */
+export type FrequentVisitorStatus = "pending" | "approved" | "rejected" | "removed";
+
+/** Relación con la vivienda, opcional (mismos valores que `frequent_visitor_relation`). */
+export type FrequentVisitorRelation = "family" | "household_worker" | "friend" | "other";
+
+/** Patente de una visita frecuente; una nueva espera el visto bueno de la administración. */
+export type FrequentVisitorPlate = { id: string; plate: string; approved: boolean };
+
+/** Lo que se pide al agregar una visita frecuente (ya validado y normalizado). */
+export type FrequentVisitorInput = {
+  unitId: string;
+  firstName: string;
+  lastName: string;
+  /** RUT sin puntos y con guion, o `foreignId` si es extranjera: siempre uno de los dos. */
+  rut?: string;
+  foreignId?: string;
+  relation?: FrequentVisitorRelation;
+  /** Sin espacios ni guiones, en mayúsculas. */
+  plates: string[];
+};
+
+/**
+ * Visita frecuente (el "libro rojo" de conserjería): entra a la vivienda sin que la anuncien. La ven la
+ * vivienda y la administración; conserjería, solo las aprobadas.
+ */
+export type FrequentVisitor = Omit<FrequentVisitorInput, "plates"> & {
+  id: string;
+  status: FrequentVisitorStatus;
+  plates: FrequentVisitorPlate[];
+  /** Persona de la vivienda que la pidió; sin valor, la cargó la administración. */
+  requestedBy?: string;
+  /** ISO 8601 en UTC. */
+  createdAt: string;
+  reviewedAt?: string;
+  /** Lo que la administración le dijo al aprobar o rechazar. */
+  reviewNote?: string;
 };
 
 /** Autor de una publicación o comentario del muro: se muestra con su perfil y su vivienda. */
@@ -177,7 +224,7 @@ export type UpcomingEvent = {
 };
 
 /** Persona que inició sesión y las viviendas a las que pertenece (puede tener varias o ninguna). */
-export type Member = { resident: Resident; units: Unit[] };
+export type Member = { resident: Resident; units: (Unit & { relation?: UnitRelation })[] };
 
 /** Persona de contacto de la comunidad (comité, administración, mayordomía). */
 export type Contact = {

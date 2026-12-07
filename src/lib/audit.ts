@@ -1,11 +1,20 @@
 import { formatMoment } from "@/lib/datetime";
+import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
 import { relationLabels } from "@/lib/residents";
 import { isRole, roleLabels } from "@/lib/roles";
 import { formatRut } from "@/lib/rut";
 import { visitorKindLabels, visitorParkingLabels } from "@/lib/visitors";
 import { excerpt } from "@/lib/wall";
-import type { AuditAction, AuditEntry, UnitRelation, VisitorKind, VisitorParking } from "@/types/content";
+import type {
+  AuditAction,
+  AuditEntry,
+  FrequentVisitorRelation,
+  FrequentVisitorStatus,
+  UnitRelation,
+  VisitorKind,
+  VisitorParking,
+} from "@/types/content";
 
 /**
  * Reglas para mostrar la auditoría (solo el super administrador): agrupar las tablas por área,
@@ -19,7 +28,11 @@ export type AuditArea = "residents" | "parking" | "visitors" | "wall" | "communi
 export const auditAreas: Record<AuditArea, { slug: string; label: string; tables: string[] }> = {
   residents: { slug: "vecinos", label: "Vecinos", tables: ["people", "unit_members", "vehicles", "units"] },
   parking: { slug: "estacionamientos", label: "Estacionamientos", tables: ["parking_reservations", "parking_spots"] },
-  visitors: { slug: "visitas", label: "Visitas", tables: ["visitor_entries"] },
+  visitors: {
+    slug: "visitas",
+    label: "Visitas",
+    tables: ["visitor_entries", "frequent_visitors", "frequent_visitor_plates"],
+  },
   wall: {
     slug: "muro",
     label: "Muro",
@@ -76,6 +89,8 @@ const nouns: Record<string, string> = {
   parking_reservations: "la reserva",
   parking_spots: "el estacionamiento",
   visitor_entries: "el ingreso de",
+  frequent_visitors: "la visita frecuente",
+  frequent_visitor_plates: "la patente de una visita frecuente",
   wall_posts: "la publicación",
   wall_photos: "una foto del muro",
   wall_comments: "un comentario",
@@ -101,6 +116,12 @@ function verbFor(entry: AuditEntry): string {
     if (entry.table === "people" && before.active === true && after.active === false) return "dio de baja";
     if (entry.table === "people" && before.active === false && after.active === true) return "reactivó";
     if (entry.table === "visitor_entries" && !before.exited_at && after.exited_at) return "registró la salida de";
+    if (entry.table === "frequent_visitors" && before.status !== after.status) {
+      if (after.status === "approved") return "aprobó";
+      if (after.status === "rejected") return "rechazó";
+      if (after.status === "removed") return "dio de baja";
+    }
+    if (entry.table === "frequent_visitor_plates" && !before.approved && after.approved) return "aprobó";
   }
   if (entry.table === "visitor_entries" && entry.action === "INSERT") return "registró";
   return verbs[entry.action];
@@ -137,6 +158,10 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
         `${text(data.first_name)} ${text(data.last_name)}`.trim() || text(data.description) || "Sin identificar",
         unit,
       );
+    case "frequent_visitors":
+      return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
+    case "frequent_visitor_plates":
+      return formatPlate(text(data.plate));
     case "wall_comments":
       return `"${excerpt(text(data.body), 60).text}"`;
     case "community_settings":
@@ -197,6 +222,15 @@ const fieldLabels: Record<string, string> = {
   disabled_toggles: "Secciones apagadas",
   link_url: "Enlace",
   location: "Lugar",
+  status: "Estado",
+  approved: "Aprobada",
+  review_note: "Nota de la administración",
+  requested_by: "Pedida por",
+  reviewed_at: "Revisada",
+  reviewed_by: "Revisada por",
+  removed_at: "Dada de baja",
+  removed_by: "Dada de baja por",
+  frequent_visitor_id: "Visita frecuente",
 };
 
 function moment(iso: string, context: AuditContext): string {
@@ -213,13 +247,17 @@ function formatValue(field: string, value: unknown, context: AuditContext): stri
   const raw = String(value);
   if (field === "role" && isRole(raw)) return roleLabels[raw];
   if (field === "relation" && raw in relationLabels) return relationLabels[raw as UnitRelation];
+  if (field === "relation" && raw in frequentRelationLabels)
+    return frequentRelationLabels[raw as FrequentVisitorRelation];
+  if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
   if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
   if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
   if (field === "plate") return formatPlate(raw);
   if (field === "rut") return formatRut(raw);
   if (field === "unit_id") return context.units.get(raw) ?? raw;
   if (field === "spot_id") return context.spots.get(raw) ?? raw;
-  if (["person_id", "author_id", "cancelled_by"].includes(field)) return context.people.get(raw) ?? raw;
+  if (["person_id", "author_id", "cancelled_by", "requested_by", "reviewed_by", "removed_by"].includes(field))
+    return context.people.get(raw) ?? raw;
   if (field.endsWith("_at")) return moment(raw, context);
   return raw;
 }

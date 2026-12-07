@@ -21,6 +21,11 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "Al registrar una visita, conserjería escanea el QR de la cédula con la cámara y el RUT se llena solo.",
   },
+  visitorsFrequent: {
+    label: "Visitas frecuentes",
+    description:
+      "El propietario, su cónyuge o el arrendatario piden quién entra sin anunciarse (familia, trabajadora de casa particular); la administración lo aprueba y conserjería lo ve en el libro de visitas frecuentes.",
+  },
   maintenanceEmails: {
     label: "Correos de mantención",
     description:

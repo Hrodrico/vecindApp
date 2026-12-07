@@ -11,7 +11,7 @@ import type {
   VisitorKind,
   VisitorParking,
 } from "@/types/content";
-import type { ParkingSpot } from "@/types/site";
+import type { ParkingSpot, VisitorRules } from "@/types/site";
 
 /**
  * Reglas del registro de visitas. El esquema (zod) es el mismo en el navegador (validar cada campo
@@ -107,6 +107,9 @@ export const phoneSchema = z
     return z.NEVER;
   });
 
+/** Teléfono de la visita en el registro: no se pregunta, opcional u obligatorio (`config.visitors.phone`). */
+export type VisitorPhoneMode = VisitorRules["phone"];
+
 export type VisitorFormFields = {
   unitId: string;
   kind: string;
@@ -154,9 +157,12 @@ function baseSchema(context: { unitIds: string[] }) {
  */
 export function parseVisitorEntry(
   fields: VisitorFormFields,
-  context: { unitIds: string[]; spots: ParkingSpot[] },
+  context: { unitIds: string[]; spots: ParkingSpot[]; phone?: VisitorPhoneMode },
 ): ParsedVisitor {
   const fieldErrors: FieldErrors = {};
+  // * Teléfono según el condominio: sin preguntarlo no se guarda; obligatorio, no puede ir vacío.
+  const phoneMode = context.phone ?? "optional";
+  if (phoneMode === "required" && !fields.phone.trim()) fieldErrors.phone = "Escribe el teléfono.";
   const base = baseSchema(context).safeParse(fields);
   if (!base.success) {
     for (const issue of base.error.issues) {
@@ -204,7 +210,8 @@ export function parseVisitorEntry(
 
   const first = Object.values(fieldErrors)[0];
   if (!base.success || first) return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
-  const { unitId, phone, parking } = base.data;
+  const { unitId, parking } = base.data;
+  const phone = phoneMode === "hidden" ? undefined : base.data.phone;
   return {
     ok: true,
     input: {

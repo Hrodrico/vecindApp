@@ -41,6 +41,8 @@ truncate table
   public.audit_log,
   -- Tablas base de la comunidad.
   public.wall_tags,
+  public.frequent_visitor_plates,
+  public.frequent_visitors,
   public.vehicles,
   public.unit_members,
   public.people,

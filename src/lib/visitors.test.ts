@@ -37,6 +37,15 @@ const fields: VisitorFormFields = {
 };
 
 describe("parseVisitorEntry", () => {
+  it("el teléfono se pide según el condominio: oculto no se guarda, obligatorio no puede ir vacío", () => {
+    const required = parseVisitorEntry(fields, { ...context, phone: "required" });
+    expect(required.ok || required.fieldErrors.phone).toBe("Escribe el teléfono.");
+    const hidden = parseVisitorEntry({ ...fields, phone: "9 1234 5678" }, { ...context, phone: "hidden" });
+    expect(hidden.ok && hidden.input.phone).toBeUndefined();
+    const optional = parseVisitorEntry({ ...fields, phone: "912345678" }, context);
+    expect(optional.ok && optional.input.phone).toBe("9 1234 5678");
+  });
+
   it("una visita extranjera entra con su pasaporte en vez del RUT", () => {
     const parsed = parseVisitorEntry({ ...fields, rut: "aab 123456", foreignDocument: "on" }, context);
     expect(parsed).toMatchObject({ ok: true, input: { foreignId: "AAB123456" } });

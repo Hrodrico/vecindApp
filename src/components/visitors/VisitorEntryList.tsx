@@ -15,6 +15,8 @@ export type VisitorEntryItem = {
   kindLabel: string;
   /** Repartidor o transporte registrado sin nombre ni documento. */
   unidentified?: boolean;
+  /** Visita frecuente de la vivienda: entró sin que conserjería la anunciara. */
+  frequent?: boolean;
   unitLabel: string;
   /** Ej: "ABCD12 · Estacionamiento 7". */
   vehicleLabel: string;
@@ -97,6 +99,11 @@ export function VisitorEntryList({
                   {item.unidentified && (
                     <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">
                       Sin identificar
+                    </span>
+                  )}
+                  {item.frequent && (
+                    <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                      Frecuente
                     </span>
                   )}
                   {item.rutLabel && <span className="text-muted"> · {item.rutLabel}</span>}

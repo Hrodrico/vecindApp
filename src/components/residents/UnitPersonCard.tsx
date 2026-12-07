@@ -34,6 +34,8 @@ type Props = {
   moveOptions: Option[];
   /** Patentes de esta vivienda (`value`: id). */
   plates: Option[];
+  /** Visitas frecuentes que esta persona pidió para la vivienda (`value`: id): se dan de baja si se va. */
+  frequentVisitors?: Option[];
   saveAction: ResidentAction;
   moveAction: ResidentAction;
   /** Recibe `personId` y `unitId`. */
@@ -51,6 +53,7 @@ export function UnitPersonCard({
   relationOptions,
   moveOptions,
   plates,
+  frequentVisitors = [],
   saveAction,
   moveAction,
   removeAction,
@@ -87,11 +90,16 @@ export function UnitPersonCard({
           relationOptions={relationOptions}
           currentRelation={person.relation}
           plates={plates}
+          frequentVisitors={frequentVisitors}
           action={moveAction}
         />
       ),
     });
   }
+  // * Quitarla o darla de baja da de baja sus visitas frecuentes; en una mudanza se elige cuáles se lleva.
+  const frequentNote = frequentVisitors.length
+    ? ` Sus ${frequentVisitors.length === 1 ? "visita frecuente se da" : `${frequentVisitors.length} visitas frecuentes se dan`} de baja; si se cambia a otra vivienda del condominio, usa "Cambiar de vivienda" para llevárselas.`
+    : "";
   if (!person.isSelf) {
     actions.push(
       {
@@ -101,7 +109,7 @@ export function UnitPersonCard({
           <ConfirmForm
             action={removeAction}
             fields={{ personId: person.id, unitId }}
-            text={`${person.name} deja de estar en ${unitLabel}, pero sigue en la app. Si se fue del condominio, mejor dala de baja.`}
+            text={`${person.name} deja de estar en ${unitLabel}, pero sigue en la app. Si se fue del condominio, mejor dala de baja.${frequentNote}`}
             button="Sí, quitar"
           />
         ),
@@ -113,7 +121,7 @@ export function UnitPersonCard({
           <ConfirmForm
             action={setActiveAction}
             fields={{ personId: person.id, active: "false" }}
-            text={`${person.name} deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve.`}
+            text={`${person.name} deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve.${frequentNote}`}
             button="Sí, dar de baja"
           />
         ),

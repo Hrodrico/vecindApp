@@ -5,7 +5,7 @@
 -- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos) y
 -- * la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
--- * estacionamientos, directorio y etiquetas del muro.
+-- * estacionamientos, directorio, etiquetas del muro y visitas frecuentes (el libro de conserjería).
 -- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall` y
 -- * `maintenance` en el panel de Supabase (Storage → bucket → Empty bucket).
 -- * Uso: tras pruebas con datos de ejemplo, o al partir de cero con los mismos vecinos.

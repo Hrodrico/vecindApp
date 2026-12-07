@@ -18,6 +18,8 @@ import type {
   CommunityLinkInput,
   CommunityNoteInput,
   ContactBasicsInput,
+  FrequentVisitor,
+  FrequentVisitorInput,
   ContactGroupInput,
   ContactInput,
   Member,
@@ -41,6 +43,8 @@ import { supabaseStore } from "./store/supabase";
 import type {
   AuditQuery,
   ChangeResult,
+  FrequentVisitorActor,
+  FrequentVisitorQuery,
   MaintenanceQuery,
   MaintenanceViewer,
   NewPhoto,
@@ -63,6 +67,8 @@ const store = demoMode ? memoryStore : supabaseStore;
 export type {
   AuditQuery,
   ChangeResult,
+  FrequentVisitorActor,
+  FrequentVisitorQuery,
   MaintenanceQuery,
   MaintenanceViewer,
   NewPhoto,
@@ -301,10 +307,52 @@ export function getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEn
 
 /** Registra el ingreso de una visita. `reservationId`: la reserva que ocupa, para liberarla al salir. */
 export function registerVisitorEntry(
-  input: VisitorEntryInput & { reservationId?: string },
+  input: VisitorEntryInput & { reservationId?: string; frequentVisitorId?: string },
   now: Date,
 ): Promise<VisitorEntry> {
   return store.registerVisitorEntry(input, now);
+}
+
+// * Visitas frecuentes (libro rojo). Las reglas viven en lib/frequent-visitors.ts; quién ve qué, en RLS.
+
+export function getFrequentVisitors(query: FrequentVisitorQuery): Promise<FrequentVisitor[]> {
+  return store.getFrequentVisitors(query);
+}
+
+export function requestFrequentVisitor(
+  input: FrequentVisitorInput,
+  actor: FrequentVisitorActor,
+): Promise<ChangeResult & { id?: string }> {
+  return store.requestFrequentVisitor(input, actor);
+}
+
+export function addFrequentVisitorPlate(id: string, plate: string, actor: FrequentVisitorActor): Promise<ChangeResult> {
+  return store.addFrequentVisitorPlate(id, plate, actor);
+}
+
+export function removeFrequentVisitorPlate(plateId: string): Promise<ChangeResult> {
+  return store.removeFrequentVisitorPlate(plateId);
+}
+
+export function removeFrequentVisitor(id: string, actor: FrequentVisitorActor): Promise<ChangeResult> {
+  return store.removeFrequentVisitor(id, actor);
+}
+
+export function reviewFrequentVisitor(
+  id: string,
+  approve: boolean,
+  note: string | undefined,
+  actor: FrequentVisitorActor,
+): Promise<ChangeResult> {
+  return store.reviewFrequentVisitor(id, approve, note, actor);
+}
+
+export function getFrequentVisitorLimit(): Promise<number> {
+  return store.getFrequentVisitorLimit();
+}
+
+export function setFrequentVisitorLimit(limit: number): Promise<ChangeResult> {
+  return store.setFrequentVisitorLimit(limit);
 }
 
 /** Último ingreso con esa patente o ese RUT: para completar los datos de una visita frecuente. */

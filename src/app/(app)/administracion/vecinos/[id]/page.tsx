@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getPeople, getUnits, getVehicles } from "@/lib/data";
+import { getFrequentVisitors, getPeople, getUnits, getVehicles } from "@/lib/data";
+import { frequentVisitorName, movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
 import { neighborUnits, peopleWithoutUnit } from "@/lib/residents";
 import { can } from "@/lib/roles";
@@ -65,6 +66,8 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
   const [neighbor] = neighborUnits([unit], people, vehicles);
   const plates = neighbor.vehicles.map((vehicle) => ({ value: vehicle.id, label: formatPlate(vehicle.plate) }));
   const withoutUnit = peopleWithoutUnit(people).map((person) => ({ value: person.id, label: person.name }));
+  // * Aunque la sección esté apagada: quitar o mudar a alguien igual da de baja las que pidió.
+  const frequent = await getFrequentVisitors({ unitId: unit.id, statuses: ["pending", "approved"] });
 
   return (
     <div className="space-y-8">
@@ -94,6 +97,10 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                 relationOptions={relationOptions}
                 moveOptions={moveOptions(units, memberships)}
                 plates={plates}
+                frequentVisitors={movableFrequentVisitors(frequent, person.id, unit.id).map((visitor) => ({
+                  value: visitor.id,
+                  label: frequentVisitorName(visitor),
+                }))}
                 saveAction={savePersonAction}
                 moveAction={movePersonAction}
                 removeAction={removeFromUnitAction}

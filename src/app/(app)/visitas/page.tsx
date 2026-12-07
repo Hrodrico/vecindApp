@@ -3,9 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledFeatures, getEnabledModules, getParkingReservations, getUnits, getVisitorEntries } from "@/lib/data";
+import {
+  getEnabledFeatures,
+  getEnabledModules,
+  getFrequentVisitors,
+  getParkingReservations,
+  getUnits,
+  getVisitorEntries,
+} from "@/lib/data";
+import { frequentRelationLabels, frequentVisitorName } from "@/lib/frequent-visitors";
 import { startOfLocalDay } from "@/lib/datetime";
-import { ADMIN_HREF, VISITOR_HISTORY_HREF } from "@/lib/navigation";
+import { ADMIN_HREF, FREQUENT_VISITORS_HREF, VISITOR_HISTORY_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import {
@@ -22,6 +30,7 @@ import { Container } from "@/components/layout/Container";
 import { VisitorEntryForm } from "@/components/visitors/VisitorEntryForm";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import {
   extendVisitorStayAction,
   findVisitorAction,
@@ -56,7 +65,12 @@ export default function VisitorsPage() {
 }
 
 async function VisitorsContent() {
-  const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  const [{ resident, unit }, now, modules, features] = await Promise.all([
+    getSession(),
+    getNow(),
+    getEnabledModules(),
+    getEnabledFeatures(),
+  ]);
   if (!modules.visitors) {
     return (
       <p role="status" className="rounded-2xl border border-border bg-surface p-4">
@@ -85,16 +99,34 @@ async function VisitorsContent() {
   const inside = entries.filter((entry) => !entry.exitedAt);
   const reservations = await getParkingReservations({ unitId: unit.id, from: reservationsFromFor(inside, now) });
   return (
-    <section aria-labelledby="visitas-vivienda" className="space-y-3">
-      <h2 id="visitas-vivienda" className="text-lg font-semibold">
-        Visitas a {unit.label}
-      </h2>
-      <p className="text-sm text-muted">Las registradas por conserjería en los últimos {RESIDENT_HISTORY_DAYS} días.</p>
-      <VisitorEntryList
-        items={visitorEntryItems(entries, units, now, { withRut: false, reservations, audience: "resident" })}
-        emptyText="Conserjería no ha registrado visitas a tu vivienda en estos días."
-      />
-    </section>
+    <>
+      {features.visitorsFrequent && (
+        <Link
+          href={FREQUENT_VISITORS_HREF}
+          className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+        >
+          <span>
+            <span className="block font-semibold">Visitas frecuentes</span>
+            <span className="block text-sm text-muted">
+              Quién entra a {unit.label} sin que conserjería la anuncie (familia, trabajadora de casa particular).
+            </span>
+          </span>
+          <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+        </Link>
+      )}
+      <section aria-labelledby="visitas-vivienda" className="space-y-3">
+        <h2 id="visitas-vivienda" className="text-lg font-semibold">
+          Visitas a {unit.label}
+        </h2>
+        <p className="text-sm text-muted">
+          Las registradas por conserjería en los últimos {RESIDENT_HISTORY_DAYS} días.
+        </p>
+        <VisitorEntryList
+          items={visitorEntryItems(entries, units, now, { withRut: false, reservations, audience: "resident" })}
+          emptyText="Conserjería no ha registrado visitas a tu vivienda en estos días."
+        />
+      </section>
+    </>
   );
 }
 
@@ -105,6 +137,8 @@ async function StaffView({ now }: { now: Date }) {
     getUnits(),
     getEnabledFeatures(),
   ]);
+  // * Libro de visitas frecuentes (aprobadas): el formulario avisa si quien llega entra sin anunciarse.
+  const frequent = features.visitorsFrequent ? await getFrequentVisitors({ statuses: ["approved"] }) : [];
   /**
    * * El personal ve las reservas de todas las viviendas: qué estacionamiento está libre, cuántas
    * * tiene cada vivienda y el plazo de quienes siguen dentro (desde que entró el primero).
@@ -138,7 +172,26 @@ async function StaffView({ now }: { now: Date }) {
           idScan={features.visitorsIdScan}
           action={registerVisitorAction}
           findAction={findVisitorAction}
+          phone={site.visitors.phone}
+          frequentVisitors={frequent.map((visitor) => ({
+            unitId: visitor.unitId,
+            status: visitor.status,
+            rut: visitor.rut,
+            foreignId: visitor.foreignId,
+            plates: visitor.plates,
+            label: [frequentVisitorName(visitor), visitor.relation && frequentRelationLabels[visitor.relation]]
+              .filter(Boolean)
+              .join(" · "),
+          }))}
         />
+        {features.visitorsFrequent && (
+          <Link
+            href={FREQUENT_VISITORS_HREF}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+          >
+            Ver el libro de visitas frecuentes
+          </Link>
+        )}
       </section>
 
       <section aria-labelledby="dentro" className="space-y-3">

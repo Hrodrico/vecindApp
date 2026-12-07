@@ -6,6 +6,7 @@ import { site } from "@/lib/site";
 import { getCommitteeEmail, getEnabledFeatures, getEnabledModules } from "@/lib/data";
 import { directoryAccess } from "@/lib/directory";
 import { featureParents, togglePermission } from "@/lib/features";
+import { FREQUENT_REVIEW_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -157,6 +158,25 @@ async function AdminContent() {
               toggleAction={setModuleEnabledAction}
             />
           )}
+        </section>
+      )}
+      {can(resident.role, "frequent-visitors:review") && enabledFeatures.visitorsFrequent && (
+        <section aria-labelledby="visitas-frecuentes" className="space-y-3">
+          <h2 id="visitas-frecuentes" className="text-lg font-semibold">
+            Visitas frecuentes
+          </h2>
+          <Link
+            href={FREQUENT_REVIEW_HREF}
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+          >
+            <span>
+              <span className="block font-semibold">Aprobar, agregar y límite por vivienda</span>
+              <span className="block text-sm text-muted">
+                Las que piden las viviendas esperan tu visto bueno antes de llegar al libro de conserjería.
+              </span>
+            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+          </Link>
         </section>
       )}
       {resident.role === "committee" && enabledFeatures.committeeVehicles && (
