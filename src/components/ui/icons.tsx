@@ -156,6 +156,24 @@ export const MenuIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Pantalla con el menú a la izquierda (preferencia del lado de la barra lateral). */
+export const SidebarLeftIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16" />
+    <path d="M5.5 8h1M5.5 11h1M5.5 14h1" />
+  </svg>
+);
+
+/** Pantalla con el menú a la derecha. */
+export const SidebarRightIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M15 4v16" />
+    <path d="M17.5 8h1M17.5 11h1M17.5 14h1" />
+  </svg>
+);
+
 export const CloseIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M6 6l12 12M18 6L6 18" />

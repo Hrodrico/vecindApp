@@ -22,6 +22,18 @@ describe("AppNavigation (side)", () => {
     expect(screen.getByRole("link", { name: "Comunidad" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
   });
+
+  it("comprimida, cada enlace conserva su nombre y lo muestra al pasar el mouse", () => {
+    document.documentElement.dataset.navCollapsed = "true";
+    render(<AppNavigation items={items} variant="side" />);
+    expect(screen.getByRole("link", { name: "Muro" })).toHaveAttribute("title", "Muro");
+    delete document.documentElement.dataset.navCollapsed;
+  });
+
+  it("expandida, el nombre ya se ve y no lleva título", () => {
+    render(<AppNavigation items={items} variant="side" />);
+    expect(screen.getByRole("link", { name: "Muro" })).not.toHaveAttribute("title");
+  });
 });
 
 describe("AppNavigation (bottom)", () => {

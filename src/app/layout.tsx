@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Geist } from "next/font/google";
-import Script from "next/script";
 import { site } from "@/lib/site";
-import { navSideInitScript } from "@/lib/navigation";
+import { navInitScript } from "@/lib/navigation";
 import { themeInitScript, themeToCssVars } from "@/lib/theme";
 import "./globals.css";
 import { Toaster } from "@/components/ui/Toaster";
@@ -52,17 +51,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
+      {/**
+       * * Preferencias del dispositivo (tema, y lado y ancho de la barra lateral) antes de pintar, sin
+       * * destello ni salto. Script en línea en el <head>: el navegador lo corre al leerlo.
+       * ! No usar next/script con beforeInteractive: en Next 16 lo encola y lo corre después de pintar.
+       */}
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `${site.themeDark ? themeInitScript : ""}${navInitScript}` }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
-        {/* Aplica el tema guardado o el del sistema antes de pintar, sin destello del claro. */}
-        {site.themeDark && (
-          <Script id="theme-init" strategy="beforeInteractive">
-            {themeInitScript}
-          </Script>
-        )}
-        {/* * Lado de la barra de navegación en computador, antes de pintar: no salta de lado al cargar. */}
-        <Script id="nav-side-init" strategy="beforeInteractive">
-          {navSideInitScript}
-        </Script>
         {children}
         {/* * Notificaciones de toda la app (ej: "Patente BBCC-12 agregada"): una sola vez, aquí. */}
         <Toaster />
