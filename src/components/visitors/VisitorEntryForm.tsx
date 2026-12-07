@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useState } from "react";
+import { useActionState, useCallback, useRef, useState } from "react";
 import { phoneInput } from "@/lib/contact";
 import { nameInput } from "@/lib/form-schemas";
 import { formatPlate, normalizePlate } from "@/lib/plate";
@@ -44,6 +44,8 @@ export type VisitorFormState =
 /** Datos de una visita que ya vino (por patente o RUT), para completar el formulario. */
 export type KnownVisitor = {
   kind: string;
+  /** Vivienda de su último ingreso: se sugiere (una visita frecuente suele ir a la misma). */
+  unitId: string;
   firstName: string;
   lastName: string;
   /** RUT con puntos, o el documento si es extranjera (`foreignDocument`). */
@@ -120,18 +122,59 @@ export function VisitorEntryForm({
     const result = parseVisitorEntry(next, context);
     return result.ok ? {} : result.fieldErrors;
   };
+  // * Búsquedas de visitas frecuentes ya hechas (ver `find`).
+  const found = useRef(new Map<string, Promise<KnownVisitor | null>>());
   const { values, setValues, errors, setErrors, validate, change, submitTo } = useValidatedFields<
     VisitorFormFields,
     VisitorField
-  >(initial, check, state, { onSuccess: () => setKnown(undefined) });
+  >(initial, check, state, {
+    onSuccess: () => {
+      setKnown(undefined);
+      // * El ingreso recién registrado pasa a ser el último de esa visita.
+      found.current.clear();
+    },
+  });
 
-  /** Visita frecuente: completa lo que esté vacío con su último ingreso. */
+  /**
+   * Busca una visita frecuente una sola vez por patente, RUT o documento: el escáner la busca apenas lee el
+   * RUT del QR y el formulario reutiliza esa respuesta al completar los datos.
+   */
+  const find = useCallback(
+    (query: { plate?: string; rut?: string; foreignId?: string }) => {
+      const key = JSON.stringify(query);
+      let result = found.current.get(key);
+      if (!result) {
+        result = findAction(query).catch(() => {
+          found.current.delete(key);
+          return null;
+        });
+        found.current.set(key, result);
+      }
+      return result;
+    },
+    [findAction],
+  );
+
+  /** Para el escáner: el nombre de una visita que ya vino evita esperar la MRZ de la cédula antigua. */
+  const knownName = useCallback(
+    async (rut: string) => {
+      const visitor = await find({ rut });
+      return visitor?.firstName && visitor.lastName
+        ? { firstName: visitor.firstName, lastName: visitor.lastName }
+        : null;
+    },
+    [find],
+  );
+
+  /** Visita frecuente: completa lo que esté vacío con su último ingreso, también la vivienda a la que fue. */
   const lookup = useCallback(
     async (query: { plate?: string; rut?: string; foreignId?: string }) => {
-      const visitor = await findAction(query);
+      const visitor = await find(query);
       if (!visitor) return;
+      const unit = units.find((option) => option.value === visitor.unitId);
       setValues((current) => ({
         ...current,
+        unitId: current.unitId || (unit?.value ?? ""),
         kind: visitor.kind,
         firstName: current.firstName || visitor.firstName,
         lastName: current.lastName || visitor.lastName,
@@ -140,10 +183,17 @@ export function VisitorEntryForm({
         phone: current.phone || visitor.phone,
         plate: current.plate || visitor.plate,
       }));
-      setErrors((current) => ({ ...current, firstName: undefined, lastName: undefined, rut: undefined }));
-      setKnown(`Visita conocida (último ingreso: ${visitor.lastVisit}): completamos sus datos. Revísalos.`);
+      setErrors((current) => ({
+        ...current,
+        firstName: undefined,
+        lastName: undefined,
+        rut: undefined,
+        ...(unit && { unitId: undefined }),
+      }));
+      const last = unit ? `${visitor.lastVisit}, ${unit.label}` : visitor.lastVisit;
+      setKnown(`Visita conocida (último ingreso: ${last}): completamos sus datos. Revísalos.`);
     },
-    [findAction, setValues, setErrors],
+    [find, units, setValues, setErrors],
   );
 
   // * Estable (useCallback): el escáner reinicia la cámara si cambia.
@@ -164,7 +214,9 @@ export function VisitorEntryForm({
       }));
       setKnown(
         firstName
-          ? `Leímos el RUT y el nombre de la cédula.${source === "mrz" ? " Revisa tildes y ñ." : ""}`
+          ? source === "history"
+            ? "Leímos el RUT de la cédula y el nombre de su último ingreso."
+            : `Leímos el RUT y el nombre de la cédula.${source === "mrz" ? " Revisa tildes y ñ." : ""}`
           : "De la cédula solo leímos el RUT: escribe el nombre y los apellidos.",
       );
       // * Sin nombre, el cursor queda donde hay que escribirlo (una visita conocida lo completa igual).
@@ -365,7 +417,7 @@ export function VisitorEntryForm({
               </label>
               {idScan && !foreign && (
                 <div className="mt-2">
-                  <IdScanner onScan={onScan} />
+                  <IdScanner onScan={onScan} knownName={knownName} />
                 </div>
               )}
             </div>

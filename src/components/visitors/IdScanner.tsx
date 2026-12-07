@@ -9,6 +9,11 @@ import { createMrzReader, GUIDE, guideBox, looksLikeMrz, type MrzReader } from "
 
 type Props = {
   onScan: (card: IdCardData) => void;
+  /**
+   * Nombre de una visita que ya vino con ese RUT, o null. Con la cédula antigua (su QR no trae el nombre)
+   * evita esperar la MRZ: se busca mientras se lee. Debe ser estable (useCallback): reinicia la cámara.
+   */
+  knownName?: (rut: string) => Promise<{ firstName: string; lastName: string } | null>;
 };
 
 type DetectorLike = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
@@ -39,13 +44,14 @@ const START_MESSAGE =
  * - el QR, con el lector del navegador si existe (Chrome en Android) o con jsqr (Safari). El de la cédula
  *   nueva trae RUT y nombre, y basta; el de la antigua, solo el RUT;
  * - la MRZ (RUT y nombre), con OCR. Un nombre se acepta tras dos lecturas iguales: no tiene dígito de control.
- * Si el QR se lee primero sin el nombre, sigue buscándolo en la MRZ unos segundos o hasta "Usar solo el RUT".
+ * Si el QR se lee primero sin el nombre, sigue buscándolo en la MRZ unos segundos o hasta "Usar solo el RUT";
+ * si ese RUT ya vino (`knownName`), toma el nombre de su último ingreso y termina sin esperar.
  * El lector de la MRZ se empieza a preparar al abrir el formulario, no al tocar el botón.
  * * Ninguna imagen se guarda ni sale del celular. La cámara se apaga al leer, al cerrar o al salir.
  */
 const guide = guideBox();
 
-export function IdScanner({ onScan }: Props) {
+export function IdScanner({ onScan, knownName }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   // * El lector de la MRZ se prepara una vez y sirve para cada escaneo mientras el formulario esté abierto.
@@ -211,6 +217,12 @@ export function IdScanner({ onScan }: Props) {
             } else {
               fromQr = card;
               setQrCard(card);
+              // * Visita frecuente con cédula antigua: su nombre ya está en el historial.
+              knownName?.(card.rut)
+                .then((name) => {
+                  if (name) finish({ ...card, ...name, source: "history" });
+                })
+                .catch(() => {});
               if (reader) {
                 waitFrom = Date.now();
                 setProgress(0);
@@ -242,7 +254,7 @@ export function IdScanner({ onScan }: Props) {
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [open, done, complete]);
+  }, [open, done, complete, knownName]);
 
   return (
     <>

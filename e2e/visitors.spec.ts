@@ -254,11 +254,12 @@ test.describe("visitas: mejoras", () => {
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
     await expect(notification(page, "Ingreso registrado")).toBeVisible();
 
-    // * Vuelve otro día: con su RUT se completan sus datos.
+    // * Vuelve otro día: con su RUT se completan sus datos y la vivienda a la que fue.
     await page.getByLabel("RUT", { exact: true }).fill(rut.replace(/\./g, ""));
     await page.getByLabel("RUT", { exact: true }).blur();
     await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(`${visitor}Frecuente`);
-    await expect(page.getByText(/Visita conocida/)).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Vivienda a la que va" })).toHaveValue(unit.label);
+    await expect(page.getByText(/Visita conocida/)).toContainText(unit.label);
 
     await page.getByRole("link", { name: "Ver el historial y buscar visitas anteriores" }).click();
     await expect(page).toHaveURL(/\/visitas\/historial$/);
