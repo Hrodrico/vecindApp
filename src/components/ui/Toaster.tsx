@@ -32,7 +32,8 @@ export function Toaster() {
           toast:
             "flex w-full items-center gap-3 rounded-2xl border border-border bg-background py-3 pr-11 pl-4 text-sm font-semibold text-foreground shadow-lg",
           success: "border-primary",
-          error: "border-danger",
+          // * El error en rojo, como junto a los formularios (FormMessage).
+          error: "border-danger text-danger",
           icon: "shrink-0",
           content: "min-w-0 flex-1",
           // * Si no cabe en una línea, corta parejo (sin una palabra sola abajo).

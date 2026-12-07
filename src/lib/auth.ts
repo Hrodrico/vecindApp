@@ -110,6 +110,7 @@ export async function finishPasskeySignIn(challengeId: string, credential: Crede
 export async function startPasskeyRegistration(): Promise<RegistrationChallengeResult> {
   const supabase = await createSupabaseClient();
   const { data, error } = await supabase.auth.passkey.startRegistration();
+  if (error?.code === "insufficient_aal") return { ok: false, message: needsTotpCode };
   if (error) return { ok: false, message: "No pudimos iniciar el registro de la passkey." };
   return {
     ok: true,
@@ -136,7 +137,22 @@ export async function listPasskeys(): Promise<PasskeyItem[]> {
 export async function deletePasskey(passkeyId: string): Promise<AuthResult> {
   const supabase = await createSupabaseClient();
   const { error } = await supabase.auth.passkey.delete({ passkeyId });
+  if (error?.code === "insufficient_aal") return { ok: false, message: needsTotpCode };
   return error ? { ok: false, message: "No pudimos quitar la passkey. Recarga la página." } : { ok: true };
+}
+
+const needsTotpCode = "Primero confirma con el código de la app.";
+
+/**
+ * ! Con la app de códigos activa, Supabase exige una sesión verificada con ella (aal2) para agregar o
+ * ! quitar passkeys. Quien entró con la passkey tiene aal1 (la passkey basta para entrar): antes de
+ * ! administrarlas confirma el código de la app.
+ */
+export async function passkeysNeedTotp(): Promise<boolean> {
+  const supabase = await createSupabaseClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims.sub || data.claims.aal === "aal2") return false;
+  return Boolean(await getTotpFactorId());
 }
 
 /**

@@ -27,4 +27,13 @@ describe("PasskeyManager", () => {
     expect(screen.getByText("Este navegador no permite passkeys.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Agregar passkey/ })).not.toBeInTheDocument();
   });
+
+  it("con la app de códigos sin confirmar, pide su código antes de agregar o quitar", () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    render(<PasskeyManager {...props} confirmAction={ok} passkeys={[{ id: "p1", detail: "Aún sin usar" }]} />);
+    expect(screen.getByLabelText("Código de la app")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Quitar passkey 1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Agregar passkey/ })).not.toBeInTheDocument();
+  });
 });
