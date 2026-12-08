@@ -123,6 +123,7 @@ async function HomeContent() {
               <ReservationList
                 items={reservationListItems(mine, now)}
                 emptyText="Tu vivienda no tiene reservas vigentes."
+                emptyHint="Cuando reserves un estacionamiento de visitas, aparecerá aquí."
               />
             </>
           )}

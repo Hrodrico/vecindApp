@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
+import { Select } from "@/components/ui/Select";
 
 type Option = { value: string; label: string };
 
@@ -69,7 +70,7 @@ export function DemoProfileSwitcher({
         <p className="text-xs text-muted">Simula a un usuario mientras no existe el login.</p>
         <label className="block space-y-1 text-sm font-medium">
           <span>Vivienda</span>
-          <select
+          <Select
             name="unitId"
             defaultValue={currentUnitId ?? units[0]?.value}
             disabled={rolesWithoutUnit.includes(role)}
@@ -80,17 +81,17 @@ export function DemoProfileSwitcher({
                 {unit.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="block space-y-1 text-sm font-medium">
           <span>Perfil</span>
-          <select name="role" value={role} onChange={(event) => setRole(event.target.value)} className={selectClass}>
+          <Select name="role" value={role} onChange={(event) => setRole(event.target.value)} className={selectClass}>
             {roles.map((role) => (
               <option key={role.value} value={role.value}>
                 {role.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <button
           type="submit"

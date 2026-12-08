@@ -23,7 +23,7 @@ describe("PasskeyManager", () => {
   it("sin soporte en el navegador no ofrece agregar", () => {
     vi.stubGlobal("PublicKeyCredential", undefined);
     render(<PasskeyManager {...props} passkeys={[]} />);
-    expect(screen.getByText("Aún no tienes passkeys.")).toBeInTheDocument();
+    expect(screen.getByText("Aún no tienes passkeys")).toBeInTheDocument();
     expect(screen.getByText("Este navegador no permite passkeys.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Agregar passkey/ })).not.toBeInTheDocument();
   });

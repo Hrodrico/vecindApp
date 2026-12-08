@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import type { CommunityDirectory, Contact, ContactGroup } from "@/types/content";
 import { ActionForm } from "@/components/ui/ActionForm";
-import { PencilIcon, PlusIcon } from "@/components/ui/icons";
+import { PencilIcon, PlusIcon, UsersIcon } from "@/components/ui/icons";
 import { ReorderList } from "@/components/ui/ReorderList";
 import { DirectoryForm } from "./DirectoryForm";
 import type { DirectoryActions, DirectoryField } from "./types";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Props = {
   directory: CommunityDirectory;
@@ -37,7 +38,14 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
         <h2 id="directorio-contactos" className="text-lg font-semibold">
           Contactos
         </h2>
-        {directory.groups.length === 0 && <p className="text-muted">Aún no hay grupos en el directorio.</p>}
+        {directory.groups.length === 0 && (
+          <EmptyState
+            size="compact"
+            icon={<UsersIcon />}
+            title="Aún no hay grupos en el directorio"
+            description="Los grupos (ej: Comité, Conserjería) ordenan los contactos que ven los vecinos."
+          />
+        )}
         {directory.groups.map((group) => (
           <GroupCard
             key={group.id}
@@ -258,13 +266,7 @@ function GroupCard({
               </div>
             ),
             details: (
-              <Panel
-                label="Editar"
-                name={contact.name}
-                kind="edit"
-                // * A la izquierda de las flechas (2 de 44 px más su espacio); sin flechas, en el borde.
-                position={group.contacts.length > 1 ? "top-3 right-26" : "top-3 right-0"}
-              >
+              <Panel label="Editar" name={contact.name} kind="edit" position="top-3 right-0">
                 <DirectoryForm
                   action={actions.saveContact}
                   hidden={{ id: contact.id, groupId: group.id }}

@@ -106,7 +106,7 @@ export async function startMaintenanceAction(
   });
   if (!parsed.ok) return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };
   const id = await createMaintenanceRequest(parsed.input, { id: session.resident.id, name: session.resident.name });
-  // * Una urgente se avisa al tiro a la administración.
+  // * Una urgente se avisa de inmediato a la administración.
   if (parsed.input.priority === "urgent" && (await getEnabledFeatures()).maintenanceEmails) {
     await emailMaintenance(
       await getAdministrationEmails(),

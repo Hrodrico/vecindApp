@@ -218,7 +218,7 @@ create policy "todos comentan publicaciones publicadas" on public.wall_comments
     community_id = (select public.current_community_id())
     and exists (select 1 from public.wall_posts p where p.id = post_id and p.published_at is not null)
   );
--- * Se publican al tiro. El autor borra el suyo si se equivocó; el comité y la administración, si es ofensivo.
+-- * Se publican de inmediato. El autor borra el suyo si se equivocó; el comité y la administración, si es ofensivo.
 create policy "el autor y la moderación borran comentarios" on public.wall_comments
   for delete to authenticated
   using (

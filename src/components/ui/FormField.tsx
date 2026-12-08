@@ -13,6 +13,7 @@ import type {
 } from "react";
 import { MailIcon, SmartphoneIcon, WarningCircleFillIcon } from "./icons";
 import { useRequiredField } from "./useRequiredField";
+import { Select } from "./Select";
 
 type FieldProps = {
   id: string;
@@ -172,7 +173,7 @@ export function SelectField({
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
-      <select
+      <Select
         id={id}
         aria-invalid={required.error ? true : undefined}
         aria-describedby={describedBy(id, required.error, hint)}
@@ -188,7 +189,7 @@ export function SelectField({
         {...select}
       >
         {children}
-      </select>
+      </Select>
       <FieldText id={id} error={required.error} hint={hint} />
     </div>
   );

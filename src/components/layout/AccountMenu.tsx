@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
+import { Select } from "@/components/ui/Select";
 
 type Option = { value: string; label: string };
 
@@ -88,13 +89,13 @@ export function AccountMenu({
           <form action={unitAction} onSubmit={close} className="space-y-2">
             <label className="block space-y-1 text-sm font-medium">
               <span>Vivienda</span>
-              <select name="unitId" defaultValue={currentUnitId} className={selectClass}>
+              <Select name="unitId" defaultValue={currentUnitId} className={selectClass}>
                 {units.map((unit) => (
                   <option key={unit.value} value={unit.value}>
                     {unit.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <button type="submit" className={`${buttonClass} bg-primary text-primary-foreground`}>
               Cambiar de vivienda

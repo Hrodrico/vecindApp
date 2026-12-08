@@ -124,7 +124,8 @@ async function VisitorsContent() {
         </p>
         <VisitorEntryList
           items={visitorEntryItems(entries, units, now, { withRut: false, reservations, audience: "resident" })}
-          emptyText="Conserjería no ha registrado visitas a tu vivienda en estos días."
+          emptyText="Sin visitas en los últimos días."
+          emptyHint="Cuando conserjería registre una visita a tu vivienda, la verás aquí."
         />
       </section>
     </>

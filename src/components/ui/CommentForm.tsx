@@ -18,7 +18,7 @@ type Props = {
   submitLabel?: string;
 };
 
-/** Un mensaje corto que se publica al tiro: comentarios del muro, preguntas de mantención. */
+/** Un mensaje corto que se publica de inmediato: comentarios del muro, preguntas de mantención. */
 export function CommentForm({
   id,
   fields,

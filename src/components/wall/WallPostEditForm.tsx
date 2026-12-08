@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { FormatHint } from "./FormatHint";
 import type { FormState } from "./types";
 import { TextField } from "@/components/ui/FormField";
+import { Select } from "@/components/ui/Select";
 
 type Option = { value: string; label: string };
 
@@ -57,14 +58,14 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
         <label htmlFor="edit-tag" className={labelClass}>
           Etiqueta <span className="font-normal text-muted">(opcional)</span>
         </label>
-        <select id="edit-tag" name="tagId" defaultValue={post.tagId ?? ""} className={`${fieldClass} h-12`}>
+        <Select id="edit-tag" name="tagId" defaultValue={post.tagId ?? ""} className={`${fieldClass} h-12`}>
           <option value="">Sin etiqueta</option>
           {tags.map((tag) => (
             <option key={tag.value} value={tag.value}>
               {tag.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div aria-live="polite">

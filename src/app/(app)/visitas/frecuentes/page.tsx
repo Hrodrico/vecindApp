@@ -162,7 +162,7 @@ async function UnitView({ session, unitId, unitLabel }: { session: Session; unit
               action={requestFrequentVisitorAction}
               unit={{ id: unitId }}
               relationOptions={frequentRelationOptions}
-              hint="Queda pendiente hasta que la administración la apruebe; te avisamos por correo. Dar de baja una visita o quitar una patente rige al tiro."
+              hint="Queda pendiente hasta que la administración la apruebe; te avisamos por correo. Dar de baja una visita o quitar una patente rige de inmediato."
               submitLabel="Pedir visita frecuente"
               idPrefix="frequent"
             />

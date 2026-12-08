@@ -8,7 +8,7 @@ type Props = {
 
 /**
  * Filtro del muro por etiqueta: "Todo", "Navidad", "Avisos"… (cada uno muestra todos los años).
- * * La etiqueta tocada se marca al tiro, mientras la grilla muestra su esqueleto (PendingNavigation).
+ * * La etiqueta tocada se marca de inmediato, mientras la grilla muestra su esqueleto (PendingNavigation).
  */
 export function TagFilter({ items }: Props) {
   const target = usePendingTarget();

@@ -8,6 +8,7 @@ import { notify } from "@/components/ui/notify";
 import type { RegistrationChallengeResult } from "@/lib/webauthn";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
 import { FieldError } from "@/components/ui/FormField";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export type PasskeyRow = {
   id: string;
@@ -72,7 +73,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">Aún no tienes passkeys.</p>
+        <EmptyState size="compact" icon={<FingerprintIcon />} title="Aún no tienes passkeys" />
       )}
       {confirmAction ? (
         <TotpCodeForm

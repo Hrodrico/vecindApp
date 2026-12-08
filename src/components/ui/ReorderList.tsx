@@ -11,7 +11,7 @@ export type ReorderItem = {
   key: string;
   /** Para las flechas ("Subir a Ana") y el aviso al lector de pantalla ("Ana subido"). */
   name: string;
-  /** Lo que va junto a las flechas (nombre y datos). */
+  /** Lo que va a la derecha de las flechas (nombre y datos). */
   summary: ReactNode;
   /** Lo que va debajo (ej: el panel para editar). */
   details?: ReactNode;
@@ -100,8 +100,8 @@ export function ReorderList({ items, action, className }: Props) {
         {ordered.map((item, index) => (
           // * relative: el botón de editar de quien usa la lista puede ir a la derecha de la fila (ej: el directorio).
           <li key={item.key} data-reorder-key={item.key} className="relative space-y-2 py-3 last:pb-0">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">{item.summary}</div>
+            {/* * Las flechas a la izquierda; a la derecha queda libre para el botón de editar de quien usa la lista. */}
+            <div className="flex items-start gap-3">
               {/* * Con un solo elemento no hay nada que ordenar: sin flechas. */}
               {ordered.length > 1 && (
                 <form action={formAction} className="flex shrink-0 gap-2">
@@ -132,6 +132,7 @@ export function ReorderList({ items, action, className }: Props) {
                   })}
                 </form>
               )}
+              <div className="min-w-0 flex-1">{item.summary}</div>
             </div>
             {item.details}
           </li>

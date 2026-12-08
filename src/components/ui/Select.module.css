@@ -1,0 +1,85 @@
+/* * Base: sin la flecha del sistema; el chevron y su línea los pone `Select` encima, a la derecha. */
+.select {
+  appearance: none;
+  padding-inline-end: 3.75rem;
+  text-overflow: ellipsis;
+}
+
+/* * Lista propia (Chrome, Edge y Safari 27): el navegador sigue manejando teclado, foco y accesibilidad. */
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* * La lista propia pone el texto arriba: se centra como en el resto de los campos. */
+  .select {
+    display: flex;
+    align-items: center;
+  }
+
+  .select::picker-icon {
+    display: none;
+  }
+
+  .select::picker(select) {
+    margin-block: 0.375rem;
+    max-block-size: min(20rem, 60dvh);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+    padding: 0;
+    overflow: auto;
+  }
+
+  .select option {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+  }
+
+  .select option + option {
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .select option:hover,
+  .select option:focus-visible {
+    background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+    outline: none;
+  }
+
+  .select option:checked {
+    font-weight: 600;
+    background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  }
+
+  .select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--color-primary);
+  }
+
+  .select option:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* * Abierta, el chevron mira hacia arriba (donde existe `:open`; si no, la regla se ignora). */
+.wrap:has(.select:open) .chevron {
+  rotate: 180deg;
+}
+
+.chevron {
+  transition: rotate 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

@@ -7,6 +7,9 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { SearchField } from "@/components/ui/SearchField";
 import type { ActionResult } from "@/components/ui/action-result";
 import { ClearableInput } from "@/components/ui/ClearableInput";
+import { Select } from "@/components/ui/Select";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { BadgeIcon, SearchIcon } from "@/components/ui/icons";
 
 export type VisitorEntryItem = {
   id: string;
@@ -39,6 +42,8 @@ export type VisitorExitState = ActionResult;
 type Props = {
   items: VisitorEntryItem[];
   emptyText: string;
+  /** Detalle bajo el título del vacío (qué pasará o qué puede hacer la persona). */
+  emptyHint?: string;
   /** Server Action que recibe `id` y registra la salida. Sin ella, la lista es solo de lectura. */
   exitAction?: (state: VisitorExitState, formData: FormData) => Promise<VisitorExitState>;
   /** Nombre del buscador sobre la lista (ej: para registrar una salida rápido). Sin él, no hay buscador. */
@@ -63,6 +68,7 @@ const noAction = async (state: VisitorExitState) => state;
 export function VisitorEntryList({
   items,
   emptyText,
+  emptyHint,
   exitAction,
   searchLabel,
   extendAction,
@@ -83,9 +89,16 @@ export function VisitorEntryList({
       )}
 
       {shown.length === 0 ? (
-        <p className="text-sm text-muted">
-          {items.length === 0 ? emptyText : "Ninguna visita coincide con la búsqueda."}
-        </p>
+        items.length === 0 ? (
+          <EmptyState size="compact" icon={<BadgeIcon />} title={emptyText} description={emptyHint} />
+        ) : (
+          <EmptyState
+            size="compact"
+            icon={<SearchIcon />}
+            title="Ninguna visita coincide con la búsqueda"
+            description="Revisa la patente, el nombre o el RUT, o busca con menos palabras."
+          />
+        )
       ) : (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-background">
           {shown.map((item) => (
@@ -179,10 +192,11 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
             <label htmlFor={`${fieldId}-hours`} className="mb-1 block text-sm font-semibold">
               Horas
             </label>
-            <select
+            <Select
               id={`${fieldId}-hours`}
               name="hours"
               defaultValue={options[0]?.value}
+              wrapperClassName="inline-block"
               className="h-11 rounded-xl border border-border bg-background px-3 text-base"
             >
               {options.map((option) => (
@@ -190,7 +204,7 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="min-w-48 flex-1">
             <label htmlFor={`${fieldId}-note`} className="mb-1 block text-sm font-semibold">

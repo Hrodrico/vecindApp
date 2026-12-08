@@ -258,7 +258,7 @@ export async function setWallLikeAction(formData: FormData): Promise<void> {
   refresh();
 }
 
-/** Todos los perfiles comentan. Se publica al tiro: la moderación es después. */
+/** Todos los perfiles comentan. Se publica de inmediato: la moderación es después. */
 export async function addWallCommentAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
   if (!session) return off;

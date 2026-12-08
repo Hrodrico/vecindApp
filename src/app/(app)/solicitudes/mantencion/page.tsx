@@ -145,6 +145,11 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
         <MaintenanceList
           items={maintenanceListItems(requests, units, now)}
           emptyText={filter === "pending" ? "No hay solicitudes pendientes." : "No hay solicitudes con estos filtros."}
+          emptyHint={
+            filter === "pending"
+              ? "Si ves algo que arreglar en el condominio o en tu vivienda, repórtalo."
+              : "Prueba con otro estado o tipo."
+          }
         />
       </PendingContent>
 
