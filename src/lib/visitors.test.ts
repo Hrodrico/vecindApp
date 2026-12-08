@@ -39,7 +39,7 @@ const fields: VisitorFormFields = {
 describe("parseVisitorEntry", () => {
   it("el teléfono se pide según el condominio: oculto no se guarda, obligatorio no puede ir vacío", () => {
     const required = parseVisitorEntry(fields, { ...context, phone: "required" });
-    expect(required.ok || required.fieldErrors.phone).toBe("Escribe el teléfono.");
+    expect(required.ok || required.fieldErrors.phone).toBe("Este campo es requerido");
     const hidden = parseVisitorEntry({ ...fields, phone: "9 1234 5678" }, { ...context, phone: "hidden" });
     expect(hidden.ok && hidden.input.phone).toBeUndefined();
     const optional = parseVisitorEntry({ ...fields, phone: "912345678" }, context);
@@ -50,7 +50,7 @@ describe("parseVisitorEntry", () => {
     const parsed = parseVisitorEntry({ ...fields, rut: "aab 123456", foreignDocument: "on" }, context);
     expect(parsed).toMatchObject({ ok: true, input: { foreignId: "AAB123456" } });
     if (parsed.ok) expect(parsed.input.rut).toBeUndefined();
-    expect(parseVisitorEntry({ ...fields, rut: "", foreignDocument: "on" }, context)).toMatchObject({
+    expect(parseVisitorEntry({ ...fields, rut: "x", foreignDocument: "on" }, context)).toMatchObject({
       ok: false,
       fieldErrors: { rut: expect.stringContaining("pasaporte") },
     });
@@ -91,8 +91,8 @@ describe("parseVisitorEntry", () => {
   it.each([
     [{ unitId: "casa-9" }, "unitId", "vivienda"],
     [{ kind: "otro" }, "kind", "tipo"],
-    [{ firstName: " " }, "firstName", "nombre"],
-    [{ lastName: "" }, "lastName", "apellido"],
+    [{ firstName: " " }, "firstName", "requerido"],
+    [{ lastName: "" }, "lastName", "requerido"],
     [{ rut: "12.345.678-9" }, "rut", "RUT"],
     [{ phone: "abc" }, "phone", "dígitos"],
     [{ phone: "97148575" }, "phone", "dígitos"],

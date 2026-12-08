@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { controlClass, TextField } from "@/components/ui/FormField";
+import { controlClass, FieldError, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
 import { phoneInput } from "@/lib/contact";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -57,11 +57,7 @@ export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPref
                 aria-describedby={error ? `${id}-error` : undefined}
                 className={`${controlClass(error)} h-auto py-3`}
               />
-              {error && (
-                <p id={`${id}-error`} className="mt-1 text-sm font-medium text-danger">
-                  {error}
-                </p>
-              )}
+              {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
             </div>
           );
         }
@@ -109,7 +105,7 @@ export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPref
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
       >
         {pending ? "Guardando…" : submitLabel}
       </button>

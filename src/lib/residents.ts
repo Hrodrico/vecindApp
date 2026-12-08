@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { documentSchema, optionalEmailSchema, optionalMobileSchema, personNameSchema } from "@/lib/form-schemas";
+import {
+  documentSchema,
+  optionalEmailSchema,
+  optionalMobileSchema,
+  personNameSchema,
+  REQUIRED_MESSAGE,
+  requiredEnum,
+} from "@/lib/form-schemas";
 import { can, requiresUnit, roles } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
 import type {
@@ -154,10 +161,10 @@ export function secureLoginOffNotice(key: "loginPasskey" | "loginTotp", usage: S
 
 /** Celular que la persona cambia en Mi Perfil: obligatorio (conserjería lo usa para avisarle), "9 1234 5678". */
 export function parseOwnPhone(value: string): { ok: true; phone: string } | { ok: false; message: string } {
-  if (!value.trim()) return { ok: false, message: "Escribe tu celular." };
+  if (!value.trim()) return { ok: false, message: REQUIRED_MESSAGE };
   const parsed = optionalMobileSchema.safeParse(value);
   if (!parsed.success || !parsed.data)
-    return { ok: false, message: parsed.error?.issues[0]?.message ?? "Escribe tu celular." };
+    return { ok: false, message: parsed.error?.issues[0]?.message ?? REQUIRED_MESSAGE };
   return { ok: true, phone: parsed.data };
 }
 
@@ -201,7 +208,7 @@ export const personSchema = z.object({
   name: personNameSchema("nombre", MAX_PERSON_NAME),
   email: optionalEmailSchema,
   phone: optionalMobileSchema,
-  role: z.enum(roles as [ResidentRole, ...ResidentRole[]], { error: "Elige un perfil." }),
+  role: requiredEnum(roles as [ResidentRole, ...ResidentRole[]], "Elige un perfil."),
 });
 
 /**

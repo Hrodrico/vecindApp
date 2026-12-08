@@ -89,7 +89,7 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
       <button
         type="submit"
         disabled={!changed || pending}
-        className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? "Guardando…" : "Guardar orden"}
       </button>

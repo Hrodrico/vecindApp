@@ -24,11 +24,17 @@ test.describe("mi perfil", () => {
 
     // * Se llega desde el menú de la cuenta (o el panel "Demo").
     await page.getByRole("banner").locator("summary").click();
-    await page.getByRole("link", { name: "Mi perfil" }).click();
+    await page.getByRole("link", { name: "Ver perfil" }).click();
     await expect(page).toHaveURL(/\/perfil$/);
     await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
 
+    // * Vacío no se envía: en vez del globo del navegador, el error bajo el campo.
     const field = page.getByLabel("Celular");
+    await field.fill("");
+    await page.getByRole("button", { name: "Guardar celular" }).click();
+    await expect(field).toHaveAccessibleDescription(/Este campo es requerido/);
+    await expect(field).toBeFocused();
+
     await field.fill(phone.replace(/ /g, ""));
     await page.getByRole("button", { name: "Guardar celular" }).click();
     await expect(notification(page, `Celular cambiado a ${phone}`)).toBeVisible();

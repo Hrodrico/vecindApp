@@ -26,7 +26,7 @@ export function ConfirmForm({ action, fields, text, button }: Props) {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:w-auto"
       >
         {button}
       </button>

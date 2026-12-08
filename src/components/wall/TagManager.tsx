@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { ClearableInput } from "@/components/ui/ClearableInput";
+import { InlineField } from "@/components/ui/FormField";
 
 export type TagManagerItem = {
   id: string;
@@ -33,7 +33,7 @@ const intent = {
 
 const fieldClass = "h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base";
 const primaryButton =
-  "min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100 disabled:opacity-50";
+  "min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100 disabled:opacity-50 hover:opacity-90";
 const secondaryButton =
   "inline-flex min-h-11 cursor-pointer list-none items-center rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface disabled:opacity-50 [&::-webkit-details-marker]:hidden";
 
@@ -54,21 +54,19 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
         <label htmlFor="tag-new" className="block text-sm font-semibold">
           Nueva etiqueta
         </label>
-        <div className="flex gap-2">
-          <ClearableInput
-            id="tag-new"
-            wrapperClassName="min-w-0 flex-1"
-            clearLabel="Borrar el nombre"
-            name="name"
-            required
-            maxLength={maxLength}
-            placeholder="Ej: Navidad"
-            className={fieldClass}
-          />
+        <InlineField
+          id="tag-new"
+          clearLabel="Borrar el nombre"
+          name="name"
+          required
+          maxLength={maxLength}
+          placeholder="Ej: Navidad"
+          inputClassName={fieldClass}
+        >
           <button type="submit" disabled={pending} className={`${primaryButton} shrink-0`}>
             Crear
           </button>
-        </div>
+        </InlineField>
       </form>
 
       <FormMessage state={state} variant="boxed" />
@@ -92,25 +90,25 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
                   <summary aria-label={`Editar el nombre de ${tag.name}`} className={secondaryButton}>
                     Editar
                   </summary>
-                  <form action={formAction} className="mt-2 flex gap-2">
+                  <form action={formAction} className="mt-2">
                     <input type="hidden" name="id" value={tag.id} />
                     <input type="hidden" name="intent" value={intent.rename} />
                     <label htmlFor={`tag-${tag.id}`} className="sr-only">
                       Nuevo nombre de {tag.name}
                     </label>
-                    <ClearableInput
+                    <InlineField
                       id={`tag-${tag.id}`}
-                      wrapperClassName="min-w-0 flex-1"
                       clearLabel="Borrar el nombre"
                       name="name"
                       required
                       maxLength={maxLength}
                       defaultValue={tag.name}
-                      className={fieldClass}
-                    />
-                    <button type="submit" disabled={pending} className={`${primaryButton} shrink-0`}>
-                      Guardar
-                    </button>
+                      inputClassName={fieldClass}
+                    >
+                      <button type="submit" disabled={pending} className={`${primaryButton} shrink-0`}>
+                        Guardar
+                      </button>
+                    </InlineField>
                   </form>
                 </details>
 

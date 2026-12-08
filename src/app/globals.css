@@ -206,3 +206,22 @@ body {
     transition-duration: 100ms;
   }
 }
+
+/*
+ * * En computador, la mano en todo lo que se puede tocar (Tailwind 4 deja la flecha en los botones) y la
+ * * señal de "no disponible" en lo deshabilitado: así se ve igual en toda la app.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="date"], [type="time"]):not(:disabled),
+  label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+}

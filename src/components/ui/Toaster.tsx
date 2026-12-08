@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { Toaster as SonnerToaster } from "sonner";
-import { AlertCircleIcon, CheckCircleIcon, CloseIcon } from "@/components/ui/icons";
+import { CheckCircleIcon, CloseIcon, WarningCircleFillIcon } from "@/components/ui/icons";
 
 /**
  * Donde aparecen las notificaciones (`notify`), una sola vez en el layout raíz. Con los tokens del tema
@@ -22,7 +22,7 @@ export function Toaster() {
       mobileOffset={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       icons={{
         success: <CheckCircleIcon className="h-5 w-5 text-primary" />,
-        error: <AlertCircleIcon className="h-5 w-5 text-danger" />,
+        error: <WarningCircleFillIcon className="h-5 w-5 text-danger" />,
         close: <CloseIcon className="h-4 w-4" />,
       }}
       toastOptions={{

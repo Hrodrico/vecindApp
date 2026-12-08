@@ -33,7 +33,7 @@ export function MaintenanceConfirmation({ requestId, days, action }: Props) {
         <input type="hidden" name="ok" value="true" />
         <button
           type="submit"
-          className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground sm:w-auto"
+          className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
         >
           Sí, quedó resuelto
         </button>
@@ -59,7 +59,7 @@ export function MaintenanceConfirmation({ requestId, days, action }: Props) {
           <button
             type="submit"
             disabled={pending}
-            className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger disabled:opacity-50 sm:w-auto"
+            className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger hover:bg-danger/10 disabled:opacity-50 sm:w-auto"
           >
             {pending ? "Enviando…" : "Reabrir la solicitud"}
           </button>

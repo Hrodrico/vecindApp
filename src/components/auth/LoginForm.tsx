@@ -1,8 +1,10 @@
 "use client";
 
+import { MailIcon } from "@/components/ui/icons";
+import { REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import { useActionState, useState, type FormEvent } from "react";
 import { normalizeEmail } from "@/lib/contact";
-import { controlClass } from "@/components/ui/FormField";
+import { controlClass, FieldError } from "@/components/ui/FormField";
 import { CodeInput } from "./CodeInput";
 import { ClearableInput } from "@/components/ui/ClearableInput";
 
@@ -29,7 +31,7 @@ type Props = {
 
 /** Error del correo antes de enviarlo (misma regla que el servidor: `normalizeEmail`). */
 export function emailError(value: string): string | undefined {
-  if (!value.trim()) return "Escribe tu correo.";
+  if (!value.trim()) return REQUIRED_MESSAGE;
   if (!normalizeEmail(value)) return "Revisa el correo: debe ser como nombre@correo.cl.";
   return undefined;
 }
@@ -73,30 +75,36 @@ export function LoginForm({ action }: Props) {
           <label htmlFor="login-email" className="mb-1 block text-sm font-semibold">
             Correo
           </label>
-          <ClearableInput
-            id="login-email"
-            clearLabel="Borrar el correo"
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            inputMode="email"
-            defaultValue={state.email}
-            aria-invalid={fieldError ? true : undefined}
-            aria-describedby={fieldError ? "login-email-error" : undefined}
-            onBlur={(e) => {
-              if (e.target.value.trim()) setLocalError(emailError(e.target.value));
-            }}
-            onChange={(e) => {
-              setEditedAfter(state);
-              if (localError) setLocalError(emailError(e.target.value));
-            }}
-            className={controlClass(fieldError)}
-          />
+          <div className="relative">
+            <MailIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3 z-10 h-5 w-5 -translate-y-1/2 text-muted"
+            />
+            <ClearableInput
+              id="login-email"
+              clearLabel="Borrar el correo"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              inputMode="email"
+              defaultValue={state.email}
+              aria-invalid={fieldError ? true : undefined}
+              aria-describedby={fieldError ? "login-email-error" : undefined}
+              onBlur={(e) => {
+                if (e.target.value.trim()) setLocalError(emailError(e.target.value));
+              }}
+              onChange={(e) => {
+                setEditedAfter(state);
+                if (localError) setLocalError(emailError(e.target.value));
+              }}
+              className={`${controlClass(fieldError)} pl-10`}
+            />
+          </div>
           {fieldError && (
-            <p id="login-email-error" role="alert" className="mt-1 text-sm font-medium text-danger">
-              {fieldError}
-            </p>
+            <div role="alert">
+              <FieldError id="login-email-error">{fieldError}</FieldError>
+            </div>
           )}
         </div>
       ) : (
@@ -115,9 +123,9 @@ export function LoginForm({ action }: Props) {
       <div aria-live="polite">
         {/* * En el paso del correo, el error va bajo el campo. */}
         {state.error && !emailStep ? (
-          <p role="alert" className="font-semibold text-danger">
-            {state.error}
-          </p>
+          <div role="alert">
+            <FieldError>{state.error}</FieldError>
+          </div>
         ) : (
           state.notice && (
             <p role="status" className="font-semibold text-primary">

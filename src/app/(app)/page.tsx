@@ -102,7 +102,7 @@ async function HomeContent() {
         <section aria-labelledby="estacionamientos" className="space-y-3">
           <Link
             href={!unit && can(resident.role, "parking:view-all") ? PARKING_OCCUPANCY_HREF : moduleHrefs.parking}
-            className="flex items-center gap-4 rounded-3xl bg-primary p-5 text-primary-foreground transition active:scale-[0.98] motion-reduce:active:scale-100"
+            className="flex items-center gap-4 rounded-3xl bg-primary p-5 text-primary-foreground transition hover:opacity-90 active:scale-[0.98] motion-reduce:active:scale-100"
           >
             <ParkingIcon className="h-10 w-10 shrink-0" />
             <span className="flex-1">

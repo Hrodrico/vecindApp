@@ -118,7 +118,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
         </div>
         <button
           type="submit"
-          className="h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100"
+          className="h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 motion-reduce:active:scale-100"
         >
           Buscar
         </button>

@@ -43,7 +43,7 @@ describe("LoginForm", () => {
     const input = screen.getByLabelText("Correo");
     fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Escribe tu correo.");
+    expect(input).toHaveAccessibleDescription("Este campo es requerido");
 
     fireEvent.change(input, { target: { value: "vecina@correo" } });
     fireEvent.blur(input);

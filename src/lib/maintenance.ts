@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requiredText } from "@/lib/form-schemas";
+import { REQUIRED_MESSAGE, requiredChoice, requiredEnum, requiredText } from "@/lib/form-schemas";
 import type {
   MaintenanceInput,
   MaintenancePriority,
@@ -122,9 +122,9 @@ export function parseMaintenanceRequest(
   const schema = z.object({
     title: requiredText("título", MAX_TITLE),
     description: z.string().trim().max(MAX_DESCRIPTION, `Como máximo ${MAX_DESCRIPTION} caracteres.`),
-    category: z.string().refine((id) => context.categories.some((c) => c.id === id), "Elige una categoría."),
-    priority: z.enum(["normal", "urgent"], { error: "Elige la prioridad." }),
-    scope: z.enum(["common", "unit"], { error: "Indica si es de un espacio común o de una vivienda." }),
+    category: requiredChoice((id) => context.categories.some((c) => c.id === id), "Elige una categoría."),
+    priority: requiredEnum(["normal", "urgent"], "Elige la prioridad."),
+    scope: requiredEnum(["common", "unit"], "Indica si es de un espacio común o de una vivienda."),
   });
   const parsed = schema.safeParse(fields);
   const fieldErrors: MaintenanceFieldErrors = {};
@@ -135,7 +135,8 @@ export function parseMaintenanceRequest(
     }
   }
   // * La vivienda se valida aparte y siempre: depende del tipo elegido.
-  if (fields.scope === "unit" && !context.unitIds.includes(fields.unitId)) fieldErrors.unitId = "Elige la vivienda.";
+  if (fields.scope === "unit" && !context.unitIds.includes(fields.unitId))
+    fieldErrors.unitId = fields.unitId ? "Elige la vivienda." : REQUIRED_MESSAGE;
   const first = Object.values(fieldErrors)[0];
   if (!parsed.success || first) return { ok: false, message: first ?? "Revisa los datos.", fieldErrors };
   const { title, description, category, priority, scope } = parsed.data;

@@ -7,6 +7,8 @@ import type { ParkingReservation } from "@/types/content";
 import type { ParkingRules, ParkingSpot } from "@/types/site";
 import { AccessibleIcon } from "@/components/ui/icons";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { FieldError } from "@/components/ui/FormField";
+import { useRequiredField } from "@/components/ui/useRequiredField";
 import type { ActionResult } from "@/components/ui/action-result";
 
 /** Resultado de reservar (ver `ActionResult`). */
@@ -39,6 +41,7 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
   const durations = durationOptions(rules);
 
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  const terms = useRequiredField();
   const [date, setDate] = useState(days[0] ?? today);
   const [startChoice, setStart] = useState<string>();
   const [duration, setDuration] = useState(Math.min(DEFAULT_DURATION, durations.at(-1) ?? DEFAULT_DURATION));
@@ -160,18 +163,25 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
       </fieldset>
 
       {selectedSpot?.accessible && (
-        <label className="flex items-start gap-3 rounded-xl border border-accent bg-accent/20 p-3 text-sm">
-          <input
-            type="checkbox"
-            name="acceptsAccessibleTerms"
-            required
-            className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-          />
-          <span>
-            {selectedSpot.label} es para personas con discapacidad. Me comprometo a mover mi vehículo si llega alguien
-            que lo necesite.
-          </span>
-        </label>
+        <div>
+          <label className="flex items-start gap-3 rounded-xl border border-accent bg-accent/20 p-3 text-sm">
+            <input
+              type="checkbox"
+              name="acceptsAccessibleTerms"
+              required
+              aria-invalid={terms.error ? true : undefined}
+              aria-describedby={terms.error ? "accessible-terms-error" : undefined}
+              onInvalid={terms.onInvalid}
+              onChange={terms.clear}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+            />
+            <span>
+              {selectedSpot.label} es para personas con discapacidad. Me comprometo a mover mi vehículo si llega alguien
+              que lo necesite.
+            </span>
+          </label>
+          {terms.error && <FieldError id="accessible-terms-error">{terms.error}</FieldError>}
+        </div>
       )}
 
       <FormMessage state={state} reserveSpace />

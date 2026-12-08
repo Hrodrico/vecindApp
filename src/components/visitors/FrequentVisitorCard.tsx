@@ -152,7 +152,7 @@ function PlateForm({ id, action }: { id: string; action: ResultAction }) {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:w-auto"
       >
         Agregar patente
       </button>
@@ -195,7 +195,7 @@ function ReviewForm({
           name="decision"
           value="approve"
           disabled={pending}
-          className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50"
+          className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {isPending ? "Aprobar" : "Aprobar patentes"}
         </button>
@@ -204,7 +204,7 @@ function ReviewForm({
           name="decision"
           value="reject"
           disabled={pending}
-          className="min-h-11 rounded-full border border-border px-6 font-semibold disabled:opacity-50"
+          className="min-h-11 rounded-full border border-border px-6 font-semibold hover:border-primary disabled:opacity-50"
         >
           {isPending ? "Rechazar" : "Rechazar patentes"}
         </button>

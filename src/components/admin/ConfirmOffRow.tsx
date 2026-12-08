@@ -45,7 +45,7 @@ export function ConfirmOffRow({ item, toggleAction }: Props) {
               <input type="hidden" name="enabled" value="false" />
               <button
                 type="submit"
-                className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50"
+                className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
                 Apagar
               </button>

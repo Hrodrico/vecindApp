@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { FormatHint } from "./FormatHint";
 import type { FormState } from "./types";
-import { ClearableInput } from "@/components/ui/ClearableInput";
+import { TextField } from "@/components/ui/FormField";
 
 type Option = { value: string; label: string };
 
@@ -29,20 +29,15 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="id" value={post.id} />
-      <div>
-        <label htmlFor="edit-title" className={labelClass}>
-          Título
-        </label>
-        <ClearableInput
-          id="edit-title"
-          clearLabel="Borrar el título"
-          name="title"
-          required
-          maxLength={maxTitle}
-          defaultValue={post.title}
-          className={`${fieldClass} h-12`}
-        />
-      </div>
+      <TextField
+        id="edit-title"
+        label="Título"
+        clearLabel="Borrar el título"
+        name="title"
+        required
+        maxLength={maxTitle}
+        defaultValue={post.title}
+      />
       <div>
         <label htmlFor="edit-body" className={labelClass}>
           Texto <span className="font-normal text-muted">(opcional)</span>

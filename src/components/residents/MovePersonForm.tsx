@@ -107,7 +107,7 @@ export function MovePersonForm({
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {pending ? "Guardando…" : "Cambiar de vivienda"}
       </button>

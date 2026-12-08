@@ -70,7 +70,7 @@ export function RemovePhotosForm({ postId, photos, action }: Props) {
       <button
         type="submit"
         disabled={!selected.length}
-        className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {selected.length === 0
           ? "Marca al menos una foto"

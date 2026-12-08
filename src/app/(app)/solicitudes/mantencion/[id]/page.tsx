@@ -110,7 +110,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
                 <p>¿Ya no hace falta? Quedará descartada y se conserva en el historial.</p>
                 <button
                   type="submit"
-                  className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger sm:w-auto"
+                  className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger hover:bg-danger/10 sm:w-auto"
                 >
                   Retirar la solicitud
                 </button>
@@ -178,7 +178,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
                     <p>Queda resuelta sin esperar la confirmación de quien la reportó.</p>
                     <button
                       type="submit"
-                      className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground sm:w-auto"
+                      className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
                     >
                       Cerrar definitivamente
                     </button>

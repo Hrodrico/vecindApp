@@ -94,7 +94,7 @@ export function DemoProfileSwitcher({
         </label>
         <button
           type="submit"
-          className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100"
+          className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 motion-reduce:active:scale-100"
         >
           Cambiar
         </button>
@@ -103,7 +103,7 @@ export function DemoProfileSwitcher({
           onClick={() => details.current?.removeAttribute("open")}
           className="flex min-h-11 w-full items-center justify-center rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface"
         >
-          Mi perfil
+          Ver perfil
         </Link>
         {/* * El interruptor no envía el formulario: es type="button". */}
         {themeToggle && (

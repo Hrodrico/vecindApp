@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { useResultAction } from "@/components/ui/useNotifyResult";
+import { FieldError } from "@/components/ui/FormField";
 import { CodeInput } from "./CodeInput";
 
 type Props = {
@@ -39,9 +40,9 @@ export function TotpCodeForm({ action, id, label, help, submitLabel, pendingLabe
         )}
         <CodeInput id={id} name="code" describedBy={help ? `${id}-help` : undefined} invalid={Boolean(error)} />
         {error && (
-          <p role="alert" className="mt-2 text-sm font-medium text-danger">
-            {error}
-          </p>
+          <div role="alert" className="mt-1">
+            <FieldError>{error}</FieldError>
+          </div>
         )}
       </div>
       <button

@@ -44,7 +44,7 @@ export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props)
               href={event.linkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+              className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               Inscribirse o más información
             </a>

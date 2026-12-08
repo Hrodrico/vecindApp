@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { AccountMenu } from "./AccountMenu";
+import { AccountMenu, initials } from "./AccountMenu";
 
 const units = [
   { value: "a", label: "Casa 1" },
@@ -22,7 +22,13 @@ describe("AccountMenu", () => {
     );
     expect(screen.getByLabelText("Cuenta de Vecina Demo, Casa 1")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mi perfil" })).toHaveAttribute("href", "/perfil");
+    expect(screen.getByRole("link", { name: "Ver perfil" })).toHaveAttribute("href", "/perfil");
+    expect(screen.getByText("VD")).toBeInTheDocument();
+  });
+
+  it("las iniciales salen de las dos primeras palabras del nombre", () => {
+    expect(initials("Rodrigo Raggi Palma")).toBe("RR");
+    expect(initials("  ana  ")).toBe("A");
   });
 
   it("solo ofrece cambiar de vivienda a quien tiene más de una", () => {

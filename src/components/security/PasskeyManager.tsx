@@ -7,6 +7,7 @@ import { FingerprintIcon, TrashIcon } from "@/components/ui/icons";
 import { notify } from "@/components/ui/notify";
 import type { RegistrationChallengeResult } from "@/lib/webauthn";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
+import { FieldError } from "@/components/ui/FormField";
 
 export type PasskeyRow = {
   id: string;
@@ -87,7 +88,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           type="button"
           onClick={register}
           disabled={pending}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:w-auto"
         >
           <FingerprintIcon className="h-5 w-5" />
           {pending ? "Esperando la huella…" : "Agregar passkey de este dispositivo"}
@@ -96,9 +97,9 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
         <p className="text-sm">Este navegador no permite passkeys.</p>
       )}
       {error && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {error}
-        </p>
+        <div role="alert">
+          <FieldError>{error}</FieldError>
+        </div>
       )}
     </div>
   );

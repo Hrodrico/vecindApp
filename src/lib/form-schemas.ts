@@ -10,9 +10,25 @@ import { normalizeForeignId, normalizeRut } from "@/lib/rut";
 
 export const MAX_NAME = 60;
 
-/** Texto obligatorio, ej: "Escribe el nombre." */
-export function requiredText(label: string, max = MAX_NAME) {
-  return z.string().trim().min(1, `Escribe el ${label}.`).max(max, `Como máximo ${max} caracteres.`);
+/** Lo que dice todo campo obligatorio vacío, en toda la app (también el navegador: `useRequiredField`). */
+export const REQUIRED_MESSAGE = "Este campo es requerido";
+
+/** Texto obligatorio. `label` nombra el campo en los otros errores (ej: "El nombre solo lleva letras"). */
+export function requiredText(_label: string, max = MAX_NAME) {
+  return z.string().trim().min(1, REQUIRED_MESSAGE).max(max, `Como máximo ${max} caracteres.`);
+}
+
+/** Opción obligatoria de una lista: vacía, `REQUIRED_MESSAGE`; fuera de la lista, `invalid`. */
+export function requiredChoice(isValid: (value: string) => boolean, invalid: string) {
+  return z.string().min(1, REQUIRED_MESSAGE).refine(isValid, invalid);
+}
+
+/** Opción obligatoria de un conjunto fijo (ej: prioridad): vacía, `REQUIRED_MESSAGE`. */
+export function requiredEnum<const T extends readonly [string, ...string[]]>(values: T, invalid: string) {
+  return z
+    .string()
+    .min(1, REQUIRED_MESSAGE)
+    .pipe(z.enum(values, { error: invalid }));
 }
 
 /**
@@ -92,6 +108,10 @@ const foreignIdMessage = "Escribe el pasaporte o documento (4 a 20 letras y núm
 export function documentSchema(foreign: boolean, required: boolean) {
   return z.string().transform((value, ctx): IdentityDocument => {
     if (!value.trim() && !required) return {};
+    if (!value.trim()) {
+      ctx.addIssue({ code: "custom", message: REQUIRED_MESSAGE });
+      return z.NEVER;
+    }
     if (foreign) {
       const foreignId = normalizeForeignId(value);
       if (!foreignId) {

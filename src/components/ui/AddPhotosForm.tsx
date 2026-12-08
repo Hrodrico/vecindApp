@@ -79,7 +79,7 @@ export function AddPhotosForm({ fields, remaining, rules, target, action }: Prop
         <button
           type="submit"
           disabled={working}
-          className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {working ? "Subiendo…" : files.length === 1 ? "Subir 1 foto" : `Subir ${files.length} fotos`}
         </button>
