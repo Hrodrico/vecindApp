@@ -87,7 +87,7 @@ test.describe("ingreso seguro", () => {
 
       await actAs(page, { unitId: unit.id });
       await page.goto("/perfil");
-      await page.getByRole("button", { name: "Agregar passkey de este dispositivo" }).click();
+      await page.getByRole("button", { name: "Agregar passkey" }).click();
       await expect(notification(page, "Passkey agregada")).toBeVisible();
       await expect(page.getByRole("list", { name: "Tus passkeys" })).toContainText("Passkey 1");
 
@@ -167,7 +167,7 @@ test.describe("ingreso seguro: passkey y app de códigos juntas", () => {
 
       await actAs(page, { unitId: unit.id });
       await page.goto("/perfil");
-      await page.getByRole("button", { name: "Agregar passkey de este dispositivo" }).click();
+      await page.getByRole("button", { name: "Agregar passkey" }).click();
       await expect(notification(page, "Passkey agregada")).toBeVisible();
       await page.getByRole("button", { name: "Activar app de códigos" }).click();
       const secret = (await page.locator("[data-totp-secret]").getAttribute("data-totp-secret")) ?? "";
