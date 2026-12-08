@@ -28,8 +28,10 @@ test.describe("mi perfil", () => {
     await expect(page).toHaveURL(/\/perfil$/);
     await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
 
-    // * Vacío no se envía: en vez del globo del navegador, el error bajo el campo.
-    const field = page.getByLabel("Celular");
+    // * Sin celular guardado parte editando (con uno, se abre con "Editar"). Vacío no se envía: error bajo el campo.
+    const edit = page.getByRole("button", { name: "Editar celular" });
+    if (await edit.isVisible()) await edit.click();
+    const field = page.getByLabel("Celular", { exact: true });
     await field.fill("");
     await page.getByRole("button", { name: "Guardar celular" }).click();
     await expect(field).toHaveAccessibleDescription(/Este campo es requerido/);
@@ -38,8 +40,15 @@ test.describe("mi perfil", () => {
     await field.fill(phone.replace(/ /g, ""));
     await page.getByRole("button", { name: "Guardar celular" }).click();
     await expect(notification(page, `Celular cambiado a ${phone}`)).toBeVisible();
+    // * Guardado, se ve como dato; "Editar" lo abre y "Cancelar" vuelve sin cambiarlo.
+    const data = page.getByRole("region", { name: "Tus datos" });
+    await expect(data).toContainText(phone);
+    await edit.click();
+    await field.fill("");
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(field).toHaveCount(0);
     await page.reload();
-    await expect(page.getByLabel("Celular")).toHaveValue(phone);
+    await expect(data).toContainText(phone);
 
     const plates = page.getByRole("region", { name: `Patentes de ${unit.label}` });
     await plates.getByLabel("Agregar patente").fill(plate);
