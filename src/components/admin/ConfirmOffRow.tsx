@@ -45,7 +45,7 @@ export function ConfirmOffRow({ item, toggleAction }: Props) {
               <input type="hidden" name="enabled" value="false" />
               <button
                 type="submit"
-                className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
               >
                 Apagar
               </button>
@@ -53,7 +53,7 @@ export function ConfirmOffRow({ item, toggleAction }: Props) {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="min-h-11 rounded-full border border-border px-6 font-semibold transition hover:border-primary"
+              className="min-h-11 rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
             >
               Cancelar
             </button>

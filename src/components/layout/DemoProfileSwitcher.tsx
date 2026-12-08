@@ -94,14 +94,14 @@ export function DemoProfileSwitcher({
         </label>
         <button
           type="submit"
-          className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 motion-reduce:active:scale-100"
+          className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
         >
           Cambiar
         </button>
         <Link
           href={profileHref}
           onClick={() => details.current?.removeAttribute("open")}
-          className="flex min-h-11 w-full items-center justify-center rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface"
+          className="flex min-h-11 w-full items-center justify-center rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
         >
           Ver perfil
         </Link>

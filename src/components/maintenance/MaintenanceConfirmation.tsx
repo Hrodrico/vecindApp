@@ -33,7 +33,7 @@ export function MaintenanceConfirmation({ requestId, days, action }: Props) {
         <input type="hidden" name="ok" value="true" />
         <button
           type="submit"
-          className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
+          className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none sm:w-auto"
         >
           Sí, quedó resuelto
         </button>
@@ -59,7 +59,7 @@ export function MaintenanceConfirmation({ requestId, days, action }: Props) {
           <button
             type="submit"
             disabled={pending}
-            className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger hover:bg-danger/10 disabled:opacity-50 sm:w-auto"
+            className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-danger/10 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
           >
             {pending ? "Enviando…" : "Reabrir la solicitud"}
           </button>

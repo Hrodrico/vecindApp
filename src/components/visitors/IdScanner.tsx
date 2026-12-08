@@ -268,7 +268,7 @@ export function IdScanner({ onScan, knownName }: Props) {
           setOpen(true);
         }}
         // * Botón principal: es lo más rápido para registrar una visita y, con borde, pasaba inadvertido.
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 active:scale-95 motion-reduce:active:scale-100 sm:w-auto"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none sm:w-auto"
       >
         <CameraIcon aria-hidden className="h-5 w-5" />
         Escanear cédula
@@ -351,7 +351,7 @@ export function IdScanner({ onScan, knownName }: Props) {
           <button
             type="button"
             onClick={() => complete(qrCard)}
-            className="mt-3 min-h-11 w-full rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface"
+            className="mt-3 min-h-11 w-full rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
           >
             Usar solo el RUT
           </button>

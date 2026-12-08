@@ -48,10 +48,10 @@ export function TotpCodeForm({ action, id, label, help, submitLabel, pendingLabe
       <button
         type="submit"
         disabled={pending}
-        className={`min-h-11 w-full rounded-full px-6 font-semibold transition disabled:opacity-50 ${
+        className={`min-h-11 w-full rounded-full px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none ${
           secondary
-            ? "border border-border hover:border-primary"
-            : "bg-primary text-primary-foreground hover:opacity-90"
+            ? "border border-border not-disabled:hover:border-accent not-disabled:hover:bg-accent/15"
+            : "bg-primary text-primary-foreground not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground"
         }`}
       >
         {pending ? pendingLabel : submitLabel}

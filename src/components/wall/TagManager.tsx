@@ -33,9 +33,9 @@ const intent = {
 
 const fieldClass = "h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base";
 const primaryButton =
-  "min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition active:scale-95 motion-reduce:active:scale-100 disabled:opacity-50 hover:opacity-90";
+  "min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50 transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground";
 const secondaryButton =
-  "inline-flex min-h-11 cursor-pointer list-none items-center rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface disabled:opacity-50 [&::-webkit-details-marker]:hidden";
+  "inline-flex min-h-11 cursor-pointer list-none items-center rounded-full border border-border px-4 text-sm font-semibold disabled:opacity-50 [&::-webkit-details-marker]:hidden transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:border-accent not-disabled:hover:bg-accent/15";
 
 const posts = (count: number) => (count === 1 ? "1 publicación" : `${count} publicaciones`);
 

@@ -88,7 +88,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           type="button"
           onClick={register}
           disabled={pending}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:w-auto"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
         >
           <FingerprintIcon className="h-5 w-5" />
           {pending ? "Esperando la huella…" : "Agregar passkey de este dispositivo"}
