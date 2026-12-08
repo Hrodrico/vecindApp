@@ -44,6 +44,22 @@ async function enableLoginOption(page: Page, label: string) {
   }
 }
 
+/** Autenticador virtual de Chromium: hace de huella o Face ID. */
+async function addVirtualAuthenticator(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+}
+
 /** Ingresa con el correo y el código de Mailpit, sin esperar llegar a la app (puede faltar el de la app). */
 async function enterEmailCode(page: Page, email: string) {
   await mailpit("DELETE", email);
@@ -67,19 +83,7 @@ test.describe("ingreso seguro", () => {
       const unit = demo.units[41];
       await enableLoginOption(page, "Ingreso con huella o Face ID (passkey)");
 
-      // * Autenticador virtual de Chromium: hace de huella o Face ID.
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send("WebAuthn.enable");
-      await cdp.send("WebAuthn.addVirtualAuthenticator", {
-        options: {
-          protocol: "ctap2",
-          transport: "internal",
-          hasResidentKey: true,
-          hasUserVerification: true,
-          isUserVerified: true,
-          automaticPresenceSimulation: true,
-        },
-      });
+      await addVirtualAuthenticator(page);
 
       await actAs(page, { unitId: unit.id });
       await page.goto("/perfil");
@@ -143,6 +147,51 @@ test.describe("ingreso seguro", () => {
       await page.context().clearCookies();
       await enterEmailCode(page, person.email);
       await expect(page).not.toHaveURL(/\/ingresar/);
+    },
+  );
+});
+
+test.describe("ingreso seguro: passkey y app de códigos juntas", () => {
+  test.skip(backend !== "supabase", "Passkeys y app de códigos necesitan las cuentas de Supabase.");
+  test.skip(!config.features.loginPasskey || !config.features.loginTotp, "El condominio no tiene ingreso seguro.");
+
+  test(
+    "con ambas activas, entra con la passkey y la quita con el código de la app",
+    { tag: CRITICAL },
+    async ({ page }) => {
+      test.setTimeout(60_000);
+      const unit = demo.units[43];
+      await enableLoginOption(page, "Ingreso con huella o Face ID (passkey)");
+      await enableLoginOption(page, "App de códigos (segundo factor)");
+      await addVirtualAuthenticator(page);
+
+      await actAs(page, { unitId: unit.id });
+      await page.goto("/perfil");
+      await page.getByRole("button", { name: "Agregar passkey de este dispositivo" }).click();
+      await expect(notification(page, "Passkey agregada")).toBeVisible();
+      await page.getByRole("button", { name: "Activar app de códigos" }).click();
+      const secret = (await page.locator("[data-totp-secret]").getAttribute("data-totp-secret")) ?? "";
+      const first = totp(secret);
+      await page.getByLabel("Código de la app").fill(first);
+      await page.getByRole("button", { name: "Activar", exact: true }).click();
+      await expect(notification(page, "App de códigos activada")).toBeVisible();
+
+      // * Entra con la huella: la passkey basta sola, sin el código de la app.
+      await page.context().clearCookies();
+      await page.goto("/ingresar");
+      await page.getByRole("button", { name: "Entrar con huella o Face ID" }).click();
+      await expect(page).not.toHaveURL(/\/ingresar/);
+
+      // * Para quitarla pide antes el código de la app (Supabase lo exige con la app activa).
+      await page.goto("/perfil");
+      const passkeys = page.getByRole("region", { name: "Entrar con huella o Face ID (passkey)" });
+      await expect(passkeys.getByRole("button", { name: "Quitar passkey 1" })).toHaveCount(0);
+      await passkeys.getByLabel("Código de la app").fill(await freshCode(secret, first));
+      await passkeys.getByRole("button", { name: "Confirmar" }).click();
+      await expect(notification(page, "Código confirmado")).toBeVisible();
+      await passkeys.getByRole("button", { name: "Quitar passkey 1" }).click();
+      await expect(notification(page, "Passkey quitada")).toBeVisible();
+      await expect(page.getByText("Aún no tienes passkeys.")).toBeVisible();
     },
   );
 });

@@ -115,7 +115,7 @@ export function LoginForm({ action }: Props) {
       <div aria-live="polite">
         {/* * En el paso del correo, el error va bajo el campo. */}
         {state.error && !emailStep ? (
-          <p role="alert" className="font-semibold text-foreground">
+          <p role="alert" className="font-semibold text-danger">
             {state.error}
           </p>
         ) : (

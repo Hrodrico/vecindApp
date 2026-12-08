@@ -74,7 +74,7 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
 
       <div aria-live="polite">
         {state.status === "error" && (
-          <p role="alert" className="rounded-2xl border border-border p-3 text-sm font-semibold">
+          <p role="alert" className="rounded-2xl border border-danger p-3 text-sm font-semibold text-danger">
             {state.message}
           </p>
         )}

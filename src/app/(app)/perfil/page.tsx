@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getTotpFactorId, listPasskeys } from "@/lib/auth";
+import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
 import { getEnabledFeatures, getEnabledModules, getOwnPhone, getVehicles } from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { demoMode } from "@/lib/demo-mode";
@@ -17,7 +17,7 @@ import { PhoneForm } from "@/components/profile/PhoneForm";
 import { PasskeyManager } from "@/components/security/PasskeyManager";
 import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { addOwnPlateAction, deleteOwnPlateAction, updateOwnPhoneAction } from "./actions";
 import {
@@ -27,6 +27,7 @@ import {
   finishPasskeyRegistrationAction,
   startPasskeyRegistrationAction,
   startTotpAction,
+  confirmTotpForPasskeysAction,
 } from "./security-actions";
 
 export const metadata: Metadata = {
@@ -171,6 +172,10 @@ async function ProfileContent() {
           </h2>
           <p className="text-sm text-muted">
             El código al correo siempre sirve. Estas opciones son tuyas: las activas en cada dispositivo.
+            {features.loginPasskey &&
+              features.loginTotp &&
+              canUseTotp(resident.role) &&
+              " Puedes usar ambas: la huella para entrar rápido y la app de códigos para proteger el ingreso con el correo."}
           </p>
           {demoMode ? (
             <p className="text-sm">En el modo demo no hay cuentas: se prueban con la base real.</p>
@@ -185,18 +190,24 @@ async function ProfileContent() {
 
 /** Passkeys y app de códigos de quien inició sesión (Supabase Auth, con su sesión). */
 async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: boolean }) {
-  const [passkeys, totpFactorId, now] = await Promise.all([
+  const [passkeys, totpFactorId, needsTotp, now] = await Promise.all([
     passkey ? listPasskeys() : [],
     totp ? getTotpFactorId() : undefined,
+    passkey ? passkeysNeedTotp() : false,
     getNow(),
   ]);
   const moment = (iso: string) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
+  // * Cada opción en su tarjeta: son dos formas distintas de proteger el ingreso.
+  const card = "space-y-2 rounded-2xl border border-border bg-background p-4";
 
   return (
     <>
       {passkey && (
-        <div className="space-y-2">
-          <h3 className="font-semibold">Entrar con huella o Face ID (passkey)</h3>
+        <section aria-labelledby="seguridad-passkey" className={card}>
+          <h3 id="seguridad-passkey" className="flex items-center gap-2 font-semibold">
+            <FingerprintIcon className="h-5 w-5 shrink-0 text-primary" />
+            Entrar con huella o Face ID (passkey)
+          </h3>
           <p className="text-sm text-muted">
             En la pantalla de ingreso, &quot;Entrar con huella o Face ID&quot; y listo: sin esperar el correo.
           </p>
@@ -211,19 +222,23 @@ async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: bool
             start={startPasskeyRegistrationAction}
             finish={finishPasskeyRegistrationAction}
             deleteAction={deletePasskeyAction}
+            confirmAction={needsTotp ? confirmTotpForPasskeysAction : undefined}
           />
-        </div>
+        </section>
       )}
       {totp && (
-        <div className="space-y-2">
-          <h3 className="font-semibold">App de códigos</h3>
+        <section aria-labelledby="seguridad-totp" className={card}>
+          <h3 id="seguridad-totp" className="flex items-center gap-2 font-semibold">
+            <ClockIcon className="h-5 w-5 shrink-0 text-primary" />
+            App de códigos (segundo factor)
+          </h3>
           <TotpManager
             active={Boolean(totpFactorId)}
             startAction={startTotpAction}
             confirmAction={confirmTotpAction}
             disableAction={disableTotpAction}
           />
-        </div>
+        </section>
       )}
     </>
   );

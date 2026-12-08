@@ -1,8 +1,9 @@
 "use client";
 
+import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
-import { FingerprintIcon } from "@/components/ui/icons";
+import { FingerprintIcon, TrashIcon } from "@/components/ui/icons";
 import { notify } from "@/components/ui/notify";
 import type { RegistrationChallengeResult } from "@/lib/webauthn";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
@@ -21,10 +22,15 @@ type Props = {
   finish: FinishPasskey;
   /** Recibe `id`. */
   deleteAction: ResultAction;
+  /**
+   * Con la app de códigos activa y la sesión sin verificarla (entró con la passkey), Supabase pide su
+   * código antes de agregar o quitar passkeys: recibe `code`.
+   */
+  confirmAction?: ResultAction;
 };
 
 /** Passkeys de la persona: cada dispositivo con la suya (celular, computador); entra con huella o Face ID. */
-export function PasskeyManager({ passkeys, start, finish, deleteAction }: Props) {
+export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmAction }: Props) {
   const supported = usePasskeySupport();
   const { run, pending, error } = usePasskeyCeremony("register", start, finish);
 
@@ -48,23 +54,35 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction }: Props)
                   <span className="block text-sm text-muted">{passkey.detail}</span>
                 </span>
               </span>
-              <ActionForm action={deleteAction}>
-                <input type="hidden" name="id" value={passkey.id} />
-                <button
-                  type="submit"
-                  aria-label={`Quitar passkey ${index + 1}`}
-                  className="min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-danger underline"
-                >
-                  Quitar
-                </button>
-              </ActionForm>
+              {!confirmAction && (
+                <ActionForm action={deleteAction}>
+                  <input type="hidden" name="id" value={passkey.id} />
+                  <button
+                    type="submit"
+                    aria-label={`Quitar passkey ${index + 1}`}
+                    className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-danger underline"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                    Quitar
+                  </button>
+                </ActionForm>
+              )}
             </li>
           ))}
         </ul>
       ) : (
         <p className="text-sm text-muted">Aún no tienes passkeys.</p>
       )}
-      {supported ? (
+      {confirmAction ? (
+        <TotpCodeForm
+          action={confirmAction}
+          id="passkey-totp"
+          label="Código de la app"
+          help="Tienes la app de códigos activa: para agregar o quitar passkeys, escribe el código que muestra ahora."
+          submitLabel="Confirmar"
+          pendingLabel="Confirmando…"
+        />
+      ) : supported ? (
         <button
           type="button"
           onClick={register}

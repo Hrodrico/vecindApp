@@ -9,6 +9,7 @@ import {
   removeTotp,
   startPasskeyRegistration,
   startTotpEnrollment,
+  verifyTotp,
 } from "@/lib/auth";
 import { getEnabledFeatures } from "@/lib/data";
 import { demoMode } from "@/lib/demo-mode";
@@ -67,6 +68,16 @@ export async function deletePasskeyAction(_state: ActionResult, formData: FormDa
   if (!result.ok) return { status: "error", message: result.message };
   changed();
   return { status: "success", message: "Passkey quitada" };
+}
+
+/** Con la app de códigos activa, confirma su código para poder agregar o quitar passkeys (ver passkeysNeedTotp). */
+export async function confirmTotpForPasskeysAction(_state: ActionResult, formData: FormData): Promise<ActionResult> {
+  if (demoMode) return { status: "error", message: unavailable };
+  await getSession();
+  const result = await verifyTotp(String(formData.get("code") ?? "").trim());
+  if (!result.ok) return { status: "error", message: result.message };
+  changed();
+  return { status: "success", message: "Código confirmado" };
 }
 
 export async function startTotpAction(): Promise<TotpSetup> {
