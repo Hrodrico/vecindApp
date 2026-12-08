@@ -14,6 +14,7 @@ import { LinkList } from "@/components/community/LinkList";
 import { NoticeList } from "@/components/ui/NoticeList";
 import { InfoIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: site.labels.community,
@@ -45,9 +46,9 @@ async function CommunityContent() {
   ]);
   if (!modules.community) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         Esta sección está desactivada por la administración.
-      </p>
+      </Alert>
     );
   }
 

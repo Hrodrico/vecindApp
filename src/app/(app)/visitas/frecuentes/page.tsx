@@ -33,6 +33,7 @@ import {
 } from "./actions";
 import { frequentRelationOptions, frequentVisitorItem } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: "Visitas frecuentes",
@@ -65,9 +66,9 @@ async function FrequentContent() {
   const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
   if (!modules.visitors || !features.visitorsFrequent) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         Las visitas frecuentes están desactivadas por la administración.
-      </p>
+      </Alert>
     );
   }
   if (can(session.resident.role, "visitors:manage")) return <BookView session={session} />;
@@ -94,12 +95,12 @@ async function BookView({ session }: { session: Session }) {
         Si quien llega está aquí, regístrala sin llamar a la vivienda: el ingreso queda marcado como frecuente.
       </p>
       {admin && toReview > 0 && (
-        <p role="status" className="rounded-2xl border border-primary p-3 text-sm">
+        <Alert severity="info" role="status">
           {toReview === 1 ? "Hay 1 solicitud" : `Hay ${toReview} solicitudes`} por aprobar.{" "}
           <Link href={FREQUENT_REVIEW_HREF} className="font-semibold text-primary underline">
             Revisarlas
           </Link>
-        </p>
+        </Alert>
       )}
       <FrequentVisitorBook
         items={approved.map((visitor) =>
@@ -166,9 +167,9 @@ async function UnitView({ session, unitId, unitLabel }: { session: Session; unit
               idPrefix="frequent"
             />
           ) : (
-            <p className="text-sm">
+            <Alert severity="warning">
               Tu vivienda llegó al máximo de {limit} visitas frecuentes. Da de baja alguna para agregar otra.
-            </p>
+            </Alert>
           )}
         </section>
       ) : (
