@@ -72,7 +72,8 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
           <h2 id="directorio-cuenta" className="text-lg font-semibold">
             Cuenta del condominio
           </h2>
-          <div className={`${card} relative space-y-3`}>
+          {/* * Con cuenta, el botón de editar va sobre la fila y el panel abierto trae su margen: sin space-y, que dejaba más espacio abajo. */}
+          <div className={`${card} relative ${directory.bankAccount ? "" : "space-y-3"}`}>
             {directory.bankAccount ? (
               <p className={`${rowText} text-sm text-muted`}>
                 {directory.bankAccount.bank} · {directory.bankAccount.accountType} N°{" "}
