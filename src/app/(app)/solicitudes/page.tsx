@@ -10,6 +10,7 @@ import { ChevronRightIcon, FileTextIcon, WrenchIcon } from "@/components/ui/icon
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 import { MAINTENANCE_HREF, MAINTENANCE_TITLE } from "./mantencion/view";
 import { CERTIFICATE_HREF, CERTIFICATE_TITLE } from "./view";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: site.labels.maintenance,
@@ -42,9 +43,9 @@ async function RequestsContent() {
   const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
   if (!modules.maintenance) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         {site.labels.maintenance} está desactivado por la administración.
-      </p>
+      </Alert>
     );
   }
   // * El certificado se pide para una vivienda: el personal sin vivienda no lo ve.

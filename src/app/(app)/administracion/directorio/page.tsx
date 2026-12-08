@@ -21,6 +21,7 @@ import {
   saveNoteAction,
 } from "./actions";
 import { BackLink } from "@/components/ui/BackLink";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: "Directorio",
@@ -58,11 +59,11 @@ async function DirectoryContent() {
   return (
     <div className="space-y-6">
       {access === "basic" && (
-        <p role="note" className="rounded-2xl border border-border bg-surface p-4 text-sm">
+        <Alert severity="info" role="note">
           La administración te habilitó para cambiar teléfonos, cargos y viviendas de los contactos, su orden y el texto
           de la información útil. Lo demás (correos, enlaces, la cuenta bancaria y quién está en cada grupo) lo cambia
           la administración.
-        </p>
+        </Alert>
       )}
       <DirectoryEditor
         directory={directory}

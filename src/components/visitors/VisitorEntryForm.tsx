@@ -21,8 +21,8 @@ import { PlateField } from "@/components/ui/PlateField";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
-import { WarningTriangleIcon } from "@/components/ui/icons";
 import { IdScanner } from "./IdScanner";
+import { Alert } from "@/components/ui/Alert";
 
 type Option = { value: string; label: string };
 
@@ -352,17 +352,10 @@ export function VisitorEntryForm({
       </fieldset>
 
       {unidentified && (
-        // * Advertencia, no error: amarillo del tema (acento) con su borde más oscuro, para que no pase desapercibida.
-        <p
-          id="visitor-unidentified-warning"
-          className="flex items-start gap-3 rounded-xl border-2 border-accent-text/60 bg-accent/30 p-3 text-sm font-semibold"
-        >
-          <WarningTriangleIcon className="mt-px h-5 w-5 shrink-0 text-accent-text" />
-          <span>
-            Este ingreso quedará sin nombre ni documento. Si después hay un problema, no se podrá saber quién entró.
-            Úsalo solo si hay apuro.
-          </span>
-        </p>
+        <Alert severity="warning" id="visitor-unidentified-warning">
+          Este ingreso quedará sin nombre ni documento. Si después hay un problema, no se podrá saber quién entró. Úsalo
+          solo si hay apuro.
+        </Alert>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -580,25 +573,22 @@ export function VisitorEntryForm({
 
       <div aria-live="polite" className="min-h-6 space-y-1">
         {overLimit && (
-          <p className="rounded-xl border border-border bg-background p-3 text-sm font-semibold text-accent-text">
+          <Alert severity="warning">
             {unitLabel} ya tiene {load} reservas de estacionamiento vigentes (máximo {maxPerUnit}). La visita entra
             igual y sería la {load + 1}.ª: avisa a la vivienda.
-          </p>
+          </Alert>
         )}
         {frequentHere ? (
-          <p data-frequent="here" className="rounded-xl border border-primary bg-background p-3 text-sm font-semibold">
+          <Alert severity="info" data-frequent="here">
             Visita frecuente de {labelOf(frequentHere.unitId)} ({frequentHere.label}): entra sin anunciarse.
-          </p>
+          </Alert>
         ) : (
           frequentMatches.length > 0 && (
-            <p
-              data-frequent="other"
-              className="rounded-xl border border-border bg-background p-3 text-sm font-semibold"
-            >
+            <Alert severity="warning" data-frequent="other">
               Es visita frecuente de{" "}
               {[...new Set(frequentMatches.map((visitor) => labelOf(visitor.unitId)))].join(", ")}
               {values.unitId ? ", no de esta vivienda: anúnciala." : "."}
-            </p>
+            </Alert>
           )
         )}
         {known && <p className="text-sm font-semibold text-accent-text">{known}</p>}

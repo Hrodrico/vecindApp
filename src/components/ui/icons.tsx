@@ -270,7 +270,7 @@ export const CameraIcon = (props: IconProps) => (
 
 /** Tres puntos verticales (menú de opciones, "kebab"). Relleno: con trazo se ven muy finos. */
 export const MoreHorizontalIcon = (props: IconProps) => (
-  <svg {...base} fill="currentColor" stroke="none" {...props}>
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
     <circle cx="5" cy="12" r="2" />
     <circle cx="12" cy="12" r="2" />
     <circle cx="19" cy="12" r="2" />
@@ -278,7 +278,7 @@ export const MoreHorizontalIcon = (props: IconProps) => (
 );
 
 export const MoreVerticalIcon = (props: IconProps) => (
-  <svg {...base} fill="currentColor" stroke="none" {...props}>
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
     <circle cx="12" cy="5" r="2" />
     <circle cx="12" cy="12" r="2" />
     <circle cx="12" cy="19" r="2" />
@@ -308,6 +308,13 @@ export const AlertCircleIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <circle cx="12" cy="12" r="9" />
     <path d="M12 7.5v5.5M12 16.5h.01" />
+  </svg>
+);
+
+/** Círculo con la "i", relleno: avisos informativos (`Alert`). */
+export const InfoCircleFillIcon = (props: IconProps) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
+    <path d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 9.5C12.8284 9.5 13.5 8.82843 13.5 8C13.5 7.17157 12.8284 6.5 12 6.5C11.1716 6.5 10.5 7.17157 10.5 8C10.5 8.82843 11.1716 9.5 12 9.5ZM14 15H13V10.5H10V12.5H11V15H10V17H14V15Z" />
   </svg>
 );
 

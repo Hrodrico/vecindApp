@@ -24,6 +24,7 @@ import {
   maintenanceViewer,
 } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: MAINTENANCE_TITLE,
@@ -68,7 +69,7 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
   ]);
   if (!modules.maintenance) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         {MAINTENANCE_TITLE} está desactivada por la administración.
         {can(session.resident.role, "modules:manage") && (
           <>
@@ -78,7 +79,7 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
             </Link>
           </>
         )}
-      </p>
+      </Alert>
     );
   }
   const { filter, scope } = parseMaintenanceParams(params);

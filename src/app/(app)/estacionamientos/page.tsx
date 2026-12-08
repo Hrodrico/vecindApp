@@ -18,6 +18,7 @@ import type { ParkingNoticeIcon } from "@/types/site";
 import { cancelReservationAction, reserveParkingAction } from "../actions";
 import { reservationListItems } from "./view";
 import { Skeleton, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: site.labels.parking,
@@ -50,7 +51,7 @@ async function ParkingContent() {
   if (!unit && can(resident.role, "parking:view-all")) redirect(PARKING_OCCUPANCY_HREF);
   if (!modules.parking) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         Las reservas de estacionamientos están desactivadas por la administración.
         {can(resident.role, "modules:manage") && (
           <>
@@ -60,7 +61,7 @@ async function ParkingContent() {
             </Link>
           </>
         )}
-      </p>
+      </Alert>
     );
   }
   /**
@@ -136,9 +137,9 @@ async function ParkingContent() {
         </>
       ) : (
         // * Las reservas son por vivienda: quien no vive en el condominio solo ve el estado.
-        <p role="status" className="rounded-2xl border border-border bg-surface p-4 text-sm">
+        <Alert severity="info" role="status">
           Las reservas son por vivienda y tu perfil de {roleLabels[resident.role]} no tiene una asignada.
-        </p>
+        </Alert>
       )}
     </>
   );
