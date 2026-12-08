@@ -103,7 +103,6 @@ async function ProfileContent() {
             </div>
           )}
         </dl>
-        <p className="text-sm text-muted">Para cambiar tu nombre o tu correo, escríbele a la administración.</p>
         <PhoneForm
           phone={phone ?? ""}
           action={updateOwnPhoneAction}
@@ -111,6 +110,7 @@ async function ProfileContent() {
             notice ? `Conserjería lo usa para avisarte. Al guardarlo, ${notice}.` : "Conserjería lo usa para avisarte."
           }
         />
+        <p className="text-sm text-muted">Para cambiar tu nombre o tu correo, escríbele a la administración.</p>
       </section>
 
       {unit && (
