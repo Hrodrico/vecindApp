@@ -319,6 +319,21 @@ export const WarningTriangleIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Lápiz: botones de editar. */
+export const PencilIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M16.9 3.6a2.1 2.1 0 0 1 3 3L8.5 18 4 19.5 5.5 15 16.9 3.6Z" />
+    <path d="m14.5 6 3 3" />
+  </svg>
+);
+
+/** Más: botones de agregar. */
+export const PlusIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
 /** Llave (mantención). */
 export const WrenchIcon = (props: IconProps) => (
   <svg {...base} {...props}>

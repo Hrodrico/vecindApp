@@ -98,36 +98,40 @@ export function ReorderList({ items, action, className }: Props) {
     <>
       <ul ref={listRef} className={className} aria-busy={pending || undefined}>
         {ordered.map((item, index) => (
-          <li key={item.key} data-reorder-key={item.key} className="space-y-2 py-3 last:pb-0">
+          // * relative: el botón de editar de quien usa la lista puede ir a la derecha de la fila (ej: el directorio).
+          <li key={item.key} data-reorder-key={item.key} className="relative space-y-2 py-3 last:pb-0">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">{item.summary}</div>
-              <form action={formAction} className="flex shrink-0 gap-2">
-                <input type="hidden" name="id" value={item.key} />
-                {([-1, 1] as const).map((offset) => {
-                  const edge = offset < 0 ? index === 0 : index === ordered.length - 1;
-                  const saving = view.moving?.key === item.key && view.moving.offset === offset;
-                  const Icon = offset < 0 ? ChevronUpIcon : ChevronDownIcon;
-                  return (
-                    <button
-                      key={offset}
-                      type="submit"
-                      name="offset"
-                      value={String(offset)}
-                      className={iconButton}
-                      aria-label={`${offset < 0 ? "Subir" : "Bajar"} a ${item.name}`}
-                      disabled={edge}
-                      // * aria-disabled y no disabled: una flecha deshabilitada perdería el foco del teclado.
-                      aria-disabled={pending || undefined}
-                      onClick={(event) => {
-                        if (pending || busy.current) event.preventDefault();
-                        else busy.current = true;
-                      }}
-                    >
-                      {saving ? <Spinner className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
-                    </button>
-                  );
-                })}
-              </form>
+              {/* * Con un solo elemento no hay nada que ordenar: sin flechas. */}
+              {ordered.length > 1 && (
+                <form action={formAction} className="flex shrink-0 gap-2">
+                  <input type="hidden" name="id" value={item.key} />
+                  {([-1, 1] as const).map((offset) => {
+                    const edge = offset < 0 ? index === 0 : index === ordered.length - 1;
+                    const saving = view.moving?.key === item.key && view.moving.offset === offset;
+                    const Icon = offset < 0 ? ChevronUpIcon : ChevronDownIcon;
+                    return (
+                      <button
+                        key={offset}
+                        type="submit"
+                        name="offset"
+                        value={String(offset)}
+                        className={iconButton}
+                        aria-label={`${offset < 0 ? "Subir" : "Bajar"} a ${item.name}`}
+                        disabled={edge}
+                        // * aria-disabled y no disabled: una flecha deshabilitada perdería el foco del teclado.
+                        aria-disabled={pending || undefined}
+                        onClick={(event) => {
+                          if (pending || busy.current) event.preventDefault();
+                          else busy.current = true;
+                        }}
+                      >
+                        {saving ? <Spinner className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+                      </button>
+                    );
+                  })}
+                </form>
+              )}
             </div>
             {item.details}
           </li>

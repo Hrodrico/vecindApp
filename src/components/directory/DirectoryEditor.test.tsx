@@ -16,7 +16,12 @@ const directory: CommunityDirectory = {
         { id: "c2", name: "Beto Demo", role: "Tesorero" },
       ],
     },
-    { id: "g2", title: "Conserjería", phone: "+56 9 0000 0002", contacts: [] },
+    {
+      id: "g2",
+      title: "Conserjería",
+      phone: "+56 9 0000 0002",
+      contacts: [{ id: "c3", name: "Caseta Demo", role: "Turno día" }],
+    },
   ],
   bankAccount: {
     holder: "Condominio",
@@ -48,7 +53,7 @@ describe("DirectoryEditor", () => {
     render(<DirectoryEditor directory={directory} access="full" committeeKey="committee" actions={actions} />);
     expect(screen.getByRole("heading", { name: "Cuenta del condominio" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Documentos y formularios" })).toBeInTheDocument();
-    expect(screen.getByText("Agregar grupo", { selector: "summary" })).toBeInTheDocument();
+    expect(screen.getByText("Agregar grupo", { selector: "summary > span" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Quitar contacto Ana Demo" })).toBeInTheDocument();
     expect(screen.getByLabelText("Nombre del grupo", { selector: "#grupo-g1-title" })).toHaveValue("Comité");
   });
@@ -63,7 +68,7 @@ describe("DirectoryEditor", () => {
     render(<DirectoryEditor directory={directory} access="basic" committeeKey="committee" actions={actions} />);
     expect(screen.queryByRole("heading", { name: "Cuenta del condominio" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Documentos y formularios" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Agregar grupo", { selector: "summary" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Agregar grupo", { selector: "summary > span" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Quitar contacto/ })).not.toBeInTheDocument();
     const committee = screen.getByRole("region", { name: "Comité" });
     expect(within(committee).queryByLabelText("Nombre")).not.toBeInTheDocument();
@@ -79,5 +84,19 @@ describe("DirectoryEditor", () => {
     expect(screen.getByRole("button", { name: "Subir a Ana Demo" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Bajar a Ana Demo" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Bajar a Beto Demo" })).toBeDisabled();
+  });
+
+  it("con un solo contacto no hay flechas para ordenar", () => {
+    render(<DirectoryEditor directory={directory} access="basic" committeeKey="committee" actions={actions} />);
+    expect(screen.queryByRole("button", { name: /a Caseta Demo$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bajar a Ana Demo" })).toBeInTheDocument();
+  });
+
+  it("editar lleva el lápiz y su nombre accesible aunque en el celular solo se vea el ícono", () => {
+    render(<DirectoryEditor directory={directory} access="full" committeeKey="committee" actions={actions} />);
+    const edit = document.querySelector('summary[aria-label="Editar Ana Demo"]');
+    expect(edit).not.toBeNull();
+    expect(edit?.querySelector("svg")).toHaveAttribute("aria-hidden");
+    expect(edit).toHaveTextContent("Editar");
   });
 });

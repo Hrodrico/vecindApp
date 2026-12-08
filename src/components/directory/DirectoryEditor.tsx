@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { CommunityDirectory, Contact, ContactGroup } from "@/types/content";
 import { ActionForm } from "@/components/ui/ActionForm";
+import { PencilIcon, PlusIcon } from "@/components/ui/icons";
 import { ReorderList } from "@/components/ui/ReorderList";
 import { DirectoryForm } from "./DirectoryForm";
 import type { DirectoryActions, DirectoryField } from "./types";
@@ -15,8 +16,10 @@ type Props = {
 };
 
 const card = "rounded-2xl border border-border bg-background p-4";
+/** Texto de una fila con su botón de editar a la derecha: deja el espacio del botón (solo el lápiz en el celular). */
+const rowText = "min-h-11 pr-14 sm:pr-40";
 const summaryClass =
-  "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:border-accent not-disabled:hover:bg-accent/15";
+  "inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:border-accent not-disabled:hover:bg-accent/15";
 const dangerButton =
   "min-h-11 rounded-full border border-danger px-4 text-sm font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-danger/10";
 
@@ -45,7 +48,7 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
           />
         ))}
         {full && (
-          <Panel label="Agregar grupo">
+          <Panel label="Agregar grupo" kind="add">
             <DirectoryForm
               action={actions.saveGroup}
               idPrefix="nuevo-grupo"
@@ -61,16 +64,20 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
           <h2 id="directorio-cuenta" className="text-lg font-semibold">
             Cuenta del condominio
           </h2>
-          <div className={`${card} space-y-3`}>
+          <div className={`${card} relative space-y-3`}>
             {directory.bankAccount ? (
-              <p className="text-sm text-muted">
+              <p className={`${rowText} text-sm text-muted`}>
                 {directory.bankAccount.bank} · {directory.bankAccount.accountType} N°{" "}
                 {directory.bankAccount.accountNumber} · {directory.bankAccount.holder}
               </p>
             ) : (
               <p className="text-sm text-muted">Sin cuenta cargada.</p>
             )}
-            <Panel label={directory.bankAccount ? "Editar cuenta" : "Agregar cuenta"}>
+            <Panel
+              label={directory.bankAccount ? "Editar cuenta" : "Agregar cuenta"}
+              kind={directory.bankAccount ? "edit" : "add"}
+              position="top-4 right-4"
+            >
               <p className="mb-3 text-sm font-medium text-danger">
                 Revisa bien cada dato: los vecinos transfieren a esta cuenta.
               </p>
@@ -116,10 +123,12 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
           {directory.links.length > 0 && (
             <ul className={`${card} divide-y divide-border py-0`}>
               {directory.links.map((link) => (
-                <li key={link.id} className="space-y-2 py-3">
-                  <p className="font-medium">{link.label}</p>
-                  <p className="text-sm break-all text-muted">{link.url}</p>
-                  <Panel label="Editar" name={link.label}>
+                <li key={link.id} className="relative space-y-2 py-3">
+                  <div className={rowText}>
+                    <p className="font-medium">{link.label}</p>
+                    <p className="text-sm break-all text-muted">{link.url}</p>
+                  </div>
+                  <Panel label="Editar" name={link.label} kind="edit" position="top-3 right-0">
                     <DirectoryForm
                       action={actions.saveLink}
                       hidden={{ id: link.id }}
@@ -133,7 +142,7 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
               ))}
             </ul>
           )}
-          <Panel label="Agregar enlace">
+          <Panel label="Agregar enlace" kind="add">
             <DirectoryForm
               action={actions.saveLink}
               idPrefix="nuevo-enlace"
@@ -151,10 +160,12 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
         {directory.notes.length > 0 && (
           <ul className={`${card} divide-y divide-border py-0`}>
             {directory.notes.map((note) => (
-              <li key={note.id} className="space-y-2 py-3">
-                <p className="font-medium">{note.title}</p>
-                <p className="line-clamp-3 text-sm whitespace-pre-line text-muted">{note.text}</p>
-                <Panel label="Editar" name={note.title}>
+              <li key={note.id} className="relative space-y-2 py-3">
+                <div className={rowText}>
+                  <p className="font-medium">{note.title}</p>
+                  <p className="line-clamp-3 text-sm whitespace-pre-line text-muted">{note.text}</p>
+                </div>
+                <Panel label="Editar" name={note.title} kind="edit" position="top-3 right-0">
                   <DirectoryForm
                     action={actions.saveNote}
                     hidden={{ id: note.id }}
@@ -169,7 +180,7 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
           </ul>
         )}
         {full && (
-          <Panel label="Agregar información">
+          <Panel label="Agregar información" kind="add">
             <DirectoryForm
               action={actions.saveNote}
               idPrefix="nueva-nota"
@@ -195,8 +206,8 @@ function GroupCard({
   actions: DirectoryActions;
 }) {
   return (
-    <section aria-labelledby={`grupo-${group.id}`} className={`${card} space-y-3`}>
-      <div>
+    <section aria-labelledby={`grupo-${group.id}`} className={`${card} relative space-y-3`}>
+      <div className={rowText}>
         <h3 id={`grupo-${group.id}`} className="font-semibold">
           {group.title}
         </h3>
@@ -207,7 +218,7 @@ function GroupCard({
           <p className="text-sm text-muted">Su correo recibe la copia de las solicitudes, si está encendida.</p>
         )}
       </div>
-      <Panel label={full ? "Editar grupo" : "Cambiar teléfono"} name={group.title}>
+      <Panel label={full ? "Editar grupo" : "Cambiar teléfono"} name={group.title} kind="edit" position="top-4 right-4">
         <DirectoryForm
           action={actions.saveGroup}
           hidden={{ id: group.id }}
@@ -234,7 +245,7 @@ function GroupCard({
             key: contact.id,
             name: contact.name,
             summary: (
-              <>
+              <div className={rowText}>
                 <p className="font-medium">{contact.name}</p>
                 {(contact.role || contact.unitLabel) && (
                   <p className="text-sm text-muted">{[contact.role, contact.unitLabel].filter(Boolean).join(" · ")}</p>
@@ -244,10 +255,16 @@ function GroupCard({
                     {[contact.phone, contact.email].filter(Boolean).join(" · ")}
                   </p>
                 )}
-              </>
+              </div>
             ),
             details: (
-              <Panel label="Editar" name={contact.name}>
+              <Panel
+                label="Editar"
+                name={contact.name}
+                kind="edit"
+                // * A la izquierda de las flechas (2 de 44 px más su espacio); sin flechas, en el borde.
+                position={group.contacts.length > 1 ? "top-3 right-26" : "top-3 right-0"}
+              >
                 <DirectoryForm
                   action={actions.saveContact}
                   hidden={{ id: contact.id, groupId: group.id }}
@@ -270,7 +287,7 @@ function GroupCard({
       )}
 
       {full && (
-        <Panel label="Agregar contacto" name={group.title}>
+        <Panel label="Agregar contacto" name={group.title} kind="add">
           <DirectoryForm
             action={actions.saveContact}
             hidden={{ groupId: group.id }}
@@ -284,12 +301,36 @@ function GroupCard({
   );
 }
 
-/** Panel que se abre al tocar su botón. `name` completa el nombre accesible (ej: "Editar Ana Demo"). */
-function Panel({ label, name, children }: { label: string; name?: string; children: ReactNode }) {
+/**
+ * Panel que se abre al tocar su botón. `name` completa el nombre accesible (ej: "Editar Ana Demo").
+ * `edit`: lápiz y el botón a la derecha de su fila (`position`, dentro de un contenedor `relative`; el texto de
+ * la fila deja el espacio con `rowText`); en el celular, solo el lápiz. `add`: con el más, bajo la lista.
+ */
+function Panel({
+  label,
+  name,
+  kind,
+  position,
+  children,
+}: {
+  label: string;
+  name?: string;
+  kind: "edit" | "add";
+  /** Clases de posición del botón de editar, ej: "top-3 right-0". */
+  position?: string;
+  children: ReactNode;
+}) {
+  const edit = kind === "edit";
+  const Icon = edit ? PencilIcon : PlusIcon;
   return (
-    <details className="group">
-      <summary className={summaryClass} aria-label={name ? `${label} ${name}` : undefined}>
-        {label}
+    // * Cerrado, el de editar no ocupa lugar (su botón va sobre la fila): sin el margen de la lista.
+    <details className={`group ${edit ? "not-open:mb-0" : ""}`}>
+      <summary
+        className={`${summaryClass} ${edit ? `absolute ${position ?? "top-0 right-0"} w-11 justify-center px-0 group-open:border-primary group-open:bg-primary/12 sm:w-auto sm:px-4` : ""}`}
+        aria-label={name ? `${label} ${name}` : edit ? label : undefined}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className={edit ? "hidden sm:inline" : undefined}>{label}</span>
       </summary>
       <div className="mt-3 space-y-4 rounded-2xl border border-border bg-surface p-4">{children}</div>
     </details>
