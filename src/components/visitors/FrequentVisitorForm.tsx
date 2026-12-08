@@ -14,6 +14,7 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { PlateField } from "@/components/ui/PlateField";
 import { RutField } from "@/components/ui/RutField";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
+import { Alert } from "@/components/ui/Alert";
 
 type Option = { value: string; label: string };
 
@@ -29,7 +30,7 @@ type Props = {
   /** Vivienda fija (la del vecino) o, para la administración, la lista para elegirla. */
   unit: { id: string } | { options: Option[] };
   relationOptions: Option[];
-  /** Ej: "Queda pendiente hasta que la administración la apruebe." */
+  /** Aviso al inicio del formulario, ej: "Queda pendiente hasta que la administración la apruebe." */
   hint?: string;
   submitLabel: string;
   /** Prefijo de los ids, para que varios formularios convivan en la página. */
@@ -74,6 +75,7 @@ export function FrequentVisitorForm({ action, unit, relationOptions, hint, submi
 
   return (
     <form onSubmit={submitTo(formAction)} noValidate className="space-y-4">
+      {hint && <Alert severity="info">{hint}</Alert>}
       {"options" in unit && (
         <ComboboxField
           id={id("unitId")}
@@ -185,7 +187,6 @@ export function FrequentVisitorForm({ action, unit, relationOptions, hint, submi
           </label>
         </div>
       </div>
-      {hint && <p className="text-sm text-muted">{hint}</p>}
       <FormMessage state={state} />
       <button
         type="submit"

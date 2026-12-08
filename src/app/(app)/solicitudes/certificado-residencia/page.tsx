@@ -10,6 +10,7 @@ import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Ske
 import { CERTIFICATE_TITLE, REQUESTS_HREF } from "../view";
 import { requestResidenceCertificateAction } from "./actions";
 import { BackLink } from "@/components/ui/BackLink";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: CERTIFICATE_TITLE,
@@ -49,17 +50,17 @@ async function CertificateContent() {
   ]);
   if (!modules.maintenance || !features.residenceCertificate) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         El certificado de residencia está desactivado por la administración.
-      </p>
+      </Alert>
     );
   }
   const { resident, unit } = session;
   if (!unit) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         El certificado se pide para una vivienda y tu perfil no tiene una.
-      </p>
+      </Alert>
     );
   }
   const rules = site.residenceCertificate;

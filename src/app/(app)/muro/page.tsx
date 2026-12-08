@@ -18,6 +18,7 @@ import { WallPostTile } from "@/components/wall/WallPostTile";
 import { discardWallDraftAction, publishWallPostAction, startWallPostAction, uploadWallPhotoAction } from "./actions";
 import { wallPostTileItems } from "./view";
 import { Skeleton, SkeletonGrid, SkeletonPage } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: site.labels.wall,
@@ -48,7 +49,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
   ]);
   if (!modules.wall) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         El muro está desactivado por la administración.
         {can(resident.role, "modules:manage") && (
           <>
@@ -58,7 +59,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
             </Link>
           </>
         )}
-      </p>
+      </Alert>
     );
   }
 

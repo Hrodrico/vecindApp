@@ -12,6 +12,7 @@ import { SpotGrid } from "@/components/parking/SpotGrid";
 import { staffReservationAction } from "../../actions";
 import { allReservationsItems, spotGridItems } from "../view";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: "Ocupación de estacionamientos",
@@ -40,9 +41,9 @@ async function OccupancyContent() {
   if (!can(resident.role, "parking:view-all")) notFound();
   if (!modules.parking) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         Las reservas de estacionamientos están desactivadas por la administración.
-      </p>
+      </Alert>
     );
   }
 

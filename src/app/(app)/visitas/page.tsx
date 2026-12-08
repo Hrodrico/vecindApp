@@ -39,6 +39,7 @@ import {
 } from "../actions";
 import { reservationsFromFor, spotOptions, stayAlerts, unitLoads, visitorEntryItems } from "./view";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: site.labels.visitors,
@@ -73,7 +74,7 @@ async function VisitorsContent() {
   ]);
   if (!modules.visitors) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         El registro de visitas está desactivado por la administración.
         {can(resident.role, "modules:manage") && (
           <>
@@ -83,7 +84,7 @@ async function VisitorsContent() {
             </Link>
           </>
         )}
-      </p>
+      </Alert>
     );
   }
 

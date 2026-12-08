@@ -26,6 +26,7 @@ import {
 } from "../../visitas/frecuentes/actions";
 import { frequentRelationOptions, frequentVisitorItem } from "../../visitas/frecuentes/view";
 import { BackLink } from "@/components/ui/BackLink";
+import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: "Visitas frecuentes por aprobar",
@@ -55,9 +56,9 @@ async function ReviewContent() {
   if (!can(resident.role, "frequent-visitors:review")) notFound();
   if (!modules.visitors || !features.visitorsFrequent) {
     return (
-      <p role="status" className="rounded-2xl border border-border bg-surface p-4">
+      <Alert severity="info" role="status">
         Las visitas frecuentes están apagadas. Se encienden en Administración, dentro de {site.labels.visitors}.
-      </p>
+      </Alert>
     );
   }
   const [visitors, units, limit] = await Promise.all([
