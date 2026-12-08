@@ -19,6 +19,8 @@ import { discardWallDraftAction, publishWallPostAction, startWallPostAction, upl
 import { wallPostTileItems } from "./view";
 import { Skeleton, SkeletonGrid, SkeletonPage } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WallIcon } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
   title: site.labels.wall,
@@ -147,9 +149,15 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
 
         <PendingContent fallback={<WallGridSkeleton />}>
           {posts.length === 0 ? (
-            <p className="text-muted">
-              {tag ? `Aún no hay publicaciones de ${tag.name}.` : "Aún no hay publicaciones en el muro."}
-            </p>
+            <EmptyState
+              icon={<WallIcon />}
+              title={tag ? `Aún no hay publicaciones de ${tag.name}` : "Aún no hay publicaciones"}
+              description={
+                tag
+                  ? "Prueba con otra etiqueta o mira todas las publicaciones."
+                  : "Aquí aparecerán las noticias y actividades de la comunidad."
+              }
+            />
           ) : (
             <ul aria-label="Publicaciones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {wallPostTileItems(posts, tags, now).map((item) => (

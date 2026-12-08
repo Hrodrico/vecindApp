@@ -120,7 +120,9 @@ test("sin correo del comité, Administración avisa hasta que se agrega", async 
   await expect(notice(page)).toHaveCount(0);
 });
 
-test("subir y bajar mueve el contacto al tiro, sin guardar dos veces con un doble clic", async ({ page }, testInfo) => {
+test("subir y bajar mueve el contacto de inmediato, sin guardar dos veces con un doble clic", async ({
+  page,
+}, testInfo) => {
   /**
    * * Solo en un proyecto (escritorio en demo; con Supabase hay solo celular) y con el 3.er contacto del
    * * primer grupo, que no es el que edita el otro proyecto (el 1.º).

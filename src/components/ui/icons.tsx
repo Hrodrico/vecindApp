@@ -341,6 +341,14 @@ export const PlusIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Lupa: búsquedas sin resultados. */
+export const SearchIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
 /** Llave (mantención). */
 export const WrenchIcon = (props: IconProps) => (
   <svg {...base} {...props}>

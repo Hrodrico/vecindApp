@@ -172,7 +172,7 @@ select lives_ok(
 select is(
   (select status::text from public.frequent_visitors where rut = '12345678-5'),
   'removed',
-  'queda dada de baja al tiro'
+  'queda dada de baja de inmediato'
 );
 
 -- * Borrado por plazo: las rechazadas y dadas de baja, pasado frequent_visitor_retention_months.

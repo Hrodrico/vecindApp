@@ -132,6 +132,7 @@ async function ParkingContent() {
               items={reservationListItems(mine, now)}
               cancelAction={cancelReservationAction}
               emptyText="Tu vivienda no tiene reservas vigentes."
+              emptyHint="Cuando reserves un estacionamiento de visitas, aparecerá aquí."
             />
           </section>
         </>

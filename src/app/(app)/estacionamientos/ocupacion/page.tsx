@@ -70,6 +70,7 @@ async function OccupancyContent() {
         <AllReservationsList
           items={allReservationsItems(reservations, units, residents, now)}
           emptyText="No hay reservas para hoy ni próximas."
+          emptyHint="Las reservas de los vecinos y las visitas que estacionan aparecerán aquí."
           action={can(resident.role, "parking:cancel-any") ? staffReservationAction : undefined}
         />
       </section>

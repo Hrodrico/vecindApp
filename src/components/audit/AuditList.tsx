@@ -1,3 +1,6 @@
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FileTextIcon } from "@/components/ui/icons";
+
 export type AuditChangeItem = { field: string; before?: string; after?: string };
 
 export type AuditItem = {
@@ -26,7 +29,7 @@ const toneClass: Record<AuditItem["tone"], string> = {
 
 /** Cambios de la auditoría: quién hizo qué y cuándo, y al desplegar, qué cambió (antes → después). */
 export function AuditList({ items, emptyText }: Props) {
-  if (!items.length) return <p className="text-sm text-muted">{emptyText}</p>;
+  if (!items.length) return <EmptyState size="compact" icon={<FileTextIcon />} title={emptyText} />;
 
   return (
     <ul aria-label="Cambios" className="divide-y divide-border rounded-2xl border border-border bg-background">

@@ -1,5 +1,7 @@
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ParkingIcon } from "@/components/ui/icons";
 
 export type ReservationListItem = {
   id: string;
@@ -14,11 +16,14 @@ type Props = {
   /** Server Action que recibe el `id` de la reserva. Sin ella la lista es solo de lectura. */
   cancelAction?: ResultAction;
   emptyText: string;
+  /** Detalle bajo el título del vacío (qué pasará o qué puede hacer la persona). */
+  emptyHint?: string;
 };
 
 /** Reservas vigentes de la vivienda, con la opción de cancelarlas o liberarlas. */
-export function ReservationList({ items, cancelAction, emptyText }: Props) {
-  if (items.length === 0) return <p className="text-sm text-muted">{emptyText}</p>;
+export function ReservationList({ items, cancelAction, emptyText, emptyHint }: Props) {
+  if (items.length === 0)
+    return <EmptyState size="compact" icon={<ParkingIcon />} title={emptyText} description={emptyHint} />;
 
   return (
     <ul className="divide-y divide-border rounded-2xl border border-border bg-background">

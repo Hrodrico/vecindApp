@@ -121,7 +121,7 @@ export function IdScanner({ onScan, knownName }: Props) {
     const finish = (card: IdCardData) => {
       if (stopped) return;
       stopped = true;
-      // * La cámara se apaga al tiro; el formulario se completa después de mostrar que se leyó.
+      // * La cámara se apaga de inmediato; el formulario se completa después de mostrar que se leyó.
       stream?.getTracks().forEach((track) => track.stop());
       complete(card);
     };

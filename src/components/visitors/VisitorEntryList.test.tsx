@@ -67,7 +67,7 @@ describe("VisitorEntryList", () => {
     expect(screen.getByText("María Soto · Casa 3")).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: "nadie" } });
-    expect(screen.getByText("Ninguna visita coincide con la búsqueda.")).toBeInTheDocument();
+    expect(screen.getByText("Ninguna visita coincide con la búsqueda")).toBeInTheDocument();
   });
 
   it("muestra el plazo y las notas, y extiende con las horas y la nota elegidas", async () => {

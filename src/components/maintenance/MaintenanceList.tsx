@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { StatusBadge } from "./StatusBadge";
 import type { MaintenanceStatusTone } from "./types";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WrenchIcon } from "@/components/ui/icons";
 
 export type MaintenanceListItem = {
   id: string;
@@ -23,11 +25,17 @@ export type MaintenanceListItem = {
   supportLabel?: string;
 };
 
-type Props = { items: MaintenanceListItem[]; emptyText: string };
+type Props = {
+  items: MaintenanceListItem[];
+  emptyText: string;
+  /** Detalle bajo el título del vacío (qué pasará o qué puede hacer la persona). */
+  emptyHint?: string;
+};
 
 /** Solicitudes de mantención: urgentes primero; al tocar una se abre su detalle e historial. */
-export function MaintenanceList({ items, emptyText }: Props) {
-  if (!items.length) return <p className="text-sm text-muted">{emptyText}</p>;
+export function MaintenanceList({ items, emptyText, emptyHint }: Props) {
+  if (!items.length)
+    return <EmptyState size="compact" icon={<WrenchIcon />} title={emptyText} description={emptyHint} />;
   return (
     <ul aria-label="Solicitudes" className="space-y-3">
       {items.map((item) => (

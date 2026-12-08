@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { InlineField } from "@/components/ui/FormField";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WallIcon } from "@/components/ui/icons";
 
 export type TagManagerItem = {
   id: string;
@@ -72,7 +74,12 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
       <FormMessage state={state} variant="boxed" />
 
       {tags.length === 0 ? (
-        <p className="text-sm text-muted">Aún no hay etiquetas.</p>
+        <EmptyState
+          size="compact"
+          icon={<WallIcon />}
+          title="Aún no hay etiquetas"
+          description="Crea una para ordenar las publicaciones (ej: Navidad, Avisos)."
+        />
       ) : (
         <ul aria-label="Etiquetas" className="divide-y divide-border rounded-2xl border border-border bg-background">
           {tags.map((tag) => (

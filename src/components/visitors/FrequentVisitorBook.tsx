@@ -5,6 +5,8 @@ import { matchesSearch, searchWords } from "@/lib/search";
 import { SearchField } from "@/components/ui/SearchField";
 import type { ResultAction } from "@/components/ui/action-result";
 import { FrequentVisitorCard, type FrequentVisitorItem } from "./FrequentVisitorCard";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { UsersIcon } from "@/components/ui/icons";
 
 type Props = {
   /** Cada visita con su texto buscable (nombre, vivienda, documento y patentes, sin tildes). */
@@ -33,7 +35,7 @@ export function FrequentVisitorBook({
   const words = searchWords(query);
   const shown = items.filter((item) => matchesSearch(item.searchText, words));
 
-  if (!items.length) return <p className="text-sm text-muted">{emptyText}</p>;
+  if (!items.length) return <EmptyState size="compact" icon={<UsersIcon />} title={emptyText} />;
   return (
     <div className="space-y-3">
       <SearchField

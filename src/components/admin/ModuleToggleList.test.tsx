@@ -83,7 +83,7 @@ describe("ModuleToggleList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
 
-    // * Apagada: se enciende al tiro.
+    // * Apagada: se enciende de inmediato.
     rerender(<ModuleToggleList items={[{ ...totp, enabled: false }]} toggleAction={vi.fn()} />);
     expect(screen.getByRole("switch", { name: "App de códigos" }).closest("form")).not.toBeNull();
   });

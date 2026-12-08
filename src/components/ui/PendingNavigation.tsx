@@ -16,7 +16,7 @@ import {
  * Filtros y paginadores que cambian solo la URL de la misma página (ej: /muro?etiqueta=…): Next deja
  * el contenido anterior en pantalla hasta que llegan los datos y el `<Suspense>` no vuelve a mostrar su
  * esqueleto, así que por un momento no pasa nada. Con esto, mientras carga, el contenido muestra su
- * esqueleto y el filtro tocado se marca al tiro.
+ * esqueleto y el filtro tocado se marca de inmediato.
  * * Los enlaces siguen siendo enlaces: sin JavaScript, o con Ctrl/Cmd-clic, navegan normal.
  */
 

@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { FormMessage } from "@/components/ui/FormMessage";
 import type { ActionResult } from "@/components/ui/action-result";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ParkingIcon } from "@/components/ui/icons";
 
 export type ReservationStatus = "ongoing" | "upcoming" | "finished";
 
@@ -21,6 +23,8 @@ export type StaffReservationState = ActionResult;
 type Props = {
   items: AllReservationsItem[];
   emptyText: string;
+  /** Detalle bajo el título del vacío (qué pasará o qué puede hacer la persona). */
+  emptyHint?: string;
   /**
    * Server Action del personal que recibe `id` (y `reason` al cancelar una futura). Sin ella, la
    * lista es solo de lectura.
@@ -43,7 +47,7 @@ const noAction = async (state: StaffReservationState) => state;
  * Reservas de todos los vecinos, para que conserjería sepa quién ocupa cada estacionamiento. Con
  * `action`, permite liberar las en curso y cancelar las próximas (con advertencia: se avisa a quien reservó).
  */
-export function AllReservationsList({ items, emptyText, action }: Props) {
+export function AllReservationsList({ items, emptyText, emptyHint, action }: Props) {
   const [state, formAction, pending] = useActionState(action ?? noAction, { status: "idle" });
 
   return (
@@ -51,7 +55,7 @@ export function AllReservationsList({ items, emptyText, action }: Props) {
       <FormMessage state={state} variant="boxed" />
 
       {items.length === 0 ? (
-        <p className="text-sm text-muted">{emptyText}</p>
+        <EmptyState size="compact" icon={<ParkingIcon />} title={emptyText} description={emptyHint} />
       ) : (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-background">
           {items.map((item) => (

@@ -27,6 +27,8 @@ import {
 import { frequentRelationOptions, frequentVisitorItem } from "../../visitas/frecuentes/view";
 import { BackLink } from "@/components/ui/BackLink";
 import { Alert } from "@/components/ui/Alert";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { CheckCircleIcon } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
   title: "Visitas frecuentes por aprobar",
@@ -85,7 +87,12 @@ async function ReviewContent() {
             />
           ))
         ) : (
-          <p className="text-sm text-muted">No hay solicitudes pendientes.</p>
+          <EmptyState
+            size="compact"
+            icon={<CheckCircleIcon />}
+            title="No hay solicitudes pendientes"
+            description="Cuando una vivienda pida una visita frecuente, aparecerá aquí para aprobarla."
+          />
         )}
         <Link
           href={FREQUENT_VISITORS_HREF}
@@ -103,7 +110,7 @@ async function ReviewContent() {
           action={requestFrequentVisitorAction}
           unit={{ options: units.map((unit) => ({ value: unit.id, label: unit.label })) }}
           relationOptions={frequentRelationOptions}
-          hint="Lo que agrega la administración queda aprobado al tiro."
+          hint="Lo que agrega la administración queda aprobado de inmediato."
           submitLabel="Agregar al libro"
           idPrefix="admin-frequent"
         />

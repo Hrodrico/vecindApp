@@ -10,6 +10,7 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { FieldError } from "@/components/ui/FormField";
 import { useRequiredField } from "@/components/ui/useRequiredField";
 import type { ActionResult } from "@/components/ui/action-result";
+import { Select } from "@/components/ui/Select";
 
 /** Resultado de reservar (ver `ActionResult`). */
 export type ReservationFormState = ActionResult;
@@ -76,7 +77,7 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
           <label htmlFor="reservation-date" className="mb-1 block text-sm font-semibold">
             Día
           </label>
-          <select
+          <Select
             id="reservation-date"
             name="date"
             value={date}
@@ -88,13 +89,13 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
                 {dayLabel(day, today, locale)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="reservation-start" className="mb-1 block text-sm font-semibold">
             Desde
           </label>
-          <select
+          <Select
             id="reservation-start"
             name="start"
             value={start}
@@ -106,13 +107,13 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
                 {time}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="reservation-duration" className="mb-1 block text-sm font-semibold">
             Duración
           </label>
-          <select
+          <Select
             id="reservation-duration"
             name="duration"
             value={duration}
@@ -124,7 +125,7 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
                 {formatDuration(minutes)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

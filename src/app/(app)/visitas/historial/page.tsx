@@ -139,6 +139,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
         <VisitorEntryList
           items={visitorEntryItems(found, units, now, { withRut: true })}
           emptyText="No hay visitas que coincidan."
+          emptyHint="Prueba con otras fechas u otra búsqueda."
         />
       </section>
     </>
