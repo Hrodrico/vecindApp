@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import type { ResultAction } from "@/components/ui/action-result";
+import { FieldError } from "@/components/ui/FormField";
 
 export type TotpSetup = { ok: true; factorId: string; qrCode: string; secret: string } | { ok: false; message: string };
 
@@ -114,14 +115,14 @@ export function TotpManager({ active, startAction, confirmAction, disableAction 
         type="button"
         onClick={start}
         disabled={pending}
-        className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition hover:border-primary disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
       >
         {pending ? "Preparando…" : "Activar app de códigos"}
       </button>
       {setup && !setup.ok && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {setup.message}
-        </p>
+        <div role="alert">
+          <FieldError>{setup.message}</FieldError>
+        </div>
       )}
     </div>
   );

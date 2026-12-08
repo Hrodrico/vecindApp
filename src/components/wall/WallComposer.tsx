@@ -7,7 +7,7 @@ import { FormatHint } from "./FormatHint";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { ClearableInput } from "@/components/ui/ClearableInput";
+import { TextField } from "@/components/ui/FormField";
 
 type Option = { value: string; label: string };
 
@@ -110,19 +110,14 @@ export function WallComposer({
 
   return (
     <form key={formKey} onSubmit={submit} className="space-y-4">
-      <div>
-        <label htmlFor="post-title" className={labelClass}>
-          Título
-        </label>
-        <ClearableInput
-          id="post-title"
-          name="title"
-          required
-          maxLength={maxTitle}
-          clearLabel="Borrar el título"
-          className={`${fieldClass} h-12`}
-        />
-      </div>
+      <TextField
+        id="post-title"
+        name="title"
+        label="Título"
+        required
+        maxLength={maxTitle}
+        clearLabel="Borrar el título"
+      />
       <div>
         <label htmlFor="post-body" className={labelClass}>
           Texto <span className="font-normal text-muted">(opcional)</span>
@@ -177,7 +172,7 @@ export function WallComposer({
       <button
         type="submit"
         disabled={working}
-        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
+        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
       >
         {working ? "Publicando…" : "Publicar"}
       </button>

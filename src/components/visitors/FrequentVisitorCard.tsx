@@ -152,7 +152,7 @@ function PlateForm({ id, action }: { id: string; action: ResultAction }) {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
       >
         Agregar patente
       </button>
@@ -195,7 +195,7 @@ function ReviewForm({
           name="decision"
           value="approve"
           disabled={pending}
-          className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50"
+          className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
         >
           {isPending ? "Aprobar" : "Aprobar patentes"}
         </button>
@@ -204,7 +204,7 @@ function ReviewForm({
           name="decision"
           value="reject"
           disabled={pending}
-          className="min-h-11 rounded-full border border-border px-6 font-semibold disabled:opacity-50"
+          className="min-h-11 rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
         >
           {isPending ? "Rechazar" : "Rechazar patentes"}
         </button>

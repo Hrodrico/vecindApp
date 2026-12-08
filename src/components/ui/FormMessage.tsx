@@ -1,6 +1,7 @@
 "use client";
 
 import { useNotifyResult } from "@/components/ui/useNotifyResult";
+import { WarningCircleFillIcon } from "./icons";
 
 type Props = {
   /** Resultado de la acción. `idle` no muestra nada; `error` es alerta; `success` va a la notificación; otro (ej: "Subiendo…") es estado. */
@@ -34,8 +35,9 @@ export function FormMessage({ state, variant = "inline", small = false, reserveS
       {visible && (
         <p
           role={error ? "alert" : "status"}
-          className={`font-semibold ${small || variant === "boxed" ? "text-sm" : ""} ${tone} ${box}`}
+          className={`font-semibold ${small || variant === "boxed" ? "text-sm" : ""} ${tone} ${box} ${error ? "flex items-start gap-1.5" : ""}`}
         >
+          {error && <WarningCircleFillIcon className="mt-0.5 h-4.5 w-4.5 shrink-0" />}
           {state.message}
         </p>
       )}

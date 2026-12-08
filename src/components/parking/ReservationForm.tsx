@@ -7,6 +7,8 @@ import type { ParkingReservation } from "@/types/content";
 import type { ParkingRules, ParkingSpot } from "@/types/site";
 import { AccessibleIcon } from "@/components/ui/icons";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { FieldError } from "@/components/ui/FormField";
+import { useRequiredField } from "@/components/ui/useRequiredField";
 import type { ActionResult } from "@/components/ui/action-result";
 
 /** Resultado de reservar (ver `ActionResult`). */
@@ -39,6 +41,7 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
   const durations = durationOptions(rules);
 
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  const terms = useRequiredField();
   const [date, setDate] = useState(days[0] ?? today);
   const [startChoice, setStart] = useState<string>();
   const [duration, setDuration] = useState(Math.min(DEFAULT_DURATION, durations.at(-1) ?? DEFAULT_DURATION));
@@ -160,18 +163,25 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
       </fieldset>
 
       {selectedSpot?.accessible && (
-        <label className="flex items-start gap-3 rounded-xl border border-accent bg-accent/20 p-3 text-sm">
-          <input
-            type="checkbox"
-            name="acceptsAccessibleTerms"
-            required
-            className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-          />
-          <span>
-            {selectedSpot.label} es para personas con discapacidad. Me comprometo a mover mi vehículo si llega alguien
-            que lo necesite.
-          </span>
-        </label>
+        <div>
+          <label className="flex items-start gap-3 rounded-xl border border-accent bg-accent/20 p-3 text-sm">
+            <input
+              type="checkbox"
+              name="acceptsAccessibleTerms"
+              required
+              aria-invalid={terms.error ? true : undefined}
+              aria-describedby={terms.error ? "accessible-terms-error" : undefined}
+              onInvalid={terms.onInvalid}
+              onChange={terms.clear}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+            />
+            <span>
+              {selectedSpot.label} es para personas con discapacidad. Me comprometo a mover mi vehículo si llega alguien
+              que lo necesite.
+            </span>
+          </label>
+          {terms.error && <FieldError id="accessible-terms-error">{terms.error}</FieldError>}
+        </div>
       )}
 
       <FormMessage state={state} reserveSpace />
@@ -179,7 +189,7 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
       <button
         type="submit"
         disabled={pending || !spotId || !start}
-        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
+        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
       >
         {pending ? "Reservando…" : "Reservar"}
       </button>

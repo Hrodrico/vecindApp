@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { normalizePhone } from "@/lib/contact";
-import { optionalEmailSchema, requiredText, rutSchema } from "@/lib/form-schemas";
+import { optionalEmailSchema, REQUIRED_MESSAGE, requiredText, rutSchema } from "@/lib/form-schemas";
 import { can } from "@/lib/roles";
 import { formatRut } from "@/lib/rut";
 import type {
@@ -89,7 +89,7 @@ const linkSchema = z.object({
   description: optionalText(200),
 });
 
-const noteTextSchema = z.string().trim().min(1, "Escribe el texto.").max(2000, "Como máximo 2000 caracteres.");
+const noteTextSchema = z.string().trim().min(1, REQUIRED_MESSAGE).max(2000, "Como máximo 2000 caracteres.");
 
 const noteSchema = z.object({
   title: requiredText("título", 120),

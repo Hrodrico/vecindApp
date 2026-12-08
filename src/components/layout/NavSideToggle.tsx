@@ -21,7 +21,7 @@ export function NavSideToggle() {
         {options.map(({ value, label, Icon }) => (
           <label
             key={value}
-            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary"
+            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition hover:border-primary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary"
           >
             <input
               type="radio"
@@ -33,8 +33,10 @@ export function NavSideToggle() {
               }
               className="sr-only"
             />
-            <Icon className="h-5 w-5 shrink-0" />
+            {/* * El ícono va del lado que nombra: a la izquierda en "Izquierda", a la derecha en "Derecha". */}
+            {value === "left" && <Icon className="h-5 w-5 shrink-0" />}
             {label}
+            {value === "right" && <Icon className="h-5 w-5 shrink-0" />}
           </label>
         ))}
       </div>

@@ -21,6 +21,7 @@ import { PlateField } from "@/components/ui/PlateField";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
+import { WarningTriangleIcon } from "@/components/ui/icons";
 import { IdScanner } from "./IdScanner";
 
 type Option = { value: string; label: string };
@@ -351,12 +352,16 @@ export function VisitorEntryForm({
       </fieldset>
 
       {unidentified && (
+        // * Advertencia, no error: amarillo del tema (acento) con su borde más oscuro, para que no pase desapercibida.
         <p
           id="visitor-unidentified-warning"
-          className="rounded-xl border border-border bg-background p-3 text-sm font-semibold text-accent-text"
+          className="flex items-start gap-3 rounded-xl border-2 border-accent-text/60 bg-accent/30 p-3 text-sm font-semibold"
         >
-          Este ingreso quedará sin nombre ni documento. Si después hay un problema, no se podrá saber quién entró. Úsalo
-          solo si hay apuro.
+          <WarningTriangleIcon className="mt-px h-5 w-5 shrink-0 text-accent-text" />
+          <span>
+            Este ingreso quedará sin nombre ni documento. Si después hay un problema, no se podrá saber quién entró.
+            Úsalo solo si hay apuro.
+          </span>
         </p>
       )}
 
@@ -603,7 +608,7 @@ export function VisitorEntryForm({
       <button
         type="submit"
         disabled={pending}
-        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100 sm:w-auto"
+        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
       >
         {pending ? "Registrando…" : "Registrar ingreso"}
       </button>

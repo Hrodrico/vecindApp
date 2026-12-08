@@ -3,6 +3,7 @@
 import { FingerprintIcon } from "@/components/ui/icons";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "@/components/security/usePasskeyCeremony";
 import type { SignInChallengeResult } from "@/lib/webauthn";
+import { FieldError } from "@/components/ui/FormField";
 
 type Props = {
   /** Server Action: desafío de Supabase para entrar. */
@@ -29,15 +30,15 @@ export function PasskeySignIn({ start, finish }: Props) {
         type="button"
         onClick={run}
         disabled={pending}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border px-6 font-semibold transition hover:border-primary disabled:opacity-50"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
       >
         <FingerprintIcon className="h-5 w-5" />
         {pending ? "Esperando la huella…" : "Entrar con huella o Face ID"}
       </button>
       {error && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {error}
-        </p>
+        <div role="alert">
+          <FieldError>{error}</FieldError>
+        </div>
       )}
     </div>
   );

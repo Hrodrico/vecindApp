@@ -31,7 +31,8 @@ type Props = {
   reorderPhotosAction?: (state: FormState, formData: FormData) => Promise<FormState>;
 };
 
-const primaryButton = "min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground";
+const primaryButton =
+  "min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground";
 
 /** Menú ⋮ de una publicación (ActionMenu): editar, agregar, ordenar o quitar fotos y borrarla, según el perfil. */
 export function WallPostMenu({

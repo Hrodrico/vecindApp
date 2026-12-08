@@ -16,9 +16,9 @@ type Props = {
 
 const card = "rounded-2xl border border-border bg-background p-4";
 const summaryClass =
-  "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition hover:border-primary";
+  "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:border-accent not-disabled:hover:bg-accent/15";
 const dangerButton =
-  "min-h-11 rounded-full border border-danger px-4 text-sm font-semibold text-danger transition active:scale-95 motion-reduce:active:scale-100";
+  "min-h-11 rounded-full border border-danger px-4 text-sm font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-danger/10";
 
 /**
  * Editor del directorio de Comunidad. Con `full` se edita todo; con `basic` (el comité, si la

@@ -1,7 +1,15 @@
 import { z } from "zod";
 import { overlaps } from "@/lib/parking";
 import { normalizePhone } from "@/lib/contact";
-import { documentSchema, MAX_NAME, personNameSchema, plateSchema } from "@/lib/form-schemas";
+import {
+  documentSchema,
+  MAX_NAME,
+  personNameSchema,
+  plateSchema,
+  REQUIRED_MESSAGE,
+  requiredChoice,
+  requiredEnum,
+} from "@/lib/form-schemas";
 import { normalizeSearch } from "@/lib/search";
 import type {
   BusySlot,
@@ -141,12 +149,13 @@ export type ParsedVisitor =
 
 function baseSchema(context: { unitIds: string[] }) {
   return z.object({
-    unitId: z.string().refine((id) => context.unitIds.includes(id), "Elige la vivienda a la que va."),
-    kind: z.enum(visitorKinds as [VisitorKind, ...VisitorKind[]], { error: "Elige el tipo de visita." }),
+    unitId: requiredChoice((id) => context.unitIds.includes(id), "Elige la vivienda a la que va."),
+    kind: requiredEnum(visitorKinds as [VisitorKind, ...VisitorKind[]], "Elige el tipo de visita."),
     phone: phoneSchema,
-    parking: z.enum(visitorParkingOptions as [VisitorParking, ...VisitorParking[]], {
-      error: "Indica dónde deja el vehículo.",
-    }),
+    parking: requiredEnum(
+      visitorParkingOptions as [VisitorParking, ...VisitorParking[]],
+      "Indica dónde deja el vehículo.",
+    ),
   });
 }
 
@@ -162,7 +171,7 @@ export function parseVisitorEntry(
   const fieldErrors: FieldErrors = {};
   // * Teléfono según el condominio: sin preguntarlo no se guarda; obligatorio, no puede ir vacío.
   const phoneMode = context.phone ?? "optional";
-  if (phoneMode === "required" && !fields.phone.trim()) fieldErrors.phone = "Escribe el teléfono.";
+  if (phoneMode === "required" && !fields.phone.trim()) fieldErrors.phone = REQUIRED_MESSAGE;
   const base = baseSchema(context).safeParse(fields);
   if (!base.success) {
     for (const issue of base.error.issues) {

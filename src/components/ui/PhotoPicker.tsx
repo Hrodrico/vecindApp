@@ -50,7 +50,7 @@ export function PhotoPicker({ files, onChange, max, onOverflow, disabled = false
         </ul>
       )}
       {files.length < max && (
-        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface has-focus-visible:outline-2 has-focus-visible:outline-primary">
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none has-focus-visible:outline-2 has-focus-visible:outline-primary motion-reduce:transform-none">
           {label}
           <input type="file" accept="image/*" multiple onChange={pick} disabled={disabled} className="sr-only" />
         </label>

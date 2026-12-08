@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ImageAsset } from "@/types/content";
 import { Media } from "@/components/ui/Media";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { CommentIcon, HeartIcon } from "@/components/ui/icons";
 
 export type WallPostTileItem = {
@@ -27,7 +28,11 @@ export type WallPostTileItem = {
  */
 export function WallPostTile({ item }: { item: WallPostTileItem }) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-background transition duration-300 focus-within:-translate-y-1 focus-within:border-primary/40 focus-within:shadow-xl focus-within:shadow-primary/15 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/15 active:translate-y-0 active:scale-[0.99] active:shadow-md motion-reduce:transform-none motion-reduce:transition-none dark:bg-foreground/5">
+    // * Como las tarjetas de trabajos de noua: sube con sombra y un brillo del color de acento sigue al mouse.
+    <SpotlightCard
+      as="article"
+      className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-background transition duration-300 focus-within:-translate-y-1 focus-within:border-primary/40 focus-within:shadow-xl focus-within:shadow-primary/15 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/15 active:translate-y-0 active:scale-[0.99] active:shadow-md motion-reduce:transform-none motion-reduce:transition-none dark:bg-foreground/5"
+    >
       {/* * 16:9 y no 4:3: en celular (una columna) la tarjeta no ocupa toda la pantalla. */}
       <Media
         image={item.cover}
@@ -70,6 +75,6 @@ export function WallPostTile({ item }: { item: WallPostTileItem }) {
           )}
         </div>
       </div>
-    </article>
+    </SpotlightCard>
   );
 }

@@ -212,7 +212,7 @@ describe("parseOwnPhone", () => {
   });
 
   it("no lo deja vacío ni con otro largo", () => {
-    expect(parseOwnPhone("  ")).toEqual({ ok: false, message: "Escribe tu celular." });
+    expect(parseOwnPhone("  ")).toEqual({ ok: false, message: "Este campo es requerido" });
     expect(parseOwnPhone("1234")).toMatchObject({ ok: false });
   });
 });

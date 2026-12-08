@@ -95,7 +95,7 @@ function ActionLink({
       href={href}
       aria-label={label}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-medium transition hover:border-primary active:scale-95 motion-reduce:active:scale-100"
+      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-medium transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
     >
       {icon && <span aria-hidden>{icon}</span>}
       {children}

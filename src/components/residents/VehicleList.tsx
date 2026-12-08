@@ -89,7 +89,7 @@ export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction
         <button
           type="submit"
           disabled={adding}
-          className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition hover:bg-surface disabled:opacity-50 sm:w-auto"
+          className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
         >
           {adding ? "Agregando…" : "Agregar patente"}
         </button>

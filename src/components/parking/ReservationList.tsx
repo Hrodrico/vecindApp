@@ -41,7 +41,7 @@ export function ReservationList({ items, cancelAction, emptyText }: Props) {
               <button
                 type="submit"
                 aria-label={`${item.ongoing ? "Liberar" : "Cancelar"} ${item.spotLabel}, ${item.rangeLabel}`}
-                className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100"
+                className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
               >
                 {item.ongoing ? "Liberar" : "Cancelar"}
               </button>

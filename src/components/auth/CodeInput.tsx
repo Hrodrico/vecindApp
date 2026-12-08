@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import { FieldError } from "@/components/ui/FormField";
+import { REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import styles from "./CodeInput.module.css";
 
 type Props = {
@@ -33,6 +35,9 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
   const [code, setCode] = useState("");
   const [focused, setFocused] = useState(false);
   const [pasteError, setPasteError] = useState<string>();
+  // * En vez del globo del navegador, el error bajo las casillas (como en el resto de la app).
+  const [nativeError, setNativeError] = useState<string>();
+  const marked = invalid || Boolean(nativeError);
   const inputRef = useRef<HTMLInputElement>(null);
   const pasteAvailable = useSyncExternalStore(noSubscribe, canPaste, () => false);
 
@@ -68,7 +73,7 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
       key={index}
       data-digit
       className={`flex h-14 w-12 items-center justify-center rounded-xl border-2 bg-background text-2xl font-bold tabular-nums transition max-[380px]:w-9 ${
-        focused && index === active ? "border-primary" : invalid ? "border-danger" : "border-border"
+        focused && index === active ? "border-primary" : marked ? "border-danger" : "border-border"
       }`}
     >
       {code[index] ?? ""}
@@ -93,8 +98,14 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
           pattern="[0-9]{6}"
           maxLength={LENGTH}
           aria-describedby={describedBy}
-          aria-invalid={invalid || undefined}
+          aria-invalid={marked || undefined}
+          onInvalid={(event) => {
+            event.preventDefault();
+            setNativeError(event.currentTarget.validity.valueMissing ? REQUIRED_MESSAGE : "El código tiene 6 dígitos.");
+            event.currentTarget.focus();
+          }}
           onInput={(event) => {
+            setNativeError(undefined);
             // * No controlado: si se escribe antes de que cargue la página, no se pierde.
             const value = codeInput(event.currentTarget.value);
             event.currentTarget.value = value;
@@ -118,6 +129,11 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
           className={`${styles.input} absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none selection:bg-transparent`}
         />
       </div>
+      {nativeError && (
+        <div className="flex justify-center">
+          <FieldError>{nativeError}</FieldError>
+        </div>
+      )}
       {pasteAvailable && (
         <div className="mt-2 text-center">
           {/* * type="button": pegar no envía el formulario. */}

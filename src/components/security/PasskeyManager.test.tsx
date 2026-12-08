@@ -17,7 +17,7 @@ describe("PasskeyManager", () => {
     expect(list).toHaveTextContent("Passkey 1");
     expect(list).toHaveTextContent("Aún sin usar");
     expect(screen.getByRole("button", { name: "Quitar passkey 1" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Agregar passkey de este dispositivo" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Agregar passkey" })).toBeInTheDocument();
   });
 
   it("sin soporte en el navegador no ofrece agregar", () => {

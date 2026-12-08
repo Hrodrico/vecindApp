@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { documentSchema, MAX_NAME, personNameSchema, plateSchema } from "@/lib/form-schemas";
+import { documentSchema, MAX_NAME, personNameSchema, plateSchema, REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import { formatPlate } from "@/lib/plate";
 import { isUnitHolder } from "@/lib/residents";
 import { formatDocument } from "@/lib/rut";
@@ -172,7 +172,8 @@ export function parseFrequentVisitor(
   context: { unitIds: string[] },
 ): ParsedFrequentVisitor {
   const fieldErrors: FrequentVisitorFieldErrors = {};
-  if (!context.unitIds.includes(fields.unitId)) fieldErrors.unitId = "Elige la vivienda.";
+  if (!context.unitIds.includes(fields.unitId))
+    fieldErrors.unitId = fields.unitId ? "Elige la vivienda." : REQUIRED_MESSAGE;
   const firstName = personNameSchema("nombre", MAX_NAME).safeParse(fields.firstName);
   const lastName = personNameSchema("apellido", MAX_NAME).safeParse(fields.lastName);
   const document = documentSchema(fields.foreignDocument === "on", true).safeParse(fields.rut);

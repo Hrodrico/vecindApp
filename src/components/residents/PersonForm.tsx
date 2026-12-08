@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { phoneInput } from "@/lib/contact";
-import { nameInput } from "@/lib/form-schemas";
+import { nameInput, REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import { parsePerson, parseRelation, type PersonFieldErrors, type PersonFormFields } from "@/lib/residents";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
@@ -48,7 +48,8 @@ export function PersonForm({
   const check = (values: Fields): Partial<Record<Field, string>> => {
     const parsed = parsePerson(values);
     const errors: PersonFieldErrors & { relation?: string } = parsed.ok ? {} : { ...parsed.fieldErrors };
-    if (relationOptions && !parseRelation(values.relation)) errors.relation = "Elige la relación con la vivienda.";
+    if (relationOptions && !parseRelation(values.relation))
+      errors.relation = values.relation ? "Elige la relación con la vivienda." : REQUIRED_MESSAGE;
     return errors;
   };
   const { values, setValues, errors, validate, change, submitTo } = useValidatedFields<Fields, Field>(
@@ -181,7 +182,7 @@ export function PersonForm({
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
       >
         {pending ? "Guardando…" : submitLabel}
       </button>

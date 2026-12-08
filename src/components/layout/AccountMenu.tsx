@@ -23,6 +23,15 @@ type Props = {
   themeToggle?: boolean;
 };
 
+/** Iniciales para el círculo de la cuenta: primer nombre y primer apellido (las dos primeras palabras: "Rodrigo Raggi Palma" → "RR"). */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return words
+    .slice(0, 2)
+    .map((word) => word[0]?.toLocaleUpperCase("es"))
+    .join("");
+}
+
 const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
 const buttonClass =
   "min-h-11 w-full rounded-full px-4 text-sm font-semibold transition active:scale-95 motion-reduce:active:scale-100";
@@ -52,22 +61,29 @@ export function AccountMenu({
     <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative">
       <summary
         aria-label={`Cuenta de ${name}, ${subtitle}`}
-        className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm [&::-webkit-details-marker]:hidden"
+        className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm hover:border-primary [&::-webkit-details-marker]:hidden"
       >
         <span className="max-w-24 truncate">{firstName}</span>
       </summary>
       <div className="absolute top-full right-0 z-40 mt-2 w-64 space-y-3 rounded-2xl border border-border bg-background p-4 shadow-lg">
-        <div>
+        {/* * Quién soy, con mis iniciales, y el enlace a Mi Perfil bajo el nombre. */}
+        <div className="flex flex-col items-center border-b border-border pb-3 text-center">
+          <span
+            aria-hidden
+            className="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
+          >
+            {initials(name)}
+          </span>
           <p className="font-semibold">{name}</p>
           <p className="text-sm text-muted">{subtitle}</p>
+          <Link
+            href={profileHref}
+            onClick={close}
+            className="mt-1 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Ver perfil
+          </Link>
         </div>
-        <Link
-          href={profileHref}
-          onClick={close}
-          className={`${buttonClass} flex items-center justify-center border border-border hover:bg-surface`}
-        >
-          Mi perfil
-        </Link>
         {units.length > 1 && (
           <form action={unitAction} onSubmit={close} className="space-y-2">
             <label className="block space-y-1 text-sm font-medium">
