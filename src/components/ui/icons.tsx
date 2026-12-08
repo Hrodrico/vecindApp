@@ -311,6 +311,14 @@ export const AlertCircleIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Triángulo de advertencia: avisos que no son un error (ej: registrar una visita sin identificar). */
+export const WarningTriangleIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+    <path d="M12 9v4.5M12 17h.01" />
+  </svg>
+);
+
 /** Llave (mantención). */
 export const WrenchIcon = (props: IconProps) => (
   <svg {...base} {...props}>
