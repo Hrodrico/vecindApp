@@ -36,6 +36,7 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await expect(page).toHaveURL(/\/turno$/);
   // * Pantalla enfocada: sin menú, y la única salida es seguir sin identificarse.
   await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("link", { name: /Identificarme/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Seguir sin identificarme" }).click();
   await expect(page.getByRole("navigation", { name: "Principal" }).first()).toBeVisible();
   await expect(page.getByText("Nadie se identificó en la caseta.")).toBeVisible();

@@ -28,7 +28,7 @@ type Variant = "side" | "bottom";
 
 const SIDEBAR_ID = "navegacion-lateral";
 
-/** Pantallas enfocadas, sin menú: el turno de la caseta. */
+/** Pantallas enfocadas, sin menú, campana ni indicador del turno: el turno de la caseta. */
 const FOCUS_PATHS = [CONCIERGE_SHIFT_HREF];
 
 /**
@@ -71,12 +71,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         actions={
           // * Leen la sesión: cada uno en su propio Suspense para no frenar el resto.
           <>
-            <Suspense fallback={null}>
-              <Shift slot="chip" />
-            </Suspense>
-            <Suspense fallback={<span className="h-9 w-9" />}>
-              <Bell />
-            </Suspense>
+            {/* * En el turno sobran: la pantalla ya dice quién está y lo único que importa es identificarse. */}
+            <WithoutFocus>
+              <Suspense fallback={null}>
+                <Shift slot="chip" />
+              </Suspense>
+              <Suspense fallback={<span className="h-9 w-9" />}>
+                <Bell />
+              </Suspense>
+            </WithoutFocus>
             <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
           </>
         }
