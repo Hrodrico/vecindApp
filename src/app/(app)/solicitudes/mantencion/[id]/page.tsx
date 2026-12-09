@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledFeatures, getEnabledModules, getMaintenanceRequest, getUnits } from "@/lib/data";
+import { getEnabledFeatures, getMaintenanceRequest, getUnits } from "@/lib/data";
 import { isPending, MAX_COMMENT } from "@/lib/maintenance";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { MaintenanceComments } from "@/components/maintenance/MaintenanceComments";
 import { MaintenanceConfirmation } from "@/components/maintenance/MaintenanceConfirmation";
@@ -69,7 +69,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
   const [{ id }, session, modules, features, now] = await Promise.all([
     params,
     getSession(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
     getNow(),
   ]);

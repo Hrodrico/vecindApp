@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getConciergeNames, getEnabledFeatures, getEnabledModules, getUnits, getVisitorEntries } from "@/lib/data";
+import { getConciergeNames, getEnabledFeatures, getUnits, getVisitorEntries } from "@/lib/data";
 import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
 import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { matchesVisitorQuery } from "@/lib/visitors";
 import { Container } from "@/components/layout/Container";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
@@ -50,7 +50,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
   const [{ resident }, now, modules, features, params] = await Promise.all([
     getSession(),
     getNow(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
     searchParams,
   ]);

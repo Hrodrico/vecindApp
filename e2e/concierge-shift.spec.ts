@@ -40,10 +40,8 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await page.getByRole("button", { name: "Seguir sin identificarme" }).click();
   await expect(page.getByRole("navigation", { name: "Principal" }).first()).toBeVisible();
   await expect(page.getByText("Nadie se identificó en la caseta.")).toBeVisible();
-  await page
-    .getByRole("banner")
-    .getByRole("link", { name: /Identificarme/ })
-    .click();
+  await expect(page.getByRole("banner").getByLabel(/^Nadie se identificó en la caseta\./)).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Identificarme" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Turno de conserjería" })).toBeVisible();
 
   // * Si quedó un turno abierto de un reintento, se cierra primero.
@@ -54,15 +52,15 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await page.getByLabel("PIN", { exact: true }).fill(PIN);
   await page.getByRole("button", { name: "Empezar turno", exact: true }).click();
   await expect(notification(page, "Turno iniciado")).toBeVisible();
-  await expect(
-    page.getByRole("banner").getByRole("link", { name: `De turno: ${name}. Cambiar de conserje` }),
-  ).toBeVisible();
+  // * El botón de la cuenta dice quién está de turno; la pantalla del turno ofrece seguir o cambiar de conserje.
+  await expect(page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`))).toBeVisible();
   await expect(page.getByText("Nadie se identificó en la caseta.")).toHaveCount(0);
 
-  await page
-    .getByRole("banner")
-    .getByRole("link", { name: /Cambiar de conserje/ })
-    .click();
+  // * De vuelta en el turno: seguir trabajando o dejar el equipo a otro conserje.
+  await page.goto("/turno");
+  await page.getByRole("link", { name: "Continuar" }).click();
+  await expect(page).not.toHaveURL(/\/turno$/);
+  await page.goto("/turno");
   await page.getByRole("button", { name: "Cambiar de conserje" }).click();
   await expect(notification(page, "Turno cerrado: elige quién sigue")).toBeVisible();
   await expect(page.getByRole("button", { name: "Empezar turno", exact: true })).toBeVisible();
@@ -97,9 +95,7 @@ test(
     await expect(notification(page, "Turno iniciado")).toBeVisible();
     // * El nombre queda con mayúscula inicial.
     const name = `Reemplazo ${lastName}`;
-    await expect(
-      page.getByRole("banner").getByRole("link", { name: `De turno: ${name}. Cambiar de conserje` }),
-    ).toBeVisible();
+    await expect(page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`))).toBeVisible();
 
     await actAs(page, { role: "admin" });
     await page.goto("/administracion/conserjes");

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getCommunityDirectory, getEnabledFeatures, getEnabledModules } from "@/lib/data";
+import { getCommunityDirectory, getEnabledFeatures } from "@/lib/data";
 import { directoryAccess } from "@/lib/directory";
-import { getSession } from "@/lib/session";
+import { getSession, getVisibleModules } from "@/lib/session";
 import Link from "next/link";
 import { DIRECTORY_HREF } from "../administracion/directorio/view";
 import { Container } from "@/components/layout/Container";
@@ -40,7 +40,7 @@ async function CommunityContent() {
   // * Datos personales de la comunidad: solo con sesión (hoy, modo demo).
   const [{ resident }, modules, features, directory] = await Promise.all([
     getSession(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
     getCommunityDirectory(),
   ]);

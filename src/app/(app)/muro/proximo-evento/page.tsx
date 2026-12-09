@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getUpcomingEvents } from "@/lib/data";
+import { getUpcomingEvents } from "@/lib/data";
 import { localDate } from "@/lib/datetime";
 import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { visibleUpcomingEvents } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
@@ -41,7 +41,7 @@ export default function UpcomingEventPage() {
 }
 
 async function UpcomingEventContent() {
-  const [{ resident }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  const [{ resident }, now, modules] = await Promise.all([getSession(), getNow(), getVisibleModules()]);
   if (!modules.wall || !can(resident.role, "wall:publish")) notFound();
   const upcoming = visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone);
 

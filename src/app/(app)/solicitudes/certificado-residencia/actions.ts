@@ -3,16 +3,10 @@
 import { site } from "@/lib/site";
 import { certificateRequestText, parseCertificateRequest } from "@/lib/certificates";
 import { demoMode } from "@/lib/demo-mode";
-import {
-  getAdministrationEmails,
-  getCommitteeEmail,
-  getEnabledFeatures,
-  getEnabledModules,
-  getHousehold,
-} from "@/lib/data";
+import { getAdministrationEmails, getCommitteeEmail, getEnabledFeatures, getHousehold } from "@/lib/data";
 import { sendEmail } from "@/lib/email";
 import { residenceCertificateEmail } from "@/lib/notifications";
-import { getSession } from "@/lib/session";
+import { getSession, getVisibleModules } from "@/lib/session";
 import type { ActionResult } from "@/components/ui/action-result";
 
 /**
@@ -24,7 +18,7 @@ export async function requestResidenceCertificateAction(
   _prev: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
-  const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
+  const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   if (!modules.maintenance || !features.residenceCertificate)
     return { status: "error", message: "El certificado de residencia está desactivado por la administración." };
   const { resident, unit } = session;

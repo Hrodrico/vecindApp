@@ -4,14 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import {
-  getEnabledFeatures,
-  getEnabledModules,
-  getFrequentVisitorLimit,
-  getFrequentVisitors,
-  getUnits,
-  getBoothTerm,
-} from "@/lib/data";
+import { getEnabledFeatures, getFrequentVisitorLimit, getFrequentVisitors, getUnits, getBoothTerm } from "@/lib/data";
 import {
   awaitsReview,
   canManageFrequentVisitors,
@@ -21,7 +14,7 @@ import {
 } from "@/lib/frequent-visitors";
 import { FREQUENT_REVIEW_HREF, moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
-import { getSession, type Session } from "@/lib/session";
+import { getSession, type Session, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { FrequentVisitorBook } from "@/components/visitors/FrequentVisitorBook";
 import { FrequentVisitorCard } from "@/components/visitors/FrequentVisitorCard";
@@ -68,7 +61,7 @@ export default function FrequentVisitorsPage() {
 }
 
 async function FrequentContent() {
-  const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
+  const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   if (!modules.visitors || !features.visitorsFrequent) {
     return (
       <Alert severity="info" role="status">

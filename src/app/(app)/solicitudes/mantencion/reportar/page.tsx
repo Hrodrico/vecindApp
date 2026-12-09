@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledFeatures, getEnabledModules, getPendingMaintenance, getUnits } from "@/lib/data";
-import { getSession } from "@/lib/session";
+import { getEnabledFeatures, getPendingMaintenance, getUnits } from "@/lib/data";
+import { getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { MaintenanceReportForm } from "@/components/maintenance/MaintenanceReportForm";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
@@ -40,7 +40,7 @@ export default function ReportMaintenancePage() {
 }
 
 async function ReportContent() {
-  const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
+  const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   if (!modules.maintenance) notFound();
   const [units, allowed, pending] = await Promise.all([
     getUnits(),

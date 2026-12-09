@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { Select } from "@/components/ui/Select";
+import type { BoothShift } from "./AccountMenu";
 
 type Option = { value: string; label: string };
 
@@ -22,6 +23,8 @@ type Props = {
   profileHref: string;
   /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
   themeToggle?: boolean;
+  /** Cuenta de la caseta con el conserje de turno encendido: quién está de turno, como en el menú de la cuenta. */
+  shift?: BoothShift;
 };
 
 const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
@@ -36,6 +39,7 @@ export function DemoProfileSwitcher({
   action,
   profileHref,
   themeToggle = false,
+  shift,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
@@ -48,12 +52,14 @@ export function DemoProfileSwitcher({
   const unitLabel = units.find((unit) => unit.value === currentUnitId)?.label;
   const roleLabel = roles.find((option) => option.value === currentRole)?.label;
   // * Al personal se le muestra su perfil en vez de una vivienda.
-  const summaryLabel = unitLabel ?? roleLabel;
+  // * En la caseta, como en el menú de la cuenta, lo primero es quién está de turno.
+  const summaryLabel = shift ? (shift.name?.split(" ")[0] ?? "Sin identificar") : (unitLabel ?? roleLabel);
+  const shiftLabel = shift ? (shift.name ? `De turno: ${shift.name}. ` : "Nadie se identificó en la caseta. ") : "";
 
   return (
     <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative">
       <summary
-        aria-label={`Modo demo: ${[unitLabel, roleLabel].filter(Boolean).join(", ")}. Cambiar vivienda o perfil`}
+        aria-label={`${shiftLabel}Modo demo: ${[unitLabel, roleLabel].filter(Boolean).join(", ")}. Cambiar vivienda o perfil`}
         className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-accent bg-surface pr-3 pl-1 text-sm max-sm:pl-3 [&::-webkit-details-marker]:hidden"
       >
         {/* * En celulares se oculta "Demo" (queda el borde de acento) para que no se corte el nombre del condominio. */}
@@ -67,6 +73,21 @@ export function DemoProfileSwitcher({
         onSubmit={() => details.current?.removeAttribute("open")}
         className="absolute top-full right-0 z-40 mt-2 w-64 space-y-3 rounded-2xl border border-border bg-background p-4 shadow-lg"
       >
+        {shift && (
+          <div className="rounded-xl bg-surface p-3 text-sm">
+            <p className="font-semibold">{shift.name ?? "Nadie se identificó"}</p>
+            <p className="text-muted">
+              {shift.name ? shift.endsLabel && `De turno hasta las ${shift.endsLabel}` : shift.unidentifiedText}
+            </p>
+            <Link
+              href={shift.href}
+              onClick={() => details.current?.removeAttribute("open")}
+              className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Ir al turno
+            </Link>
+          </div>
+        )}
         <p className="text-xs text-muted">Simula a un usuario mientras no existe el login.</p>
         <label className="block space-y-1 text-sm font-medium">
           <span>Vivienda</span>

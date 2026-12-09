@@ -5,8 +5,24 @@ import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { Select } from "@/components/ui/Select";
+import { Alert } from "@/components/ui/Alert";
+import { BadgeIcon, ClockIcon, WarningTriangleIcon } from "@/components/ui/icons";
+import { useShiftEnding } from "@/components/concierge/useShiftEnding";
 
 type Option = { value: string; label: string };
+
+/** Quién está de turno en la caseta (con el conserje de turno encendido). */
+export type BoothShift = {
+  /** Conserje de turno en este equipo; null si nadie se identificó. */
+  name: string | null;
+  /** Cuándo termina el turno (ISO) y la hora para mostrarla, ej: "08:00". */
+  endsAt?: string;
+  endsLabel?: string;
+  /** Pantalla del turno, para identificarse. */
+  href: string;
+  /** Qué pasa sin identificarse, ej: "Lo que registres quedará como “Conserjería”, sin tu nombre". */
+  unidentifiedText: string;
+};
 
 type Props = {
   name: string;
@@ -24,8 +40,10 @@ type Props = {
   themeToggle?: boolean;
   /** Cuenta de la caseta con alguien de turno: "Terminar mi turno" va primero (es lo que se hace al irse). */
   finishShiftAction?: () => Promise<void>;
-  /** Si cerrar sesión tiene consecuencias para otros, se pide confirmar con este texto. */
-  signOutWarning?: string;
+  /** Cuenta de la caseta: el botón y el menú muestran primero a quien está de turno (o que nadie se identificó). */
+  shift?: BoothShift;
+  /** Si cerrar sesión tiene consecuencias para otros, se pide confirmar con esta pregunta y su detalle. */
+  signOutWarning?: { title: string; text: string };
 };
 
 /** Iniciales para el círculo de la cuenta: primer nombre y primer apellido (las dos primeras palabras: "Rodrigo Raggi Palma" → "RR"). */
@@ -43,8 +61,9 @@ const buttonClass =
 
 /**
  * Menú de la cuenta en el header: quién soy, Mi Perfil, con qué vivienda uso la app, modo oscuro y cerrar sesión.
- * En la caseta, "Terminar mi turno" va primero y cerrar sesión pide confirmar: el siguiente conserje necesitaría
- * el código del correo de la caseta.
+ * En la caseta, el botón dice quién está de turno (la cuenta es compartida: eso es lo que importa), el menú parte
+ * por el turno con "Terminar mi turno" y cerrar sesión pide confirmar: el siguiente conserje necesitaría el código
+ * del correo de la caseta.
  */
 export function AccountMenu({
   name,
@@ -56,6 +75,7 @@ export function AccountMenu({
   profileHref,
   themeToggle = false,
   finishShiftAction,
+  shift,
   signOutWarning,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
@@ -68,6 +88,7 @@ export function AccountMenu({
   });
   const close = () => details.current?.removeAttribute("open");
   const firstName = name.split(" ")[0];
+  const ending = useShiftEnding(shift?.name ? shift.endsAt : undefined) && Boolean(shift?.endsLabel);
 
   return (
     <details
@@ -78,23 +99,48 @@ export function AccountMenu({
       }}
       className="relative"
     >
-      <summary
-        aria-label={`Cuenta de ${name}, ${subtitle}`}
-        className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm hover:border-primary [&::-webkit-details-marker]:hidden"
-      >
-        <span className="max-w-24 truncate">{firstName}</span>
-      </summary>
-      <div className="absolute top-full right-0 z-40 mt-2 w-64 space-y-3 rounded-2xl border border-border bg-background p-4 shadow-lg">
-        {/* * Quién soy, con mis iniciales, y el enlace a Mi Perfil bajo el nombre. */}
+      {shift ? (
+        <BoothSummary shift={shift} account={name} subtitle={subtitle} ending={ending} />
+      ) : (
+        <summary
+          aria-label={`Cuenta de ${name}, ${subtitle}`}
+          className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm hover:border-primary [&::-webkit-details-marker]:hidden"
+        >
+          <span className="max-w-24 truncate">{firstName}</span>
+        </summary>
+      )}
+      <div className="absolute top-full right-0 z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-3 rounded-2xl border border-border bg-background p-4 shadow-lg">
+        {/* * Quién soy, con mis iniciales, y el enlace a Mi Perfil bajo el nombre. En la caseta, quién está de turno. */}
         <div className="flex flex-col items-center border-b border-border pb-3 text-center">
-          <span
-            aria-hidden
-            className="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
-          >
-            {initials(name)}
-          </span>
-          <p className="font-semibold">{name}</p>
-          <p className="text-sm text-muted">{subtitle}</p>
+          {shift && !shift.name ? (
+            <span
+              aria-hidden
+              className="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-accent/30 text-accent-text"
+            >
+              <WarningTriangleIcon className="h-7 w-7" />
+            </span>
+          ) : (
+            <span
+              aria-hidden
+              className="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
+            >
+              {initials(shift?.name ?? name)}
+            </span>
+          )}
+          {shift ? (
+            <>
+              <p className="font-semibold">{shift.name ?? "Nadie se identificó"}</p>
+              <p className={`text-sm ${ending ? "font-semibold text-accent-text" : "text-muted"}`}>
+                {shift.name ? shift.endsLabel && `De turno hasta las ${shift.endsLabel}` : shift.unidentifiedText}
+              </p>
+              <p className="mt-2 text-xs text-muted">Cuenta: {name}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">{name}</p>
+              <p className="text-sm text-muted">{subtitle}</p>
+            </>
+          )}
           <Link
             href={profileHref}
             onClick={close}
@@ -127,10 +173,23 @@ export function AccountMenu({
             </button>
           </form>
         )}
+        {shift && !shift.name && (
+          <Link
+            href={shift.href}
+            onClick={close}
+            className={`${buttonClass} flex items-center justify-center bg-primary text-primary-foreground`}
+          >
+            Identificarme
+          </Link>
+        )}
         {themeToggle && <ThemeToggle />}
         {confirming ? (
           <form action={signOutAction} onSubmit={close} className="space-y-2" role="group" aria-label="Cerrar sesión">
-            <p className="text-sm">{signOutWarning}</p>
+            {/* * Como las demás confirmaciones: el aviso con la pregunta y el detalle, y los botones aparte. */}
+            <Alert severity="warning">
+              <p className="font-semibold">{signOutWarning?.title}</p>
+              <p className="mt-0.5">{signOutWarning?.text}</p>
+            </Alert>
             <button type="submit" className={`${buttonClass} border border-danger text-danger hover:bg-danger/10`}>
               Sí, cerrar sesión
             </button>
@@ -160,5 +219,53 @@ export function AccountMenu({
         )}
       </div>
     </details>
+  );
+}
+
+/**
+ * * Botón de la cuenta de la caseta: quién está de turno y, abajo, la cuenta. Más alto que el de un vecino, porque
+ * * es lo que la caseta mira. Sin nadie identificado, o a punto de terminar el turno, se ve como advertencia.
+ */
+function BoothSummary({
+  shift,
+  account,
+  subtitle,
+  ending,
+}: {
+  shift: BoothShift;
+  account: string;
+  subtitle: string;
+  ending: boolean;
+}) {
+  const label = !shift.name
+    ? `Nadie se identificó en la caseta. Cuenta de ${account}`
+    : ending
+      ? `De turno: ${shift.name}, hasta las ${shift.endsLabel}. Cuenta de ${account}`
+      : `De turno: ${shift.name}. Cuenta de ${account}`;
+  const warn = !shift.name || ending;
+  return (
+    <summary
+      aria-label={label}
+      data-shift={!shift.name ? "unidentified" : ending ? "ending" : "identified"}
+      className={`flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border pr-4 pl-3 text-left [&::-webkit-details-marker]:hidden ${
+        warn ? "border-accent-text/60 bg-accent/30" : "border-border bg-surface hover:border-primary"
+      }`}
+    >
+      {!shift.name ? (
+        <WarningTriangleIcon className="h-5 w-5 shrink-0 text-accent-text" />
+      ) : ending ? (
+        <ClockIcon className="h-5 w-5 shrink-0 text-accent-text" />
+      ) : (
+        <BadgeIcon className="h-5 w-5 shrink-0 text-primary" />
+      )}
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="max-w-28 truncate text-sm font-semibold">
+          {shift.name ? shift.name.split(" ")[0] : "Sin identificar"}
+        </span>
+        <span className="max-w-28 truncate text-xs text-muted">
+          {shift.name && ending ? `hasta ${shift.endsLabel}` : subtitle}
+        </span>
+      </span>
+    </summary>
   );
 }

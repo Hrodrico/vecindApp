@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
-import { getEnabledFeatures, getEnabledModules } from "@/lib/data";
-import { getSession } from "@/lib/session";
+import { getEnabledFeatures } from "@/lib/data";
+import { getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ChevronRightIcon, FileTextIcon, WrenchIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
@@ -40,7 +40,7 @@ export default function RequestsPage() {
 }
 
 async function RequestsContent() {
-  const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
+  const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   if (!modules.maintenance) {
     return (
       <Alert severity="info" role="status">

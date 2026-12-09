@@ -1,4 +1,5 @@
 import type { Permission } from "@/lib/roles";
+import type { ResidentRole } from "@/types/content";
 import type { FeatureKey, ModuleKey, SiteConfig, ToggleKey } from "@/types/site";
 
 /**
@@ -25,6 +26,9 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   // * Conserje de turno: identifica a quien usa la cuenta compartida de la caseta, en toda la app.
   conciergeShift: null,
   conciergeCommitteeManage: null,
+  // * Que la caseta vea el muro y las solicitudes: dependen de su módulo.
+  conciergeWall: "wall",
+  conciergeMaintenance: "maintenance",
 };
 
 /** Encendida si su módulo lo está (o si no depende de ninguno). */
@@ -46,6 +50,8 @@ export const optInFeatures: readonly FeatureKey[] = [
   "loginTotp",
   "conciergeShift",
   "conciergeCommitteeManage",
+  "conciergeWall",
+  "conciergeMaintenance",
 ];
 
 export function isOptInToggle(key: ToggleKey): boolean {
@@ -69,6 +75,9 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   // * Conserje de turno: lo deciden la administración y el super administrador; el comité, solo si lo habilitan.
   conciergeShift: "residents:manage",
   conciergeCommitteeManage: "directory:manage",
+  // * Lo que ve la caseta lo decide la administración.
+  conciergeWall: "residents:manage",
+  conciergeMaintenance: "residents:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {
@@ -119,4 +128,24 @@ export function isContractedToggle(contracted: Contracted, key: string): key is 
     return contracted.features[feature] && (parent === null || contracted.modules[parent]);
   }
   return false;
+}
+
+/**
+ * Módulos que la caseta ve solo si la administración lo enciende: son espacios de la comunidad (publicaciones,
+ * comentarios, reclamos) donde pueden aparecer comentarios sobre el propio personal, y a la caseta no le aportan.
+ */
+const conciergeOptIn: Partial<Record<ModuleKey, FeatureKey>> = {
+  wall: "conciergeWall",
+  maintenance: "conciergeMaintenance",
+};
+
+/** Módulos que usa este perfil: los encendidos, salvo los que la caseta no ve sin su interruptor. */
+export function visibleModules(role: ResidentRole, toggles: EnabledToggles): Record<ModuleKey, boolean> {
+  if (role !== "concierge") return toggles.modules;
+  return Object.fromEntries(
+    Object.entries(toggles.modules).map(([key, on]) => {
+      const feature = conciergeOptIn[key as ModuleKey];
+      return [key, on && (!feature || toggles.features[feature])];
+    }),
+  ) as Record<ModuleKey, boolean>;
 }

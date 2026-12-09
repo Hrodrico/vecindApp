@@ -17,7 +17,7 @@ import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ConciergeForm } from "@/components/concierge/ConciergeForm";
 import { ShiftStartForm, type RosterItem } from "@/components/concierge/ShiftStartForm";
-import { BackLink } from "@/components/ui/BackLink";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -73,7 +73,10 @@ async function ShiftContent() {
         <Alert severity="info">
           {t("El conserje de turno está apagado: no necesitas identificarte. Lo enciende la administración.")}
         </Alert>
-        <BackLink href="/" to="Inicio" />
+        <ButtonLink href="/" className="min-h-11 w-full py-0 sm:w-auto">
+          Ir al inicio
+          <ChevronRightIcon className="h-4 w-4" />
+        </ButtonLink>
       </div>
     );
 
@@ -105,16 +108,25 @@ async function ShiftContent() {
               Te registraste como reemplazo: la administración debe aprobarte. Mientras tanto, trabajas igual.
             </Alert>
           )}
-          <ActionForm action={endShiftAction}>
-            <button
-              type="submit"
-              className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
-            >
-              {t("Cambiar de conserje")}
-            </button>
-          </ActionForm>
+          {/**
+           * * Las dos salidas de la pantalla, juntas y como botones: seguir trabajando (lo habitual, el principal) o
+           * * dejar el equipo a otro conserje. En celular, una bajo la otra y a todo el ancho.
+           */}
+          <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-end">
+            <ButtonLink href="/" className="min-h-11 py-0">
+              Continuar
+              <ChevronRightIcon className="h-4 w-4" />
+            </ButtonLink>
+            <ActionForm action={endShiftAction}>
+              <button
+                type="submit"
+                className="min-h-11 w-full rounded-full border border-border px-6 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
+              >
+                {t("Cambiar de conserje")}
+              </button>
+            </ActionForm>
+          </div>
         </section>
-        <BackLink href="/" to="Inicio" />
       </div>
     );
 

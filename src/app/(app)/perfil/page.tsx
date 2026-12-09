@@ -3,21 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
-import {
-  getEnabledFeatures,
-  getEnabledModules,
-  getOwnPhone,
-  getVehicles,
-  getWallNotifications,
-  getBoothTerm,
-} from "@/lib/data";
+import { getEnabledFeatures, getOwnPhone, getVehicles, getWallNotifications, getBoothTerm } from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { demoMode } from "@/lib/demo-mode";
 import { FREQUENT_VISITORS_HREF } from "@/lib/navigation";
 import { formatPlate } from "@/lib/plate";
 import { isUnitHolder, relationLabels } from "@/lib/residents";
 import { can, canUseTotp } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { NavSideToggle } from "@/components/layout/NavSideToggle";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
@@ -71,7 +64,7 @@ export default function ProfilePage() {
 async function ProfileContent() {
   const [{ resident, unit }, modules, features, term] = await Promise.all([
     getSession(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
     getBoothTerm(),
   ]);

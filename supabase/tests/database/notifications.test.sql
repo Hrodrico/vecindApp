@@ -1,7 +1,7 @@
 -- * Tests de las notificaciones (pgTAP): las crea la base en cada evento, cada persona ve y marca solo las suyas,
 -- * nadie las crea desde la API, el plazo es 3, 6 o 12 meses y "Avisos por correo" solo lo cambia la administración.
 begin;
-select plan(29);
+select plan(32);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -102,6 +102,27 @@ select results_eq(
   $$values ('00000000-0000-0000-0000-0000000000b1'), ('00000000-0000-0000-0000-0000000000b3'), ('00000000-0000-0000-0000-0000000000b5')$$,
   'llega a todos salvo quien publica y quien silenció el muro; sin "Avisar a todos", a nadie'
 );
+
+-- * La caseta no ve el muro hasta que la administración lo enciende: tampoco recibe sus avisos.
+delete from public.notifications;
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c4');
+select public.set_own_wall_notifications(true);
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c2');
+insert into public.wall_posts (community_id, title, body, published_at) values ('test-condo', 'Feria', 'Sábado', now());
+select throws_ok(
+  $$select public.set_toggle_enabled('conciergeWall', true)$$, '42501', null,
+  'el comité no decide si la caseta ve el muro'
+);
+reset role;
+select is(pg_temp.kinds('00000000-0000-0000-0000-0000000000b4'), '{}', 'sin "Conserjería ve el muro", la caseta no recibe el aviso');
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c3');
+select public.set_toggle_enabled('conciergeWall', true);
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c2');
+insert into public.wall_posts (community_id, title, body, published_at) values ('test-condo', 'Bingo', 'Domingo', now());
+reset role;
+select is(pg_temp.kinds('00000000-0000-0000-0000-0000000000b4'), '{wall-post}', 'encendido por la administración, sí');
 
 -- * Reservas: el personal cancela una futura y le llega a quien reservó; liberar una en curso no avisa.
 delete from public.notifications;

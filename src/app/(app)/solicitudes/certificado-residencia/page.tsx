@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledFeatures, getEnabledModules, getHousehold } from "@/lib/data";
-import { getNow, getSession } from "@/lib/session";
+import { getEnabledFeatures, getHousehold } from "@/lib/data";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ResidenceCertificateForm } from "@/components/requests/ResidenceCertificateForm";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
@@ -44,7 +44,7 @@ export default function ResidenceCertificatePage() {
 async function CertificateContent() {
   const [session, modules, features, now] = await Promise.all([
     getSession(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
     getNow(),
   ]);

@@ -47,7 +47,9 @@ export type FeatureKey =
   | "loginTotp"
   | "emailNotices"
   | "conciergeShift"
-  | "conciergeCommitteeManage";
+  | "conciergeCommitteeManage"
+  | "conciergeWall"
+  | "conciergeMaintenance";
 
 /** Todo lo que se puede encender o apagar desde Administración. */
 export type ToggleKey = ModuleKey | FeatureKey;

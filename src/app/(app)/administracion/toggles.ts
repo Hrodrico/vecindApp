@@ -72,6 +72,16 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "Encendido, el comité también agrega conserjes, aprueba los reemplazos y restablece su PIN. Parte apagado.",
   },
+  conciergeWall: {
+    label: "Conserjería ve el muro",
+    description:
+      "Encendido, la cuenta de conserjería ve las publicaciones del muro y sus avisos. Es un espacio de la comunidad, donde puede haber comentarios sobre el propio personal: parte apagado.",
+  },
+  conciergeMaintenance: {
+    label: "Conserjería ve las solicitudes",
+    description:
+      "Encendido, la cuenta de conserjería ve y reporta solicitudes de mantención de los espacios comunes (ej: una luminaria apagada). Parte apagado.",
+  },
   requestsCommitteeCopy: {
     label: "Copia al comité",
     description:

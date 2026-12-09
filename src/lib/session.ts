@@ -7,13 +7,17 @@ import {
   demoResidentByUnit,
   demoStaffMember,
   getCurrentMember,
+  getEnabledFeatures,
+  getEnabledModules,
   getUnit,
   isBlocked,
 } from "@/lib/data";
 import { secondFactorPending } from "@/lib/auth";
 import { demoMode } from "@/lib/demo-mode";
+import { visibleModules } from "@/lib/features";
 import { isRole, isStaff } from "@/lib/roles";
 import type { Resident, Unit } from "@/types/content";
+import type { ModuleKey } from "@/types/site";
 
 export { demoMode };
 
@@ -87,3 +91,17 @@ export async function getNow(): Promise<Date> {
   await connection();
   return new Date();
 }
+
+/**
+ * Módulos que usa quien inició sesión: los encendidos, salvo el muro y las solicitudes para la caseta, que los ve
+ * solo si la administración lo enciende (`visibleModules()`). Navegación, páginas y acciones leen esta y no
+ * `getEnabledModules()`, que queda para Administración (el estado de cada interruptor).
+ */
+export const getVisibleModules = cache(async (): Promise<Record<ModuleKey, boolean>> => {
+  const [{ resident }, modules, features] = await Promise.all([
+    getSession(),
+    getEnabledModules(),
+    getEnabledFeatures(),
+  ]);
+  return visibleModules(resident.role, { modules, features });
+});
