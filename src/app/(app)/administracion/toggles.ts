@@ -1,5 +1,6 @@
 import { site } from "@/lib/site";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
+import { boothText, type BoothTerm } from "@/lib/booth-terms";
 
 /** Nombre y efecto de cada sección; se muestran bajo su módulo. */
 export const features: Record<FeatureKey, { label: string; description: string }> = {
@@ -81,4 +82,14 @@ export const features: Record<FeatureKey, { label: string; description: string }
 /** Nombre de un módulo o sección para los mensajes, ej: "Escanear cédula". */
 export function toggleLabel(key: ToggleKey): string {
   return key in site.labels ? site.labels[key as ModuleKey] : features[key as FeatureKey].label;
+}
+
+/** Los nombres y efectos con el nombre que usa el condominio para el personal de la caseta (conserje o guardia). */
+export function boothFeatures(term: BoothTerm): typeof features {
+  return Object.fromEntries(
+    Object.entries(features).map(([key, { label, description }]) => [
+      key,
+      { label: boothText(label, term), description: boothText(description, term) },
+    ]),
+  ) as typeof features;
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getLastSignIns, getPeople, getSecureLogins, getUnits } from "@/lib/data";
+import { getLastSignIns, getPeople, getSecureLogins, getUnits, getBoothTerm } from "@/lib/data";
 import { canResetSecureLogin, secureLoginText } from "@/lib/residents";
 import { ADMIN_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
@@ -17,6 +17,8 @@ import { resetSecureLoginAction } from "../secure-login-actions";
 import { saveStaffAction, setStaffActiveAction } from "./actions";
 import { committeeItems, staffItem, staffRoleOptions } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
+import { boothText } from "@/lib/booth-terms";
+import { BoothText } from "../../booth-text";
 
 export const metadata: Metadata = {
   title: "Equipo",
@@ -29,7 +31,9 @@ export default function StaffPage() {
       <header>
         <BackLink href={ADMIN_HREF} to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Equipo del condominio</h1>
-        <p className="mt-1 text-muted">Cuentas de conserjería y administración, y quiénes ya ingresan a la app.</p>
+        <p className="mt-1 text-muted">
+          <BoothText>Cuentas de conserjería y administración, y quiénes ya ingresan a la app.</BoothText>
+        </p>
       </header>
       <Suspense fallback={<StaffSkeleton />}>
         <StaffContent />
@@ -41,11 +45,12 @@ export default function StaffPage() {
 async function StaffContent() {
   const [{ resident }, now] = await Promise.all([getSession(), getNow()]);
   if (!can(resident.role, "staff:manage")) notFound();
-  const [people, units, lastSignIns, secureLogins] = await Promise.all([
+  const [people, units, lastSignIns, secureLogins, term] = await Promise.all([
     getPeople(),
     getUnits(),
     getLastSignIns(),
     getSecureLogins(),
+    getBoothTerm(),
   ]);
   const staff = activeStaff(people);
   const committee = committeeMembers(people);
@@ -62,10 +67,10 @@ async function StaffContent() {
             <li key={person.id}>
               <StaffCard
                 person={{
-                  ...staffItem(person, resident, lastSignIns, now),
+                  ...staffItem(person, resident, lastSignIns, now, term),
                   secureLogin: secureLogins[person.id] && secureLoginText(secureLogins[person.id]),
                 }}
-                roleOptions={staffRoleOptions(resident, person)}
+                roleOptions={staffRoleOptions(resident, person, term)}
                 saveAction={saveStaffAction}
                 setActiveAction={setStaffActiveAction}
                 resetLoginAction={canResetSecureLogin(resident, person) ? resetSecureLoginAction : undefined}
@@ -80,14 +85,16 @@ async function StaffContent() {
           Agregar cuenta del equipo
         </h2>
         <p className="text-sm text-muted">
-          Conserjería o administración. No vive en el condominio: no se le asigna vivienda. Ingresa con el código que le
-          llega al correo.
+          {boothText(
+            "Conserjería o administración. No vive en el condominio: no se le asigna vivienda. Ingresa con el código que le llega al correo.",
+            term,
+          )}
         </p>
         <PersonForm
           action={saveStaffAction}
           extra={{ intent: "create" }}
           initial={{ name: "", email: "", phone: "", rut: "", foreignDocument: "", role: "concierge", relation: "" }}
-          roleOptions={staffRoleOptions(resident)}
+          roleOptions={staffRoleOptions(resident, undefined, term)}
           submitLabel="Agregar cuenta"
           idPrefix="new-staff"
         />
@@ -101,7 +108,7 @@ async function StaffContent() {
           Si ya ingresan a la app. Sus datos y su perfil se cambian en Vecinos, desde su vivienda.
         </p>
         {committee.length ? (
-          <SignInList label="Comité" items={committeeItems(committee, units, lastSignIns, now)} />
+          <SignInList label="Comité" items={committeeItems(committee, units, lastSignIns, now, term)} />
         ) : (
           <p className="rounded-2xl border border-border p-4 text-muted">Nadie tiene el perfil de comité.</p>
         )}

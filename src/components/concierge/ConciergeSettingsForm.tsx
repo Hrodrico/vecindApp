@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { evenShiftTimes, shiftRanges } from "@/lib/concierges";
+import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -15,6 +16,8 @@ type Props = {
   shiftCounts: readonly number[];
   /** Recibe `pinLength`, `shiftCount` y `firstShift`. */
   action: ResultAction;
+  /** Cómo llama el condominio al personal de la caseta (los textos dicen conserje o guardia). */
+  term?: BoothTerm;
 };
 
 const DEFAULT_START = "08:00";
@@ -24,7 +27,14 @@ const DEFAULT_START = "08:00";
  * se calcula en partes iguales (así las horas siempre cuadran) y el resumen dice de qué hora a qué hora va cada uno.
  * A la hora en que empieza un turno se cierra el anterior, así quien llega no trabaja con el nombre de quien se fue.
  */
-export function ConciergeSettingsForm({ pinLength, pinLengths, shiftTimes, shiftCounts, action }: Props) {
+export function ConciergeSettingsForm({
+  pinLength,
+  pinLengths,
+  shiftTimes,
+  shiftCounts,
+  action,
+  term = DEFAULT_BOOTH_TERM,
+}: Props) {
   const [state, formAction, pending] = useActionState(action, idle);
   const [count, setCount] = useState(shiftTimes.length || 2);
   const [first, setFirst] = useState(shiftTimes[0] ?? DEFAULT_START);
@@ -89,7 +99,7 @@ export function ConciergeSettingsForm({ pinLength, pinLengths, shiftTimes, shift
         id="concierge-pin-length"
         name="pinLength"
         label="Largo del PIN"
-        hint="Al cambiarlo se borran los PIN: cada conserje crea uno nuevo en su próximo turno."
+        hint={boothText("Al cambiarlo se borran los PIN: cada conserje crea uno nuevo en su próximo turno.", term)}
         defaultValue={String(pinLength)}
         className="max-w-xs"
         required

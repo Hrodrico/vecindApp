@@ -8,6 +8,7 @@ import {
   cancelParkingReservation,
   createVisitorOccupancy,
   endConciergeShift,
+  getBoothTerm,
   extendVisitorStay,
   findLastVisitor,
   getBusySlots,
@@ -45,7 +46,8 @@ import { isContractedToggle, togglePermission } from "@/lib/features";
 import { formatMoment, formatRange, localTime, zonedToUtc } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
 import { CONCIERGE_LAST_COOKIE, CONCIERGE_SHIFT_COOKIE } from "@/lib/concierges";
-import { can, isRole, roleLabels } from "@/lib/roles";
+import { can, isRole } from "@/lib/roles";
+import { boothText, roleLabel } from "@/lib/booth-terms";
 import type { ReservationFormState } from "@/components/parking/ReservationForm";
 import type { StaffReservationState } from "@/components/parking/AllReservationsList";
 import type { KnownVisitor, VisitorFormState } from "@/components/visitors/VisitorEntryForm";
@@ -172,7 +174,8 @@ export async function staffReservationAction(
             residentName: owner.name,
             spotLabel,
             rangeLabel,
-            cancelledBy: roleLabels[resident.role],
+            cancelledBy: roleLabel(resident.role, await getBoothTerm()),
+            term: await getBoothTerm(),
             reason: String(formData.get("reason") ?? "").slice(0, 300),
             url: new URL(moduleHrefs.parking, site.url).toString(),
           }),
@@ -390,14 +393,17 @@ export async function setModuleEnabledAction(_prev: ActionResult, formData: Form
   const key = String(formData.get("key") ?? "");
   if (!isContractedToggle(site, key)) return { status: "error", message: "Ese módulo no está contratado." };
   if (!can(resident.role, togglePermission(key)))
-    return { status: "error", message: `${toggleLabel(key)} lo enciende o apaga la administración.` };
+    return {
+      status: "error",
+      message: boothText(`${toggleLabel(key)} lo enciende o apaga la administración.`, await getBoothTerm()),
+    };
   const enabled = formData.get("enabled") === "true";
   await setToggleEnabled(key, enabled);
   // * refresh() no basta: el cambio afecta al layout (la navegación), no solo a la página actual.
   revalidatePath("/", "layout");
   return {
     status: "success",
-    message: `${toggleLabel(key)}: ${enabled ? "encendido" : "apagado"}.`,
+    message: boothText(`${toggleLabel(key)}: ${enabled ? "encendido" : "apagado"}.`, await getBoothTerm()),
   };
 }
 

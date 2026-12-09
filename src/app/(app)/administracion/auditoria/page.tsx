@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { demoMode } from "@/lib/demo-mode";
-import { getAuditLog, getConciergeNames, getPeople, getUnits } from "@/lib/data";
+import { getAuditLog, getBoothTerm, getConciergeNames, getPeople, getUnits } from "@/lib/data";
 import { auditAreas, auditFilters, parseAuditParams, type AuditArea, type AuditFilter } from "@/lib/audit";
+import { boothText } from "@/lib/booth-terms";
 import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { pageCount, parsePage } from "@/lib/pagination";
@@ -46,10 +47,11 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
   if (!can(resident.role, "audit:view")) notFound();
   const { filter, area } = parseAuditParams(params);
   const requested = parsePage(params.pagina, Number.MAX_SAFE_INTEGER);
-  const [units, people, concierges, { entries, total }] = await Promise.all([
+  const [units, people, concierges, term, { entries, total }] = await Promise.all([
     getUnits(),
     getPeople(),
     getConciergeNames(),
+    getBoothTerm(),
     getAuditLog({
       actions: auditFilters[filter].actions,
       tables: area ? auditAreas[area].tables : undefined,
@@ -91,7 +93,7 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
               aria-current={key === area ? "page" : undefined}
               className={chip(key === area)}
             >
-              {auditAreas[key].label}
+              {boothText(auditAreas[key].label, term)}
             </PendingLink>
           ))}
         </nav>
@@ -105,7 +107,7 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
         }
       >
         <AuditList
-          items={auditItems(entries, people, auditContext(units, people, now, concierges))}
+          items={auditItems(entries, people, auditContext(units, people, now, concierges), term)}
           emptyText={
             demoMode
               ? "En el modo demo no hay auditoría: la registra la base de datos."

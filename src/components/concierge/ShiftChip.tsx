@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { shiftEndingSoon } from "@/lib/concierges";
+import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import { BadgeIcon, ClockIcon, WarningTriangleIcon } from "@/components/ui/icons";
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
   /** Cuándo termina el turno (ISO) y la hora para mostrarla, ej: "08:00". */
   endsAt?: string;
   endsLabel?: string;
+  /** Cómo llama el condominio al personal de la caseta (conserje o guardia). */
+  term?: BoothTerm;
 };
 
 /**
@@ -20,7 +23,7 @@ type Props = {
  * (para cambiar de conserje o identificarse); sin nadie identificado, se ve como advertencia. Desde 5 minutos
  * antes del cambio de turno avisa a qué hora termina y, al llegar la hora, recarga para mostrar que se cerró.
  */
-export function ShiftChip({ href, name, endsAt, endsLabel }: Props) {
+export function ShiftChip({ href, name, endsAt, endsLabel, term = DEFAULT_BOOTH_TERM }: Props) {
   const router = useRouter();
   const [soon, setSoon] = useState(false);
 
@@ -39,11 +42,12 @@ export function ShiftChip({ href, name, endsAt, endsLabel }: Props) {
 
   const firstName = name?.split(" ")[0];
   const ending = Boolean(name && soon && endsLabel);
+  const change = boothText("Cambiar de conserje", term);
   const label = !name
     ? "Nadie se identificó en la caseta. Identificarme"
     : ending
-      ? `De turno: ${name}. Tu turno termina a las ${endsLabel}. Cambiar de conserje`
-      : `De turno: ${name}. Cambiar de conserje`;
+      ? `De turno: ${name}. Tu turno termina a las ${endsLabel}. ${change}`
+      : `De turno: ${name}. ${change}`;
 
   return (
     <Link

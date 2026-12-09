@@ -3,7 +3,14 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getConciergeRoster, getConciergeSettings, getConciergeShift, getEnabledFeatures } from "@/lib/data";
+import {
+  getBoothTerm,
+  getConciergeRoster,
+  getConciergeSettings,
+  getConciergeShift,
+  getEnabledFeatures,
+} from "@/lib/data";
+import { boothText } from "@/lib/booth-terms";
 import { CONCIERGE_LAST_COOKIE } from "@/lib/concierges";
 import { formatMoment, localTime } from "@/lib/datetime";
 import { getNow, getSession } from "@/lib/session";
@@ -16,10 +23,12 @@ import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BadgeIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
+import { BoothText } from "../booth-text";
 import { endShiftAction, registerReplacementAction, skipShiftAction, startShiftAction } from "./actions";
 
+// * Título neutro: la página es estática y el nombre (conserje o guardia) se lee por petición.
 export const metadata: Metadata = {
-  title: "Turno de conserjería",
+  title: "Turno de la caseta",
 };
 
 /**
@@ -37,7 +46,9 @@ export default function ShiftPage() {
         >
           <BadgeIcon className="h-7 w-7" />
         </span>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Turno de conserjería</h1>
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">
+          <BoothText>Turno de conserjería</BoothText>
+        </h1>
         <p className="mt-1 text-muted">Al empezar tu turno, identifícate: así se sabe quién registró cada visita.</p>
       </header>
       <Suspense fallback={<ShiftSkeleton />}>
@@ -48,13 +59,19 @@ export default function ShiftPage() {
 }
 
 async function ShiftContent() {
-  const [{ resident }, features, now] = await Promise.all([getSession(), getEnabledFeatures(), getNow()]);
+  const [{ resident }, features, now, term] = await Promise.all([
+    getSession(),
+    getEnabledFeatures(),
+    getNow(),
+    getBoothTerm(),
+  ]);
+  const t = (text: string) => boothText(text, term);
   if (resident.role !== "concierge" || !site.features.conciergeShift) notFound();
   if (!features.conciergeShift)
     return (
       <div className="space-y-4">
         <Alert severity="info">
-          El conserje de turno está apagado: no necesitas identificarte. Lo enciende la administración.
+          {t("El conserje de turno está apagado: no necesitas identificarte. Lo enciende la administración.")}
         </Alert>
         <BackLink href="/" to="Inicio" />
       </div>
@@ -93,7 +110,7 @@ async function ShiftContent() {
               type="submit"
               className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
             >
-              Cambiar de conserje
+              {t("Cambiar de conserje")}
             </button>
           </ActionForm>
         </section>
@@ -124,8 +141,9 @@ async function ShiftContent() {
               {continueAs.name}, ¿sigues hasta que llegue el relevo?
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Tu turno se cerró a la hora del cambio. Escribe tu PIN y sigue; cuando llegue el relevo, toca “Cambiar de
-              conserje”.
+              {t(
+                "Tu turno se cerró a la hora del cambio. Escribe tu PIN y sigue; cuando llegue el relevo, toca “Cambiar de conserje”.",
+              )}
             </p>
           </div>
           <ShiftStartForm
@@ -147,7 +165,7 @@ async function ShiftContent() {
         ) : (
           <EmptyState
             icon={<BadgeIcon />}
-            title="Aún no hay conserjes en la lista"
+            title={t("Aún no hay conserjes en la lista")}
             description="La administración los agrega. Mientras tanto, regístrate como reemplazo."
           />
         )}
@@ -190,7 +208,7 @@ async function ShiftContent() {
           Seguir sin identificarme
           <ChevronRightIcon className="h-4 w-4" />
         </button>
-        <p className="mt-1 text-sm text-muted">Lo que registres quedará como “Conserjería”, sin tu nombre.</p>
+        <p className="mt-1 text-sm text-muted">{t("Lo que registres quedará como “Conserjería”, sin tu nombre.")}</p>
       </form>
     </div>
   );

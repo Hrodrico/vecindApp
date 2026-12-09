@@ -20,6 +20,8 @@ type Props = {
   error?: string;
   /** Nombre del ojo; distinto en cada campo si hay dos (ej: "Mostrar el PIN repetido"). */
   revealLabel?: string;
+  /** Otro texto que describe el campo (ej: un aviso fuera de él). */
+  describedBy?: string;
   /** Centrado (pantalla del turno); a la izquierda dentro de un formulario. */
   centered?: boolean;
 };
@@ -45,6 +47,7 @@ export function PinField({
   error,
   revealLabel = "Mostrar el PIN",
   centered = false,
+  describedBy,
 }: Props) {
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -91,7 +94,7 @@ export function PinField({
             autoComplete="off"
             maxLength={length}
             value={value}
-            aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
+            aria-describedby={[describedBy, hintId, errorId].filter(Boolean).join(" ") || undefined}
             aria-invalid={error ? true : undefined}
             onChange={(event) => onChange(pinInput(event.target.value, length))}
             onFocus={() => setFocused(true)}

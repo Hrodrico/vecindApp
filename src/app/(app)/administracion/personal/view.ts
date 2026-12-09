@@ -1,7 +1,7 @@
 import { formatMoment } from "@/lib/datetime";
 import { formatRut } from "@/lib/rut";
 import type { PersonFormFields } from "@/lib/residents";
-import { roleLabels } from "@/lib/roles";
+import { DEFAULT_BOOTH_TERM, roleLabel, type BoothTerm } from "@/lib/booth-terms";
 import { site } from "@/lib/site";
 import { newStaffRoles, parseStaff, signInStatus, staffRoles } from "@/lib/staff";
 import type { Person, Resident, ResidentRole, Unit } from "@/types/content";
@@ -26,19 +26,25 @@ const emptyFields: PersonFormFields = { name: "", email: "", phone: "", rut: "",
 const contact = (person: Person) => [person.email ?? "Sin correo", person.phone].filter(Boolean).join(" · ");
 
 /** Perfiles que se ofrecen: al agregar, conserjería o administración; al editar, los que `parseStaff` acepta. */
-export function staffRoleOptions(actor: Resident, current?: Person): Option[] {
+export function staffRoleOptions(actor: Resident, current?: Person, term: BoothTerm = DEFAULT_BOOTH_TERM): Option[] {
   const offered = current
     ? staffRoles.filter((role) => parseStaff({ ...emptyFields, name: current.name, role }, actor, current).ok)
     : newStaffRoles;
-  return offered.map((role: ResidentRole) => ({ value: role, label: roleLabels[role] }));
+  return offered.map((role: ResidentRole) => ({ value: role, label: roleLabel(role, term) }));
 }
 
-export function staffItem(person: Person, actor: Resident, lastSignIns: Record<string, string>, now: Date): StaffItem {
+export function staffItem(
+  person: Person,
+  actor: Resident,
+  lastSignIns: Record<string, string>,
+  now: Date,
+  term: BoothTerm = DEFAULT_BOOTH_TERM,
+): StaffItem {
   const isSelf = person.id === actor.id;
   return {
     id: person.id,
     name: person.name,
-    roleLabel: roleLabels[person.role],
+    roleLabel: roleLabel(person.role, term),
     contact: contact(person),
     signIn: signInItem(person, lastSignIns, now),
     fields: {
@@ -65,12 +71,13 @@ export function committeeItems(
   units: Unit[],
   lastSignIns: Record<string, string>,
   now: Date,
+  term: BoothTerm = DEFAULT_BOOTH_TERM,
 ): SignInListItem[] {
   return people.map((person) => ({
     id: person.id,
     name: person.name,
     detail: [
-      roleLabels[person.role],
+      roleLabel(person.role, term),
       ...person.memberships.map((m) => units.find((unit) => unit.id === m.unitId)?.label ?? "Vivienda"),
     ].join(" · "),
     signIn: signInItem(person, lastSignIns, now),

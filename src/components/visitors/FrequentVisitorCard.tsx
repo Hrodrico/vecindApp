@@ -8,6 +8,7 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { PlateField } from "@/components/ui/PlateField";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
+import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 
 /** Visita frecuente ya formateada para mostrarla. */
 export type FrequentVisitorItem = {
@@ -40,6 +41,8 @@ type Props = {
   /** Patentes por visita: con el máximo, no se ofrece agregar otra. */
   maxPlates: number;
   maxNoteLength: number;
+  /** Cómo llama el condominio al personal de la caseta (conserje o guardia). */
+  term?: BoothTerm;
 };
 
 const badge = "rounded-full px-3 py-0.5 text-sm font-semibold";
@@ -53,6 +56,7 @@ export function FrequentVisitorCard({
   reviewAction,
   maxPlates,
   maxNoteLength,
+  term = DEFAULT_BOOTH_TERM,
 }: Props) {
   const actions: MenuAction[] = [];
   if (reviewAction && item.awaitsReview)
@@ -71,7 +75,7 @@ export function FrequentVisitorCard({
         <ConfirmForm
           action={removeAction}
           fields={{ id: item.id }}
-          text={`Desde ya, conserjería debe anunciar a ${item.name}. Se avisa a la administración.`}
+          text={boothText(`Desde ya, la conserjería debe anunciar a ${item.name}. Se avisa a la administración.`, term)}
           button="Sí, dar de baja"
         />
       ),

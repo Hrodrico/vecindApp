@@ -8,6 +8,8 @@ import {
   resetConciergePin,
   reviewConcierge,
   setConciergeActive,
+  getBoothTerm,
+  setBoothTerm,
   setConciergeSettings,
   updateConcierge,
   type ChangeResult,
@@ -21,6 +23,7 @@ import {
   parseShifts,
 } from "@/lib/concierges";
 import { ADMIN_HREF, CONCIERGES_HREF } from "@/lib/navigation";
+import { boothText, isBoothTerm } from "@/lib/booth-terms";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import type { Concierge } from "@/types/content";
@@ -32,8 +35,13 @@ import type { ConciergeFormState } from "@/components/concierge/types";
  * * vuelve a revisar el permiso; con Supabase, la base lo exige otra vez (can_manage_concierges()).
  */
 
-const forbidden = { status: "error", message: "No tienes permiso para gestionar a los conserjes." } as const;
-const gone = { status: "error", message: "Ese conserje ya no existe. Recarga la página." } as const;
+/** Un error con el nombre del condominio (conserje o guardia). */
+async function failure(message: string): Promise<{ status: "error"; message: string }> {
+  return { status: "error", message: boothText(message, await getBoothTerm()) };
+}
+
+const forbidden = () => failure("No tienes permiso para gestionar a los conserjes.");
+const gone = () => failure("Ese conserje ya no existe. Recarga la página.");
 
 async function allowed(): Promise<boolean> {
   const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
@@ -57,7 +65,7 @@ function done(result: ChangeResult, message: string): ActionResult {
 
 /** Agrega un conserje (`intent=create`) o corrige su RUT y nombre (`intent=update`, con `id`). */
 export async function saveConciergeAction(_prev: ConciergeFormState, formData: FormData): Promise<ConciergeFormState> {
-  if (!(await allowed())) return forbidden;
+  if (!(await allowed())) return forbidden();
   const parsed = parseConcierge({
     rut: field(formData, "rut"),
     firstName: field(formData, "firstName"),
@@ -68,15 +76,15 @@ export async function saveConciergeAction(_prev: ConciergeFormState, formData: F
   if (field(formData, "intent") === "create")
     return done(await createConcierge(parsed.input), `${name} quedó en la lista de la caseta.`);
   const concierge = await findConcierge(field(formData, "id"));
-  if (!concierge) return gone;
+  if (!concierge) return gone();
   return done(await updateConcierge(concierge.id, parsed.input), `Datos de ${name} guardados.`);
 }
 
 /** Aprueba (`approve=true`) o rechaza un reemplazo pendiente. Rechazado, su turno se cierra. */
 export async function reviewConciergeAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  if (!(await allowed())) return forbidden;
+  if (!(await allowed())) return forbidden();
   const concierge = await findConcierge(field(formData, "id"));
-  if (!concierge) return gone;
+  if (!concierge) return gone();
   const approve = field(formData, "approve") === "true";
   const name = conciergeName(concierge);
   return done(await reviewConcierge(concierge.id, approve), approve ? `${name} aprobado.` : `${name} rechazado.`);
@@ -84,9 +92,9 @@ export async function reviewConciergeAction(_prev: ActionResult, formData: FormD
 
 /** Da de baja (`active=false`) o reactiva a un conserje. */
 export async function setConciergeActiveAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  if (!(await allowed())) return forbidden;
+  if (!(await allowed())) return forbidden();
   const concierge = await findConcierge(field(formData, "id"));
-  if (!concierge) return gone;
+  if (!concierge) return gone();
   const active = field(formData, "active") === "true";
   const name = conciergeName(concierge);
   return done(
@@ -97,9 +105,9 @@ export async function setConciergeActiveAction(_prev: ActionResult, formData: Fo
 
 /** Borra su PIN: el próximo que escriba en la caseta queda como el suyo. */
 export async function resetConciergePinAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  if (!(await allowed())) return forbidden;
+  if (!(await allowed())) return forbidden();
   const concierge = await findConcierge(field(formData, "id"));
-  if (!concierge) return gone;
+  if (!concierge) return gone();
   return done(await resetConciergePin(concierge.id), `PIN de ${conciergeName(concierge)} restablecido.`);
 }
 
@@ -114,4 +122,21 @@ export async function setConciergeSettingsAction(_prev: ActionResult, formData: 
   const times = parseShifts(field(formData, "shiftCount"), field(formData, "firstShift"));
   if (!times.ok) return { status: "error", message: times.message };
   return done(await setConciergeSettings({ pinLength, shiftTimes: times.times }), "Configuración del turno guardada.");
+}
+
+/** Cómo llama el condominio al personal de la caseta: solo la administración y el super administrador. */
+export async function setBoothTermAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { resident } = await getSession();
+  if (!can(resident.role, CONCIERGE_SETTINGS_PERMISSION))
+    return { status: "error", message: "Solo la administración cambia cómo se llama al personal de la caseta." };
+  const term = field(formData, "term");
+  if (!isBoothTerm(term)) return { status: "error", message: "Elige conserje o guardia." };
+  const result = await setBoothTerm(term);
+  if (!result.ok) return { status: "error", message: result.message };
+  // * Cambia textos de toda la app, también la navegación y el perfil del header.
+  revalidatePath("/", "layout");
+  return {
+    status: "success",
+    message: term === "guard" ? "Listo: la app dice guardia" : "Listo: la app dice conserje",
+  };
 }

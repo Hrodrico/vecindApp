@@ -68,6 +68,7 @@ import type {
   WallPostQuery,
   WallWriter,
 } from "./store/types";
+import type { BoothTerm } from "@/lib/booth-terms";
 
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
@@ -728,6 +729,13 @@ export const getConciergeSettings = cache((): Promise<ConciergeSettings> => stor
 
 export function setConciergeSettings(settings: ConciergeSettings): Promise<ChangeResult> {
   return store.setConciergeSettings(settings);
+}
+
+/** Cómo llama el condominio al personal de la caseta: una vez por petición (lo usan muchos textos). */
+export const getBoothTerm = cache((): Promise<BoothTerm> => store.getBoothTerm());
+
+export function setBoothTerm(term: BoothTerm): Promise<ChangeResult> {
+  return store.setBoothTerm(term);
 }
 
 export function getUnidentifiedConciergeActions(days: number): Promise<number> {

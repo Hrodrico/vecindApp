@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   endConciergeShift,
+  getBoothTerm,
   getConciergeSettings,
   getEnabledFeatures,
   registerConciergeReplacement,
@@ -20,6 +21,7 @@ import {
   pinError,
   secondsUntil,
 } from "@/lib/concierges";
+import { boothText } from "@/lib/booth-terms";
 import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { site } from "@/lib/site";
 import { setFlash } from "@/lib/flash";
@@ -40,10 +42,10 @@ async function booth(): Promise<boolean> {
   return resident.role === "concierge" && features.conciergeShift;
 }
 
-const notBooth = {
-  status: "error",
-  message: "Solo la cuenta de conserjería, con el conserje de turno encendido.",
-} as const;
+async function notBooth(): Promise<{ status: "error"; message: string }> {
+  const message = "Solo la cuenta de conserjería, con el conserje de turno encendido.";
+  return { status: "error", message: boothText(message, await getBoothTerm()) };
+}
 
 const boothCookie = (maxAge: number) =>
   ({ path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge }) as const;
@@ -67,7 +69,7 @@ async function openShift(result: ConciergeShiftResult, conciergeId?: string): Pr
 
 /** Elige su nombre y escribe su PIN (la primera vez, el que escribe queda como el suyo). */
 export async function startShiftAction(_prev: ConciergeFormState, formData: FormData): Promise<ConciergeFormState> {
-  if (!(await booth())) return notBooth;
+  if (!(await booth())) return notBooth();
   const conciergeId = field(formData, "conciergeId");
   const pin = field(formData, "pin");
   if (!conciergeId) return { status: "error", message: "Elige tu nombre." };
@@ -82,7 +84,7 @@ export async function registerReplacementAction(
   _prev: ConciergeFormState,
   formData: FormData,
 ): Promise<ConciergeFormState> {
-  if (!(await booth())) return notBooth;
+  if (!(await booth())) return notBooth();
   const parsed = parseConcierge({
     rut: field(formData, "rut"),
     firstName: field(formData, "firstName"),
@@ -108,7 +110,7 @@ async function closeShift() {
 /** "Cambiar de conserje": cierra el turno de este equipo para que quien llega se identifique. */
 export async function endShiftAction(): Promise<ActionResult> {
   const { resident } = await getSession();
-  if (resident.role !== "concierge") return notBooth;
+  if (resident.role !== "concierge") return notBooth();
   await closeShift();
   refresh();
   return { status: "success", message: "Turno cerrado: elige quién sigue" };

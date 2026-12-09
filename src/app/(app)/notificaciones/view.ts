@@ -16,6 +16,7 @@ import {
   PROFILE_HREF,
 } from "@/lib/navigation";
 import { can } from "@/lib/roles";
+import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import type { AppNotification, ResidentRole } from "@/types/content";
 import type { NotificationItem } from "@/components/notifications/NotificationList";
 import { NEIGHBORS_HREF } from "../administracion/vecinos/view";
@@ -49,18 +50,25 @@ export function notificationDate(iso: string): string {
   return `${day}/${month}/${year}`;
 }
 
+/** Con `term`, los textos dicen guardia en vez de conserje (como llame el condominio al personal de la caseta). */
 export function notificationItems(
   notifications: AppNotification[],
   filter: NotificationFilter,
   context: NotificationContext,
+  term: BoothTerm = DEFAULT_BOOTH_TERM,
 ): NotificationItem[] {
-  return filterNotifications(notifications, filter).map((notification) => ({
-    id: notification.id,
-    ...notificationView(notification, context),
-    dateLabel: notificationDate(notification.createdAt),
-    dateTime: notification.createdAt,
-    unread: !notification.readAt,
-  }));
+  return filterNotifications(notifications, filter).map((notification) => {
+    const view = notificationView(notification, context);
+    return {
+      id: notification.id,
+      ...view,
+      title: boothText(view.title, term),
+      body: view.body && boothText(view.body, term),
+      dateLabel: notificationDate(notification.createdAt),
+      dateTime: notification.createdAt,
+      unread: !notification.readAt,
+    };
+  });
 }
 
 export const notificationsHref = (param: string | null) =>

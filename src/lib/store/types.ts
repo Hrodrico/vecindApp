@@ -51,6 +51,7 @@ import type {
   ConciergeShift,
   RetentionSettings,
 } from "@/types/content";
+import type { BoothTerm } from "@/lib/booth-terms";
 
 /**
  * Quien escribe en el muro, según la sesión. Con Supabase la base vuelve a tomar el autor de la
@@ -399,6 +400,10 @@ export type DataStore = {
   getConciergeSettings(): Promise<ConciergeSettings>;
   /** Solo la administración y el super administrador. */
   setConciergeSettings(settings: ConciergeSettings): Promise<ChangeResult>;
+  /** Cómo llama el condominio al personal de la caseta (conserje o guardia); lo leen todos. */
+  getBoothTerm(): Promise<BoothTerm>;
+  /** Lo cambian la administración y el super administrador. */
+  setBoothTerm(term: BoothTerm): Promise<ChangeResult>;
   /** Acciones de la cuenta de conserjería sin conserje identificado en los últimos `days` días. */
   getUnidentifiedConciergeActions(days: number): Promise<number>;
 };

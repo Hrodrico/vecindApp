@@ -2,7 +2,7 @@
 -- * con el turno (cabecera x-concierge-shift) solo si es de la misma cuenta, el PIN se bloquea tras 5 intentos,
 -- * el reemplazo queda pendiente y avisa a la gestión, y el comité gestiona solo si lo habilitan.
 begin;
-select plan(28);
+select plan(31);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id, enabled_toggles) values ('test-condo', '{}');
@@ -201,6 +201,28 @@ select ok(
      )
    from public.community_settings where community_id = 'test-condo'),
   'otro largo borra los PIN; los horarios quedan ordenados y sin repetir'
+);
+
+-- * Nombre del personal de la caseta: lo elige la administración; el comité no lo cambia.
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c2');
+update public.community_settings set booth_term = 'guard' where community_id = 'test-condo';
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c3');
+select is(
+  (select booth_term from public.community_settings where community_id = 'test-condo'),
+  'concierge',
+  'el comité no cambia el nombre del personal de la caseta'
+);
+update public.community_settings set booth_term = 'guard' where community_id = 'test-condo';
+select throws_ok(
+  $$update public.community_settings set booth_term = 'portero' where community_id = 'test-condo'$$,
+  '23514', null, 'solo conserje o guardia'
+);
+reset role;
+select is(
+  (select booth_term from public.community_settings where community_id = 'test-condo'),
+  'guard',
+  'la administración lo cambia a guardia'
 );
 
 -- * Nadie lee las tablas directamente: ni la caseta ve el PIN.

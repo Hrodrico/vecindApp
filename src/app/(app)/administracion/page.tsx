@@ -10,6 +10,7 @@ import {
   getEnabledFeatures,
   getEnabledModules,
   getSecureLoginUsage,
+  getBoothTerm,
 } from "@/lib/data";
 import { adminGroupIds } from "@/lib/admin-groups";
 import { cloudMeters, formatCloudBytes } from "@/lib/cloud-usage";
@@ -18,7 +19,8 @@ import { directoryAccess } from "@/lib/directory";
 import { featureParents, togglePermission } from "@/lib/features";
 import { secureLoginOffNotice } from "@/lib/residents";
 import { CONCIERGES_HREF, FREQUENT_REVIEW_HREF } from "@/lib/navigation";
-import { can, roleLabels } from "@/lib/roles";
+import { can } from "@/lib/roles";
+import { boothText, roleLabel } from "@/lib/booth-terms";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { AdminGroup } from "@/components/admin/AdminGroup";
@@ -36,7 +38,7 @@ import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { PLATES_HREF } from "./patentes/view";
 import { RETENTION_HREF } from "./plazos/view";
-import { features } from "./toggles";
+import { boothFeatures } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
@@ -70,12 +72,16 @@ export default function AdminPage() {
 }
 
 async function AdminContent() {
-  const [{ resident }, enabled, enabledFeatures, committeeEmail] = await Promise.all([
+  const [{ resident }, enabled, enabledFeatures, committeeEmail, term] = await Promise.all([
     getSession(),
     getEnabledModules(),
     getEnabledFeatures(),
     getCommitteeEmail(),
+    getBoothTerm(),
   ]);
+  // * Los textos dicen conserje o guardia, según cómo llame el condominio al personal de la caseta.
+  const t = (text: string) => boothText(text, term);
+  const features = boothFeatures(term);
   if (!can(resident.role, "modules:manage")) notFound();
   const cloudUsage = can(resident.role, "cloud:view") ? await getCloudUsage() : null;
 
@@ -131,7 +137,7 @@ async function AdminContent() {
     showFrequent && "Visitas frecuentes",
     showNeighbors && "Vecinos",
     showPlates && "Patentes",
-    showConcierges && "Conserjes",
+    showConcierges && t("Conserjes"),
     directory && "Directorio",
     showTeam && "Equipo",
   ].filter((label): label is string => typeof label === "string");
@@ -150,7 +156,7 @@ async function AdminContent() {
    */
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted">Ingresaste como {roleLabels[resident.role]}.</p>
+      <p className="text-sm text-muted">Ingresaste como {roleLabel(resident.role, term)}.</p>
       {missingCommitteeEmail && (
         <DismissibleNotice storageKey="copia-comite-sin-correo" dismissLabel="Ocultar aviso del correo del comité">
           <p className="font-semibold text-danger">El comité no tiene correo: no se le puede dejar en copia.</p>
@@ -170,7 +176,9 @@ async function AdminContent() {
               <AdminLink
                 href={FREQUENT_REVIEW_HREF}
                 title="Aprobar, agregar y límite por vivienda"
-                description="Las que piden las viviendas esperan tu visto bueno antes de llegar al libro de conserjería."
+                description={t(
+                  "Las que piden las viviendas esperan tu visto bueno antes de llegar al libro de conserjería.",
+                )}
               />
             </AdminSection>
           )}
@@ -197,15 +205,17 @@ async function AdminContent() {
             </AdminSection>
           )}
           {showConcierges && (
-            <AdminSection id="conserjes" title="Conserjes">
+            <AdminSection id="conserjes" title={t("Conserjes")}>
               <AdminLink
                 href={CONCIERGES_HREF}
                 title={
                   pendingConcierges > 0
                     ? `${pendingConcierges} ${pendingConcierges === 1 ? "reemplazo por aprobar" : "reemplazos por aprobar"}`
-                    : "Conserjes de la caseta"
+                    : t("Conserjes de la caseta")
                 }
-                description="Quién usa la cuenta de conserjería: agrega conserjes, aprueba reemplazos y restablece su PIN."
+                description={t(
+                  "Quién usa la cuenta de conserjería: agrega conserjes, aprueba reemplazos y restablece su PIN.",
+                )}
               />
               {conciergeToggles.length > 0 && (
                 <ModuleToggleList items={conciergeToggles} toggleAction={setModuleEnabledAction} />
@@ -229,7 +239,7 @@ async function AdminContent() {
             <AdminSection id="equipo" title="Equipo">
               <AdminLink
                 href={STAFF_HREF}
-                title="Conserjería, administración y comité"
+                title={t("Conserjería, administración y comité")}
                 description="Agrega o da de baja cuentas del equipo y ve quiénes ya ingresan a la app."
               />
             </AdminSection>
@@ -242,7 +252,7 @@ async function AdminContent() {
             items={keys.map((key) => ({
               key,
               label: site.labels[key],
-              description: moduleDescriptions[key],
+              description: t(moduleDescriptions[key]),
               enabled: enabled[key],
               // * El desplegable parte abierto si tiene algo pendiente (hoy, el correo del comité).
               open: key === featureParents.requestsCommitteeCopy && missingCommitteeEmail,

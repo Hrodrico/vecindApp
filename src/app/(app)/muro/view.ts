@@ -2,7 +2,8 @@ import { site } from "@/lib/site";
 import { formatMoment } from "@/lib/datetime";
 import { stripRichText } from "@/lib/rich-text";
 import { excerpt, shortName } from "@/lib/wall";
-import { can, roleLabels } from "@/lib/roles";
+import { can } from "@/lib/roles";
+import { DEFAULT_BOOTH_TERM, roleLabel, type BoothTerm } from "@/lib/booth-terms";
 import type { Resident, UpcomingEvent, WallAuthor, WallPost, WallTag } from "@/types/content";
 import type { AuthorLineProps } from "@/components/wall/AuthorLine";
 import type { UpcomingEventItem } from "@/components/wall/UpcomingEventCard";
@@ -16,23 +17,29 @@ export const wallPhotoSrc = (id: string) => `/muro/fotos/${id}`;
 /** Su miniatura (grilla del muro y tiras de miniaturas). */
 export const wallThumbSrc = (id: string) => `/muro/fotos/${id}/miniatura`;
 
-function author(person: WallAuthor, iso: string | undefined, now: Date): AuthorLineProps {
+function author(person: WallAuthor, iso: string | undefined, now: Date, term: BoothTerm): AuthorLineProps {
   return {
     // * Sin nombre completo ni casa: en el muro basta con saber quién es y con qué perfil escribe.
     name: shortName(person.name),
-    roleLabel: roleLabels[person.role],
+    roleLabel: roleLabel(person.role, term),
     dateLabel: iso ? formatMoment(new Date(iso), now, site.locale, site.timeZone) : "Borrador",
   };
 }
 
-export function wallPostItems(posts: WallPost[], tags: WallTag[], viewer: Resident, now: Date): WallPostItem[] {
+export function wallPostItems(
+  posts: WallPost[],
+  tags: WallTag[],
+  viewer: Resident,
+  now: Date,
+  term: BoothTerm = DEFAULT_BOOTH_TERM,
+): WallPostItem[] {
   const moderator = can(viewer.role, "wall:moderate");
   return posts.map((post) => ({
     id: post.id,
     title: post.title,
     body: post.body,
     tagLabel: tags.find((tag) => tag.id === post.tagId)?.name,
-    author: author(post.author, post.publishedAt, now),
+    author: author(post.author, post.publishedAt, now, term),
     photos: post.photos.map((photo, index) => ({
       id: photo.id,
       src: wallPhotoSrc(photo.id),
@@ -45,7 +52,7 @@ export function wallPostItems(posts: WallPost[], tags: WallTag[], viewer: Reside
     likedByMe: post.likedByMe,
     comments: post.comments.map((comment) => ({
       id: comment.id,
-      author: author(comment.author, comment.createdAt, now),
+      author: author(comment.author, comment.createdAt, now, term),
       body: comment.body,
       canDelete: moderator || comment.author.id === viewer.id,
     })),

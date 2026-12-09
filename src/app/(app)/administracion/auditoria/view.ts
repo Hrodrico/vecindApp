@@ -10,7 +10,7 @@ import {
   type AuditContext,
   type AuditFilter,
 } from "@/lib/audit";
-import { roleLabels } from "@/lib/roles";
+import { boothText, DEFAULT_BOOTH_TERM, roleLabel, type BoothTerm } from "@/lib/booth-terms";
 import type { AuditEntry, Person, Unit } from "@/types/content";
 import type { AuditItem } from "@/components/audit/AuditList";
 import type { ToggleKey } from "@/types/site";
@@ -53,7 +53,14 @@ export function auditContext(
 
 const tones = { INSERT: ["created", "Agregó"], UPDATE: ["updated", "Editó"], DELETE: ["deleted", "Borró"] } as const;
 
-export function auditItems(entries: AuditEntry[], people: Person[], context: AuditContext): AuditItem[] {
+/** Con `term`, los textos dicen guardia en vez de conserje (como los llame el condominio). */
+export function auditItems(
+  entries: AuditEntry[],
+  people: Person[],
+  context: AuditContext,
+  term: BoothTerm = DEFAULT_BOOTH_TERM,
+): AuditItem[] {
+  const t = (text: string) => boothText(text, term);
   const byId = new Map(people.map((person) => [person.id, person]));
   // * Una edición sin cambios visibles (ej: el vínculo de la cuenta, registrado antes de ignorarlo en la base) no aporta.
   const shown = entries.filter((entry) => entry.action !== "UPDATE" || auditChanges(entry, context).length > 0);
@@ -66,18 +73,22 @@ export function auditItems(entries: AuditEntry[], people: Person[], context: Aud
       id: entry.id,
       // * Con su perfil: deja claro si fue la administración, conserjería o un vecino.
       actor: concierge
-        ? `${concierge} (${roleLabels.concierge})`
+        ? `${concierge} (${roleLabel("concierge", term)})`
         : actor
-          ? `${actor.name} (${roleLabels[actor.role]})`
+          ? `${actor.name} (${roleLabel(actor.role, term)})`
           : entry.actorId
             ? "Una persona ya eliminada"
             : "El sistema",
-      sentence: auditSentence(entry),
+      sentence: t(auditSentence(entry)),
       target: auditTarget(entry, context) || undefined,
       when: formatMoment(new Date(entry.createdAt), context.now, context.locale, context.timeZone),
       tone,
       toneLabel,
-      changes: auditChanges(entry, context),
+      changes: auditChanges(entry, context).map((change) => ({
+        field: t(change.field),
+        before: change.before && t(change.before),
+        after: change.after && t(change.after),
+      })),
     };
   });
 }

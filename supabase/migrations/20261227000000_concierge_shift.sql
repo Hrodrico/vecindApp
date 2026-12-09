@@ -72,7 +72,10 @@ alter table public.community_settings
     constraint community_settings_concierge_pin_length_check check (concierge_pin_length in (4, 6)),
   add column concierge_shift_times time[] not null default '{08:00,20:00}'
     constraint community_settings_concierge_shift_times_check
-    check (cardinality(concierge_shift_times) between 1 and 4);
+    check (cardinality(concierge_shift_times) between 1 and 4),
+  -- * Cómo llama el condominio al personal de la caseta: conserje o guardia (el curso OS10). Solo cambia textos.
+  add column booth_term text not null default 'concierge'
+    constraint community_settings_booth_term_check check (booth_term in ('concierge', 'guard'));
 
 -- * Quién hizo cada cambio cuando fue la cuenta de conserjería con un turno abierto.
 alter table public.audit_log add column actor_concierge_id uuid;

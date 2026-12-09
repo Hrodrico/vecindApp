@@ -45,6 +45,7 @@ import {
   type MaintenanceViewer,
   type NewPhoto,
 } from "./types";
+import { DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments"> & { notify?: boolean };
 /** Como la tabla notifications: de quién es cada una. */
@@ -119,6 +120,7 @@ type Store = {
   concierges: StoredConcierge[];
   conciergeShifts: StoredShift[];
   conciergeSettings: ConciergeSettings;
+  boothTerm: BoothTerm;
 };
 
 type StoredConcierge = Omit<Concierge, "hasPin"> & { pin?: string; failedAttempts: number };
@@ -336,6 +338,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   concierges: demoConcierges(),
   conciergeShifts: [],
   conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
+  boothTerm: DEFAULT_BOOTH_TERM,
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -353,6 +356,7 @@ store.wallMuted ??= [];
 store.concierges ??= demoConcierges();
 store.conciergeShifts ??= [];
 store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
+store.boothTerm ??= DEFAULT_BOOTH_TERM;
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -1687,6 +1691,15 @@ export const memoryStore: DataStore = {
     if (settings.pinLength !== store.conciergeSettings.pinLength)
       for (const concierge of store.concierges) concierge.pin = undefined;
     store.conciergeSettings = { ...settings, shiftTimes: [...settings.shiftTimes] };
+    return { ok: true };
+  },
+
+  async getBoothTerm() {
+    return store.boothTerm;
+  },
+
+  async setBoothTerm(term) {
+    store.boothTerm = term;
     return { ok: true };
   },
 

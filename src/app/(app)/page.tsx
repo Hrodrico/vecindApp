@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
   getPendingMaintenance,
+  getBoothTerm,
   getBusySlots,
   getConciergeShift,
   getEnabledFeatures,
@@ -18,7 +19,8 @@ import { awaitsReview } from "@/lib/frequent-visitors";
 import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
 import { spotStatus } from "@/lib/parking";
-import { can, roleLabels } from "@/lib/roles";
+import { can } from "@/lib/roles";
+import { roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
@@ -45,11 +47,12 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const [{ resident, unit }, now, modules, features] = await Promise.all([
+  const [{ resident, unit }, now, modules, features, term] = await Promise.all([
     getSession(),
     getNow(),
     getEnabledModules(),
     getEnabledFeatures(),
+    getBoothTerm(),
   ]);
   /**
    * * La caseta sin nadie de turno abre la app en el turno: identificarse es lo primero de cada turno. No obliga:
@@ -99,7 +102,7 @@ async function HomeContent() {
   return (
     <>
       <header>
-        <p className="text-sm font-semibold text-accent-text">{unit?.label ?? roleLabels[resident.role]}</p>
+        <p className="text-sm font-semibold text-accent-text">{unit?.label ?? roleLabel(resident.role, term)}</p>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Hola, {resident.name.split(" ")[0]}</h1>
         <p className="mt-1 text-muted">{site.tagline}</p>
       </header>

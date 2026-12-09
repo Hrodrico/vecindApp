@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getWallPost, getWallTags } from "@/lib/data";
+import { getEnabledModules, getWallPost, getWallTags, getBoothTerm } from "@/lib/data";
 import { moduleHrefs } from "@/lib/navigation";
 import { getNow, getSession } from "@/lib/session";
 import { MAX_COMMENT } from "@/lib/wall";
@@ -52,9 +52,9 @@ export default function WallPostPage({ params }: PageProps<"/muro/[id]">) {
 async function PostContent({ params }: Pick<PageProps<"/muro/[id]">, "params">) {
   const [{ id }, { resident }, now, modules] = await Promise.all([params, getSession(), getNow(), getEnabledModules()]);
   if (!modules.wall) notFound();
-  const [post, tags] = await Promise.all([getWallPost(id, resident.id), getWallTags()]);
+  const [post, tags, term] = await Promise.all([getWallPost(id, resident.id), getWallTags(), getBoothTerm()]);
   if (!post) notFound();
-  const [item] = wallPostItems([post], tags, resident, now);
+  const [item] = wallPostItems([post], tags, resident, now, term);
 
   return (
     <WallPostCard

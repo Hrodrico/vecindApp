@@ -1,3 +1,4 @@
+import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 /**
  * Contenido de los correos de la app (no los de Supabase Auth, que usan supabase/templates).
  * Funciones puras: devuelven asunto, texto y HTML; el envío está en lib/email.ts.
@@ -46,8 +47,11 @@ export function reservationCancelledByStaffEmail(data: {
   reason?: string;
   /** Página para volver a reservar. */
   url: string;
+  /** Cómo llama el condominio al personal de la caseta (conserje o guardia). */
+  term?: BoothTerm;
 }): EmailContent {
   const firstName = data.residentName.split(" ")[0];
+  const contact = boothText("Si crees que es un error, contacta a la conserjería.", data.term ?? DEFAULT_BOOTH_TERM);
   const subject = `Se canceló tu reserva del ${data.spotLabel}`;
   const reason = data.reason?.trim();
 
@@ -55,7 +59,7 @@ export function reservationCancelledByStaffEmail(data: {
     `Hola ${firstName}:`,
     `${data.cancelledBy} de ${data.communityName} canceló tu reserva del ${data.spotLabel} (${data.rangeLabel}).`,
     reason ? `Motivo: ${reason}` : undefined,
-    `Si crees que es un error, contacta a conserjería. Puedes volver a reservar en ${data.url}`,
+    `${contact} Puedes volver a reservar en ${data.url}`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -64,7 +68,7 @@ export function reservationCancelledByStaffEmail(data: {
     `Hola ${escapeHtml(firstName)}:`,
     `${escapeHtml(data.cancelledBy)} canceló tu reserva del <strong>${escapeHtml(data.spotLabel)}</strong> (${escapeHtml(data.rangeLabel)}).`,
     ...(reason ? [`<strong>Motivo:</strong> ${escapeHtml(reason)}`] : []),
-    `Si crees que es un error, contacta a conserjería. Puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">volver a reservar en la app</a>.`,
+    `${contact} Puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">volver a reservar en la app</a>.`,
   ]);
 
   return { subject, text, html };
@@ -145,9 +149,10 @@ export type FrequentVisitorNotice =
   | { kind: "reviewed"; residentName: string; visitorName: string; approved: boolean; note?: string };
 
 export function frequentVisitorEmail(
-  data: FrequentVisitorNotice & { communityName: string; url: string },
+  data: FrequentVisitorNotice & { communityName: string; url: string; term?: BoothTerm },
 ): EmailContent {
   const name = data.visitorName;
+  const announce = boothText("desde ya, la conserjería debe anunciarla.", data.term ?? DEFAULT_BOOTH_TERM);
   const link = (label: string) =>
     `<a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">${escapeHtml(label)}</a>`;
   let subject: string;
@@ -172,10 +177,8 @@ export function frequentVisitorEmail(
       break;
     case "removed":
       subject = `${data.unitLabel} dio de baja una visita frecuente`;
-      lines = [`${data.unitLabel} dio de baja a ${name}: desde ya, conserjería debe anunciarla.`];
-      html = [
-        `${escapeHtml(data.unitLabel)} dio de baja a <strong>${escapeHtml(name)}</strong>: desde ya, conserjería debe anunciarla.`,
-      ];
+      lines = [`${data.unitLabel} dio de baja a ${name}: ${announce}`];
+      html = [`${escapeHtml(data.unitLabel)} dio de baja a <strong>${escapeHtml(name)}</strong>: ${announce}`];
       break;
     case "plate-removed":
       subject = `${data.unitLabel} quitó una patente de una visita frecuente`;

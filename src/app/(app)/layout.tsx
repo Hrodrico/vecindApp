@@ -2,10 +2,18 @@ import { Suspense, type ReactNode } from "react";
 import { localTime } from "@/lib/datetime";
 import { compactName } from "@/lib/site-name";
 import { site } from "@/lib/site";
-import { getConciergeShift, getEnabledFeatures, getEnabledModules, getNotifications, getUnits } from "@/lib/data";
+import {
+  getBoothTerm,
+  getConciergeShift,
+  getEnabledFeatures,
+  getEnabledModules,
+  getNotifications,
+  getUnits,
+} from "@/lib/data";
 import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
 import { buildNavigation, CONCIERGE_SHIFT_HREF, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
-import { can, isStaff, roleLabels, roles } from "@/lib/roles";
+import { can, isStaff, roles } from "@/lib/roles";
+import { boothText, roleLabel } from "@/lib/booth-terms";
 import { demoMode, getNow, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
@@ -158,7 +166,7 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
 async function Shift({ slot }: { slot: "chip" | "notice" }) {
   const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
   if (resident.role !== "concierge" || !features.conciergeShift) return null;
-  const shift = await getConciergeShift();
+  const [shift, term] = await Promise.all([getConciergeShift(), getBoothTerm()]);
   if (slot === "chip")
     return (
       <ShiftChip
@@ -166,6 +174,7 @@ async function Shift({ slot }: { slot: "chip" | "notice" }) {
         name={shift?.name ?? null}
         endsAt={shift?.endsAt}
         endsLabel={shift ? localTime(new Date(shift.endsAt), site.timeZone) : undefined}
+        term={term}
       />
     );
   // * ShiftNotice lee la URL (usePathname): va en su propio Suspense, como la navegación.
@@ -182,6 +191,7 @@ async function Bell() {
     await getNotifications(resident.id),
     "unread",
     notificationContext(resident.role, now),
+    await getBoothTerm(),
   );
   return (
     <NotificationBell
@@ -196,11 +206,11 @@ async function Bell() {
 }
 
 async function DemoSwitcher() {
-  const [{ resident, unit }, units] = await Promise.all([getSession(), getUnits()]);
+  const [{ resident, unit }, units, term] = await Promise.all([getSession(), getUnits(), getBoothTerm()]);
   return (
     <DemoProfileSwitcher
       units={units.map(({ id, label }) => ({ value: id, label }))}
-      roles={roles.map((role) => ({ value: role, label: roleLabels[role] }))}
+      roles={roles.map((role) => ({ value: role, label: roleLabel(role, term) }))}
       currentUnitId={unit?.id}
       rolesWithoutUnit={roles.filter(isStaff)}
       currentRole={resident.role}
@@ -212,13 +222,17 @@ async function DemoSwitcher() {
 }
 
 async function Account() {
-  const [{ resident, unit, units }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
+  const [{ resident, unit, units }, features, term] = await Promise.all([
+    getSession(),
+    getEnabledFeatures(),
+    getBoothTerm(),
+  ]);
   const booth = resident.role === "concierge";
   const shift = booth && features.conciergeShift ? await getConciergeShift() : null;
   return (
     <AccountMenu
       name={resident.name}
-      subtitle={unit?.label ?? roleLabels[resident.role]}
+      subtitle={unit?.label ?? roleLabel(resident.role, term)}
       units={units.map(({ id, label }) => ({ value: id, label }))}
       currentUnitId={unit?.id}
       unitAction={setActiveUnitAction}
@@ -226,9 +240,12 @@ async function Account() {
       finishShiftAction={shift ? finishShiftAction : undefined}
       signOutWarning={
         booth
-          ? `Es la cuenta de la caseta: el siguiente conserje necesitará el código del correo para entrar.${
-              shift ? " Para irte, usa “Terminar mi turno”." : ""
-            }`
+          ? boothText(
+              `Es la cuenta de la caseta: el siguiente conserje necesitará el código del correo para entrar.${
+                shift ? " Para irte, usa “Terminar mi turno”." : ""
+              }`,
+              term,
+            )
           : undefined
       }
       profileHref={PROFILE_HREF}

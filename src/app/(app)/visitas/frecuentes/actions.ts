@@ -17,6 +17,7 @@ import {
   reviewFrequentVisitor,
   setFrequentVisitorLimit,
   type FrequentVisitorActor,
+  getBoothTerm,
 } from "@/lib/data";
 import { sendEmail } from "@/lib/email";
 import {
@@ -82,6 +83,7 @@ async function email(to: string[], notice: FrequentVisitorNotice, href: string) 
   if (!to.length || !(await getEnabledFeatures()).emailNotices) return;
   const content = frequentVisitorEmail({
     ...notice,
+    term: await getBoothTerm(),
     communityName: site.name,
     url: new URL(href, site.url).toString(),
   });

@@ -30,7 +30,7 @@ const renderIn = (width: number) => {
   space = width;
   const { container } = render(
     <div data-brand>
-      <a href="/">
+      <a href="#inicio">
         <HeaderName names={["Santa Herminia IV", "SH IV"]} />
       </a>
     </div>,

@@ -17,6 +17,7 @@ import type {
   VisitorKind,
   VisitorParking,
 } from "@/types/content";
+import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
 
 /**
  * Reglas para mostrar la auditoría (solo el super administrador): agrupar las tablas por área,
@@ -295,6 +296,7 @@ const fieldLabels: Record<string, string> = {
   exit_concierge_id: "Conserje de la salida",
   concierge_pin_length: "Largo del PIN de los conserjes",
   concierge_shift_times: "Horarios de cambio de turno",
+  booth_term: "Nombre del personal de la caseta",
 };
 
 function moment(iso: string, context: AuditContext): string {
@@ -314,6 +316,7 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   const raw = String(value);
   if (field.endsWith("_concierge_id")) return context.concierges?.get(raw) ?? "Un conserje ya eliminado";
   if (field === "role" && isRole(raw)) return roleLabels[raw];
+  if (field === "booth_term" && isBoothTerm(raw)) return boothTermLabels[raw].label;
   if (field === "relation" && raw in relationLabels) return relationLabels[raw as UnitRelation];
   if (field === "relation" && raw in frequentRelationLabels)
     return frequentRelationLabels[raw as FrequentVisitorRelation];

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { pinError } from "@/lib/concierges";
+import { Alert } from "@/components/ui/Alert";
 import { FieldError } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { PinField } from "./PinField";
@@ -39,6 +40,8 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
   const [errors, setErrors] = useState<{ conciergeId?: string; pin?: string }>({});
   const current = continueAs ?? roster.find((item) => item.id === selected);
   const prefix = continueAs ? "turno-sigo" : "turno";
+  // * La primera vez (o tras restablecerlo) el PIN que escriba queda como el suyo: exige atención, es una advertencia.
+  const firstTime = Boolean(current && !current.hasPin);
 
   return (
     <form
@@ -97,17 +100,20 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
         </fieldset>
       )}
 
+      {firstTime && (
+        <Alert severity="warning" id={`${prefix}-primera-vez`}>
+          <span className="font-semibold">Es tu primera vez:</span> el PIN de {pinLength} dígitos que escribas quedará
+          como el tuyo. No lo compartas.
+        </Alert>
+      )}
       <PinField
         id={`${prefix}-pin`}
         name="pin"
         label="PIN"
         centered
         length={pinLength}
-        hint={
-          current && !current.hasPin
-            ? `Es tu primera vez: el PIN de ${pinLength} dígitos que escribas quedará como el tuyo. No lo compartas.`
-            : `${pinLength} dígitos.`
-        }
+        hint={`${pinLength} dígitos.`}
+        describedBy={firstTime ? `${prefix}-primera-vez` : undefined}
         value={pin}
         error={errors.pin}
         onChange={(next) => {

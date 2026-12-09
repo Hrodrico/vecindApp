@@ -22,6 +22,7 @@ import type {
 } from "@/types/content";
 import type { Database } from "@/types/database";
 import { DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
+import { DEFAULT_BOOTH_TERM, isBoothTerm } from "@/lib/booth-terms";
 import {
   duplicateMessages,
   type ChangeResult,
@@ -1884,6 +1885,29 @@ export const supabaseStore: DataStore = {
       p_shift_times: settings.shiftTimes,
     });
     return error ? changeError("cambiar la configuración del turno", error) : { ok: true };
+  },
+
+  async getBoothTerm() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .select("booth_term")
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer el nombre del personal de la caseta", error);
+    return isBoothTerm(data?.booth_term) ? data.booth_term : DEFAULT_BOOTH_TERM;
+  },
+
+  async setBoothTerm(term) {
+    const supabase = await createSupabaseClient();
+    // * RLS: solo la administración y el super administrador editan la configuración (si no, 0 filas).
+    const { data, error } = await supabase
+      .from("community_settings")
+      .update({ booth_term: term })
+      .eq("community_id", communityId)
+      .select("community_id");
+    if (error) return changeError("cambiar el nombre del personal de la caseta", error);
+    return data?.length ? { ok: true } : { ok: false, message: "No tienes permiso para cambiarlo." };
   },
 
   async getUnidentifiedConciergeActions(days) {

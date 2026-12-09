@@ -9,6 +9,7 @@ import {
   getFrequentVisitorLimit,
   getFrequentVisitors,
   getUnits,
+  getBoothTerm,
 } from "@/lib/data";
 import {
   awaitsReview,
@@ -34,6 +35,7 @@ import {
 import { frequentRelationOptions, frequentVisitorItem } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
 import { Alert } from "@/components/ui/Alert";
+import { BoothText } from "../../booth-text";
 
 export const metadata: Metadata = {
   title: "Visitas frecuentes",
@@ -52,7 +54,9 @@ export default function FrequentVisitorsPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
         <p className="mt-1 text-muted">
-          Personas que entran sin que conserjería las anuncie: familia, trabajadora de casa particular o amistades.
+          <BoothText>
+            Personas que entran sin que la conserjería las anuncie: familia, trabajadora de casa particular o amistades.
+          </BoothText>
         </p>
       </header>
       <Suspense fallback={<FrequentSkeleton />}>
@@ -118,10 +122,11 @@ async function BookView({ session }: { session: Session }) {
 
 /** Las de la vivienda: el propietario, su cónyuge o el arrendatario las piden y dan de baja. */
 async function UnitView({ session, unitId, unitLabel }: { session: Session; unitId: string; unitLabel: string }) {
-  const [visitors, units, limit] = await Promise.all([
+  const [visitors, units, limit, term] = await Promise.all([
     getFrequentVisitors({ unitId, statuses: ["pending", "approved"] }),
     getUnits(),
     getFrequentVisitorLimit(),
+    getBoothTerm(),
   ]);
   const holder = canManageFrequentVisitors(session.resident.relation);
   const used = frequentCount(visitors, unitId);
@@ -138,6 +143,7 @@ async function UnitView({ session, unitId, unitLabel }: { session: Session; unit
         {visitors.length ? (
           visitors.map((visitor) => (
             <FrequentVisitorCard
+              term={term}
               key={visitor.id}
               item={frequentVisitorItem(visitor, units)}
               addPlateAction={holder ? addFrequentPlateAction : undefined}
@@ -159,6 +165,7 @@ async function UnitView({ session, unitId, unitLabel }: { session: Session; unit
           </h2>
           {used < limit ? (
             <FrequentVisitorForm
+              term={term}
               action={requestFrequentVisitorAction}
               unit={{ id: unitId }}
               relationOptions={frequentRelationOptions}
