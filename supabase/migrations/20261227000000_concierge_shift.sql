@@ -693,7 +693,8 @@ $$;
 
 revoke execute on function public.purge_old_concierge_data from public, anon, authenticated;
 
-select cron.schedule('purge-old-concierge-data', '58 4 * * *', $$select public.purge_old_concierge_data()$$);
+-- * Semanal, los domingos, como las demás tareas de borrado (ver 20261228000000_weekly_purges.sql).
+select cron.schedule('purge-old-concierge-data', '58 4 * * 0', $$select public.purge_old_concierge_data()$$);
 
 -- ! La lista de claves que parten apagadas vive también en optInFeatures (src/lib/features.ts).
 create or replace function public.set_toggle_enabled(p_key text, p_enabled boolean) returns void
