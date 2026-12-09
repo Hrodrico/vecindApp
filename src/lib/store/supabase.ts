@@ -203,7 +203,7 @@ async function storePhoto(
 
 // * Un solo literal (no concatenado): así supabase-js deduce el tipo de cada fila.
 const MAINTENANCE_COLUMNS =
-  "id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
+  "id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, photos_purged_at, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
 const MAINTENANCE_DETAIL_COLUMNS =
   `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount), maintenance_comments(id, body, author_id, author_name, created_at)` as const;
 
@@ -224,6 +224,7 @@ type MaintenanceRow = Pick<
   | "resolved_at"
   | "confirmed_at"
   | "confirmed_by_reporter"
+  | "photos_purged_at"
 > & {
   maintenance_photos: { id: string; width: number; height: number; sort_order: number; kind: string }[];
   maintenance_supports: { person_id: string }[];
@@ -245,6 +246,7 @@ function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceReques
     createdAt: iso(row.created_at),
     startedAt: row.started_at ? iso(row.started_at) : undefined,
     resolvedAt: row.resolved_at ? iso(row.resolved_at) : undefined,
+    photosPurgedAt: row.photos_purged_at ? iso(row.photos_purged_at) : undefined,
     confirmedAt: row.confirmed_at ? iso(row.confirmed_at) : undefined,
     confirmedByReporter: row.confirmed_by_reporter ?? undefined,
     photos: row.maintenance_photos
@@ -1051,7 +1053,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("community_settings")
       .select(
-        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months",
+        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months",
       )
       .eq("community_id", communityId)
       .maybeSingle();
@@ -1063,6 +1065,7 @@ export const supabaseStore: DataStore = {
       frequentVisitors: data?.frequent_visitor_retention_months ?? fallback.frequentVisitors,
       audit: data?.audit_retention_months ?? fallback.audit,
       inactivePeople: data?.inactive_person_retention_months ?? fallback.inactivePeople,
+      maintenancePhotos: data?.maintenance_photo_retention_months ?? fallback.maintenancePhotos,
     };
   },
 
@@ -1076,11 +1079,22 @@ export const supabaseStore: DataStore = {
         frequent_visitor_retention_months: settings.frequentVisitors,
         audit_retention_months: settings.audit,
         inactive_person_retention_months: settings.inactivePeople,
+        maintenance_photo_retention_months: settings.maintenancePhotos,
       })
       .eq("community_id", communityId)
       .select("community_id");
     if (error) return changeError("cambiar los plazos de conservación", error);
     return data.length ? { ok: true } : notAllowed;
+  },
+
+  async getCloudUsage() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("cloud_usage");
+    if (error) fail("leer el espacio usado", error);
+    const [row] = data ?? [];
+    return row
+      ? { databaseBytes: row.database_bytes, wallBytes: row.wall_bytes, maintenanceBytes: row.maintenance_bytes }
+      : null;
   },
 
   async findLastVisitor({ plate, rut, foreignId }) {

@@ -6,11 +6,25 @@ const form = (values: Record<string, string>) => (key: string) => values[key] ??
 describe("parseRetention", () => {
   it("acepta las opciones", () => {
     const result = parseRetention(
-      form({ visitors: "12", frequentVisitors: "18", reservations: "24", audit: "18", inactivePeople: "36" }),
+      form({
+        visitors: "12",
+        frequentVisitors: "18",
+        reservations: "24",
+        audit: "18",
+        inactivePeople: "36",
+        maintenancePhotos: "12",
+      }),
     );
     expect(result).toEqual({
       ok: true,
-      settings: { visitors: 12, frequentVisitors: 18, reservations: 24, audit: 18, inactivePeople: 36 },
+      settings: {
+        visitors: 12,
+        frequentVisitors: 18,
+        reservations: 24,
+        audit: 18,
+        inactivePeople: 36,
+        maintenancePhotos: 12,
+      },
     });
   });
 
@@ -30,13 +44,14 @@ describe("retentionChanges", () => {
     expect(retentionChanges(before, before)).toEqual([]);
   });
 
-  it("parte en 18 meses, y 24 para la auditoría y las personas dadas de baja", () => {
+  it("parte en 18 meses, 24 la auditoría y las personas dadas de baja, y 12 las fotos de mantención", () => {
     expect(defaultRetention()).toEqual({
       reservations: 18,
       visitors: 18,
       frequentVisitors: 18,
       audit: 24,
       inactivePeople: 24,
+      maintenancePhotos: 12,
     });
   });
 });

@@ -40,7 +40,7 @@ import type {
 } from "@/types/content";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
-import type { RetentionSettings } from "@/types/content";
+import type { CloudUsage, RetentionSettings } from "@/types/content";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
 import type {
@@ -393,6 +393,11 @@ export function getRetentionSettings(): Promise<RetentionSettings> {
 
 export function setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult> {
   return store.setRetentionSettings(settings);
+}
+
+/** Espacio usado en la nube (base y fotos), para el super administrador. */
+export function getCloudUsage(): Promise<CloudUsage | null> {
+  return store.getCloudUsage();
 }
 
 /** Último ingreso con esa patente o ese RUT: para completar los datos de una visita frecuente. */

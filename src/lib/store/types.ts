@@ -41,7 +41,7 @@ import type {
   WallTag,
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
-import type { RetentionSettings } from "@/types/content";
+import type { CloudUsage, RetentionSettings } from "@/types/content";
 
 /**
  * Quien escribe en el muro, según la sesión. Con Supabase la base vuelve a tomar el autor de la
@@ -251,6 +251,8 @@ export type DataStore = {
   setFrequentVisitorLimit(limit: number): Promise<ChangeResult>;
   /** Plazos de conservación de los datos personales (los ajusta la administración). */
   getRetentionSettings(): Promise<RetentionSettings>;
+  /** Espacio usado en la nube; null si quien pide no es el super administrador. */
+  getCloudUsage(): Promise<CloudUsage | null>;
   setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult>;
   /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
   findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;

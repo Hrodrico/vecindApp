@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"community_settings": {
                   Row: {
-                    "audit_retention_months": number,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "audit_retention_months": number,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "audit_retention_months"?: number,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "audit_retention_months"?: number,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -285,14 +285,14 @@ isOneToOne: false
                   ]
                 },"maintenance_requests": {
                   Row: {
-                    "assignee": string | null,"category": string,"community_id": string,"confirmed_at": string | null,"confirmed_by_reporter": boolean | null,"created_at": string,"created_by": string | null,"description": string,"id": string,"priority": Database["public"]['Enums']["maintenance_priority"],"reporter_id": string | null,"resolved_at": string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at": string | null,"status": Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id": string | null,"updated_at": string,"updated_by": string | null
+                    "assignee": string | null,"category": string,"community_id": string,"confirmed_at": string | null,"confirmed_by_reporter": boolean | null,"created_at": string,"created_by": string | null,"description": string,"id": string,"photos_purged_at": string | null,"priority": Database["public"]['Enums']["maintenance_priority"],"reporter_id": string | null,"resolved_at": string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at": string | null,"status": Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee"?: string | null,"category": string,"community_id": string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"resolved_at"?: string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "assignee"?: string | null,"category": string,"community_id": string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"photos_purged_at"?: string | null,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"resolved_at"?: string | null,"scope": Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title": string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "assignee"?: string | null,"category"?: string,"community_id"?: string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"resolved_at"?: string | null,"scope"?: Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title"?: string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "assignee"?: string | null,"category"?: string,"community_id"?: string,"confirmed_at"?: string | null,"confirmed_by_reporter"?: boolean | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"photos_purged_at"?: string | null,"priority"?: Database["public"]['Enums']["maintenance_priority"],"reporter_id"?: string | null,"resolved_at"?: string | null,"scope"?: Database["public"]['Enums']["maintenance_scope"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title"?: string,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -743,6 +743,11 @@ isOneToOne: false
 "check_frequent_visitor_limit":
 { Args: { "p_adding": number,"p_unit_id": string }; Returns: undefined
                            },
+"cloud_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "database_bytes": number,"maintenance_bytes": number,"wall_bytes": number
+            }[]
+                           },
 "committee_edits_vehicles":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -761,8 +766,16 @@ isOneToOne: false
 "edit_own_maintenance":
 { Args: { "p_category": string,"p_description": string,"p_id": string,"p_priority": Database["public"]['Enums']["maintenance_priority"],"p_title": string }; Returns: undefined
                            },
+"expired_maintenance_photos":
+{ Args: { "p_limit"?: number }; Returns: {
+              "id": string,"storage_path": string
+            }[]
+                           },
 "extend_visitor_stay":
 { Args: { "p_id": string,"p_note"?: string,"p_until": string }; Returns: boolean
+                           },
+"forget_maintenance_photos":
+{ Args: { "p_ids": (string)[] }; Returns: number
                            },
 "frequent_visitor_actor":
 { Args: { "p_unit_id": string }; Returns: string

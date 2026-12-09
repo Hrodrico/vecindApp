@@ -751,6 +751,17 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getCloudUsage() {
+    const size = (photos: Map<string, { bytes: Uint8Array }>) =>
+      [...photos.values()].reduce((total, photo) => total + photo.bytes.length, 0);
+    // * En el modo demo no hay base: un tamaño de ejemplo, para ver el indicador.
+    return {
+      databaseBytes: 42_000_000,
+      wallBytes: size(store.wall.photos),
+      maintenanceBytes: size(store.maintenance.photos),
+    };
+  },
+
   async findLastVisitor({ plate, rut, foreignId }) {
     return (
       store.visitorEntries
