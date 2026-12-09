@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"community_settings": {
                   Row: {
-                    "audit_retention_months": number,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "audit_retention_months": number,"cloud_warning_sent": boolean,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "audit_retention_months"?: number,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"cloud_warning_sent"?: boolean,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "audit_retention_months"?: number,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"cloud_warning_sent"?: boolean,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -367,6 +367,58 @@ isOneToOne: false
       referencedColumns: ["community_id","id"]
     }
                   ]
+                },"notification_settings": {
+                  Row: {
+                    "community_id": string,"person_id": string,"updated_at": string,"wall": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"person_id": string,"updated_at"?: string,"wall"?: boolean
+                  }
+                  Update: {
+                    "community_id"?: string,"person_id"?: string,"updated_at"?: string,"wall"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_settings_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_settings_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "community_id": string,"created_at": string,"data": NonNullable<Json>,"id": string,"kind": string,"person_id": string,"read_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind": string,"person_id": string,"read_at"?: string | null
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind"?: string,"person_id"?: string,"read_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"parking_reservations": {
                   Row: {
                     "cancelled_at": string | null,"cancelled_by": string | null,"community_id": string,"counts_toward_limit": boolean,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"person_id": string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -663,14 +715,14 @@ isOneToOne: false
                   ]
                 },"wall_posts": {
                   Row: {
-                    "author_id": string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id": string | null,"author_unit_label": string | null,"body": string,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"published_at": string | null,"tag_id": string | null,"title": string,"updated_at": string,"updated_by": string | null
+                    "author_id": string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id": string | null,"author_unit_label": string | null,"body": string,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"notify": boolean,"published_at": string | null,"tag_id": string | null,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body"?: string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"published_at"?: string | null,"tag_id"?: string | null,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "author_id"?: string | null,"author_name": string,"author_role": Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body"?: string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"notify"?: boolean,"published_at"?: string | null,"tag_id"?: string | null,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "author_id"?: string | null,"author_name"?: string,"author_role"?: Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"published_at"?: string | null,"tag_id"?: string | null,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "author_id"?: string | null,"author_name"?: string,"author_role"?: Database["public"]['Enums']["app_role"],"author_unit_id"?: string | null,"author_unit_label"?: string | null,"body"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"notify"?: boolean,"published_at"?: string | null,"tag_id"?: string | null,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -725,8 +777,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_frequent_visitor_plate":
+            "actor_is_administration":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"add_frequent_visitor_plate":
 { Args: { "p_id": string,"p_plate": string }; Returns: undefined
+                           },
+"administration_people":
+{ Args: { "p_community": string }; Returns: (string)[]
                            },
 "can_edit_directory_basics":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -739,6 +797,9 @@ isOneToOne: false
                            },
 "change_maintenance_status":
 { Args: { "p_amount"?: number,"p_assignee"?: string,"p_id": string,"p_note"?: string,"p_provider"?: string,"p_status": Database["public"]['Enums']["maintenance_status"] }; Returns: undefined
+                           },
+"check_cloud_usage":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "check_frequent_visitor_limit":
 { Args: { "p_adding": number,"p_unit_id": string }; Returns: undefined
@@ -812,6 +873,12 @@ isOneToOne: false
 "move_person":
 { Args: { "p_frequent_visitor_ids"?: (string)[],"p_from_unit": string,"p_person_id": string,"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
                            },
+"notify_contact_change":
+{ Args: { "p_change": string,"p_community": string,"p_person": string,"p_unit": string,"p_value": string }; Returns: undefined
+                           },
+"notify_people":
+{ Args: { "p_community": string,"p_data": Json,"p_kind": string,"p_people": (string)[] }; Returns: undefined
+                           },
 "orphan_photo_files":
 { Args: { "p_limit"?: number }; Returns: {
               "bucket_id": string,"name": string
@@ -839,6 +906,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_old_frequent_visitors":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_old_notifications":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_old_parking_reservations":
@@ -881,6 +951,9 @@ isOneToOne: false
                            },
 "set_committee_email":
 { Args: { "p_email": string }; Returns: undefined
+                           },
+"set_own_wall_notifications":
+{ Args: { "p_enabled": boolean }; Returns: undefined
                            },
 "set_toggle_enabled":
 { Args: { "p_enabled": boolean,"p_key": string }; Returns: undefined

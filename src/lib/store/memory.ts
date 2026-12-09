@@ -4,7 +4,9 @@ import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
 import { overstaySlots } from "@/lib/visitors";
 import type {
+  AppNotification,
   FrequentVisitor,
+  NotificationData,
   MaintenanceRequest,
   CommunityDirectory,
   DirectoryFile,
@@ -30,7 +32,15 @@ import { defaultRetention } from "@/lib/retention";
 import type { RetentionSettings } from "@/types/content";
 import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer, type NewPhoto } from "./types";
 
-type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
+type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments"> & { notify?: boolean };
+/** Como la tabla notifications: de quién es cada una. */
+type StoredNotification = AppNotification & { personId: string };
+/** Lo que se entrega de una notificación: sin la persona, como la base (cada uno lee solo las suyas). */
+function publicNotification(stored: StoredNotification): AppNotification {
+  const copy: Partial<StoredNotification> = structuredClone(stored);
+  delete copy.personId;
+  return copy as AppNotification;
+}
 /** Como en la base: los apoyos se guardan por persona y se cuentan al leer. */
 type StoredMaintenance = Omit<MaintenanceRequest, "supportCount" | "supportedByMe"> & { supporters: string[] };
 
@@ -87,6 +97,10 @@ type Store = {
     requests: StoredMaintenance[];
     photos: Map<string, StoredPhoto & { requestId: string }>;
   };
+  /** Notificaciones de la campana (en la base las crean los triggers; aquí, cada método como ellos). */
+  notifications: StoredNotification[];
+  /** Quienes silenciaron los avisos del muro (en la base, notification_settings). */
+  wallMuted: string[];
 };
 
 const { config, demo } = activeSite;
@@ -199,6 +213,8 @@ const store: Store = (globalStore.__vecindappStore ??= {
   vehicles: demoVehicles(),
   signIns: demoSignIns(),
   maintenance: emptyMaintenance(),
+  notifications: [],
+  wallMuted: [],
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -211,6 +227,8 @@ store.vehicles ??= demoVehicles();
 store.signIns ??= demoSignIns();
 store.maintenance ??= emptyMaintenance();
 store.enabledToggles ??= [];
+store.notifications ??= [];
+store.wallMuted ??= [];
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -258,6 +276,60 @@ function withActivity(post: StoredPost, viewerId: string): WallPost {
       .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
   };
 }
+
+/**
+ * * Quién hace el cambio en el modo demo: la persona del panel "Demo" de esta petición. Los triggers de la
+ * * base lo leen de la sesión; aquí, de getSession() (import diferido: session.ts usa este almacenamiento).
+ * * Fuera de una petición (tests unitarios) no hay nadie: se comporta como el sistema.
+ */
+async function demoActor(): Promise<Person | null> {
+  try {
+    const { getSession } = await import("@/lib/session");
+    const { resident } = await getSession();
+    return store.people.find((person) => person.id === resident.id) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Como notify_people(): a cada persona una vez, nunca a quien hizo el cambio. */
+function notifyPeople(personIds: readonly (string | undefined)[], data: NotificationData, actorId?: string) {
+  const createdAt = new Date().toISOString();
+  for (const personId of new Set(personIds)) {
+    if (!personId || personId === actorId) continue;
+    store.notifications.push({ ...data, id: crypto.randomUUID(), personId, createdAt, readAt: null });
+  }
+}
+
+const peopleWithRole = (role: ResidentRole) =>
+  store.people.filter((person) => person.role === role && person.active).map((person) => person.id);
+
+const unitLabelOf = (unitId: string | undefined) => demo.units.find((unit) => unit.id === unitId)?.label ?? null;
+
+/** Como notify_contact_change(): a la administración (salvo ella misma) y a conserjería si está encendido. */
+function notifyContactChange(
+  actor: Person,
+  unitId: string | undefined,
+  change: "phone" | "plate-added" | "plate-removed",
+  value: string,
+) {
+  const recipients = [
+    ...(actor.role === "admin" || actor.role === "superadmin" ? [] : peopleWithRole("admin")),
+    ...(actor.role !== "concierge" && store.enabledToggles.includes("contactChangeConcierge")
+      ? peopleWithRole("concierge")
+      : []),
+  ];
+  const unitLabel = unitId
+    ? unitLabelOf(unitId)
+    : actor.memberships
+        .map((m) => unitLabelOf(m.unitId))
+        .filter(Boolean)
+        .join(", ") || null;
+  notifyPeople(recipients, { kind: "contact-change", personName: actor.name, unitLabel, change, value }, actor.id);
+}
+
+const isAdministration = (person: Person | null) => person?.role === "admin" || person?.role === "superadmin";
+const frequentName = (visitor: FrequentVisitor) => `${visitor.firstName} ${visitor.lastName}`.trim();
 
 export const memoryStore: DataStore = {
   async getUnits() {
@@ -320,7 +392,9 @@ export const memoryStore: DataStore = {
   async updateOwnPhone(personId, phone) {
     const person = store.people.find((p) => p.id === personId && p.active);
     if (!person) return { ok: false, message: "No se encontró tu cuenta." };
+    const changed = person.phone !== phone;
     person.phone = phone;
+    if (changed) notifyContactChange(person, undefined, "phone", phone);
     return { ok: true };
   },
 
@@ -382,6 +456,9 @@ export const memoryStore: DataStore = {
     if (store.vehicles.some((vehicle) => vehicle.plate === plate))
       return { ok: false, message: duplicateMessages.plate };
     store.vehicles.push({ id: crypto.randomUUID(), unitId, plate });
+    // * Como notify_own_vehicle(): solo si quien la agrega vive ahí (Mi Perfil).
+    const actor = await demoActor();
+    if (actor?.memberships.some((m) => m.unitId === unitId)) notifyContactChange(actor, unitId, "plate-added", plate);
     return { ok: true };
   },
 
@@ -417,6 +494,12 @@ export const memoryStore: DataStore = {
       comments: [],
       supporters: [],
     });
+    if (input.priority === "urgent")
+      notifyPeople(
+        peopleWithRole("admin"),
+        { kind: "maintenance-urgent", requestId: id, title: input.title, unitLabel: unitLabelOf(input.unitId) },
+        reporter.id,
+      );
     return id;
   },
 
@@ -460,6 +543,18 @@ export const memoryStore: DataStore = {
         amount: change.amount ?? request.cost?.amount,
       };
     }
+    const actor = await demoActor();
+    notifyPeople(
+      [request.reporterId],
+      {
+        kind: "maintenance-status",
+        requestId: id,
+        title: request.title,
+        status: change.status,
+        note: change.note ?? null,
+      },
+      actor?.id,
+    );
     return { ok: true };
   },
 
@@ -491,6 +586,12 @@ export const memoryStore: DataStore = {
       authorName: author.manager ? author.name : undefined,
       createdAt: new Date().toISOString(),
     });
+    if (author.manager)
+      notifyPeople(
+        [request.reporterId],
+        { kind: "maintenance-reply", requestId, title: request.title, message: body.slice(0, 300) },
+        author.id,
+      );
     return { ok: true };
   },
 
@@ -600,7 +701,11 @@ export const memoryStore: DataStore = {
   },
 
   async deleteVehicle(vehicleId) {
-    store.vehicles = store.vehicles.filter((vehicle) => vehicle.id !== vehicleId);
+    const vehicle = store.vehicles.find((v) => v.id === vehicleId);
+    store.vehicles = store.vehicles.filter((v) => v.id !== vehicleId);
+    const actor = await demoActor();
+    if (vehicle && actor?.memberships.some((m) => m.unitId === vehicle.unitId))
+      notifyContactChange(actor, vehicle.unitId, "plate-removed", vehicle.plate);
     return { ok: true };
   },
 
@@ -657,8 +762,20 @@ export const memoryStore: DataStore = {
     const reservation = store.reservations.find((r) => r.id === id);
     if (!reservation || reservation.cancelledAt || new Date(reservation.endsAt) <= now) return null;
     const before = { ...reservation };
-    if (new Date(reservation.startsAt) > now) reservation.cancelledAt = now.toISOString();
-    else reservation.endsAt = now.toISOString();
+    if (new Date(reservation.startsAt) > now) {
+      reservation.cancelledAt = now.toISOString();
+      const actor = await demoActor();
+      notifyPeople(
+        [reservation.residentId],
+        {
+          kind: "reservation-cancelled",
+          spotId: reservation.spotId,
+          startsAt: reservation.startsAt,
+          endsAt: reservation.endsAt,
+        },
+        actor?.id,
+      );
+    } else reservation.endsAt = now.toISOString();
     return before;
   },
 
@@ -705,6 +822,16 @@ export const memoryStore: DataStore = {
       ...(actor.admin ? { reviewedAt: now } : { requestedBy: actor.personId }),
       createdAt: now,
     });
+    if (!actor.admin)
+      notifyPeople(
+        peopleWithRole("admin"),
+        {
+          kind: "frequent-requested",
+          unitLabel: unitLabelOf(input.unitId) ?? input.unitId,
+          visitorName: `${input.firstName} ${input.lastName}`.trim(),
+        },
+        actor.personId,
+      );
     return { ok: true, id };
   },
 
@@ -716,20 +843,54 @@ export const memoryStore: DataStore = {
     if (visitor.plates.some((p) => p.plate === plate))
       return { ok: false, message: "Esa patente ya está en la visita frecuente." };
     visitor.plates.push({ id: crypto.randomUUID(), plate, approved: actor.admin });
+    if (!actor.admin && visitor.status === "approved")
+      notifyPeople(
+        peopleWithRole("admin"),
+        {
+          kind: "frequent-plate-requested",
+          unitLabel: unitLabelOf(visitor.unitId) ?? visitor.unitId,
+          visitorName: frequentName(visitor),
+          plate,
+        },
+        actor.personId,
+      );
     return { ok: true };
   },
 
   async removeFrequentVisitorPlate(plateId) {
     const visitor = store.frequentVisitors.find((v) => isActiveFrequent(v) && v.plates.some((p) => p.id === plateId));
     if (!visitor) return { ok: false, message: "Esa patente ya no existe." };
+    const plate = visitor.plates.find((p) => p.id === plateId);
     visitor.plates = visitor.plates.filter((p) => p.id !== plateId);
+    const actor = await demoActor();
+    if (plate && actor && !isAdministration(actor))
+      notifyPeople(
+        peopleWithRole("admin"),
+        {
+          kind: "frequent-plate-removed",
+          unitLabel: unitLabelOf(visitor.unitId) ?? visitor.unitId,
+          visitorName: frequentName(visitor),
+          plate: plate.plate,
+        },
+        actor.id,
+      );
     return { ok: true };
   },
 
-  async removeFrequentVisitor(id) {
+  async removeFrequentVisitor(id, actor) {
     const visitor = findActiveFrequent(id);
     if (!visitor) return frequentGone;
     visitor.status = "removed";
+    if (!actor.admin)
+      notifyPeople(
+        peopleWithRole("admin"),
+        {
+          kind: "frequent-removed",
+          unitLabel: unitLabelOf(visitor.unitId) ?? visitor.unitId,
+          visitorName: frequentName(visitor),
+        },
+        actor.personId,
+      );
     return { ok: true };
   },
 
@@ -739,9 +900,18 @@ export const memoryStore: DataStore = {
     visitor.plates = approve
       ? visitor.plates.map((p) => ({ ...p, approved: true }))
       : visitor.plates.filter((p) => p.approved);
-    if (visitor.status === "pending") visitor.status = approve ? "approved" : "rejected";
+    const wasPending = visitor.status === "pending";
+    if (wasPending) visitor.status = approve ? "approved" : "rejected";
     visitor.reviewedAt = new Date().toISOString();
     visitor.reviewNote = note;
+    if (wasPending)
+      notifyPeople([visitor.requestedBy], {
+        kind: "frequent-reviewed",
+        unitLabel: unitLabelOf(visitor.unitId) ?? visitor.unitId,
+        visitorName: frequentName(visitor),
+        approved: approve,
+        note: note ?? null,
+      });
     return { ok: true };
   },
 
@@ -885,9 +1055,9 @@ export const memoryStore: DataStore = {
     return post ? withActivity(post, viewerId) : null;
   },
 
-  async createWallPost(input, writer) {
+  async createWallPost(input, writer, notify = true) {
     const id = crypto.randomUUID();
-    store.wall.posts.push({ ...input, id, author: writer.author, photos: [] });
+    store.wall.posts.push({ ...input, id, author: writer.author, photos: [], notify });
     return id;
   },
 
@@ -908,7 +1078,15 @@ export const memoryStore: DataStore = {
 
   async publishWallPost(postId) {
     const post = store.wall.posts.find((p) => p.id === postId);
-    if (post) post.publishedAt = new Date().toISOString();
+    if (!post || post.publishedAt) return;
+    post.publishedAt = new Date().toISOString();
+    // * Como notify_wall_post(): a todos, salvo quien publica y quien silenció el muro.
+    if (post.notify !== false)
+      notifyPeople(
+        store.people.filter((p) => p.active && !store.wallMuted.includes(p.id)).map((p) => p.id),
+        { kind: "wall-post", postId, title: post.title, authorName: post.author.name },
+        post.author.id,
+      );
   },
 
   async getWallPostAuthorId(postId) {
@@ -1121,6 +1299,41 @@ export const memoryStore: DataStore = {
       });
     return { ok: true };
   },
+
+  async getNotifications(personId) {
+    return store.notifications
+      .filter((n) => n.personId === personId)
+      .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(publicNotification);
+  },
+
+  async getUnreadNotificationCount(personId) {
+    return store.notifications.filter((n) => n.personId === personId && !n.readAt).length;
+  },
+
+  async markNotificationRead(id, personId) {
+    const notification = store.notifications.find((n) => n.id === id && n.personId === personId);
+    if (!notification) return null;
+    notification.readAt ??= new Date().toISOString();
+    return publicNotification(notification);
+  },
+
+  async markAllNotificationsRead(personId) {
+    const now = new Date().toISOString();
+    const unread = store.notifications.filter((n) => n.personId === personId && !n.readAt);
+    for (const notification of unread) notification.readAt = now;
+    return unread.length;
+  },
+
+  async getWallNotifications(personId) {
+    return !store.wallMuted.includes(personId);
+  },
+
+  async setWallNotifications(personId, enabled) {
+    store.wallMuted = store.wallMuted.filter((id) => id !== personId);
+    if (!enabled) store.wallMuted.push(personId);
+    return { ok: true };
+  },
 };
 
 const missing: ChangeResult = { ok: false, message: "Ya no existe. Recarga la página." };
@@ -1180,4 +1393,6 @@ export function resetMemoryStore() {
   store.people = demoPeople();
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();
+  store.notifications = [];
+  store.wallMuted = [];
 }

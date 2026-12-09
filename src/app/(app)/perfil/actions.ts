@@ -11,6 +11,7 @@ import {
   getEnabledFeatures,
   getOwnPhone,
   getVehicles,
+  setWallNotifications,
   updateOwnPhone,
 } from "@/lib/data";
 import { sendEmail } from "@/lib/email";
@@ -118,4 +119,15 @@ export async function deleteOwnPlateAction(_prev: ResidentFormState, formData: F
   await notifyChange(holder.session, { kind: "plate-removed", plate: label });
   changed();
   return { status: "success", message: `Patente ${label} quitada` };
+}
+
+/** Cada persona silencia o vuelve a recibir los avisos de publicaciones nuevas del muro (solo los suyos). */
+export async function setWallNotificationsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { resident } = await getSession();
+  const enabled = formData.get("enabled") === "true";
+  const result = await setWallNotifications(resident.id, enabled);
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath(PROFILE_HREF);
+  refresh();
+  return { status: "success", message: enabled ? "Avisos del muro encendidos" : "Avisos del muro apagados" };
 }

@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import type { AppNotification } from "@/types/content";
+import {
+  bellLabel,
+  filterNotifications,
+  notificationView,
+  parseNotification,
+  parseNotificationFilter,
+  unreadBadge,
+  type NotificationContext,
+} from "./app-notifications";
+
+const context: NotificationContext = {
+  spotLabel: (spotId) => `Estacionamiento ${spotId}`,
+  rangeLabel: () => "mañana, 10:00 – 12:00",
+  hrefs: {
+    maintenance: (id) => `/solicitudes/mantencion/${id}`,
+    wallPost: (id) => `/muro/${id}`,
+    frequentReview: "/administracion/visitas-frecuentes",
+    frequentVisitors: "/visitas/frecuentes",
+    parking: "/estacionamientos",
+    profile: "/perfil",
+    cloud: "/administracion#espacio",
+    contactChange: null,
+  },
+};
+
+const base = { createdAt: "2026-12-01T12:00:00.000Z", readAt: null };
+
+describe("notificationView", () => {
+  it("arma el cambio de estado de una solicitud con su nota", () => {
+    const view = notificationView(
+      {
+        kind: "maintenance-status",
+        requestId: "r1",
+        title: "Luminaria",
+        status: "resolved",
+        note: "Se cambió la ampolleta",
+      },
+      context,
+    );
+    expect(view.title).toMatch(/^Tu solicitud quedó /);
+    expect(view.body).toBe('"Luminaria". Se cambió la ampolleta.');
+    expect(view.href).toBe("/solicitudes/mantencion/r1");
+  });
+
+  it("no agrega texto vacío cuando no hay nota", () => {
+    const view = notificationView(
+      { kind: "maintenance-status", requestId: "r1", title: "Luminaria", status: "in_progress", note: null },
+      context,
+    );
+    expect(view.body).toBe('"Luminaria".');
+  });
+
+  it("dice si la mantención urgente es de una vivienda o un espacio común", () => {
+    const unit = notificationView(
+      { kind: "maintenance-urgent", requestId: "r2", title: "Filtración", unitLabel: "Casa 7" },
+      context,
+    );
+    const common = notificationView(
+      { kind: "maintenance-urgent", requestId: "r2", title: "Filtración", unitLabel: null },
+      context,
+    );
+    expect(unit.body).toBe("En la Casa 7.");
+    expect(common.body).toBe("En un espacio común.");
+  });
+
+  it("usa el nombre del estacionamiento y el horario en una reserva cancelada", () => {
+    const view = notificationView(
+      {
+        kind: "reservation-cancelled",
+        spotId: "V1",
+        startsAt: "2026-12-02T13:00:00.000Z",
+        endsAt: "2026-12-02T15:00:00.000Z",
+      },
+      context,
+    );
+    expect(view.title).toBe("Te cancelaron una reserva");
+    expect(view.body).toContain("Estacionamiento V1, mañana, 10:00 – 12:00");
+    expect(view.href).toBe("/estacionamientos");
+  });
+
+  it("aprueba o rechaza una visita frecuente", () => {
+    const approved = notificationView(
+      { kind: "frequent-reviewed", unitLabel: "Casa 7", visitorName: "Ana Soto", approved: true, note: null },
+      context,
+    );
+    const rejected = notificationView(
+      {
+        kind: "frequent-reviewed",
+        unitLabel: "Casa 7",
+        visitorName: "Ana Soto",
+        approved: false,
+        note: "Falta el RUT",
+      },
+      context,
+    );
+    expect(approved.title).toBe("Visita frecuente aprobada");
+    expect(rejected.title).toBe("Visita frecuente rechazada");
+    expect(rejected.body).toContain("Falta el RUT.");
+  });
+
+  it("muestra el nombre corto del autor de una publicación", () => {
+    const view = notificationView(
+      { kind: "wall-post", postId: "p1", title: "Navidad", authorName: "María José Pérez Soto" },
+      context,
+    );
+    expect(view.title).toBe("Nueva publicación: Navidad");
+    expect(view.body).not.toContain("Soto");
+    expect(view.href).toBe("/muro/p1");
+  });
+
+  it("un cambio de contacto no enlaza si el perfil no tiene dónde verlo", () => {
+    const view = notificationView(
+      { kind: "contact-change", personName: "Ana Soto", unitLabel: "Casa 7", change: "plate-added", value: "BBCC-12" },
+      context,
+    );
+    expect(view.title).toBe("Ana Soto agregó una patente");
+    expect(view.body).toBe("Casa 7: BBCC-12.");
+    expect(view.href).toBeNull();
+  });
+});
+
+describe("filtros", () => {
+  const list: AppNotification[] = [
+    { ...base, id: "1", kind: "wall-post", postId: "p1", title: "A", authorName: null },
+    {
+      ...base,
+      id: "2",
+      readAt: "2026-12-02T12:00:00.000Z",
+      kind: "wall-post",
+      postId: "p2",
+      title: "B",
+      authorName: null,
+    },
+  ];
+
+  it("lee el filtro de la URL y usa Todas si no lo conoce", () => {
+    expect(parseNotificationFilter("no-leidas")).toBe("unread");
+    expect(parseNotificationFilter("leidas")).toBe("read");
+    expect(parseNotificationFilter("otra")).toBe("all");
+    expect(parseNotificationFilter(undefined)).toBe("all");
+  });
+
+  it("separa las leídas de las no leídas", () => {
+    expect(filterNotifications(list, "unread").map((n) => n.id)).toEqual(["1"]);
+    expect(filterNotifications(list, "read").map((n) => n.id)).toEqual(["2"]);
+    expect(filterNotifications(list, "all")).toHaveLength(2);
+  });
+});
+
+describe("campana", () => {
+  it("muestra hasta 9 y luego 9+", () => {
+    expect(unreadBadge(0)).toBeNull();
+    expect(unreadBadge(3)).toBe("3");
+    expect(unreadBadge(12)).toBe("9+");
+  });
+
+  it("dice cuántas hay sin leer en su nombre accesible", () => {
+    expect(bellLabel(0)).toBe("Notificaciones");
+    expect(bellLabel(2)).toBe("Notificaciones, 2 sin leer");
+  });
+});
+
+describe("parseNotification", () => {
+  it("lee una fila de la base", () => {
+    const parsed = parseNotification({
+      id: "n1",
+      kind: "cloud-usage",
+      data: { databasePercent: 81.5, photosPercent: 40 },
+      created_at: "2026-12-01T12:00:00.000Z",
+      read_at: null,
+    });
+    expect(parsed).toMatchObject({ id: "n1", kind: "cloud-usage", databasePercent: 81.5, readAt: null });
+  });
+
+  it("descarta un tipo desconocido o datos que no son un objeto", () => {
+    const row = { id: "n1", created_at: "2026-12-01T12:00:00.000Z", read_at: null };
+    expect(parseNotification({ ...row, kind: "otro", data: {} })).toBeNull();
+    expect(parseNotification({ ...row, kind: "wall-post", data: null })).toBeNull();
+  });
+});

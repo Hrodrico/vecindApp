@@ -6,6 +6,9 @@ import type { RetentionKey, RetentionSettings } from "@/types/content";
  * * la base repite la lista en la restricción de cada columna.
  */
 export const RETENTION_OPTIONS = [12, 18, 24, 36] as const;
+/** Las notificaciones se acumulan rápido y no sirven pasado un tiempo: plazos más cortos. */
+export const NOTIFICATION_RETENTION_OPTIONS = [3, 6, 12] as const;
+export const DEFAULT_NOTIFICATION_MONTHS = 6;
 export const DEFAULT_RETENTION_MONTHS = 18;
 /**
  * * La auditoría y las personas dadas de baja, 24: con plazos iguales, a los 2 años de irse no queda ningún dato
@@ -23,6 +26,7 @@ export const retentionKeys: RetentionKey[] = [
   "maintenancePhotos",
   "inactivePeople",
   "audit",
+  "notifications",
 ];
 
 /** Qué se borra con cada plazo, para quien lo elige (y el aviso de privacidad). */
@@ -54,7 +58,16 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
     label: "Auditoría",
     description: "Quién creó, cambió o borró cada dato, con los datos antes y después.",
   },
+  notifications: {
+    label: "Notificaciones",
+    description: "Los avisos de la campana de cada persona, leídos o no.",
+  },
 };
+
+/** Las opciones de cada plazo (en meses). */
+export function retentionOptions(key: RetentionKey): readonly number[] {
+  return key === "notifications" ? NOTIFICATION_RETENTION_OPTIONS : RETENTION_OPTIONS;
+}
 
 export const defaultRetention = (): RetentionSettings => ({
   reservations: DEFAULT_RETENTION_MONTHS,
@@ -63,9 +76,10 @@ export const defaultRetention = (): RetentionSettings => ({
   audit: DEFAULT_AUDIT_MONTHS,
   inactivePeople: DEFAULT_INACTIVE_PEOPLE_MONTHS,
   maintenancePhotos: DEFAULT_MAINTENANCE_PHOTOS_MONTHS,
+  notifications: DEFAULT_NOTIFICATION_MONTHS,
 });
 
-export const isRetentionOption = (months: number): boolean => (RETENTION_OPTIONS as readonly number[]).includes(months);
+export const isRetentionOption = (key: RetentionKey, months: number): boolean => retentionOptions(key).includes(months);
 
 export const monthsLabel = (months: number) => `${months} meses`;
 
@@ -76,10 +90,10 @@ export function parseRetention(
   const settings = defaultRetention();
   for (const key of retentionKeys) {
     const months = Number(read(key));
-    if (!isRetentionOption(months))
+    if (!isRetentionOption(key, months))
       return {
         ok: false,
-        message: `Elige un plazo para "${retentionLabels[key].label}": ${RETENTION_OPTIONS.join(", ")} meses.`,
+        message: `Elige un plazo para "${retentionLabels[key].label}": ${retentionOptions(key).join(", ")} meses.`,
       };
     settings[key] = months;
   }

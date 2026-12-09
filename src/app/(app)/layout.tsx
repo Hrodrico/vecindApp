@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getUnits } from "@/lib/data";
+import { getEnabledModules, getUnits, getUnreadNotificationCount } from "@/lib/data";
+import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
 import { buildNavigation, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
 import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getSession } from "@/lib/session";
@@ -9,6 +10,7 @@ import { AppNavigation } from "@/components/layout/AppNavigation";
 import { NavCollapseToggle } from "@/components/layout/NavCollapseToggle";
 import { AccountMenu } from "@/components/layout/AccountMenu";
 import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
 import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 
@@ -38,8 +40,13 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         mark={site.branding.mark}
         navToggle={<NavCollapseToggle controls={SIDEBAR_ID} />}
         actions={
-          // * Lee la sesión: va en su propio Suspense para no frenar el resto.
-          <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
+          // * Leen la sesión: cada uno en su propio Suspense para no frenar el resto.
+          <>
+            <Suspense fallback={<span className="h-9 w-9" />}>
+              <Bell />
+            </Suspense>
+            <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
+          </>
         }
       />
       <div className="flex flex-1 items-start">
@@ -98,6 +105,12 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
     },
   );
   return <AppNavigation items={items} variant={variant} />;
+}
+
+async function Bell() {
+  const { resident } = await getSession();
+  const count = await getUnreadNotificationCount(resident.id);
+  return <NotificationBell href={NOTIFICATIONS_HREF} badge={unreadBadge(count)} label={bellLabel(count)} />;
 }
 
 async function DemoSwitcher() {

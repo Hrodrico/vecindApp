@@ -468,10 +468,45 @@ export type MaintenanceStatusChange = {
 
 /** Datos personales que se borran solos pasado un plazo (en la base, `community_settings.*_retention_months`). */
 export type RetentionKey =
-  "reservations" | "visitors" | "frequentVisitors" | "audit" | "inactivePeople" | "maintenancePhotos";
+  "reservations" | "visitors" | "frequentVisitors" | "audit" | "inactivePeople" | "maintenancePhotos" | "notifications";
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
 
 /** Espacio usado en la nube: tamaño de la base y peso de las fotos de cada bucket, en bytes. */
 export type CloudUsage = { databaseBytes: number; wallBytes: number; maintenanceBytes: number };
+
+/**
+ * Aviso de la campana del header. La base guarda el tipo y sus datos (`notifications.kind` y `data`);
+ * el texto lo arma la app (`lib/app-notifications.ts`), así vive en un solo lugar.
+ */
+export type NotificationData =
+  | { kind: "maintenance-status"; requestId: string; title: string; status: MaintenanceStatus; note: string | null }
+  | { kind: "maintenance-reply"; requestId: string; title: string; message: string }
+  | { kind: "maintenance-urgent"; requestId: string; title: string; unitLabel: string | null }
+  | { kind: "frequent-requested"; unitLabel: string; visitorName: string }
+  | { kind: "frequent-plate-requested"; unitLabel: string; visitorName: string; plate: string }
+  | { kind: "frequent-removed"; unitLabel: string; visitorName: string }
+  | { kind: "frequent-plate-removed"; unitLabel: string; visitorName: string; plate: string }
+  | { kind: "frequent-reviewed"; unitLabel: string; visitorName: string; approved: boolean; note: string | null }
+  | { kind: "reservation-cancelled"; spotId: string; startsAt: string; endsAt: string }
+  | { kind: "secure-login-reset"; totp: boolean; passkeys: number }
+  | {
+      kind: "contact-change";
+      personName: string;
+      unitLabel: string | null;
+      change: "phone" | "plate-added" | "plate-removed";
+      value: string;
+    }
+  | { kind: "wall-post"; postId: string; title: string; authorName: string | null }
+  | { kind: "cloud-usage"; databasePercent: number; photosPercent: number };
+
+export type NotificationKind = NotificationData["kind"];
+
+export type AppNotification = NotificationData & {
+  id: string;
+  /** ISO UTC. */
+  createdAt: string;
+  /** ISO UTC; null mientras no se lee. */
+  readAt: string | null;
+};
