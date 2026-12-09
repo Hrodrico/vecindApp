@@ -12,6 +12,7 @@ import {
   type ConciergeShiftResult,
 } from "@/lib/data";
 import {
+  CONCIERGE_LAST_COOKIE,
   CONCIERGE_SHIFT_COOKIE,
   CONCIERGE_SHIFT_SKIP_COOKIE,
   nextShiftChange,
@@ -19,6 +20,7 @@ import {
   pinError,
   secondsUntil,
 } from "@/lib/concierges";
+import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { site } from "@/lib/site";
 import { setFlash } from "@/lib/flash";
 import { getNow, getSession } from "@/lib/session";
@@ -43,19 +45,21 @@ const notBooth = {
   message: "Solo la cuenta de conserjería, con el conserje de turno encendido.",
 } as const;
 
-/** Guarda el turno en este equipo y vuelve al inicio (el header muestra quién está de turno). */
-async function openShift(result: ConciergeShiftResult): Promise<ConciergeFormState> {
+const boothCookie = (maxAge: number) =>
+  ({ path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge }) as const;
+
+/**
+ * Guarda el turno en este equipo y vuelve al inicio (el header muestra quién está de turno). Con `conciergeId`,
+ * recuerda quién trabajó aquí: si su turno se cierra por la hora y el relevo se atrasa, sigue con solo su PIN.
+ */
+async function openShift(result: ConciergeShiftResult, conciergeId?: string): Promise<ConciergeFormState> {
   if (!result.ok) return { status: "error", message: result.message };
   const jar = await cookies();
   jar.delete(CONCIERGE_SHIFT_SKIP_COOKIE);
-  jar.set(CONCIERGE_SHIFT_COOKIE, result.shiftId, {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    // * El turno termina en el próximo cambio (lo revisa la base); la cookie, a más tardar en un día.
-    maxAge: 24 * 60 * 60,
-  });
+  // * El turno termina en el próximo cambio (lo revisa la base); la cookie, a más tardar en un día.
+  jar.set(CONCIERGE_SHIFT_COOKIE, result.shiftId, boothCookie(24 * 60 * 60));
+  if (conciergeId) jar.set(CONCIERGE_LAST_COOKIE, conciergeId, boothCookie(24 * 60 * 60));
+  else jar.delete(CONCIERGE_LAST_COOKIE);
   // * Sin el nombre: el aviso va en una cookie que lee el navegador (ver lib/flash.ts).
   await setFlash("Turno iniciado");
   redirect("/");
@@ -70,7 +74,7 @@ export async function startShiftAction(_prev: ConciergeFormState, formData: Form
   const { pinLength } = await getConciergeSettings();
   const invalid = pinError(pin, pinLength);
   if (invalid) return { status: "error", message: invalid, fieldErrors: { pin: invalid } };
-  return openShift(await startConciergeShift(conciergeId, pin));
+  return openShift(await startConciergeShift(conciergeId, pin), conciergeId);
 }
 
 /** Un reemplazo que no está en la lista: queda pendiente y trabaja de inmediato. */
@@ -93,14 +97,30 @@ export async function registerReplacementAction(
   return openShift(await registerConciergeReplacement(parsed.input, pin));
 }
 
+/** Cierra el turno de este equipo: quien se va entrega la caseta y no queda para "Sigo yo". */
+async function closeShift() {
+  await endConciergeShift();
+  const jar = await cookies();
+  jar.delete(CONCIERGE_SHIFT_COOKIE);
+  jar.delete(CONCIERGE_LAST_COOKIE);
+}
+
 /** "Cambiar de conserje": cierra el turno de este equipo para que quien llega se identifique. */
 export async function endShiftAction(): Promise<ActionResult> {
   const { resident } = await getSession();
   if (resident.role !== "concierge") return notBooth;
-  await endConciergeShift();
-  (await cookies()).delete(CONCIERGE_SHIFT_COOKIE);
+  await closeShift();
   refresh();
   return { status: "success", message: "Turno cerrado: elige quién sigue" };
+}
+
+/** "Terminar mi turno", desde el menú de la cuenta: cierra el turno y deja la pantalla lista para el siguiente. */
+export async function finishShiftAction(): Promise<void> {
+  const { resident } = await getSession();
+  if (resident.role !== "concierge") return;
+  await closeShift();
+  await setFlash("Turno terminado");
+  redirect(CONCIERGE_SHIFT_HREF);
 }
 
 /**
@@ -110,12 +130,10 @@ export async function endShiftAction(): Promise<ActionResult> {
 export async function skipShiftAction(): Promise<void> {
   if (!(await booth())) redirect("/");
   const [now, { shiftTimes }] = await Promise.all([getNow(), getConciergeSettings()]);
-  (await cookies()).set(CONCIERGE_SHIFT_SKIP_COOKIE, "1", {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: secondsUntil(now, nextShiftChange(now, shiftTimes, site.timeZone)),
-  });
+  (await cookies()).set(
+    CONCIERGE_SHIFT_SKIP_COOKIE,
+    "1",
+    boothCookie(secondsUntil(now, nextShiftChange(now, shiftTimes, site.timeZone))),
+  );
   redirect("/");
 }

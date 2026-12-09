@@ -13,6 +13,7 @@ import {
   sortConcierges,
   titleCaseName,
   secondsUntil,
+  shiftEndingSoon,
 } from "./concierges";
 
 describe("canManageConcierges", () => {
@@ -156,5 +157,14 @@ describe("secondsUntil", () => {
     const now = new Date("2026-12-09T10:00:00Z");
     expect(secondsUntil(now, new Date("2026-12-09T11:30:00Z"))).toBe(5400);
     expect(secondsUntil(now, now)).toBe(1);
+  });
+});
+
+describe("shiftEndingSoon", () => {
+  const endsAt = new Date("2026-12-09T11:00:00Z");
+  it("avisa desde 5 minutos antes del cambio de turno", () => {
+    expect(shiftEndingSoon(new Date("2026-12-09T10:54:59Z"), endsAt)).toBe(false);
+    expect(shiftEndingSoon(new Date("2026-12-09T10:55:00Z"), endsAt)).toBe(true);
+    expect(shiftEndingSoon(new Date("2026-12-09T11:00:00Z"), endsAt)).toBe(false);
   });
 });

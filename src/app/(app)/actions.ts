@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 import {
   cancelParkingReservation,
   createVisitorOccupancy,
+  endConciergeShift,
   extendVisitorStay,
   findLastVisitor,
   getBusySlots,
@@ -43,6 +44,7 @@ import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { isContractedToggle, togglePermission } from "@/lib/features";
 import { formatMoment, formatRange, localTime, zonedToUtc } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
+import { CONCIERGE_LAST_COOKIE, CONCIERGE_SHIFT_COOKIE } from "@/lib/concierges";
 import { can, isRole, roleLabels } from "@/lib/roles";
 import type { ReservationFormState } from "@/components/parking/ReservationForm";
 import type { StaffReservationState } from "@/components/parking/AllReservationsList";
@@ -422,7 +424,15 @@ export async function setActiveUnitAction(formData: FormData): Promise<void> {
 
 export async function signOutAction(): Promise<void> {
   if (demoMode) return;
+  const { resident } = await getSession();
+  const jar = await cookies();
+  // * La caseta que cierra sesión entrega también el turno: si no, quedaría abierto a nombre de quien se fue.
+  if (resident.role === "concierge" && jar.has(CONCIERGE_SHIFT_COOKIE)) {
+    await endConciergeShift();
+    jar.delete(CONCIERGE_SHIFT_COOKIE);
+    jar.delete(CONCIERGE_LAST_COOKIE);
+  }
   await signOut();
-  (await cookies()).delete(ACTIVE_UNIT_COOKIE);
+  jar.delete(ACTIVE_UNIT_COOKIE);
   redirect(LOGIN_PATH);
 }

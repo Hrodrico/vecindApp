@@ -17,6 +17,10 @@ export const CONCIERGE_SHIFT_COOKIE = "concierge_shift";
 export const CONCIERGE_SHIFT_HEADER = "x-concierge-shift";
 /** "Seguir sin identificarme": la caseta no vuelve a ir al turno al abrir la app hasta el próximo cambio de turno. */
 export const CONCIERGE_SHIFT_SKIP_COOKIE = "concierge_shift_skip";
+/** Último conserje que trabajó en este equipo: si su turno se cerró por la hora, sigue con solo su PIN. */
+export const CONCIERGE_LAST_COOKIE = "concierge_last";
+/** Minutos antes del cambio de turno en que el header avisa que el turno termina. */
+export const SHIFT_WARNING_MINUTES = 5;
 
 export const PIN_LENGTHS = [4, 6] as const;
 export const DEFAULT_CONCIERGE_SETTINGS: ConciergeSettings = { pinLength: 4, shiftTimes: ["08:00", "20:00"] };
@@ -182,4 +186,10 @@ export function morningFirst(times: string[]): string[] {
 /** Segundos hasta el próximo cambio de turno (al menos uno): lo que dura "Seguir sin identificarme". */
 export function secondsUntil(now: Date, until: Date): number {
   return Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 1000));
+}
+
+/** El turno termina dentro de `SHIFT_WARNING_MINUTES` (y aún no termina): el header lo avisa. */
+export function shiftEndingSoon(now: Date, endsAt: Date): boolean {
+  const left = endsAt.getTime() - now.getTime();
+  return left > 0 && left <= SHIFT_WARNING_MINUTES * 60_000;
 }

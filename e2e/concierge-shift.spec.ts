@@ -34,7 +34,10 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await actAs(page, { role: "concierge" });
   await page.goto("/");
   await expect(page).toHaveURL(/\/turno$/);
+  // * Pantalla enfocada: sin menú, y la única salida es seguir sin identificarse.
+  await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCount(0);
   await page.getByRole("button", { name: "Seguir sin identificarme" }).click();
+  await expect(page.getByRole("navigation", { name: "Principal" }).first()).toBeVisible();
   await expect(page.getByText("Nadie se identificó en la caseta.")).toBeVisible();
   await page
     .getByRole("banner")
@@ -83,6 +86,7 @@ test(
     if (await change.isVisible()) await change.click();
 
     const form = page.getByRole("region", { name: "¿No estás en la lista?" });
+    await form.getByText("¿No estás en la lista?").click();
     await form.getByLabel("RUT").fill(rut);
     await form.getByLabel("Nombre").fill("reemplazo");
     await form.getByLabel("Apellido").fill(lastName);

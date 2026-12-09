@@ -34,4 +34,12 @@ describe("ShiftStartForm", () => {
     expect(screen.getByText("Elige tu nombre.")).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
   });
+
+  it("“Sigo yo”: quien trabajaba aquí sigue con solo su PIN, sin elegir su nombre", () => {
+    const { container } = render(<ShiftStartForm roster={[]} continueAs={roster[0]} pinLength={4} action={vi.fn()} />);
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(container.querySelector('input[name="conciergeId"]')).toHaveValue("c1");
+    expect(screen.getByLabelText("PIN")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Seguir con mi turno" })).toBeInTheDocument();
+  });
 });

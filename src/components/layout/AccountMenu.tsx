@@ -22,6 +22,10 @@ type Props = {
   profileHref: string;
   /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
   themeToggle?: boolean;
+  /** Cuenta de la caseta con alguien de turno: "Terminar mi turno" va primero (es lo que se hace al irse). */
+  finishShiftAction?: () => Promise<void>;
+  /** Si cerrar sesión tiene consecuencias para otros, se pide confirmar con este texto. */
+  signOutWarning?: string;
 };
 
 /** Iniciales para el círculo de la cuenta: primer nombre y primer apellido (las dos primeras palabras: "Rodrigo Raggi Palma" → "RR"). */
@@ -37,7 +41,11 @@ const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3
 const buttonClass =
   "min-h-11 w-full rounded-full px-4 text-sm font-semibold transition active:scale-95 motion-reduce:active:scale-100";
 
-/** Menú de la cuenta en el header: quién soy, Mi Perfil, con qué vivienda uso la app, modo oscuro y cerrar sesión. */
+/**
+ * Menú de la cuenta en el header: quién soy, Mi Perfil, con qué vivienda uso la app, modo oscuro y cerrar sesión.
+ * En la caseta, "Terminar mi turno" va primero y cerrar sesión pide confirmar: el siguiente conserje necesitaría
+ * el código del correo de la caseta.
+ */
 export function AccountMenu({
   name,
   subtitle,
@@ -47,9 +55,12 @@ export function AccountMenu({
   signOutAction,
   profileHref,
   themeToggle = false,
+  finishShiftAction,
+  signOutWarning,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   // * Se cierra con Esc o al tocar fuera, como los demás menús.
   useDismiss(open, details, (byKey) => {
     details.current?.removeAttribute("open");
@@ -59,7 +70,14 @@ export function AccountMenu({
   const firstName = name.split(" ")[0];
 
   return (
-    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative">
+    <details
+      ref={details}
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open);
+        if (!e.currentTarget.open) setConfirming(false);
+      }}
+      className="relative"
+    >
       <summary
         aria-label={`Cuenta de ${name}, ${subtitle}`}
         className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm hover:border-primary [&::-webkit-details-marker]:hidden"
@@ -102,12 +120,44 @@ export function AccountMenu({
             </button>
           </form>
         )}
+        {finishShiftAction && (
+          <form action={finishShiftAction} onSubmit={close}>
+            <button type="submit" className={`${buttonClass} bg-primary text-primary-foreground`}>
+              Terminar mi turno
+            </button>
+          </form>
+        )}
         {themeToggle && <ThemeToggle />}
-        <form action={signOutAction} onSubmit={close}>
-          <button type="submit" className={`${buttonClass} border border-border hover:bg-surface`}>
-            Cerrar sesión
-          </button>
-        </form>
+        {confirming ? (
+          <form action={signOutAction} onSubmit={close} className="space-y-2" role="group" aria-label="Cerrar sesión">
+            <p className="text-sm">{signOutWarning}</p>
+            <button type="submit" className={`${buttonClass} border border-danger text-danger hover:bg-danger/10`}>
+              Sí, cerrar sesión
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className={`${buttonClass} border border-border hover:bg-surface`}
+            >
+              Cancelar
+            </button>
+          </form>
+        ) : (
+          <form
+            action={signOutAction}
+            onSubmit={(event) => {
+              // * Con consecuencias para otros (la caseta), primero se explica y se confirma.
+              if (signOutWarning) {
+                event.preventDefault();
+                setConfirming(true);
+              } else close();
+            }}
+          >
+            <button type="submit" className={`${buttonClass} border border-border hover:bg-surface`}>
+              Cerrar sesión
+            </button>
+          </form>
+        )}
       </div>
     </details>
   );
