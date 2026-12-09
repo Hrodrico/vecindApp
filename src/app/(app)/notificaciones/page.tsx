@@ -4,8 +4,8 @@ import { getNotifications } from "@/lib/data";
 import { notificationFilters, parseNotificationFilter, type NotificationFilter } from "@/lib/app-notifications";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
+import { MarkAllReadButton } from "@/components/notifications/MarkAllReadButton";
 import { NotificationList } from "@/components/notifications/NotificationList";
-import { ActionForm } from "@/components/ui/ActionForm";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BellIcon } from "@/components/ui/icons";
 import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/PendingNavigation";
@@ -57,8 +57,8 @@ async function NotificationsContent({ searchParams }: Pick<PageProps<"/notificac
 
   return (
     <PendingNavigation>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Filtrar notificaciones" className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex items-center justify-between gap-3">
+        <nav aria-label="Filtrar notificaciones" className="flex min-w-0 gap-2 overflow-x-auto pb-1">
           {notificationFilters.map(({ value, label, param }) => (
             <PendingLink
               key={value}
@@ -70,16 +70,7 @@ async function NotificationsContent({ searchParams }: Pick<PageProps<"/notificac
             </PendingLink>
           ))}
         </nav>
-        {hasUnread && (
-          <ActionForm action={markAllNotificationsReadAction}>
-            <button
-              type="submit"
-              className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
-            >
-              Marcar todas como leídas
-            </button>
-          </ActionForm>
-        )}
+        {hasUnread && <MarkAllReadButton action={markAllNotificationsReadAction} />}
       </div>
 
       <PendingContent

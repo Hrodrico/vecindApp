@@ -379,3 +379,11 @@ export const BellIcon = (props: IconProps) => (
     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
   </svg>
 );
+
+/** Doble check: "leído", como en las apps de mensajería. */
+export const CheckCheckIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M18 6 7 17l-5-5" />
+    <path d="m22 10-7.5 7.5L13 16" />
+  </svg>
+);

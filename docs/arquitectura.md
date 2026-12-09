@@ -80,7 +80,7 @@ src/components/
   auth/             LoginForm, CodeInput (código en 6 casillas: un solo campo transparente encima, para pegar y autocompletar; con "Pegar código", que lee lo copiado)
   parking/          SpotGrid, ReservationForm, ReservationList, AllReservationsList
   admin/            AdminGroup, ModuleToggleList, CommitteeEmailForm
-  notifications/    NotificationList (tarjetas de la campana: las no leídas resaltadas, las leídas atenuadas)
+  notifications/    NotificationList (tarjetas de la campana: las no leídas resaltadas, las leídas atenuadas) y MarkAllReadButton ("Marcar todas como leídas" como un botón chico con el doble check, `CheckCheckIcon`)
   audit/            AuditList
   requests/         ResidenceCertificateForm (para quién, motivo y vista previa del correo)
   profile/          PhoneForm (celular propio, en Mi Perfil)

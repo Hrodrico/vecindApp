@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
 import { BellIcon } from "@/components/ui/icons";
 import { useDismiss } from "@/components/ui/useDismiss";
+import { MarkAllReadButton } from "@/components/notifications/MarkAllReadButton";
 import { NotificationList, type NotificationItem } from "@/components/notifications/NotificationList";
 
 type Props = {
@@ -59,18 +59,9 @@ export function NotificationBell({ href, badge, label, items, openAction, markAl
         aria-label="Notificaciones sin leer"
         className="absolute inset-x-3 top-full z-40 mt-2 max-h-[75dvh] overflow-y-auto rounded-2xl border border-border bg-background p-2 shadow-lg sm:inset-x-auto sm:right-0 sm:w-96"
       >
-        <div className="flex items-center justify-between gap-2 px-3 py-1">
+        <div className="flex items-center justify-between gap-2 pl-3">
           <p className="font-semibold">Notificaciones</p>
-          {items.length > 0 && (
-            <ActionForm action={markAllAction}>
-              <button
-                type="submit"
-                className="min-h-11 px-1 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-              >
-                Marcar todas como leídas
-              </button>
-            </ActionForm>
-          )}
+          {items.length > 0 && <MarkAllReadButton action={markAllAction} />}
         </div>
         <NotificationList
           items={items}
