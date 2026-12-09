@@ -34,6 +34,7 @@ export const config: SiteConfig = {
     muted: "#52646A",
     border: "#DDD5C6",
     danger: "#B42318",
+    dangerForeground: "#FFFFFF",
   },
   themeDark: {
     primary: "#6FB6C2",
@@ -47,6 +48,7 @@ export const config: SiteConfig = {
     muted: "#9FB1B5",
     border: "#263B41",
     danger: "#F97066",
+    dangerForeground: "#1A1A1A",
   },
   modules: {
     parking: true,

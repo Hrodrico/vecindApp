@@ -21,6 +21,8 @@ export type ThemeColors = {
   border: string;
   /** Errores de formulario (borde y mensaje del campo inválido); 4.5:1 sobre background y surface. */
   danger: string;
+  /** Texto sobre un fondo danger (ej: la marca "Bloqueada" de una vivienda); 4.5:1 sobre danger. */
+  dangerForeground: string;
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */

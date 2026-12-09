@@ -20,6 +20,7 @@
   --brand-muted: #6b7280;
   --brand-border: #e5e7eb;
   --brand-danger: #b42318;
+  --brand-danger-foreground: #ffffff;
 }
 
 /*
@@ -38,6 +39,7 @@
   --palette-muted: var(--brand-muted);
   --palette-border: var(--brand-border);
   --palette-danger: var(--brand-danger);
+  --palette-danger-foreground: var(--brand-danger-foreground);
 }
 
 :root.dark {
@@ -52,6 +54,7 @@
   --palette-muted: var(--brand-dark-muted, var(--brand-muted));
   --palette-border: var(--brand-dark-border, var(--brand-border));
   --palette-danger: var(--brand-dark-danger, var(--brand-danger));
+  --palette-danger-foreground: var(--brand-dark-danger-foreground, var(--brand-danger-foreground));
 }
 
 /* "Aumentar contraste" del sistema: texto secundario como el principal y bordes marcados. */
@@ -76,6 +79,7 @@
   --color-muted: var(--palette-muted);
   --color-border: var(--palette-border);
   --color-danger: var(--palette-danger);
+  --color-danger-foreground: var(--palette-danger-foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-mono--font-feature-settings: "zero";

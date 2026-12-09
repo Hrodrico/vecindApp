@@ -84,7 +84,7 @@ export function NeighborDirectory({ items }: Props) {
                       Arrendada
                     </span>
                   )}
-                  {item.blocked && <BlockedChip label="Bloqueada" />}
+                  {item.blocked && <BlockedChip variant="unit" />}
                 </div>
                 <Link
                   href={item.href}
