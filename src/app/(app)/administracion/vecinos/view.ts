@@ -8,6 +8,7 @@ import {
   relations,
   type NeighborUnit,
   type UnitPerson,
+  unitFullyBlocked,
 } from "@/lib/residents";
 import { requiresUnit, roleLabels } from "@/lib/roles";
 import type { Resident, ResidentRole, Unit } from "@/types/content";
@@ -28,18 +29,21 @@ function contact(person: Pick<UnitPerson, "email" | "phone">): string {
 /** El chip de perfil solo cuando no es vecino (comité, encargado de eventos…). */
 const roleChip = (role: ResidentRole) => (role === "resident" ? undefined : roleLabels[role]);
 
-export function neighborUnitItems(neighbors: NeighborUnit[]): NeighborUnitItem[] {
+/** `blocked`: ids de las personas bloqueadas (solo los recibe el super administrador; al resto, vacío). */
+export function neighborUnitItems(neighbors: NeighborUnit[], blocked: readonly string[] = []): NeighborUnitItem[] {
   return neighbors.map((neighbor) => ({
     id: neighbor.unit.id,
     label: neighbor.unit.label,
     href: neighborUnitHref(neighbor.unit.id),
     rented: neighbor.rented,
+    blocked: unitFullyBlocked(neighbor.people, blocked),
     people: neighbor.people.map((person) => ({
       id: person.id,
       name: person.name,
       relationLabel: relationLabels[person.relation],
       roleLabel: roleChip(person.role),
       contact: contact(person),
+      blocked: blocked.includes(person.id),
     })),
     plates: neighbor.vehicles.map((vehicle) => formatPlate(vehicle.plate)),
     searchText: neighborSearchText(neighbor),

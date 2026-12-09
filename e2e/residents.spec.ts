@@ -109,6 +109,13 @@ test.describe("vecinos", () => {
     await expect(notification(page, `${neighbor.name} quedó bloqueado.`)).toBeVisible();
     await expect(card.getByText("Bloqueado")).toBeVisible();
 
+    // * En el listado, junto a su nombre; y la casa, porque es la única persona que vive en ella.
+    await page.goto("/administracion/vecinos");
+    await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(neighbor.name);
+    const people = page.getByRole("list", { name: `Personas de ${unit.label}` });
+    await expect(people.getByText("Bloqueado")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Viviendas" }).getByText("Bloqueada")).toBeVisible();
+
     // * Aunque sea del comité, entra como vecino sin voz y sabe por qué.
     await actAs(page, { role: "committee", unitId: unit.id });
     await page.goto("/");

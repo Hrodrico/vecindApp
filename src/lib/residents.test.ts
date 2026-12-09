@@ -5,6 +5,7 @@ import type { FeatureKey } from "@/types/site";
 import {
   canManagePlates,
   canBlock,
+  unitFullyBlocked,
   canResetSecureLogin,
   secureLoginOffNotice,
   secureLoginText,
@@ -252,6 +253,13 @@ describe("ingreso seguro", () => {
     expect(canResetSecureLogin(superadmin, { id: "k", role: "concierge" })).toBe(true);
     expect(canResetSecureLogin(superadmin, superadmin)).toBe(false);
     expect(canResetSecureLogin({ id: "x", role: "committee" }, { id: "v", role: "resident" })).toBe(false);
+  });
+
+  it("la vivienda se marca bloqueada solo si todas sus personas activas lo están", () => {
+    const people = [{ id: "propietario" }, { id: "conyuge" }];
+    expect(unitFullyBlocked(people, ["propietario"])).toBe(false);
+    expect(unitFullyBlocked(people, ["propietario", "conyuge"])).toBe(true);
+    expect(unitFullyBlocked([], ["propietario"])).toBe(false);
   });
 
   it("solo el super administrador bloquea, solo a vecinos y nunca a sí mismo", () => {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { matchesSearch, searchWords } from "@/lib/search";
 import { SearchField } from "@/components/ui/SearchField";
+import { BlockedChip } from "./BlockedChip";
 
 export type NeighborPersonItem = {
   id: string;
@@ -14,6 +15,8 @@ export type NeighborPersonItem = {
   roleLabel?: string;
   /** Correo y teléfono, ej: "ana@correo.cl · 9 1234 5678". */
   contact?: string;
+  /** Bloqueada por el super administrador (solo él lo ve). */
+  blocked?: boolean;
 };
 
 export type NeighborUnitItem = {
@@ -22,6 +25,8 @@ export type NeighborUnitItem = {
   /** Página de la vivienda (editar personas y patentes). */
   href: string;
   rented: boolean;
+  /** Todas sus personas activas están bloqueadas (el bloqueo es de cada persona, no de la casa). */
+  blocked?: boolean;
   people: NeighborPersonItem[];
   /** Patentes ya formateadas, ej: "BBCC-12". */
   plates: string[];
@@ -79,6 +84,7 @@ export function NeighborDirectory({ items }: Props) {
                       Arrendada
                     </span>
                   )}
+                  {item.blocked && <BlockedChip label="Bloqueada" />}
                 </div>
                 <Link
                   href={item.href}
@@ -101,6 +107,7 @@ export function NeighborDirectory({ items }: Props) {
                             {person.roleLabel}
                           </span>
                         )}
+                        {person.blocked && <BlockedChip className="ml-2" />}
                       </p>
                       {person.contact && <p className="break-all text-muted">{person.contact}</p>}
                     </li>

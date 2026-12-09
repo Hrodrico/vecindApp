@@ -275,5 +275,13 @@ export function canBlock(
   return actor.id !== target.id && can(actor.role, "people:block") && canBeBlocked(target.role);
 }
 
+/**
+ * Una vivienda se marca bloqueada solo si todas las personas que viven en ella (activas) lo están: el bloqueo es
+ * de la persona, así que una cónyuge o un residente sin conflicto mantiene la casa sin marcar. Sin personas, no.
+ */
+export function unitFullyBlocked(people: { id: string }[], blocked: readonly string[]): boolean {
+  return people.length > 0 && people.every((person) => blocked.includes(person.id));
+}
+
 /** Lo que se le responde a una persona bloqueada que intenta comentar, dar me gusta o apoyar (igual que la base). */
 export const BLOCKED_MESSAGE = "Tu cuenta tiene acceso limitado: no puedes comentar ni reaccionar.";

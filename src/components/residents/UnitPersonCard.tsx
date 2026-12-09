@@ -2,6 +2,7 @@
 
 import type { PersonFormFields } from "@/lib/residents";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
+import { BlockedChip } from "./BlockedChip";
 import { resetLoginOption } from "./ResetLoginOption";
 import { ConfirmForm } from "./ConfirmForm";
 import { MovePersonForm } from "./MovePersonForm";
@@ -175,11 +176,7 @@ export function UnitPersonCard({
           {person.roleLabel && (
             <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">{person.roleLabel}</span>
           )}
-          {person.blocked && (
-            <span className="ml-2 rounded-full border border-danger px-2 py-0.5 text-xs font-semibold text-danger">
-              Bloqueado
-            </span>
-          )}
+          {person.blocked && <BlockedChip className="ml-2" />}
         </p>
         <p className="text-sm break-all text-muted">{person.contact}</p>
       </div>
