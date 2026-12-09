@@ -5,10 +5,14 @@ import type { RetentionKey, RetentionSettings } from "@/types/content";
  * * no fija meses: pide un plazo proporcional e informarlo. Cada condominio elige entre estas opciones;
  * * la base repite la lista en la restricción de cada columna.
  */
-export const RETENTION_OPTIONS = [12, 18, 24, 48] as const;
+export const RETENTION_OPTIONS = [12, 18, 24, 36] as const;
 export const DEFAULT_RETENTION_MONTHS = 18;
-/** Las personas dadas de baja se guardan más: a veces vuelven (ej: un arrendatario que regresa). */
-export const DEFAULT_INACTIVE_PEOPLE_MONTHS = 48;
+/**
+ * * La auditoría y las personas dadas de baja, 24: con plazos iguales, a los 2 años de irse no queda ningún dato
+ * * de la persona (la auditoría también los copia). Y 24 cubre un año completo de reclamos en la asamblea anual.
+ */
+export const DEFAULT_AUDIT_MONTHS = 24;
+export const DEFAULT_INACTIVE_PEOPLE_MONTHS = 24;
 
 export const retentionKeys: RetentionKey[] = [
   "visitors",
@@ -36,7 +40,7 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
   inactivePeople: {
     label: "Personas dadas de baja",
     description:
-      'Pasado el plazo se borran su nombre, RUT o documento, correo, teléfono y cuenta; en el historial queda "Persona dada de baja" y ya no se puede reactivar.',
+      'Pasado el plazo se borran la persona y su cuenta. Sus reservas, publicaciones y solicitudes se conservan sin su nombre ("Ex residente").',
   },
   audit: {
     label: "Auditoría",
@@ -48,7 +52,7 @@ export const defaultRetention = (): RetentionSettings => ({
   reservations: DEFAULT_RETENTION_MONTHS,
   visitors: DEFAULT_RETENTION_MONTHS,
   frequentVisitors: DEFAULT_RETENTION_MONTHS,
-  audit: DEFAULT_RETENTION_MONTHS,
+  audit: DEFAULT_AUDIT_MONTHS,
   inactivePeople: DEFAULT_INACTIVE_PEOPLE_MONTHS,
 });
 

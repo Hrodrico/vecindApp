@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"people": {
                   Row: {
-                    "active": boolean,"anonymized_at": string | null,"auth_user_id": string | null,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null,"can_reset_secure_login": boolean | null
+                    "active": boolean,"auth_user_id": string | null,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null,"can_reset_secure_login": boolean | null
                   }
                   ComputedFields: "can_reset_secure_login"
                   Insert: {
-                    "active"?: boolean,"anonymized_at"?: string | null,"auth_user_id"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"auth_user_id"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "active"?: boolean,"anonymized_at"?: string | null,"auth_user_id"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"auth_user_id"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {

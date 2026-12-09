@@ -6,18 +6,18 @@ const form = (values: Record<string, string>) => (key: string) => values[key] ??
 describe("parseRetention", () => {
   it("acepta las opciones", () => {
     const result = parseRetention(
-      form({ visitors: "12", frequentVisitors: "18", reservations: "24", audit: "18", inactivePeople: "48" }),
+      form({ visitors: "12", frequentVisitors: "18", reservations: "24", audit: "18", inactivePeople: "36" }),
     );
     expect(result).toEqual({
       ok: true,
-      settings: { visitors: 12, frequentVisitors: 18, reservations: 24, audit: 18, inactivePeople: 48 },
+      settings: { visitors: 12, frequentVisitors: 18, reservations: 24, audit: 18, inactivePeople: 36 },
     });
   });
 
   it("rechaza un plazo fuera de las opciones o vacío", () => {
     expect(parseRetention(form({ visitors: "6", frequentVisitors: "18", reservations: "18", audit: "18" }))).toEqual({
       ok: false,
-      message: 'Elige un plazo para "Registro de visitas": 12, 18, 24, 48 meses.',
+      message: 'Elige un plazo para "Registro de visitas": 12, 18, 24, 36 meses.',
     });
     expect(parseRetention(form({ visitors: "12" })).ok).toBe(false);
   });
@@ -26,17 +26,17 @@ describe("parseRetention", () => {
 describe("retentionChanges", () => {
   it("nombra solo los plazos que cambiaron", () => {
     const before = defaultRetention();
-    expect(retentionChanges(before, { ...before, audit: 24 })).toEqual(["Auditoría: 24 meses"]);
+    expect(retentionChanges(before, { ...before, audit: 36 })).toEqual(["Auditoría: 36 meses"]);
     expect(retentionChanges(before, before)).toEqual([]);
   });
 
-  it("parte en 18 meses, y 48 para las personas dadas de baja", () => {
+  it("parte en 18 meses, y 24 para la auditoría y las personas dadas de baja", () => {
     expect(defaultRetention()).toEqual({
       reservations: 18,
       visitors: 18,
       frequentVisitors: 18,
-      audit: 18,
-      inactivePeople: 48,
+      audit: 24,
+      inactivePeople: 24,
     });
   });
 });

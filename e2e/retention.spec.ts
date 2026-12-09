@@ -15,7 +15,7 @@ test("la administración cambia un plazo de conservación", async ({ page }, tes
 
   const visitors = page.getByLabel("Registro de visitas");
   await expect(visitors).toHaveValue("18");
-  await expect(page.getByLabel("Personas dadas de baja")).toHaveValue("48");
+  await expect(page.getByLabel("Personas dadas de baja")).toHaveValue("24");
   await visitors.selectOption("24");
   await page.getByRole("button", { name: "Guardar plazos" }).click();
   await expect(notification(page, "Registro de visitas: 24 meses")).toBeVisible();

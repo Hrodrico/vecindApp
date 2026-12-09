@@ -424,9 +424,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("people")
       .select("id, full_name, email, phone, rut, foreign_id, role, active, unit_members(unit_id, relation)")
-      .eq("community_id", communityId)
-      // * Las anonimizadas (dadas de baja pasado su plazo) ya no son personas que se puedan gestionar.
-      .is("anonymized_at", null);
+      .eq("community_id", communityId);
     if (error) fail("leer las personas", error);
     return data.map((person): Person => ({
       id: person.id,
