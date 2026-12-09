@@ -1,3 +1,5 @@
+import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
+import { panelIds } from "@/lib/collapsible-panels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -160,10 +162,8 @@ async function StaffView({ now }: { now: Date }) {
 
   return (
     <>
-      <section aria-labelledby="registrar-ingreso" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="registrar-ingreso" className="text-lg font-semibold">
-          Registrar ingreso
-        </h2>
+      {/* * La tarea diaria de la caseta: parte abierta y se puede minimizar para ver quién está dentro. */}
+      <CollapsiblePanel id={panelIds.visitorEntry} title="Registrar ingreso" size="section">
         <VisitorEntryForm
           units={units.map(({ id, label }) => ({ value: id, label }))}
           kinds={visitorKinds.map((kind) => ({
@@ -203,7 +203,7 @@ async function StaffView({ now }: { now: Date }) {
             Ver el libro de visitas frecuentes
           </Link>
         )}
-      </section>
+      </CollapsiblePanel>
 
       <section aria-labelledby="dentro" className="space-y-3">
         <h2 id="dentro" className="text-lg font-semibold">

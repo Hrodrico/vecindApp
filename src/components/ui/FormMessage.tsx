@@ -1,5 +1,6 @@
 "use client";
 
+import { useCloseOnSuccess } from "@/components/ui/AddDisclosure";
 import { useNotifyResult } from "@/components/ui/useNotifyResult";
 import { WarningCircleFillIcon } from "./icons";
 
@@ -19,11 +20,13 @@ type Props = {
  * - el éxito sale como notificación (ej: "Patente BBCC-12 agregada"), que se ve aunque el formulario
  *   quede fuera de pantalla;
  * - el error queda junto al formulario, como alerta y en rojo (token danger), donde se entiende qué corregir;
- * - el progreso (ej: "Subiendo foto 1 de 2…") también queda aquí, como estado.
+ * - el progreso (ej: "Subiendo foto 1 de 2…") también queda aquí, como estado;
+ * - dentro de un `AddDisclosure`, el éxito lo cierra.
  * El contenedor `aria-live` siempre está, así el lector de pantalla no se pierde el primer mensaje.
  */
 export function FormMessage({ state, variant = "inline", small = false, reserveSpace = false }: Props) {
   useNotifyResult(state);
+  useCloseOnSuccess(state);
 
   const error = state.status === "error";
   const visible = state.status !== "idle" && state.status !== "success" && Boolean(state.message);

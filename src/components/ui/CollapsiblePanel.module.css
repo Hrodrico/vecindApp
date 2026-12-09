@@ -1,13 +1,15 @@
 /**
- * * Antes de que cargue React, el script inicial ya dejó en <html> los grupos cerrados: se ocultan aquí para
- * * que no se vean abiertos un instante. Los ids son los de `adminGroupIds` (`lib/admin-groups.ts`).
+ * * Antes de que cargue React, el script inicial ya dejó en <html> los paneles cerrados: se ocultan aquí para
+ * * que no se vean abiertos un instante. Los ids son los de `panelIds` (`lib/collapsible-panels.ts`).
  */
-:global(html[data-admin-closed~="dia-a-dia"]) .group[data-group="dia-a-dia"] .body,
-:global(html[data-admin-closed~="configuracion"]) .group[data-group="configuracion"] .body {
+:global(html[data-closed-panels~="dia-a-dia"]) .panel[data-panel="dia-a-dia"] .body,
+:global(html[data-closed-panels~="configuracion"]) .panel[data-panel="configuracion"] .body,
+:global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .body {
   display: none;
 }
 
-:global(html[data-admin-closed~="dia-a-dia"]) .group[data-group="dia-a-dia"] .chevron,
-:global(html[data-admin-closed~="configuracion"]) .group[data-group="configuracion"] .chevron {
+:global(html[data-closed-panels~="dia-a-dia"]) .panel[data-panel="dia-a-dia"] .chevron,
+:global(html[data-closed-panels~="configuracion"]) .panel[data-panel="configuracion"] .chevron,
+:global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .chevron {
   rotate: none;
 }

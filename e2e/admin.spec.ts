@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { actAs } from "./session";
 
-/** Lo que este navegador recuerda como cerrado (`ADMIN_CLOSED_STORAGE_KEY`). */
+/** Lo que este navegador recuerda como cerrado (`PANEL_CLOSED_STORAGE_KEY`). */
 function closedGroups(page: Page) {
-  return page.evaluate(() => localStorage.getItem("admin-closed-groups"));
+  return page.evaluate(() => localStorage.getItem("closed-panels"));
 }
 
 test("Administración recuerda en este navegador el grupo que se cerró", async ({ page }) => {

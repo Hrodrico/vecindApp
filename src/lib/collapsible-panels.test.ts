@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { closedAdminGroups, withAdminGroup } from "./admin-groups";
+import { closedPanels, withPanel } from "./collapsible-panels";
 
-describe("closedAdminGroups", () => {
+describe("closedPanels", () => {
   it("lee los ids separados por espacio", () => {
-    expect(closedAdminGroups("dia-a-dia configuracion")).toEqual(["dia-a-dia", "configuracion"]);
+    expect(closedPanels("dia-a-dia registrar-ingreso")).toEqual(["dia-a-dia", "registrar-ingreso"]);
   });
 
   it("sin valor, ninguno cerrado", () => {
-    expect(closedAdminGroups(null)).toEqual([]);
-    expect(closedAdminGroups("")).toEqual([]);
+    expect(closedPanels(null)).toEqual([]);
+    expect(closedPanels("")).toEqual([]);
   });
 });
 
-describe("withAdminGroup", () => {
-  it("agrega el grupo al cerrarlo, sin repetirlo", () => {
-    expect(withAdminGroup(null, "dia-a-dia", true)).toBe("dia-a-dia");
-    expect(withAdminGroup("dia-a-dia", "dia-a-dia", true)).toBe("dia-a-dia");
-    expect(withAdminGroup("dia-a-dia", "configuracion", true)).toBe("dia-a-dia configuracion");
+describe("withPanel", () => {
+  it("agrega el panel al cerrarlo, sin repetirlo", () => {
+    expect(withPanel(null, "dia-a-dia", true)).toBe("dia-a-dia");
+    expect(withPanel("dia-a-dia", "dia-a-dia", true)).toBe("dia-a-dia");
+    expect(withPanel("dia-a-dia", "registrar-ingreso", true)).toBe("dia-a-dia registrar-ingreso");
   });
 
   it("lo quita al abrirlo y devuelve null si no queda ninguno", () => {
-    expect(withAdminGroup("dia-a-dia configuracion", "dia-a-dia", false)).toBe("configuracion");
-    expect(withAdminGroup("dia-a-dia", "dia-a-dia", false)).toBeNull();
+    expect(withPanel("dia-a-dia configuracion", "dia-a-dia", false)).toBe("configuracion");
+    expect(withPanel("dia-a-dia", "dia-a-dia", false)).toBeNull();
   });
 });

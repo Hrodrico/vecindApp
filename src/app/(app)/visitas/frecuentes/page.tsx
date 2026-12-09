@@ -1,3 +1,4 @@
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -159,10 +160,7 @@ async function UnitView({ session, unitId, unitLabel }: { session: Session; unit
       </section>
 
       {holder ? (
-        <section aria-labelledby="agregar-frecuente" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
-          <h2 id="agregar-frecuente" className="text-lg font-semibold">
-            Agregar visita frecuente
-          </h2>
+        <AddDisclosure id="agregar-frecuente" label="Agregar visita frecuente">
           {used < limit ? (
             <FrequentVisitorForm
               term={term}
@@ -178,7 +176,7 @@ async function UnitView({ session, unitId, unitLabel }: { session: Session; unit
               Tu vivienda llegó al máximo de {limit} visitas frecuentes. Da de baja alguna para agregar otra.
             </Alert>
           )}
-        </section>
+        </AddDisclosure>
       ) : (
         <p className="text-sm text-muted">
           Las visitas frecuentes las piden o dan de baja el propietario, su cónyuge o el arrendatario.

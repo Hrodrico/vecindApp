@@ -1,3 +1,4 @@
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -105,10 +106,7 @@ async function ReviewContent() {
         </Link>
       </section>
 
-      <section aria-labelledby="cargar-frecuente" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="cargar-frecuente" className="text-lg font-semibold">
-          Agregar al libro
-        </h2>
+      <AddDisclosure id="cargar-frecuente" label="Agregar al libro">
         <FrequentVisitorForm
           term={term}
           action={requestFrequentVisitorAction}
@@ -118,7 +116,7 @@ async function ReviewContent() {
           submitLabel="Agregar al libro"
           idPrefix="admin-frequent"
         />
-      </section>
+      </AddDisclosure>
 
       <section aria-labelledby="limite-frecuentes" className="space-y-3">
         <h2 id="limite-frecuentes" className="text-lg font-semibold">

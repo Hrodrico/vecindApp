@@ -1,3 +1,4 @@
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -116,10 +117,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         )}
       </section>
 
-      <section aria-labelledby="agregar-persona" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="agregar-persona" className="text-lg font-semibold">
-          Agregar persona
-        </h2>
+      <AddDisclosure id="agregar-persona" label="Agregar persona" defaultOpen={neighbor.people.length === 0}>
         <PersonForm
           action={savePersonAction}
           extra={{ intent: "create", unitId: unit.id }}
@@ -150,7 +148,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
             />
           </div>
         )}
-      </section>
+      </AddDisclosure>
 
       <section aria-labelledby="patentes" className="space-y-3">
         <h2 id="patentes" className="text-lg font-semibold">

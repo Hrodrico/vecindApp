@@ -58,6 +58,7 @@ test.describe("vecinos", () => {
 
       // * Llega un arrendatario: la casa pasa a ser arrendada.
       const add = page.getByRole("region", { name: "Agregar persona" });
+      await add.getByRole("heading", { name: "Agregar persona" }).click();
       await add.getByLabel("Nombre completo").fill(newcomer);
       await add.getByLabel(/^Correo/).fill(`nuevo-${tag.toLowerCase()}@demo.invalid`);
       await add.getByLabel("Relación con la vivienda").selectOption({ label: "Arrendatario" });

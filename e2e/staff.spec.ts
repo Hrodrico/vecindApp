@@ -33,6 +33,7 @@ test.describe("personal", () => {
 
       // * Una cuenta nueva, sin vivienda, aún no ingresa.
       const add = page.getByRole("region", { name: "Agregar cuenta del equipo" });
+      await add.getByRole("heading", { name: "Agregar cuenta del equipo" }).click();
       await expect(add.getByLabel("Relación con la vivienda")).toHaveCount(0);
       await add.getByLabel("Nombre completo").fill(name);
       await add.getByLabel(/^Correo/).fill(`${name.replace(" ", "-").toLowerCase()}@demo.invalid`);

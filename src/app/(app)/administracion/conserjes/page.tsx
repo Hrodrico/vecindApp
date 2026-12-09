@@ -1,3 +1,4 @@
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -128,10 +129,7 @@ async function ConciergesContent() {
         )}
       </section>
 
-      <section aria-labelledby="agregar-conserje" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="agregar-conserje" className="text-lg font-semibold">
-          {t("Agregar conserje")}
-        </h2>
+      <AddDisclosure id="agregar-conserje" label={t("Agregar conserje")} defaultOpen={items.length === 0}>
         <p className="text-sm text-muted">
           {t("No necesita correo ni cuenta: usa la de conserjería. Crea su PIN la primera vez que empieza un turno.")}
         </p>
@@ -141,7 +139,7 @@ async function ConciergesContent() {
           submitLabel={t("Agregar conserje")}
           idPrefix="new-concierge"
         />
-      </section>
+      </AddDisclosure>
 
       {can(resident.role, CONCIERGE_SETTINGS_PERMISSION) && (
         <section aria-labelledby="nombre-caseta" className="space-y-4">

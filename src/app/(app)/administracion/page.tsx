@@ -12,7 +12,7 @@ import {
   getSecureLoginUsage,
   getBoothTerm,
 } from "@/lib/data";
-import { adminGroupIds } from "@/lib/admin-groups";
+import { panelIds } from "@/lib/collapsible-panels";
 import { cloudMeters, formatCloudBytes } from "@/lib/cloud-usage";
 import { canManageConcierges } from "@/lib/concierges";
 import { directoryAccess } from "@/lib/directory";
@@ -23,7 +23,7 @@ import { can } from "@/lib/roles";
 import { boothText, roleLabel } from "@/lib/booth-terms";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
-import { AdminGroup } from "@/components/admin/AdminGroup";
+import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
 import { CloudUsageMeters } from "@/components/admin/CloudUsageMeters";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
@@ -170,7 +170,7 @@ async function AdminContent() {
         </DismissibleNotice>
       )}
       {dailySections.length > 0 && (
-        <AdminGroup id={adminGroupIds.daily} title="Día a día" sections={dailySections}>
+        <CollapsiblePanel id={panelIds.adminDaily} title="Día a día" description={dailySections.join(" · ")}>
           {showFrequent && (
             <AdminSection id="visitas-frecuentes" title="Visitas frecuentes">
               <AdminLink
@@ -244,9 +244,9 @@ async function AdminContent() {
               />
             </AdminSection>
           )}
-        </AdminGroup>
+        </CollapsiblePanel>
       )}
-      <AdminGroup id={adminGroupIds.settings} title="Configuración" sections={configSections}>
+      <CollapsiblePanel id={panelIds.adminSettings} title="Configuración" description={configSections.join(" · ")}>
         <AdminSection id="modulos" title="Módulos">
           <ModuleToggleList
             items={keys.map((key) => ({
@@ -328,7 +328,7 @@ async function AdminContent() {
             />
           </AdminSection>
         )}
-      </AdminGroup>
+      </CollapsiblePanel>
     </div>
   );
 }
