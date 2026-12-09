@@ -26,11 +26,6 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "El propietario, su cónyuge o el arrendatario piden quién entra sin anunciarse (familia, trabajadora de casa particular); la administración lo aprueba y conserjería lo ve en el libro de visitas frecuentes.",
   },
-  maintenanceEmails: {
-    label: "Correos de mantención",
-    description:
-      "Avisa por correo a quien reportó cuando su solicitud cambia de estado o le preguntan algo, y a la administración cuando llega una urgente.",
-  },
   maintenanceSupport: {
     label: '"A mí también me pasa"',
     description:
@@ -60,6 +55,11 @@ export const features: Record<FeatureKey, { label: string; description: string }
     label: "App de códigos (segundo factor)",
     description:
       "Cada persona puede activar en Mi Perfil una app como Google Authenticator: después del código del correo se le pide el de la app. Conserjería no la usa (su cuenta es compartida). Si alguien pierde el celular, la administración o el super administrador restablecen su ingreso. Parte apagado.",
+  },
+  emailNotices: {
+    label: "Avisos por correo",
+    description:
+      "Además de la notificación en la app (que siempre llega), envía cada aviso por correo: solicitudes de mantención, visitas frecuentes, reservas canceladas y cambios de contacto. Apagado, solo llegan a la campana. El código de ingreso, el restablecimiento del ingreso seguro y el certificado de residencia siempre van por correo.",
   },
   requestsCommitteeCopy: {
     label: "Copia al comité",

@@ -62,7 +62,8 @@ function done(message: string): ActionResult {
 }
 
 /**
- * * Correos de mantención (sección `maintenanceEmails`, apagable en Administración). Los destinatarios
+ * * Correos de mantención ("Avisos por correo", apagable en Administración; la notificación en la app la crea
+ * * la base y siempre llega). Los destinatarios
  * * se leen con la sesión; el envío va después de responder (`after`) para no demorar a quien actúa.
  * ! Nunca falla la acción: sin SMTP o en el modo demo, sendEmail no envía nada.
  */
@@ -71,7 +72,7 @@ async function emailMaintenance(
   request: Pick<MaintenanceRequest, "id" | "title">,
   notice: MaintenanceNotice,
 ) {
-  if (!recipients.length || !(await getEnabledFeatures()).maintenanceEmails) return;
+  if (!recipients.length || !(await getEnabledFeatures()).emailNotices) return;
   const content = maintenanceEmail({
     communityName: site.name,
     requestTitle: request.title,
@@ -86,7 +87,7 @@ async function emailMaintenance(
 /** Aviso a quien reportó, salvo que sea quien hizo el cambio. */
 async function emailReporter(request: MaintenanceRequest, session: Session, notice: MaintenanceNotice) {
   if (!request.reporterId || request.reporterId === session.resident.id) return;
-  if (!(await getEnabledFeatures()).maintenanceEmails) return;
+  if (!(await getEnabledFeatures()).emailNotices) return;
   const to = await getMaintenanceReporterEmail(request.id);
   await emailMaintenance(to ? [to] : [], request, notice);
 }
@@ -107,7 +108,7 @@ export async function startMaintenanceAction(
   if (!parsed.ok) return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };
   const id = await createMaintenanceRequest(parsed.input, { id: session.resident.id, name: session.resident.name });
   // * Una urgente se avisa de inmediato a la administración.
-  if (parsed.input.priority === "urgent" && (await getEnabledFeatures()).maintenanceEmails) {
+  if (parsed.input.priority === "urgent") {
     await emailMaintenance(
       await getAdministrationEmails(),
       { id, title: parsed.input.title },

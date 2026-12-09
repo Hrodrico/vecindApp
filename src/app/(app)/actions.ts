@@ -133,8 +133,9 @@ export async function cancelReservationAction(_prev: ActionResult, formData: For
 
 /**
  * Conserjería o administración cancela (futura) o libera (en curso) la reserva de cualquier vivienda.
- * Al cancelar una futura se avisa por correo a quien la hizo; liberar una en curso no avisa (la
- * visita pudo irse antes de lo previsto).
+ * Al cancelar una futura se avisa a quien la hizo: la notificación en la app la crea la base y siempre llega;
+ * el correo, con el motivo, solo con "Avisos por correo". Liberar una en curso no avisa (la visita pudo irse
+ * antes de lo previsto).
  */
 export async function staffReservationAction(
   _prev: StaffReservationState,
@@ -159,26 +160,26 @@ export async function staffReservationAction(
   const rangeLabel = formatRange(startsAt, new Date(before.endsAt), now, site.locale, site.timeZone);
   const owner = (await getResidents()).find((r) => r.id === before.residentId);
   const ownerName = owner?.name ?? "quien reservó";
-  const sent = owner?.email
-    ? await sendEmail(
-        owner.email,
-        reservationCancelledByStaffEmail({
-          communityName: site.name,
-          residentName: owner.name,
-          spotLabel,
-          rangeLabel,
-          cancelledBy: roleLabels[resident.role],
-          reason: String(formData.get("reason") ?? "").slice(0, 300),
-          url: new URL(moduleHrefs.parking, site.url).toString(),
-        }),
-      )
-    : "skipped";
+  const emails = (await getEnabledFeatures()).emailNotices;
+  const sent =
+    owner?.email && emails
+      ? await sendEmail(
+          owner.email,
+          reservationCancelledByStaffEmail({
+            communityName: site.name,
+            residentName: owner.name,
+            spotLabel,
+            rangeLabel,
+            cancelledBy: roleLabels[resident.role],
+            reason: String(formData.get("reason") ?? "").slice(0, 300),
+            url: new URL(moduleHrefs.parking, site.url).toString(),
+          }),
+        )
+      : "skipped";
   const cancelled = `Cancelada la reserva del ${spotLabel} (${rangeLabel}).`;
-  if (sent === "sent") return { status: "success", message: `${cancelled} Avisamos por correo a ${ownerName}.` };
-  return {
-    status: "success",
-    message: `${cancelled} ${demoMode ? "En el modo demo no se envían correos" : "No se pudo enviar el correo"}: avisa a ${ownerName} por otro medio.`,
-  };
+  if (sent === "sent")
+    return { status: "success", message: `${cancelled} Avisamos a ${ownerName} en la app y por correo.` };
+  return { status: "success", message: `${cancelled} Avisamos a ${ownerName} en la app.` };
 }
 
 /**

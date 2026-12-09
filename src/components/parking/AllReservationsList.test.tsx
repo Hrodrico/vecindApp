@@ -66,7 +66,7 @@ describe("AllReservationsList", () => {
     expect(within(screen.getAllByRole("listitem")[1]).queryByRole("button")).not.toBeInTheDocument();
 
     const upcoming = screen.getAllByRole("listitem")[2];
-    expect(within(upcoming).getByText(/Rosa Demo lo pidió: le avisaremos por correo/)).toBeInTheDocument();
+    expect(within(upcoming).getByText(/Rosa Demo lo pidió: le avisaremos en la app/)).toBeInTheDocument();
     fireEvent.change(within(upcoming).getByLabelText(/Motivo/), { target: { value: "La visita no viene" } });
     fireEvent.click(within(upcoming).getByRole("button", { name: "Cancelar reserva y avisar" }));
 

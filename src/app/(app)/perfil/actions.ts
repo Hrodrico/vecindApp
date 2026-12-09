@@ -43,6 +43,8 @@ const field = (formData: FormData, name: string) => String(formData.get(name) ??
 async function notifyChange(session: Session, notice: ContactChangeNotice) {
   const { role } = session.resident;
   const features = await getEnabledFeatures();
+  // * La notificación en la app la crea la base y siempre llega; el correo, solo con "Avisos por correo".
+  if (!features.emailNotices) return;
   const [admin, concierge] = await Promise.all([
     can(role, "residents:manage") ? [] : getAdministrationEmails(),
     features.contactChangeConcierge && role !== "concierge" ? getContactChangeConciergeEmails() : [],

@@ -172,12 +172,12 @@ test.describe("conserjería cancela reservas", () => {
     await page.goto("/estacionamientos/ocupacion");
     const item = page.getByRole("listitem").filter({ hasText: `${spot.label} · ${unit.label}` });
     await item.getByLabel(`Cancelar la reserva del ${spot.label} de ${unit.label}`).click();
-    await expect(item).toContainText("le avisaremos por correo");
+    await expect(item).toContainText("le avisaremos en la app");
     await item.getByLabel(/Motivo/).fill("La visita avisó que no viene");
     await item.getByRole("button", { name: "Cancelar reserva y avisar" }).click();
 
-    // * En el modo demo no se envían correos: el aviso lo dice para que conserjería avise por otro medio.
-    await expect(notification(page, "Cancelada la reserva")).toContainText("En el modo demo no se envían correos");
+    // * En el modo demo no se envían correos: el aviso llega solo a la campana de quien reservó.
+    await expect(notification(page, "Cancelada la reserva")).toContainText("en la app");
     await expect(page.getByRole("listitem").filter({ hasText: `${spot.label} · ${unit.label}` })).toHaveCount(0);
   });
 

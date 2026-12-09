@@ -74,9 +74,12 @@ async function unitLabel(unitId: string): Promise<string> {
   return (await getUnits()).find((unit) => unit.id === unitId)?.label ?? unitId;
 }
 
-/** Correo en segundo plano (no demora la respuesta). Sin destinatarios o en el modo demo, no sale. */
-function email(to: string[], notice: FrequentVisitorNotice, href: string) {
-  if (!to.length) return;
+/**
+ * Correo en segundo plano (no demora la respuesta), si "Avisos por correo" está encendido: la notificación en la
+ * app la crea la base y siempre llega. Sin destinatarios o en el modo demo, no sale.
+ */
+async function email(to: string[], notice: FrequentVisitorNotice, href: string) {
+  if (!to.length || !(await getEnabledFeatures()).emailNotices) return;
   const content = frequentVisitorEmail({
     ...notice,
     communityName: site.name,
@@ -90,7 +93,7 @@ function email(to: string[], notice: FrequentVisitorNotice, href: string) {
 /** Aviso a la administración de lo que hizo la vivienda (no de lo que hizo ella misma). */
 async function notifyAdministration(actor: FrequentVisitorActor, notice: FrequentVisitorNotice) {
   if (actor.admin) return;
-  email(await getAdministrationEmails(), notice, FREQUENT_REVIEW_HREF);
+  await email(await getAdministrationEmails(), notice, FREQUENT_REVIEW_HREF);
 }
 
 /** El libro cambió: lo muestran Visitas frecuentes, la bandeja, el registro de ingreso y el aviso del inicio. */
@@ -226,7 +229,7 @@ export async function reviewFrequentVisitorAction(_prev: ActionResult, formData:
     ? (await getPeople()).find((person) => person.id === visitor.requestedBy && person.active)
     : undefined;
   if (requester?.email)
-    email(
+    await email(
       [requester.email],
       { kind: "reviewed", residentName: requester.name, visitorName: name, approved: approve, note: note || undefined },
       FREQUENT_VISITORS_HREF,

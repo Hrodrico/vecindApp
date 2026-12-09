@@ -9,7 +9,6 @@ const contracted = {
     communityCommitteeEdits: true,
     visitorsIdScan: true,
     visitorsFrequent: true,
-    maintenanceEmails: true,
     maintenanceSupport: true,
     residenceCertificate: true,
     requestsCommitteeCopy: true,
@@ -17,6 +16,7 @@ const contracted = {
     contactChangeConcierge: true,
     loginPasskey: true,
     loginTotp: true,
+    emailNotices: true,
   },
 };
 
@@ -30,7 +30,6 @@ describe("resolveToggles", () => {
         communityCommitteeEdits: false,
         visitorsIdScan: true,
         visitorsFrequent: true,
-        maintenanceEmails: true,
         maintenanceSupport: true,
         residenceCertificate: true,
         requestsCommitteeCopy: true,
@@ -38,6 +37,7 @@ describe("resolveToggles", () => {
         contactChangeConcierge: false,
         loginPasskey: false,
         loginTotp: false,
+        emailNotices: true,
       },
     });
   });
@@ -55,7 +55,6 @@ describe("resolveToggles", () => {
       communityCommitteeEdits: false,
       visitorsIdScan: true,
       visitorsFrequent: true,
-      maintenanceEmails: true,
       maintenanceSupport: true,
       residenceCertificate: true,
       requestsCommitteeCopy: true,
@@ -63,10 +62,10 @@ describe("resolveToggles", () => {
       contactChangeConcierge: false,
       loginPasskey: false,
       loginTotp: false,
+      emailNotices: true,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
     expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
-      maintenanceEmails: false,
       maintenanceSupport: false,
       residenceCertificate: false,
       requestsCommitteeCopy: false,

@@ -36,14 +36,14 @@ export type FeatureKey =
   | "communityCommitteeEdits"
   | "visitorsIdScan"
   | "visitorsFrequent"
-  | "maintenanceEmails"
   | "maintenanceSupport"
   | "residenceCertificate"
   | "requestsCommitteeCopy"
   | "committeeVehicles"
   | "contactChangeConcierge"
   | "loginPasskey"
-  | "loginTotp";
+  | "loginTotp"
+  | "emailNotices";
 
 /** Todo lo que se puede encender o apagar desde Administración. */
 export type ToggleKey = ModuleKey | FeatureKey;
