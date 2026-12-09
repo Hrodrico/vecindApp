@@ -355,7 +355,6 @@ export type DataStore = {
    * entrega solo las de la sesión: `personId` lo usa el modo demo.
    */
   getNotifications(personId: string): Promise<AppNotification[]>;
-  getUnreadNotificationCount(personId: string): Promise<number>;
   /** La marca como leída y la devuelve (para llevar a lo que avisa); null si no es suya o no existe. */
   markNotificationRead(id: string, personId: string): Promise<AppNotification | null>;
   /** Devuelve cuántas marcó. */

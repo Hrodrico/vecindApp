@@ -1689,16 +1689,6 @@ export const supabaseStore: DataStore = {
     return data.flatMap((row) => parseNotification(row) ?? []);
   },
 
-  async getUnreadNotificationCount() {
-    const supabase = await createSupabaseClient();
-    const { count, error } = await supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .is("read_at", null);
-    if (error) fail("contar las notificaciones", error);
-    return count ?? 0;
-  },
-
   async markNotificationRead(id) {
     const supabase = await createSupabaseClient();
     const { data: row, error } = await supabase

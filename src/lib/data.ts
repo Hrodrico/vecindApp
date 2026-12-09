@@ -639,14 +639,12 @@ export function updateDirectoryNoteText(id: string, text: string): Promise<Chang
   return store.updateDirectoryNoteText(id, text);
 }
 
-/** Notificaciones de la campana de la persona de la sesión, de la más nueva a la más antigua. */
-export function getNotifications(personId: string): Promise<AppNotification[]> {
-  return store.getNotifications(personId);
-}
-
-/** No leídas, para el globo de la campana. Una vez por petición (el header y la página la piden). */
-export const getUnreadNotificationCount = cache((personId: string): Promise<number> =>
-  store.getUnreadNotificationCount(personId),
+/**
+ * Notificaciones de la persona de la sesión, de la más nueva a la más antigua. Una vez por petición: las piden
+ * la campana del header y la página.
+ */
+export const getNotifications = cache((personId: string): Promise<AppNotification[]> =>
+  store.getNotifications(personId),
 );
 
 export function markNotificationRead(id: string, personId: string): Promise<AppNotification | null> {

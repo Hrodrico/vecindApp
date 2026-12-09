@@ -37,43 +37,49 @@ test.describe("notificaciones", () => {
     const loud = `Corte de agua ${tag}`;
     const quiet = `Fotos del asado ${tag}`;
 
-    await actAs(page, { role: "committee" });
-    await publish(page, loud, true);
-    await publish(page, quiet, false);
-
-    await actAs(page, { role: "resident", unitId: unit.id });
-    await page.goto("/");
-    const bell = page.getByRole("link", { name: /^Notificaciones, \d+ sin leer$/ });
-    await expect(bell).toBeVisible();
-    await bell.click();
-    await expect(page).toHaveURL(/\/notificaciones$/);
-
-    const list = page.getByRole("list", { name: "Notificaciones" });
-    const item = list.getByRole("button", { name: new RegExp(`No leída: Nueva publicación: ${loud}`) });
-    await expect(item).toBeVisible();
-    // * Sin "Avisar a todos", la publicación no avisa.
-    await expect(list.getByText(`Nueva publicación: ${quiet}`)).toHaveCount(0);
-
-    // * Tocarla lleva a la publicación y la marca como leída.
-    await item.click();
-    await expect(page).toHaveURL(/\/muro\/[\w-]+$/);
-    await expect(page.getByRole("heading", { level: 1, name: loud })).toBeVisible();
-
-    await page.goto("/notificaciones?estado=leidas");
-    await expect(
-      page.getByRole("list", { name: "Notificaciones" }).getByRole("button", { name: `Nueva publicación: ${loud}` }),
-    ).toBeVisible();
-
     /**
-     * * "Marcar todas como leídas": otros specs publican en paralelo, así que no se espera la lista vacía;
-     * * basta el aviso (quedan las que lleguen después).
+     * * Parte al día: así lo nuevo cabe en la ventana de la campana (las 5 no leídas más recientes), aunque
+     * * otros specs publiquen en paralelo.
      */
+    await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/notificaciones");
-    const markAll = page.getByRole("button", { name: "Marcar todas como leídas" });
+    const markAll = page.getByRole("main").getByRole("button", { name: "Marcar todas como leídas" });
     if (await markAll.isVisible()) {
       await markAll.click();
       await expect(notification(page, /como leídas?$/)).toBeVisible();
     }
+
+    await actAs(page, { role: "committee" });
+    await publish(page, loud, true);
+    await publish(page, quiet, false);
+
+    // * La campana muestra las no leídas en una ventana, sin entrar a la página.
+    await actAs(page, { role: "resident", unitId: unit.id });
+    await page.goto("/");
+    const bell = page.locator('header summary[aria-label^="Notificaciones"]');
+    await expect(bell).toHaveAccessibleName(/^Notificaciones, \d+ sin leer$/);
+    await bell.click();
+    const panel = page.getByRole("group", { name: "Notificaciones sin leer" });
+    const preview = panel.getByRole("list", { name: "Últimas sin leer" });
+    const item = preview.getByRole("button", { name: new RegExp(`No leída: Nuevo en el muro: ${loud}`) });
+    await expect(item).toBeVisible();
+    // * Sin "Avisar a todos", la publicación no avisa.
+    await expect(preview.getByText(`Nuevo en el muro: ${quiet}`)).toHaveCount(0);
+
+    // * Tocarla lleva a la publicación, la marca como leída y cierra la ventana.
+    await item.click();
+    await expect(page).toHaveURL(/\/muro\/[\w-]+$/);
+    await expect(page.getByRole("heading", { level: 1, name: loud })).toBeVisible();
+    await expect(panel).toBeHidden();
+
+    // * "Ver todas" lleva a la página, donde queda entre las leídas.
+    await bell.click();
+    await panel.getByRole("link", { name: "Ver todas" }).click();
+    await expect(page).toHaveURL(/\/notificaciones$/);
+    await page.getByRole("link", { name: "Leídas", exact: true }).click();
+    await expect(
+      page.getByRole("list", { name: "Notificaciones" }).getByRole("button", { name: `Nuevo en el muro: ${loud}` }),
+    ).toBeVisible();
   });
 
   test("quien silencia los avisos del muro en Mi Perfil no los recibe", async ({ page }, testInfo) => {
@@ -82,10 +88,10 @@ test.describe("notificaciones", () => {
 
     await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/perfil");
-    const toggle = page.getByRole("switch", { name: "Avisos del muro" });
+    const toggle = page.getByRole("switch", { name: "Publicaciones nuevas del muro" });
     await expect(toggle).toHaveAttribute("aria-checked", "true");
     await toggle.click();
-    await expect(notification(page, "Avisos del muro apagados")).toBeVisible();
+    await expect(notification(page, "Publicaciones nuevas del muro apagadas")).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-checked", "false");
 
     await actAs(page, { role: "committee" });
@@ -93,10 +99,10 @@ test.describe("notificaciones", () => {
 
     await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/notificaciones");
-    await expect(page.getByText(`Nueva publicación: ${title}`)).toHaveCount(0);
+    await expect(page.getByText(`Nuevo en el muro: ${title}`)).toHaveCount(0);
 
     await page.goto("/perfil");
-    await page.getByRole("switch", { name: "Avisos del muro" }).click();
-    await expect(notification(page, "Avisos del muro encendidos")).toBeVisible();
+    await page.getByRole("switch", { name: "Publicaciones nuevas del muro" }).click();
+    await expect(notification(page, "Publicaciones nuevas del muro encendidas")).toBeVisible();
   });
 });

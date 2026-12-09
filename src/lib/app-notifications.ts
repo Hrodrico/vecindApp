@@ -124,8 +124,8 @@ export function notificationView(notification: NotificationData, context: Notifi
       };
     case "wall-post":
       return {
-        title: `Nueva publicación: ${notification.title}`,
-        body: notification.authorName ? `Publicó ${shortName(notification.authorName)} en el muro.` : "En el muro.",
+        title: `Nuevo en el muro: ${notification.title}`,
+        body: notification.authorName ? `Publicó ${shortName(notification.authorName)}.` : "",
         href: hrefs.wallPost(notification.postId),
       };
     case "cloud-usage":

@@ -23,7 +23,7 @@ test.describe("mi perfil", () => {
     await page.goto("/");
 
     // * Se llega desde el menú de la cuenta (o el panel "Demo").
-    await page.getByRole("banner").locator("summary").click();
+    await page.locator(`header summary[aria-label^="Modo demo"], header summary[aria-label^="Cuenta de"]`).click();
     await page.getByRole("link", { name: "Ver perfil" }).click();
     await expect(page).toHaveURL(/\/perfil$/);
     await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();

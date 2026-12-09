@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getUnits, getUnreadNotificationCount } from "@/lib/data";
+import { getEnabledModules, getNotifications, getUnits } from "@/lib/data";
 import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
 import { buildNavigation, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
 import { can, isStaff, roleLabels, roles } from "@/lib/roles";
-import { demoMode, getSession } from "@/lib/session";
+import { demoMode, getNow, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
 import { NavCollapseToggle } from "@/components/layout/NavCollapseToggle";
@@ -13,6 +13,11 @@ import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
 import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
+import { markAllNotificationsReadAction, openNotificationAction } from "./notificaciones/actions";
+import { notificationContext, notificationItems } from "./notificaciones/view";
+
+/** Cuántas no leídas muestra la ventana de la campana; el resto, en "Ver todas". */
+const BELL_PREVIEW = 5;
 
 type Variant = "side" | "bottom";
 
@@ -108,9 +113,22 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
 }
 
 async function Bell() {
-  const { resident } = await getSession();
-  const count = await getUnreadNotificationCount(resident.id);
-  return <NotificationBell href={NOTIFICATIONS_HREF} badge={unreadBadge(count)} label={bellLabel(count)} />;
+  const [{ resident }, now] = await Promise.all([getSession(), getNow()]);
+  const unread = notificationItems(
+    await getNotifications(resident.id),
+    "unread",
+    notificationContext(resident.role, now),
+  );
+  return (
+    <NotificationBell
+      href={NOTIFICATIONS_HREF}
+      badge={unreadBadge(unread.length)}
+      label={bellLabel(unread.length)}
+      items={unread.slice(0, BELL_PREVIEW)}
+      openAction={openNotificationAction}
+      markAllAction={markAllNotificationsReadAction}
+    />
+  );
 }
 
 async function DemoSwitcher() {

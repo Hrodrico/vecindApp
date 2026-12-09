@@ -131,5 +131,8 @@ export async function setWallNotificationsAction(_prev: ActionResult, formData: 
   if (!result.ok) return { status: "error", message: result.message };
   revalidatePath(PROFILE_HREF);
   refresh();
-  return { status: "success", message: enabled ? "Avisos del muro encendidos" : "Avisos del muro apagados" };
+  return {
+    status: "success",
+    message: enabled ? "Publicaciones nuevas del muro encendidas" : "Publicaciones nuevas del muro apagadas",
+  };
 }

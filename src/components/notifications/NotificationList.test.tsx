@@ -14,8 +14,8 @@ const items: NotificationItem[] = [
   },
   {
     id: "n2",
-    title: "Nueva publicación: Corte de agua",
-    body: "Publicó Carla Demo en el muro.",
+    title: "Nuevo en el muro: Corte de agua",
+    body: "Publicó Carla Demo.",
     href: null,
     dateLabel: "08/12/2026",
     dateTime: "2026-12-08T15:00:00.000Z",
@@ -33,7 +33,7 @@ describe("NotificationList", () => {
     expect(within(unread).getByRole("button", { name: /No leída: Visita frecuente aprobada/ })).toBeInTheDocument();
     expect(within(unread).getByText("09/12/2026")).toHaveAttribute("datetime", "2026-12-09T15:00:00.000Z");
     expect(unread).toHaveAttribute("data-unread", "true");
-    expect(within(read).getByRole("button", { name: /^Nueva publicación: Corte de agua/ })).toBeInTheDocument();
+    expect(within(read).getByRole("button", { name: /^Nuevo en el muro: Corte de agua/ })).toBeInTheDocument();
     expect(read).not.toHaveAttribute("data-unread");
   });
 

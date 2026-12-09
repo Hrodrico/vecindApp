@@ -105,7 +105,7 @@ describe("notificationView", () => {
       { kind: "wall-post", postId: "p1", title: "Navidad", authorName: "María José Pérez Soto" },
       context,
     );
-    expect(view.title).toBe("Nueva publicación: Navidad");
+    expect(view.title).toBe("Nuevo en el muro: Navidad");
     expect(view.body).not.toContain("Soto");
     expect(view.href).toBe("/muro/p1");
   });

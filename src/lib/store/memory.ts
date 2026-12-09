@@ -1307,10 +1307,6 @@ export const memoryStore: DataStore = {
       .map(publicNotification);
   },
 
-  async getUnreadNotificationCount(personId) {
-    return store.notifications.filter((n) => n.personId === personId && !n.readAt).length;
-  },
-
   async markNotificationRead(id, personId) {
     const notification = store.notifications.find((n) => n.id === id && n.personId === personId);
     if (!notification) return null;

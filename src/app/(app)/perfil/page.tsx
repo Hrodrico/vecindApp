@@ -182,8 +182,8 @@ async function ProfileContent() {
             items={[
               {
                 key: "wall-notices",
-                label: "Avisos del muro",
-                description: "Una notificación cuando se publica algo nuevo en el muro.",
+                label: "Publicaciones nuevas del muro",
+                description: "Te avisamos en la campana cuando se publica algo nuevo en el muro.",
                 enabled: wallNotices,
               },
             ]}
