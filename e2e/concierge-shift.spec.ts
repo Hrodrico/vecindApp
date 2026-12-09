@@ -91,8 +91,8 @@ test(
     await form.getByLabel("RUT").fill(rut);
     await form.getByLabel("Nombre").fill("reemplazo");
     await form.getByLabel("Apellido").fill(lastName);
-    await form.getByLabel("Tu PIN").fill(PIN);
-    await form.getByLabel("Repite el PIN").fill(PIN);
+    await form.getByLabel("Tu PIN", { exact: true }).fill(PIN);
+    await form.getByLabel("Repite el PIN", { exact: true }).fill(PIN);
     await form.getByRole("button", { name: "Registrarme y empezar turno" }).click();
     await expect(notification(page, "Turno iniciado")).toBeVisible();
     // * El nombre queda con mayúscula inicial.

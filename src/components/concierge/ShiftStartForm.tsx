@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { pinError, pinInput } from "@/lib/concierges";
-import { FieldError, TextField } from "@/components/ui/FormField";
+import { pinError } from "@/lib/concierges";
+import { FieldError } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { PinField } from "./PinField";
 import type { ConciergeAction } from "./types";
 
 export type RosterItem = {
@@ -96,29 +97,23 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
         </fieldset>
       )}
 
-      <TextField
+      <PinField
         id={`${prefix}-pin`}
         name="pin"
-        type="password"
-        inputMode="numeric"
-        autoComplete="off"
         label="PIN"
+        length={pinLength}
         hint={
           current && !current.hasPin
             ? `Es tu primera vez: el PIN de ${pinLength} dígitos que escribas quedará como el tuyo. No lo compartas.`
             : `${pinLength} dígitos.`
         }
-        clearLabel="Borrar el PIN"
-        maxLength={pinLength}
         value={pin}
         error={errors.pin}
-        onChange={(e) => {
-          const next = pinInput(e.target.value, pinLength);
+        onChange={(next) => {
           setPin(next);
           if (errors.pin) setErrors((current) => ({ ...current, pin: pinError(next, pinLength) ?? undefined }));
         }}
         onBlur={() => pin && setErrors((current) => ({ ...current, pin: pinError(pin, pinLength) ?? undefined }))}
-        className="max-w-xs"
       />
 
       <FormMessage state={state} />

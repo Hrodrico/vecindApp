@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { parseConcierge, pinError, pinInput, type ConciergeField } from "@/lib/concierges";
+import { parseConcierge, pinError, type ConciergeField } from "@/lib/concierges";
 import { nameInput } from "@/lib/form-schemas";
 import { TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { RutField } from "@/components/ui/RutField";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import type { ConciergeAction } from "./types";
+import { PinField } from "./PinField";
 
 type Fields = { rut: string; firstName: string; lastName: string; pin: string; pinRepeat: string };
 type Field = ConciergeField | "pinRepeat";
@@ -93,34 +94,28 @@ export function ConciergeForm({
         />
       </div>
       {pinLength && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
+        <div className="space-y-4">
+          <PinField
             id={id("pin")}
             name="pin"
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
             label="Tu PIN"
+            revealLabel="Mostrar tu PIN"
+            length={pinLength}
             hint={`${pinLength} dígitos. Lo usarás en cada turno: no lo compartas.`}
-            clearLabel="Borrar el PIN"
-            maxLength={pinLength}
             value={values.pin}
             error={errors.pin}
-            onChange={(e) => change("pin", pinInput(e.target.value, pinLength))}
+            onChange={(value) => change("pin", value)}
             onBlur={() => validate("pin")}
           />
-          <TextField
+          <PinField
             id={id("pinRepeat")}
             name="pinRepeat"
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
             label="Repite el PIN"
-            clearLabel="Borrar el PIN repetido"
-            maxLength={pinLength}
+            revealLabel="Mostrar el PIN repetido"
+            length={pinLength}
             value={values.pinRepeat}
             error={errors.pinRepeat}
-            onChange={(e) => change("pinRepeat", pinInput(e.target.value, pinLength))}
+            onChange={(value) => change("pinRepeat", value)}
             onBlur={() => validate("pinRepeat")}
           />
         </div>
