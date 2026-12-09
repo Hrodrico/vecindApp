@@ -55,7 +55,11 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
           return (
             <li key={id} data-reorder-key={id} className="flex items-center gap-3 rounded-xl bg-background p-2">
               <input type="hidden" name="photoId" value={id} />
-              {/* * Las flechas a la izquierda, como en toda lista que se ordena. */}
+              <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-surface">
+                <Image src={photo.src} alt={photo.alt} fill sizes="80px" unoptimized className="object-cover" />
+              </span>
+              <span className="flex-1 font-semibold">{index === 0 ? "1 · Portada" : index + 1}</span>
+              {/* * Las flechas después de la foto, como en toda lista que se ordena. */}
               <button
                 type="button"
                 onClick={() => move(index, -1)}
@@ -74,10 +78,6 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
               >
                 <ChevronDownIcon className="h-5 w-5" />
               </button>
-              <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-surface">
-                <Image src={photo.src} alt={photo.alt} fill sizes="80px" unoptimized className="object-cover" />
-              </span>
-              <span className="flex-1 font-semibold">{index === 0 ? "1 · Portada" : index + 1}</span>
             </li>
           );
         })}
