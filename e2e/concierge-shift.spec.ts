@@ -58,7 +58,7 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
 
   // * De vuelta en el turno: seguir trabajando o dejar el equipo a otro conserje.
   await page.goto("/turno");
-  await page.getByRole("link", { name: "Continuar" }).click();
+  await page.getByRole("link", { name: "Ir al inicio" }).click();
   await expect(page).not.toHaveURL(/\/turno$/);
   await page.goto("/turno");
   await page.getByRole("button", { name: "Cambiar de conserje" }).click();

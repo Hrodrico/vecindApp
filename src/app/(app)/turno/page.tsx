@@ -114,7 +114,7 @@ async function ShiftContent() {
            */}
           <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-end">
             <ButtonLink href="/" className="min-h-11 py-0">
-              Continuar
+              Ir al inicio
               <ChevronRightIcon className="h-4 w-4" />
             </ButtonLink>
             <ActionForm action={endShiftAction}>

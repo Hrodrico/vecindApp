@@ -232,7 +232,7 @@ async function Account() {
       signOutWarning={
         booth
           ? {
-              title: "¿Cerrar la sesión de la caseta?",
+              title: "¿Cerrar sesión?",
               text: boothText(
                 `El siguiente conserje necesitará el código del correo de la caseta para entrar.${
                   shift?.name ? " Si solo te vas, usa “Terminar mi turno”." : ""

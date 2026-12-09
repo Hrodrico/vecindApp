@@ -115,11 +115,11 @@ describe("AccountMenu en la caseta", () => {
     render(
       <AccountMenu
         {...base}
-        signOutWarning={{ title: "¿Cerrar la sesión de la caseta?", text: "El siguiente necesitará el código." }}
+        signOutWarning={{ title: "¿Cerrar sesión?", text: "El siguiente necesitará el código." }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión", hidden: true }));
-    expect(screen.getByText("¿Cerrar la sesión de la caseta?")).toBeInTheDocument();
+    expect(screen.getByText("¿Cerrar sesión?")).toBeInTheDocument();
     expect(screen.getByText("El siguiente necesitará el código.").closest("[data-severity]")).toHaveAttribute(
       "data-severity",
       "warning",

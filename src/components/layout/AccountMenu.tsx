@@ -247,22 +247,22 @@ function BoothSummary({
     <summary
       aria-label={label}
       data-shift={!shift.name ? "unidentified" : ending ? "ending" : "identified"}
-      className={`flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border pr-4 pl-3 text-left [&::-webkit-details-marker]:hidden ${
+      className={`flex h-11 cursor-pointer list-none items-center gap-2.5 rounded-full border pr-4 pl-3.5 text-left [&::-webkit-details-marker]:hidden ${
         warn ? "border-accent-text/60 bg-accent/30" : "border-border bg-surface hover:border-primary"
       }`}
     >
       {!shift.name ? (
-        <WarningTriangleIcon className="h-5 w-5 shrink-0 text-accent-text" />
+        <WarningTriangleIcon className="h-6 w-6 shrink-0 text-accent-text" />
       ) : ending ? (
-        <ClockIcon className="h-5 w-5 shrink-0 text-accent-text" />
+        <ClockIcon className="h-6 w-6 shrink-0 text-accent-text" />
       ) : (
-        <BadgeIcon className="h-5 w-5 shrink-0 text-primary" />
+        <BadgeIcon className="h-6 w-6 shrink-0 text-primary" />
       )}
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="max-w-28 truncate text-sm font-semibold">
           {shift.name ? shift.name.split(" ")[0] : "Sin identificar"}
         </span>
-        <span className="max-w-28 truncate text-xs text-muted">
+        <span className="max-w-28 truncate text-[0.6875rem] text-muted">
           {shift.name && ending ? `hasta ${shift.endsLabel}` : subtitle}
         </span>
       </span>
