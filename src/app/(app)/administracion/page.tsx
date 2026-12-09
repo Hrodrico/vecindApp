@@ -10,6 +10,7 @@ import {
   getEnabledModules,
   getSecureLoginUsage,
 } from "@/lib/data";
+import { adminGroupIds } from "@/lib/admin-groups";
 import { cloudMeters, formatCloudBytes } from "@/lib/cloud-usage";
 import { directoryAccess } from "@/lib/directory";
 import { featureParents, togglePermission } from "@/lib/features";
@@ -18,11 +19,12 @@ import { FREQUENT_REVIEW_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
+import { AdminGroup } from "@/components/admin/AdminGroup";
 import { CloudUsageMeters } from "@/components/admin/CloudUsageMeters";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
-import { ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
 import { setCommitteeEmailAction } from "./actions";
@@ -143,7 +145,7 @@ async function AdminContent() {
         </DismissibleNotice>
       )}
       {dailySections.length > 0 && (
-        <AdminGroup id="dia-a-dia" title="Día a día" sections={dailySections}>
+        <AdminGroup id={adminGroupIds.daily} title="Día a día" sections={dailySections}>
           {showFrequent && (
             <AdminSection id="visitas-frecuentes" title="Visitas frecuentes">
               <AdminLink
@@ -199,7 +201,7 @@ async function AdminContent() {
           )}
         </AdminGroup>
       )}
-      <AdminGroup id="configuracion" title="Configuración" sections={configSections}>
+      <AdminGroup id={adminGroupIds.settings} title="Configuración" sections={configSections}>
         <AdminSection id="modulos" title="Módulos">
           <ModuleToggleList
             items={keys.map((key) => ({
@@ -278,43 +280,6 @@ async function AdminContent() {
         )}
       </AdminGroup>
     </div>
-  );
-}
-
-/**
- * * Grupo de secciones ("Día a día", "Configuración") en una tarjeta que se contrae para pasar rápido al
- * * otro. `<details>` funciona sin JavaScript; cerrado, el resumen dice qué secciones tiene.
- */
-function AdminGroup({
-  id,
-  title,
-  sections,
-  children,
-}: {
-  id: string;
-  title: string;
-  sections: string[];
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id}>
-      <details open className="group/admin rounded-3xl bg-surface">
-        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
-          <span>
-            <h2 id={id} className="text-xl font-bold tracking-tight">
-              {title}
-            </h2>
-            <span className="block text-sm text-muted">{sections.join(" · ")}</span>
-          </span>
-          {/* * Cerrado, el chevron mira hacia abajo; abierto, gira hacia arriba. */}
-          <ChevronDownIcon
-            aria-hidden
-            className="h-6 w-6 shrink-0 transition-transform duration-200 group-open/admin:rotate-180 motion-reduce:transition-none"
-          />
-        </summary>
-        <div className="space-y-8 px-4 pb-6 sm:px-6">{children}</div>
-      </details>
-    </section>
   );
 }
 
