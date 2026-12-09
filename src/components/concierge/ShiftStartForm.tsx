@@ -40,7 +40,7 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
   const [errors, setErrors] = useState<{ conciergeId?: string; pin?: string }>({});
   const current = continueAs ?? roster.find((item) => item.id === selected);
   const prefix = continueAs ? "turno-sigo" : "turno";
-  // * La primera vez (o tras restablecerlo) el PIN que escriba queda como el suyo: exige atención, es una advertencia.
+  // * La primera vez (o tras restablecerlo) el PIN que escriba queda como el suyo: conviene saberlo, es informativo.
   const firstTime = Boolean(current && !current.hasPin);
 
   return (
@@ -101,7 +101,7 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
       )}
 
       {firstTime && (
-        <Alert severity="warning" id={`${prefix}-primera-vez`}>
+        <Alert severity="info" id={`${prefix}-primera-vez`}>
           <span className="font-semibold">Es tu primera vez:</span> el PIN de {pinLength} dígitos que escribas quedará
           como el tuyo. No lo compartas.
         </Alert>
