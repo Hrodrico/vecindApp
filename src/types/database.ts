@@ -37,6 +37,32 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"blocked_people": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"id": string,"person_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"person_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"person_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocked_people_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocked_people_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"communities": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": string,"name": string,"time_zone": string,"updated_at": string,"updated_by": string | null
@@ -943,6 +969,9 @@ isOneToOne: false
                            },
 "current_concierge_shift_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"current_person_blocked":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "current_person_id":
 { Args: Record<PropertyKey, never>; Returns: string

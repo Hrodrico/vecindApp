@@ -32,7 +32,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
   residents: {
     slug: "vecinos",
     label: "Vecinos",
-    tables: ["people", "unit_members", "vehicles", "units", "secure_login"],
+    tables: ["people", "unit_members", "vehicles", "units", "secure_login", "blocked_people"],
   },
   parking: { slug: "estacionamientos", label: "Estacionamientos", tables: ["parking_reservations", "parking_spots"] },
   visitors: {
@@ -116,6 +116,7 @@ const nouns: Record<string, string> = {
   communities: "el condominio",
   community_settings: "la configuración",
   concierges: "al conserje",
+  blocked_people: "a",
   // * No es una tabla: lo registra reset_secure_login() (las tablas de auth no tienen auditoría).
   secure_login: "el ingreso seguro de",
 };
@@ -165,6 +166,7 @@ function verbFor(entry: AuditEntry): string {
   }
   if (entry.table === "visitor_entries" && entry.action === "INSERT") return "registró";
   if (entry.table === "secure_login") return "restableció";
+  if (entry.table === "blocked_people") return entry.action === "DELETE" ? "desbloqueó" : "bloqueó";
   const toggles = toggleChanges(entry);
   if (toggles.on.length > 0 && toggles.off.length === 0) return "encendió";
   if (toggles.off.length > 0 && toggles.on.length === 0) return "apagó";
@@ -190,6 +192,8 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
       return text(data.full_name);
     case "unit_members":
       return join(context.people.get(text(data.person_id)), unit);
+    case "blocked_people":
+      return context.people.get(text(data.person_id)) ?? "";
     case "vehicles":
       return join(formatPlate(text(data.plate)), unit);
     case "parking_reservations":

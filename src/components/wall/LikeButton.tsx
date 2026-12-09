@@ -7,8 +7,8 @@ type Props = {
   postId: string;
   count: number;
   liked: boolean;
-  /** Server Action que recibe `postId` y `liked` ("true" o "false"). */
-  action: (formData: FormData) => Promise<void>;
+  /** Server Action que recibe `postId` y `liked` ("true" o "false"). Sin ella (cuenta bloqueada), solo muestra el número. */
+  action?: (formData: FormData) => Promise<void>;
   /** Más chico, para la tarjeta de la grilla del muro. */
   compact?: boolean;
 };
@@ -19,6 +19,17 @@ type Props = {
  */
 export function LikeButton({ postId, count, liked, action, compact }: Props) {
   const [state, setOptimistic] = useOptimistic({ count, liked });
+  const size = compact ? "h-4 w-4" : "h-6 w-6";
+
+  if (!action) {
+    return (
+      <span className={`inline-flex min-h-11 items-center text-sm ${compact ? "gap-1" : "gap-2 px-3 font-semibold"}`}>
+        <HeartIcon aria-hidden className={`${size} ${liked ? "fill-danger text-danger" : ""}`} />
+        <span className="sr-only">Me gusta:</span>
+        {count}
+      </span>
+    );
+  }
 
   return (
     // * relative z-10: en la tarjeta de la grilla queda sobre el enlace que la cubre, así tocarlo no la abre.
@@ -40,7 +51,7 @@ export function LikeButton({ postId, count, liked, action, compact }: Props) {
         data-liked={state.liked}
         className={`inline-flex min-h-11 items-center rounded-full text-sm transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100 ${compact ? "-mx-2 -my-3 gap-1 px-2" : "gap-2 px-3 font-semibold"}`}
       >
-        <HeartIcon className={`${compact ? "h-4 w-4" : "h-6 w-6"} ${state.liked ? "fill-danger text-danger" : ""}`} />
+        <HeartIcon className={`${size} ${state.liked ? "fill-danger text-danger" : ""}`} />
         {state.count}
       </button>
     </form>

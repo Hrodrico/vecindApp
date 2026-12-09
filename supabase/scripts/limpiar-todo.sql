@@ -47,6 +47,7 @@ truncate table
   public.frequent_visitors,
   public.concierge_pins,
   public.concierges,
+  public.blocked_people,
   public.vehicles,
   public.notification_settings,
   public.unit_members,

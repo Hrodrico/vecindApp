@@ -61,8 +61,8 @@ async function PostContent({ params }: Pick<PageProps<"/muro/[id]">, "params">) 
       post={item}
       headingLevel={1}
       commentMaxLength={MAX_COMMENT}
-      likeAction={setWallLikeAction}
-      commentAction={addWallCommentAction}
+      likeAction={resident.blocked ? undefined : setWallLikeAction}
+      commentAction={resident.blocked ? undefined : addWallCommentAction}
       deleteCommentAction={deleteWallCommentAction}
       deletePostAction={deleteWallPostAction}
       deletePhotosAction={deleteWallPhotosAction}

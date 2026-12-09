@@ -36,8 +36,9 @@ type Props = {
   /** 1 en la página de la publicación (es su título principal); 2 dentro de una lista. */
   headingLevel?: 1 | 2;
   commentMaxLength: number;
-  likeAction: (formData: FormData) => Promise<void>;
-  commentAction: (state: FormState, formData: FormData) => Promise<FormState>;
+  /** Sin estas dos (cuenta bloqueada), no da me gusta ni comenta: solo lee. */
+  likeAction?: (formData: FormData) => Promise<void>;
+  commentAction?: (state: FormState, formData: FormData) => Promise<FormState>;
   /** Reciben `id`. */
   deleteCommentAction: ResultAction;
   deletePostAction: (formData: FormData) => Promise<void>;
@@ -139,12 +140,14 @@ export function WallPostCard({
         </ul>
       )}
 
-      <CommentForm
-        id={`comment-${post.id}`}
-        fields={{ postId: post.id }}
-        maxLength={commentMaxLength}
-        action={commentAction}
-      />
+      {commentAction && (
+        <CommentForm
+          id={`comment-${post.id}`}
+          fields={{ postId: post.id }}
+          maxLength={commentMaxLength}
+          action={commentAction}
+        />
+      )}
     </article>
   );
 }

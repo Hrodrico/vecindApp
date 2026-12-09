@@ -258,3 +258,22 @@ export function canResetSecureLogin(
   if (actor.role === "superadmin") return true;
   return actor.role === "admin" && requiresUnit(target.role);
 }
+
+/**
+ * A quién se puede bloquear: solo a vecinos (vecino, comité, encargado de eventos). Al personal se le da de baja
+ * en Equipo, que también es solo del super administrador. La base repite la regla en guard_blocked_people().
+ */
+export function canBeBlocked(role: ResidentRole): boolean {
+  return requiresUnit(role);
+}
+
+/** Quién bloquea a quién: solo el super administrador (`people:block`), a un vecino y nunca a sí mismo. */
+export function canBlock(
+  actor: { id: string; role: ResidentRole },
+  target: { id: string; role: ResidentRole },
+): boolean {
+  return actor.id !== target.id && can(actor.role, "people:block") && canBeBlocked(target.role);
+}
+
+/** Lo que se le responde a una persona bloqueada que intenta comentar, dar me gusta o apoyar (igual que la base). */
+export const BLOCKED_MESSAGE = "Tu cuenta tiene acceso limitado: no puedes comentar ni reaccionar.";

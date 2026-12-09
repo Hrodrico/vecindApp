@@ -156,6 +156,12 @@ export type DataStore = {
   updateOwnPhone(personId: string, phone: string): Promise<ChangeResult>;
   /** Dar de baja (no ingresa; se conserva su historial) o reactivar. */
   setPersonActive(personId: string, active: boolean): Promise<ChangeResult>;
+  /** Ids de las personas bloqueadas: solo los ve el super administrador (al resto, vacío). */
+  getBlockedPeople(): Promise<string[]>;
+  /** ¿Está bloqueada la persona de la sesión? Con Supabase lo responde la base para la sesión; el id es del modo demo. */
+  isBlocked(personId: string): Promise<boolean>;
+  /** Bloquea o desbloquea a un vecino (solo el super administrador; la base lo exige). */
+  setPersonBlocked(personId: string, blocked: boolean): Promise<ChangeResult>;
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */
   setMembership(personId: string, membership: Membership): Promise<ChangeResult>;
   removeMembership(personId: string, unitId: string): Promise<ChangeResult>;

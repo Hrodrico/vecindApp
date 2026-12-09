@@ -149,6 +149,19 @@ export function setPersonActive(personId: string, active: boolean): Promise<Chan
   return store.setPersonActive(personId, active);
 }
 
+/** Ids de las personas bloqueadas (solo para el super administrador; al resto, vacío). */
+export function getBlockedPeople(): Promise<string[]> {
+  return store.getBlockedPeople();
+}
+
+export function isBlocked(personId: string): Promise<boolean> {
+  return store.isBlocked(personId);
+}
+
+export function setPersonBlocked(personId: string, blocked: boolean): Promise<ChangeResult> {
+  return store.setPersonBlocked(personId, blocked);
+}
+
 export function setMembership(personId: string, membership: Membership): Promise<ChangeResult> {
   return store.setMembership(personId, membership);
 }

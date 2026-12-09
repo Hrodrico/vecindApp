@@ -4,6 +4,7 @@ import type { Person } from "@/types/content";
 import type { FeatureKey } from "@/types/site";
 import {
   canManagePlates,
+  canBlock,
   canResetSecureLogin,
   secureLoginOffNotice,
   secureLoginText,
@@ -251,5 +252,17 @@ describe("ingreso seguro", () => {
     expect(canResetSecureLogin(superadmin, { id: "k", role: "concierge" })).toBe(true);
     expect(canResetSecureLogin(superadmin, superadmin)).toBe(false);
     expect(canResetSecureLogin({ id: "x", role: "committee" }, { id: "v", role: "resident" })).toBe(false);
+  });
+
+  it("solo el super administrador bloquea, solo a vecinos y nunca a sí mismo", () => {
+    const superadmin = { id: "s", role: "superadmin" as const };
+    expect(canBlock(superadmin, { id: "c", role: "committee" })).toBe(true);
+    expect(canBlock(superadmin, { id: "e", role: "events" })).toBe(true);
+    expect(canBlock(superadmin, { id: "v", role: "resident" })).toBe(true);
+    expect(canBlock(superadmin, { id: "a", role: "admin" })).toBe(false);
+    expect(canBlock(superadmin, { id: "k", role: "concierge" })).toBe(false);
+    expect(canBlock(superadmin, superadmin)).toBe(false);
+    expect(canBlock({ id: "a", role: "admin" }, { id: "c", role: "committee" })).toBe(false);
+    expect(canBlock({ id: "c", role: "committee" }, { id: "v", role: "resident" })).toBe(false);
   });
 });

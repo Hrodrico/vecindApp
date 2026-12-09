@@ -46,6 +46,14 @@ describe("auditSentence y auditTarget", () => {
     expect(auditSentence(removed)).toBe("dio de baja la visita frecuente");
   });
 
+  it("redacta el bloqueo y el desbloqueo con el nombre de la persona", () => {
+    const blocked = entry({ table: "blocked_people", action: "INSERT", newData: { person_id: "p1" } });
+    expect(auditSentence(blocked)).toBe("bloqueó a");
+    expect(auditTarget(blocked, context)).toBe("Ana Pérez");
+    const unblocked = entry({ table: "blocked_people", action: "DELETE", oldData: { person_id: "p1" } });
+    expect(auditSentence(unblocked)).toBe("desbloqueó a");
+  });
+
   it("redacta la revisión de un reemplazo en conserjería y nombra al conserje de cada visita", () => {
     const approved = entry({
       table: "concierges",

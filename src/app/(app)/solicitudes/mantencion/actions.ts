@@ -1,5 +1,6 @@
 "use server";
 
+import { BLOCKED_MESSAGE } from "@/lib/residents";
 import { refresh, revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { site } from "@/lib/site";
@@ -213,6 +214,7 @@ export async function updateMaintenanceDetailsAction(_prev: ActionResult, formDa
 export async function supportMaintenanceAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await maintenanceSession();
   if (!session) return off;
+  if (session.resident.blocked) return { status: "error", message: BLOCKED_MESSAGE };
   if (!(await getEnabledFeatures()).maintenanceSupport)
     return { status: "error", message: '"A mí también me pasa" está desactivado por la administración.' };
   const request = await getMaintenanceRequest(field(formData, "id"), maintenanceViewer(session));
@@ -230,6 +232,7 @@ export async function supportMaintenanceAction(_prev: ActionResult, formData: Fo
 export async function commentMaintenanceAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await maintenanceSession();
   if (!session) return off;
+  if (session.resident.blocked) return { status: "error", message: BLOCKED_MESSAGE };
   const viewer = maintenanceViewer(session);
   const request = await getMaintenanceRequest(field(formData, "id"), viewer);
   if (!request) return { status: "error", message: "La solicitud ya no existe." };
