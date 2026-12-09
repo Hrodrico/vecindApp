@@ -59,7 +59,7 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
                 <Image src={photo.src} alt={photo.alt} fill sizes="80px" unoptimized className="object-cover" />
               </span>
               <span className="flex-1 font-semibold">{index === 0 ? "1 · Portada" : index + 1}</span>
-              {/* * Las flechas después de la foto, como en toda lista que se ordena. */}
+              {/* * Foto y posición a la izquierda; las flechas al final de la fila, como en toda lista que se ordena. */}
               <button
                 type="button"
                 onClick={() => move(index, -1)}

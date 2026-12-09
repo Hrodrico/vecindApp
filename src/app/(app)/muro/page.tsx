@@ -15,7 +15,13 @@ import { WallComposer } from "@/components/wall/WallComposer";
 import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingNavigation } from "@/components/ui/PendingNavigation";
 import { WallPostTile } from "@/components/wall/WallPostTile";
-import { discardWallDraftAction, publishWallPostAction, startWallPostAction, uploadWallPhotoAction } from "./actions";
+import {
+  discardWallDraftAction,
+  publishWallPostAction,
+  setWallLikeAction,
+  startWallPostAction,
+  uploadWallPhotoAction,
+} from "./actions";
 import { wallPostTileItems } from "./view";
 import { Skeleton, SkeletonGrid, SkeletonPage } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
@@ -162,7 +168,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
             <ul aria-label="Publicaciones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {wallPostTileItems(posts, tags, now).map((item) => (
                 <li key={item.id}>
-                  <WallPostTile item={item} />
+                  <WallPostTile item={item} likeAction={setWallLikeAction} />
                 </li>
               ))}
             </ul>

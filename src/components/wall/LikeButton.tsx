@@ -9,14 +9,21 @@ type Props = {
   liked: boolean;
   /** Server Action que recibe `postId` y `liked` ("true" o "false"). */
   action: (formData: FormData) => Promise<void>;
+  /** Más chico, para la tarjeta de la grilla del muro. */
+  compact?: boolean;
 };
 
-/** Me gusta con respuesta inmediata: el número cambia al tocar y el servidor confirma después. */
-export function LikeButton({ postId, count, liked, action }: Props) {
+/**
+ * Me gusta con respuesta inmediata: el número cambia al tocar y el servidor confirma después.
+ * El corazón va en rojo si la persona ya le dio me gusta.
+ */
+export function LikeButton({ postId, count, liked, action, compact }: Props) {
   const [state, setOptimistic] = useOptimistic({ count, liked });
 
   return (
+    // * relative z-10: en la tarjeta de la grilla queda sobre el enlace que la cubre, así tocarlo no la abre.
     <form
+      className="relative z-10"
       action={(formData) => {
         startTransition(async () => {
           setOptimistic({ liked: !state.liked, count: state.count + (state.liked ? -1 : 1) });
@@ -30,9 +37,10 @@ export function LikeButton({ postId, count, liked, action }: Props) {
         type="submit"
         aria-pressed={state.liked}
         aria-label={`Me gusta (${state.count})`}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100"
+        data-liked={state.liked}
+        className={`inline-flex min-h-11 items-center rounded-full text-sm transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100 ${compact ? "-mx-2 -my-3 gap-1 px-2" : "gap-2 px-3 font-semibold"}`}
       >
-        <HeartIcon className={`h-6 w-6 ${state.liked ? "fill-primary text-primary" : ""}`} />
+        <HeartIcon className={`${compact ? "h-4 w-4" : "h-6 w-6"} ${state.liked ? "fill-danger text-danger" : ""}`} />
         {state.count}
       </button>
     </form>

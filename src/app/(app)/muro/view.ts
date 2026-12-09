@@ -75,6 +75,7 @@ export function wallPostTileItems(posts: WallPost[], tags: WallTag[], now: Date)
       cover: first ? { src: wallPhotoSrc(first.id), alt: `Foto de ${post.title}`, unoptimized: true } : undefined,
       photoCount: post.photos.length,
       likeCount: post.likeCount,
+      likedByMe: post.likedByMe,
       commentCount: post.comments.length,
     };
   });

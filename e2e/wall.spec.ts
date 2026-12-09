@@ -66,13 +66,19 @@ test.describe("muro", () => {
       await actAs(page, { role: "resident", unitId: unit.id });
       await page.goto("/muro");
       await expect(page.getByText("Nueva publicación")).toHaveCount(0);
+      // * El me gusta se da desde la tarjeta sin abrir la publicación.
+      const tile = page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem").filter({ hasText: title });
+      await tile.getByRole("button", { name: "Me gusta (0)" }).click();
+      await expect(tile.getByRole("button", { name: "Me gusta (1)" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page).toHaveURL(/\/muro$/);
       await page.goto(postUrl);
       const seen = page.getByRole("article", { name: title });
       // * Un vecino no tiene acciones sobre una publicación ajena: no ve el menú ⋮.
       await expect(seen.getByRole("button", { name: /^Opciones de la publicación/ })).toHaveCount(0);
 
-      await seen.getByRole("button", { name: "Me gusta (0)" }).click();
-      await expect(seen.getByRole("button", { name: "Me gusta (1)" })).toHaveAttribute("aria-pressed", "true");
+      // * En la publicación sigue marcado y ahí se quita.
+      await seen.getByRole("button", { name: "Me gusta (1)" }).click();
+      await expect(seen.getByRole("button", { name: "Me gusta (0)" })).toHaveAttribute("aria-pressed", "false");
 
       await seen.getByLabel("Escribe un comentario").fill(`Qué lindo ${tag}`);
       await seen.getByRole("button", { name: "Comentar" }).click();
