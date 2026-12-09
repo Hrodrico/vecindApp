@@ -30,9 +30,11 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   const name = `${concierge!.firstName} ${concierge!.lastName}`;
   await turnOn(page);
 
-  // * Sin nadie identificado, la caseta lo ve en el header y en un aviso, pero puede trabajar.
+  // * Sin nadie de turno, la app abre en el turno; puede seguir sin identificarse y el aviso lo recuerda.
   await actAs(page, { role: "concierge" });
   await page.goto("/");
+  await expect(page).toHaveURL(/\/turno$/);
+  await page.getByRole("button", { name: "Seguir sin identificarme" }).click();
   await expect(page.getByText("Nadie se identificó en la caseta.")).toBeVisible();
   await page
     .getByRole("banner")

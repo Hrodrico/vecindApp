@@ -11,9 +11,17 @@ import {
   startConciergeShift,
   type ConciergeShiftResult,
 } from "@/lib/data";
-import { CONCIERGE_SHIFT_COOKIE, parseConcierge, pinError } from "@/lib/concierges";
+import {
+  CONCIERGE_SHIFT_COOKIE,
+  CONCIERGE_SHIFT_SKIP_COOKIE,
+  nextShiftChange,
+  parseConcierge,
+  pinError,
+  secondsUntil,
+} from "@/lib/concierges";
+import { site } from "@/lib/site";
 import { setFlash } from "@/lib/flash";
-import { getSession } from "@/lib/session";
+import { getNow, getSession } from "@/lib/session";
 import type { ActionResult } from "@/components/ui/action-result";
 import type { ConciergeFormState } from "@/components/concierge/types";
 
@@ -38,7 +46,9 @@ const notBooth = {
 /** Guarda el turno en este equipo y vuelve al inicio (el header muestra quién está de turno). */
 async function openShift(result: ConciergeShiftResult): Promise<ConciergeFormState> {
   if (!result.ok) return { status: "error", message: result.message };
-  (await cookies()).set(CONCIERGE_SHIFT_COOKIE, result.shiftId, {
+  const jar = await cookies();
+  jar.delete(CONCIERGE_SHIFT_SKIP_COOKIE);
+  jar.set(CONCIERGE_SHIFT_COOKIE, result.shiftId, {
     path: "/",
     httpOnly: true,
     sameSite: "lax",
@@ -91,4 +101,21 @@ export async function endShiftAction(): Promise<ActionResult> {
   (await cookies()).delete(CONCIERGE_SHIFT_COOKIE);
   refresh();
   return { status: "success", message: "Turno cerrado: elige quién sigue" };
+}
+
+/**
+ * * "Seguir sin identificarme": una visita no espera. Vuelve al inicio sin abrir turno y la app no lo trae de vuelta
+ * * aquí hasta el próximo cambio de turno (el aviso del header sigue invitando a identificarse).
+ */
+export async function skipShiftAction(): Promise<void> {
+  if (!(await booth())) redirect("/");
+  const [now, { shiftTimes }] = await Promise.all([getNow(), getConciergeSettings()]);
+  (await cookies()).set(CONCIERGE_SHIFT_SKIP_COOKIE, "1", {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: secondsUntil(now, nextShiftChange(now, shiftTimes, site.timeZone)),
+  });
+  redirect("/");
 }

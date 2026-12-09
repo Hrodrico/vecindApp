@@ -1,10 +1,12 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
   getPendingMaintenance,
   getBusySlots,
+  getConciergeShift,
   getEnabledFeatures,
   getEnabledModules,
   getFrequentVisitors,
@@ -13,7 +15,8 @@ import {
   getVisitorEntries,
 } from "@/lib/data";
 import { awaitsReview } from "@/lib/frequent-visitors";
-import { FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
+import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
+import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
 import { spotStatus } from "@/lib/parking";
 import { can, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
@@ -48,6 +51,17 @@ async function HomeContent() {
     getEnabledModules(),
     getEnabledFeatures(),
   ]);
+  /**
+   * * La caseta sin nadie de turno abre la app en el turno: identificarse es lo primero de cada turno. No obliga:
+   * * "Seguir sin identificarme" la deja en el inicio hasta el próximo cambio de turno.
+   */
+  if (
+    resident.role === "concierge" &&
+    features.conciergeShift &&
+    !(await cookies()).has(CONCIERGE_SHIFT_SKIP_COOKIE) &&
+    !(await getConciergeShift())
+  )
+    redirect(CONCIERGE_SHIFT_HREF);
   // * Del resto de las viviendas solo se sabe qué horarios están ocupados (privacidad).
   const [busy, mine] = modules.parking
     ? await Promise.all([getBusySlots(now), unit ? getParkingReservations({ from: now, unitId: unit.id }) : []])

@@ -15,6 +15,8 @@ import type { FeatureKey } from "@/types/site";
 export const CONCIERGE_SHIFT_COOKIE = "concierge_shift";
 /** Cabecera con la que la app envía el turno a la base (la lee current_concierge_shift_id()). */
 export const CONCIERGE_SHIFT_HEADER = "x-concierge-shift";
+/** "Seguir sin identificarme": la caseta no vuelve a ir al turno al abrir la app hasta el próximo cambio de turno. */
+export const CONCIERGE_SHIFT_SKIP_COOKIE = "concierge_shift_skip";
 
 export const PIN_LENGTHS = [4, 6] as const;
 export const DEFAULT_CONCIERGE_SETTINGS: ConciergeSettings = { pinLength: 4, shiftTimes: ["08:00", "20:00"] };
@@ -175,4 +177,9 @@ export function morningFirst(times: string[]): string[] {
   const sorted = [...times].sort();
   const first = sorted.findIndex((time) => time >= "06:00");
   return first <= 0 ? sorted : [...sorted.slice(first), ...sorted.slice(0, first)];
+}
+
+/** Segundos hasta el próximo cambio de turno (al menos uno): lo que dura "Seguir sin identificarme". */
+export function secondsUntil(now: Date, until: Date): number {
+  return Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 1000));
 }

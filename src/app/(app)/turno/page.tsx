@@ -13,7 +13,7 @@ import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BadgeIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
-import { endShiftAction, registerReplacementAction, startShiftAction } from "./actions";
+import { endShiftAction, registerReplacementAction, skipShiftAction, startShiftAction } from "./actions";
 
 export const metadata: Metadata = {
   title: "Turno de conserjería",
@@ -112,6 +112,17 @@ async function ShiftContent() {
           />
         )}
       </section>
+
+      {/* * Una visita no espera: se puede trabajar sin identificarse (queda como "Conserjería"). */}
+      <form action={skipShiftAction} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <button
+          type="submit"
+          className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 hover:shadow-lg active:translate-y-0 active:scale-[0.97] active:shadow-none motion-reduce:transform-none sm:w-auto"
+        >
+          Seguir sin identificarme
+        </button>
+        <p className="text-sm text-muted">Lo que registres quedará como “Conserjería”, sin tu nombre.</p>
+      </form>
 
       <section aria-labelledby="reemplazo" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
         <h2 id="reemplazo" className="text-lg font-semibold">

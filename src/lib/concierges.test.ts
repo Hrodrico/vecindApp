@@ -12,6 +12,7 @@ import {
   shiftRanges,
   sortConcierges,
   titleCaseName,
+  secondsUntil,
 } from "./concierges";
 
 describe("canManageConcierges", () => {
@@ -147,5 +148,13 @@ describe("evenShiftTimes y shiftRanges", () => {
       { start: "20:00", end: "08:00" },
     ]);
     expect(shiftRanges(["08:00"])).toEqual([{ start: "08:00", end: "08:00" }]);
+  });
+});
+
+describe("secondsUntil", () => {
+  it("cuenta los segundos hasta el cambio de turno, al menos uno", () => {
+    const now = new Date("2026-12-09T10:00:00Z");
+    expect(secondsUntil(now, new Date("2026-12-09T11:30:00Z"))).toBe(5400);
+    expect(secondsUntil(now, now)).toBe(1);
   });
 });
