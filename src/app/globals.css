@@ -77,6 +77,8 @@
   --color-border: var(--palette-border);
   --color-danger: var(--palette-danger);
   --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono--font-feature-settings: "zero";
 }
 
 html {

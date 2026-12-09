@@ -77,7 +77,7 @@ export function PinField({
               <span
                 key={index}
                 data-digit
-                className={`flex h-14 w-12 items-center justify-center rounded-xl border-2 bg-background text-2xl font-bold tabular-nums transition max-[380px]:w-10 ${
+                className={`flex h-14 w-12 items-center justify-center rounded-xl border-2 bg-background font-mono text-2xl font-bold tabular-nums transition max-[380px]:w-10 ${
                   focused && index === active ? "border-primary" : error ? "border-danger" : "border-border"
                 }`}
               >

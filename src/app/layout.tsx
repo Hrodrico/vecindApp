@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { Geist } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { site } from "@/lib/site";
-import { adminInitScript } from "@/lib/admin-groups";
+import { panelInitScript } from "@/lib/collapsible-panels";
 import { navInitScript } from "@/lib/navigation";
 import { themeInitScript, themeToCssVars } from "@/lib/theme";
 import "./globals.css";
@@ -14,6 +14,13 @@ import { FLASH_COOKIE } from "@/lib/flash";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+// * Códigos, PIN y patentes: monoespaciada con el cero cruzado, como el código del correo (no se confunde con la O).
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -47,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={site.locale}
       style={themeToCssVars(site.theme, site.themeDark)}
-      className={`${geistSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       // globals.css usa scroll-behavior: smooth; así Next lo desactiva al cambiar de ruta.
       data-scroll-behavior="smooth"
       suppressHydrationWarning
@@ -60,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `${site.themeDark ? themeInitScript : ""}${navInitScript}${adminInitScript}`,
+            __html: `${site.themeDark ? themeInitScript : ""}${navInitScript}${panelInitScript}`,
           }}
         />
       </head>
