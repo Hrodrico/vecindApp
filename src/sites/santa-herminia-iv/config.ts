@@ -83,6 +83,9 @@ export const config: SiteConfig = {
     // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
     conciergeShift: true,
     conciergeCommitteeManage: true,
+    // * La caseta ve el muro y las solicitudes solo si la administración lo enciende; parten apagados.
+    conciergeWall: true,
+    conciergeMaintenance: true,
   },
   labels: {
     parking: "Estacionamientos",

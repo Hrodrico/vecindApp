@@ -7,7 +7,6 @@ import {
   addFrequentVisitorPlate,
   getAdministrationEmails,
   getEnabledFeatures,
-  getEnabledModules,
   getFrequentVisitors,
   getPeople,
   getUnits,
@@ -32,7 +31,7 @@ import { FREQUENT_REVIEW_HREF, FREQUENT_VISITORS_HREF, moduleHrefs } from "@/lib
 import { frequentVisitorEmail, type FrequentVisitorNotice } from "@/lib/notifications";
 import { formatPlate } from "@/lib/plate";
 import { can } from "@/lib/roles";
-import { getSession, type Session } from "@/lib/session";
+import { getSession, type Session, getVisibleModules } from "@/lib/session";
 import type { FrequentVisitor } from "@/types/content";
 import type { ActionResult } from "@/components/ui/action-result";
 import type { FrequentVisitorFormState } from "@/components/visitors/FrequentVisitorForm";
@@ -54,7 +53,7 @@ const field = (formData: FormData, name: string) => String(formData.get(name) ??
 
 /** La sesión, si la sección está encendida (con su módulo). */
 async function frequentSession(): Promise<Session | null> {
-  const [session, modules, features] = await Promise.all([getSession(), getEnabledModules(), getEnabledFeatures()]);
+  const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   return modules.visitors && features.visitorsFrequent ? session : null;
 }
 

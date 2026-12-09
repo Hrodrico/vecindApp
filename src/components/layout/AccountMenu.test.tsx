@@ -1,6 +1,14 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountMenu, initials } from "./AccountMenu";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+afterEach(() => {
+  vi.useRealTimers();
+  refresh.mockClear();
+});
 
 const units = [
   { value: "a", label: "Casa 1" },
@@ -104,11 +112,62 @@ describe("AccountMenu en la caseta", () => {
   });
 
   it("antes de cerrar sesión explica la consecuencia y pide confirmar", () => {
-    render(<AccountMenu {...base} signOutWarning="El siguiente necesitará el código del correo." />);
+    render(
+      <AccountMenu
+        {...base}
+        signOutWarning={{ title: "¿Cerrar sesión?", text: "El siguiente necesitará el código." }}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión", hidden: true }));
-    expect(screen.getByText("El siguiente necesitará el código del correo.")).toBeInTheDocument();
+    expect(screen.getByText("¿Cerrar sesión?")).toBeInTheDocument();
+    expect(screen.getByText("El siguiente necesitará el código.").closest("[data-severity]")).toHaveAttribute(
+      "data-severity",
+      "warning",
+    );
     expect(screen.getByRole("button", { name: "Sí, cerrar sesión", hidden: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar", hidden: true }));
-    expect(screen.queryByText("El siguiente necesitará el código del correo.")).not.toBeInTheDocument();
+    expect(screen.queryByText("El siguiente necesitará el código.")).not.toBeInTheDocument();
+  });
+
+  const shift = { href: "/turno", unidentifiedText: "Quedará como Conserjería." };
+
+  it("el botón muestra a quien está de turno y el menú, hasta qué hora", () => {
+    render(
+      <AccountMenu
+        {...base}
+        finishShiftAction={vi.fn()}
+        shift={{ ...shift, name: "Juan Carlos Pérez", endsLabel: "20:00" }}
+      />,
+    );
+    const summary = screen.getByLabelText("De turno: Juan Carlos Pérez. Cuenta de Conserjería");
+    expect(summary).toHaveTextContent("Juan");
+    expect(summary).toHaveAttribute("data-shift", "identified");
+    expect(screen.getByText("De turno hasta las 20:00")).toBeInTheDocument();
+    expect(screen.getByText("JC")).toBeInTheDocument();
+  });
+
+  it("sin nadie identificado, lo advierte e invita a identificarse", () => {
+    render(<AccountMenu {...base} shift={{ ...shift, name: null }} />);
+    const summary = screen.getByLabelText("Nadie se identificó en la caseta. Cuenta de Conserjería");
+    expect(summary).toHaveTextContent("Sin identificar");
+    expect(summary).toHaveAttribute("data-shift", "unidentified");
+    expect(screen.getByRole("link", { name: "Identificarme", hidden: true })).toHaveAttribute("href", "/turno");
+    expect(screen.getByText("Quedará como Conserjería.")).toBeInTheDocument();
+  });
+
+  it("desde 5 minutos antes avisa a qué hora termina y, al llegar la hora, recarga", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-09T10:57:00Z") });
+    render(
+      <AccountMenu
+        {...base}
+        shift={{ ...shift, name: "Ana Soto", endsAt: "2026-12-09T11:00:00Z", endsLabel: "08:00" }}
+      />,
+    );
+    const summary = screen.getByLabelText("De turno: Ana Soto, hasta las 08:00. Cuenta de Conserjería");
+    expect(summary).toHaveTextContent("hasta 08:00");
+    expect(summary).toHaveAttribute("data-shift", "ending");
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(3 * 60_000));
+    expect(refresh).toHaveBeenCalled();
   });
 });

@@ -12,7 +12,6 @@ import {
   createMaintenanceRequest,
   editOwnMaintenance,
   getEnabledFeatures,
-  getEnabledModules,
   getAdministrationEmails,
   getMaintenanceReporterEmail,
   getMaintenanceRequest,
@@ -36,7 +35,7 @@ import {
 import { maintenanceEmail, type MaintenanceNotice } from "@/lib/notifications";
 import { nextPhotoSortOrder, readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
-import { getSession, type Session } from "@/lib/session";
+import { getSession, type Session, getVisibleModules } from "@/lib/session";
 import type { MaintenancePriority, MaintenanceRequest, MaintenanceScope } from "@/types/content";
 import type { ActionResult } from "@/components/ui/action-result";
 import { MAINTENANCE_HREF, maintenanceHref, maintenanceViewer, placeLabel, reportableUnitIds } from "./view";
@@ -50,7 +49,7 @@ const off = { status: "error", message: "Mantención está desactivada por la ad
 const forbidden = { status: "error", message: "Tu perfil no puede gestionar mantención." } as const;
 
 async function maintenanceSession(): Promise<Session | null> {
-  const [session, modules] = await Promise.all([getSession(), getEnabledModules()]);
+  const [session, modules] = await Promise.all([getSession(), getVisibleModules()]);
   return modules.maintenance ? session : null;
 }
 

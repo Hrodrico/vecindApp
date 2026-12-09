@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getWallPosts, getWallTags } from "@/lib/data";
+import { getWallPosts, getWallTags } from "@/lib/data";
 import { ADMIN_HREF, moduleHrefs, UPCOMING_EVENT_HREF, WALL_TAGS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { pageCount, parsePage } from "@/lib/pagination";
 import { MAX_BODY, MAX_TITLE } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
@@ -52,7 +52,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
   const [{ resident }, now, modules, params] = await Promise.all([
     getSession(),
     getNow(),
-    getEnabledModules(),
+    getVisibleModules(),
     searchParams,
   ]);
   if (!modules.wall) {

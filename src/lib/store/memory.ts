@@ -1304,10 +1304,13 @@ export const memoryStore: DataStore = {
     const post = store.wall.posts.find((p) => p.id === postId);
     if (!post || post.publishedAt) return;
     post.publishedAt = new Date().toISOString();
-    // * Como notify_wall_post(): a todos, salvo quien publica y quien silenció el muro.
+    // * Como notify_wall_post(): a todos, salvo quien publica, quien silenció el muro y la caseta si no ve el muro.
+    const booth = store.enabledToggles.includes("conciergeWall");
     if (post.notify !== false)
       notifyPeople(
-        store.people.filter((p) => p.active && !store.wallMuted.includes(p.id)).map((p) => p.id),
+        store.people
+          .filter((p) => p.active && !store.wallMuted.includes(p.id) && (booth || p.role !== "concierge"))
+          .map((p) => p.id),
         { kind: "wall-post", postId, title: post.title, authorName: post.author.name },
         post.author.id,
       );

@@ -8,7 +8,6 @@ import { site } from "@/lib/site";
 import {
   getConciergeNames,
   getEnabledFeatures,
-  getEnabledModules,
   getFrequentVisitors,
   getParkingReservations,
   getUnits,
@@ -19,7 +18,7 @@ import { frequentRelationLabels, frequentVisitorName } from "@/lib/frequent-visi
 import { startOfLocalDay } from "@/lib/datetime";
 import { ADMIN_HREF, FREQUENT_VISITORS_HREF, VISITOR_HISTORY_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import {
   MAX_VISITOR_NOTE,
   visitorKindAllowsUnidentified,
@@ -74,7 +73,7 @@ async function VisitorsContent() {
   const [{ resident, unit }, now, modules, features] = await Promise.all([
     getSession(),
     getNow(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
   ]);
   if (!modules.visitors) {

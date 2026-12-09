@@ -9,7 +9,6 @@ import {
   getBusySlots,
   getConciergeShift,
   getEnabledFeatures,
-  getEnabledModules,
   getFrequentVisitors,
   getParkingReservations,
   getUpcomingEvents,
@@ -21,7 +20,7 @@ import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
 import { spotStatus } from "@/lib/parking";
 import { can } from "@/lib/roles";
 import { roleLabel } from "@/lib/booth-terms";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { BadgeIcon, ChevronRightIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
@@ -51,7 +50,7 @@ async function HomeContent() {
   const [{ resident, unit }, now, modules, features, term] = await Promise.all([
     getSession(),
     getNow(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
     getBoothTerm(),
   ]);

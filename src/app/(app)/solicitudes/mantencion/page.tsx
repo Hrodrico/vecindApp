@@ -3,12 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getMaintenanceRequests, getUnits } from "@/lib/data";
+import { getMaintenanceRequests, getUnits } from "@/lib/data";
 import { maintenanceFilters, parseMaintenanceParams, scopeFilters, type MaintenanceFilter } from "@/lib/maintenance";
 import { ADMIN_HREF } from "@/lib/navigation";
 import { pageCount, parsePage } from "@/lib/pagination";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { MaintenanceList } from "@/components/maintenance/MaintenanceList";
 import { Pagination } from "@/components/ui/Pagination";
@@ -63,7 +63,7 @@ const chip = (active: boolean) =>
 async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes/mantencion">, "searchParams">) {
   const [session, modules, params, now] = await Promise.all([
     getSession(),
-    getEnabledModules(),
+    getVisibleModules(),
     searchParams,
     getNow(),
   ]);

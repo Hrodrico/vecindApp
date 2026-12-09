@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBusySlots, getEnabledModules, getParkingReservations, getBoothTerm } from "@/lib/data";
+import { getBusySlots, getParkingReservations, getBoothTerm } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
 import { currentForUnit } from "@/lib/parking";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { boothText, roleLabel } from "@/lib/booth-terms";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
@@ -50,7 +50,7 @@ async function ParkingContent() {
   const [{ resident, unit }, now, modules, term] = await Promise.all([
     getSession(),
     getNow(),
-    getEnabledModules(),
+    getVisibleModules(),
     getBoothTerm(),
   ]);
   // * Sin vivienda no se reserva: el personal trabaja en la ocupación (la navegación ya lo lleva ahí).

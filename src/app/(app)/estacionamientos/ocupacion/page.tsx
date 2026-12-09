@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getParkingReservations, getResidents, getUnits } from "@/lib/data";
+import { getParkingReservations, getResidents, getUnits } from "@/lib/data";
 import { startOfLocalDay } from "@/lib/datetime";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { AllReservationsList } from "@/components/parking/AllReservationsList";
 import { SpotGrid } from "@/components/parking/SpotGrid";
@@ -36,7 +36,7 @@ export default function ParkingOccupancyPage() {
 }
 
 async function OccupancyContent() {
-  const [{ resident }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  const [{ resident }, now, modules] = await Promise.all([getSession(), getNow(), getVisibleModules()]);
   // * Muestra nombres y viviendas de todos: solo conserjería, administración y super administrador.
   if (!can(resident.role, "parking:view-all")) notFound();
   if (!modules.parking) {

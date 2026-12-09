@@ -36,6 +36,17 @@ const outlineButton =
  * Conserje de la caseta para la gestión: su estado y su PIN (nunca el PIN mismo). Un reemplazo pendiente se
  * aprueba o rechaza aquí; el resto, desde su menú ⋮.
  */
+/**
+ * * Estado con su color: pendiente en el acento (espera respuesta); dado de baja o rechazado en rojo, con borde y
+ * * texto como la marca "Bloqueado" de los vecinos (ya no trabaja en la caseta).
+ */
+const statusClass: Record<ConciergeItem["status"], string> = {
+  approved: "bg-surface",
+  pending: "bg-accent text-accent-foreground",
+  rejected: "border border-danger text-danger",
+  inactive: "border border-danger text-danger",
+};
+
 export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAction, resetPinAction }: Props) {
   const active = concierge.status === "approved" || concierge.status === "pending";
   const actions: MenuAction[] = [
@@ -107,9 +118,7 @@ export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAc
         <p className="text-sm">
           <span
             data-status={concierge.status}
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-              concierge.status === "pending" ? "bg-accent text-accent-foreground" : "bg-surface"
-            }`}
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClass[concierge.status]}`}
           >
             {concierge.statusLabel}
           </span>

@@ -2,28 +2,20 @@ import { Suspense, type ReactNode } from "react";
 import { localTime } from "@/lib/datetime";
 import { compactName } from "@/lib/site-name";
 import { site } from "@/lib/site";
-import {
-  getBoothTerm,
-  getConciergeShift,
-  getEnabledFeatures,
-  getEnabledModules,
-  getNotifications,
-  getUnits,
-} from "@/lib/data";
+import { getBoothTerm, getConciergeShift, getEnabledFeatures, getNotifications, getUnits } from "@/lib/data";
 import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
 import { buildNavigation, CONCIERGE_SHIFT_HREF, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
 import { can, isStaff, roles } from "@/lib/roles";
-import { boothText, roleLabel } from "@/lib/booth-terms";
-import { demoMode, getNow, getSession } from "@/lib/session";
+import { boothText, roleLabel, type BoothTerm } from "@/lib/booth-terms";
+import { demoMode, getNow, getSession, getVisibleModules } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
 import { HiddenOnPaths } from "@/components/layout/HiddenOnPaths";
 import { NavCollapseToggle } from "@/components/layout/NavCollapseToggle";
-import { AccountMenu } from "@/components/layout/AccountMenu";
+import { AccountMenu, type BoothShift } from "@/components/layout/AccountMenu";
 import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
-import { ShiftChip } from "@/components/concierge/ShiftChip";
 import { ShiftNotice } from "@/components/concierge/ShiftNotice";
 import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 import { markAllNotificationsReadAction, openNotificationAction } from "./notificaciones/actions";
@@ -81,11 +73,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         actions={
           // * Leen la sesión: cada uno en su propio Suspense para no frenar el resto.
           <>
-            {/* * En el turno sobran: la pantalla ya dice quién está y lo único que importa es identificarse. */}
+            {/* * En el turno sobra: lo único que importa es identificarse. */}
             <WithoutFocus>
-              <Suspense fallback={null}>
-                <Shift slot="chip" />
-              </Suspense>
               <Suspense fallback={<span className="h-9 w-9" />}>
                 <Bell />
               </Suspense>
@@ -111,7 +100,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         {/* * En celular, espacio al final para que la barra inferior no tape el contenido. */}
         <main id="contenido" className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12">
           <Suspense fallback={null}>
-            <Shift slot="notice" />
+            <ShiftReminder />
           </Suspense>
           {children}
         </main>
@@ -147,7 +136,7 @@ function Navigation({ variant }: { variant: Variant }) {
 }
 
 async function SessionNavigation({ variant }: { variant: Variant }) {
-  const [{ resident, unit }, modules] = await Promise.all([getSession(), getEnabledModules()]);
+  const [{ resident, unit }, modules] = await Promise.all([getSession(), getVisibleModules()]);
   const items = buildNavigation(
     { ...site, modules },
     {
@@ -160,23 +149,13 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
 }
 
 /**
- * * Conserje de turno, solo para la cuenta de conserjería con el interruptor encendido: en el header, quién está de
- * * turno (o que nadie se identificó) y, sin nadie, un aviso sobre el contenido.
+ * * Conserje de turno, solo para la cuenta de conserjería con el interruptor encendido: sin nadie identificado, un
+ * * aviso sobre el contenido (quién está de turno lo dice el botón de la cuenta).
  */
-async function Shift({ slot }: { slot: "chip" | "notice" }) {
+async function ShiftReminder() {
   const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
   if (resident.role !== "concierge" || !features.conciergeShift) return null;
-  const [shift, term] = await Promise.all([getConciergeShift(), getBoothTerm()]);
-  if (slot === "chip")
-    return (
-      <ShiftChip
-        href={CONCIERGE_SHIFT_HREF}
-        name={shift?.name ?? null}
-        endsAt={shift?.endsAt}
-        endsLabel={shift ? localTime(new Date(shift.endsAt), site.timeZone) : undefined}
-        term={term}
-      />
-    );
+  const shift = await getConciergeShift();
   // * ShiftNotice lee la URL (usePathname): va en su propio Suspense, como la navegación.
   return shift ? null : (
     <Suspense fallback={null}>
@@ -205,8 +184,22 @@ async function Bell() {
   );
 }
 
+/** Quién está de turno, para el botón de la cuenta de la caseta (solo con el conserje de turno encendido). */
+async function boothShift(role: string, term: BoothTerm): Promise<BoothShift | undefined> {
+  if (role !== "concierge" || !(await getEnabledFeatures()).conciergeShift) return undefined;
+  const shift = await getConciergeShift();
+  return {
+    name: shift?.name ?? null,
+    endsAt: shift?.endsAt,
+    endsLabel: shift ? localTime(new Date(shift.endsAt), site.timeZone) : undefined,
+    href: CONCIERGE_SHIFT_HREF,
+    unidentifiedText: boothText("Lo que registres quedará como “Conserjería”, sin tu nombre.", term),
+  };
+}
+
 async function DemoSwitcher() {
   const [{ resident, unit }, units, term] = await Promise.all([getSession(), getUnits(), getBoothTerm()]);
+  const shift = await boothShift(resident.role, term);
   return (
     <DemoProfileSwitcher
       units={units.map(({ id, label }) => ({ value: id, label }))}
@@ -217,18 +210,15 @@ async function DemoSwitcher() {
       action={setDemoProfileAction}
       profileHref={PROFILE_HREF}
       themeToggle={Boolean(site.themeDark)}
+      shift={shift}
     />
   );
 }
 
 async function Account() {
-  const [{ resident, unit, units }, features, term] = await Promise.all([
-    getSession(),
-    getEnabledFeatures(),
-    getBoothTerm(),
-  ]);
+  const [{ resident, unit, units }, term] = await Promise.all([getSession(), getBoothTerm()]);
   const booth = resident.role === "concierge";
-  const shift = booth && features.conciergeShift ? await getConciergeShift() : null;
+  const shift = await boothShift(resident.role, term);
   return (
     <AccountMenu
       name={resident.name}
@@ -237,15 +227,19 @@ async function Account() {
       currentUnitId={unit?.id}
       unitAction={setActiveUnitAction}
       signOutAction={signOutAction}
-      finishShiftAction={shift ? finishShiftAction : undefined}
+      finishShiftAction={shift?.name ? finishShiftAction : undefined}
+      shift={shift}
       signOutWarning={
         booth
-          ? boothText(
-              `Es la cuenta de la caseta: el siguiente conserje necesitará el código del correo para entrar.${
-                shift ? " Para irte, usa “Terminar mi turno”." : ""
-              }`,
-              term,
-            )
+          ? {
+              title: "¿Cerrar sesión?",
+              text: boothText(
+                `El siguiente conserje necesitará el código del correo de la caseta para entrar.${
+                  shift?.name ? " Si solo te vas, usa “Terminar mi turno”." : ""
+                }`,
+                term,
+              ),
+            }
           : undefined
       }
       profileHref={PROFILE_HREF}

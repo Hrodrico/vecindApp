@@ -4,18 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import {
-  getEnabledFeatures,
-  getEnabledModules,
-  getFrequentVisitorLimit,
-  getFrequentVisitors,
-  getUnits,
-  getBoothTerm,
-} from "@/lib/data";
+import { getEnabledFeatures, getFrequentVisitorLimit, getFrequentVisitors, getUnits, getBoothTerm } from "@/lib/data";
 import { awaitsReview, MAX_FREQUENT_PLATES, MAX_REVIEW_NOTE } from "@/lib/frequent-visitors";
 import { ADMIN_HREF, FREQUENT_VISITORS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
-import { getSession } from "@/lib/session";
+import { getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { FrequentLimitForm } from "@/components/visitors/FrequentLimitForm";
 import { FrequentVisitorCard } from "@/components/visitors/FrequentVisitorCard";
@@ -54,7 +47,7 @@ export default function FrequentReviewPage() {
 async function ReviewContent() {
   const [{ resident }, modules, features] = await Promise.all([
     getSession(),
-    getEnabledModules(),
+    getVisibleModules(),
     getEnabledFeatures(),
   ]);
   if (!can(resident.role, "frequent-visitors:review")) notFound();

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getWallTagUsage, getWallTags } from "@/lib/data";
+import { getWallTagUsage, getWallTags } from "@/lib/data";
 import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
-import { getSession } from "@/lib/session";
+import { getSession, getVisibleModules } from "@/lib/session";
 import { MAX_TAG } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
 import { TagManager } from "@/components/wall/TagManager";
@@ -39,7 +39,7 @@ export default function WallTagsPage() {
 }
 
 async function TagsContent() {
-  const [{ resident }, modules] = await Promise.all([getSession(), getEnabledModules()]);
+  const [{ resident }, modules] = await Promise.all([getSession(), getVisibleModules()]);
   if (!modules.wall || !can(resident.role, "wall:publish")) notFound();
   const [tags, usage] = await Promise.all([getWallTags(), getWallTagUsage()]);
 

@@ -144,6 +144,22 @@ test.describe("ocupación de estacionamientos", () => {
     await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
   });
 
+  test("conserjería no ve el muro ni las solicitudes hasta que la administración lo enciende", async ({ page }) => {
+    // ! Solo se prueba apagado (como parte): encenderlo cambiaría lo que ve el otro proyecto en paralelo.
+    await actAs(page, { role: "concierge" });
+    await page.goto("/estacionamientos/ocupacion");
+    const navigation = page.getByRole("navigation", { name: "Principal" }).first();
+    await expect(navigation.getByRole("link", { name: config.labels.parking })).toBeAttached();
+    for (const key of ["wall", "maintenance"] as const) {
+      if (!config.modules[key]) continue;
+      await expect(page.getByRole("link", { name: config.labels[key], exact: true })).toHaveCount(0);
+    }
+    if (config.modules.wall) {
+      await page.goto("/muro");
+      await expect(page.getByText("El muro está desactivado por la administración.")).toBeVisible();
+    }
+  });
+
   test("el super administrador con vivienda reserva y además llega a la ocupación", async ({ page }, testInfo) => {
     const { unit } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "superadmin", unitId: unit.id });

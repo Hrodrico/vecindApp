@@ -13,7 +13,6 @@ import {
   findLastVisitor,
   getBusySlots,
   getEnabledFeatures,
-  getEnabledModules,
   getFrequentVisitors,
   getParkingReservations,
   getResidents,
@@ -59,6 +58,7 @@ import {
   demoMode,
   getSession,
   LOGIN_PATH,
+  getVisibleModules,
 } from "@/lib/session";
 import type { ActionResult } from "@/components/ui/action-result";
 import { toggleLabel } from "./administracion/toggles";
@@ -78,7 +78,7 @@ export async function reserveParkingAction(
 ): Promise<ReservationFormState> {
   const { resident, unit } = await getSession();
   if (!unit) return { status: "error", message: "Las reservas son por vivienda y tu perfil no tiene una asignada." };
-  if (!(await getEnabledModules()).parking) {
+  if (!(await getVisibleModules()).parking) {
     return { status: "error", message: "Las reservas de estacionamientos están desactivadas por la administración." };
   }
   const now = new Date();
@@ -148,7 +148,7 @@ export async function staffReservationAction(
   const { resident } = await getSession();
   if (!can(resident.role, "parking:cancel-any"))
     return { status: "error", message: "Tu perfil no puede cancelar reservas de otras viviendas." };
-  if (!(await getEnabledModules()).parking) {
+  if (!(await getVisibleModules()).parking) {
     return { status: "error", message: "Las reservas de estacionamientos están desactivadas por la administración." };
   }
   const now = new Date();
@@ -196,7 +196,7 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
   const { resident } = await getSession();
   if (!can(resident.role, "visitors:manage"))
     return { status: "error", message: "Tu perfil no puede registrar visitas." };
-  if (!(await getEnabledModules()).visitors) {
+  if (!(await getVisibleModules()).visitors) {
     return { status: "error", message: "El registro de visitas está desactivado por la administración." };
   }
   const field = (name: string) => String(formData.get(name) ?? "");
@@ -346,7 +346,7 @@ export async function extendVisitorStayAction(_prev: VisitorExitState, formData:
   const { resident } = await getSession();
   if (!can(resident.role, "visitors:manage"))
     return { status: "error", message: "Tu perfil no puede extender plazos." };
-  if (!(await getEnabledModules()).visitors) {
+  if (!(await getVisibleModules()).visitors) {
     return { status: "error", message: "El registro de visitas está desactivado por la administración." };
   }
   const hours = Number(formData.get("hours"));

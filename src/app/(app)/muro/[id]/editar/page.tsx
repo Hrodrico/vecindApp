@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getWallPost, getWallTags } from "@/lib/data";
+import { getWallPost, getWallTags } from "@/lib/data";
 import { can } from "@/lib/roles";
-import { getSession } from "@/lib/session";
+import { getSession, getVisibleModules } from "@/lib/session";
 import { MAX_BODY, MAX_TITLE } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
 import { WallPostEditForm } from "@/components/wall/WallPostEditForm";
@@ -36,7 +36,7 @@ export default function EditWallPostPage({ params }: PageProps<"/muro/[id]/edita
 }
 
 async function EditContent({ params }: Pick<PageProps<"/muro/[id]/editar">, "params">) {
-  const [{ id }, { resident }, modules] = await Promise.all([params, getSession(), getEnabledModules()]);
+  const [{ id }, { resident }, modules] = await Promise.all([params, getSession(), getVisibleModules()]);
   if (!modules.wall || !can(resident.role, "wall:publish")) notFound();
   const [post, tags] = await Promise.all([getWallPost(id, resident.id), getWallTags()]);
   if (!post || post.author.id !== resident.id) notFound();

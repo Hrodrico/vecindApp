@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isContractedToggle, isOptInToggle, resolveToggles, togglePermission } from "./features";
+import { isContractedToggle, isOptInToggle, resolveToggles, togglePermission, visibleModules } from "./features";
 
 const contracted = {
   modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
@@ -19,6 +19,8 @@ const contracted = {
     emailNotices: true,
     conciergeShift: true,
     conciergeCommitteeManage: true,
+    conciergeWall: true,
+    conciergeMaintenance: true,
   },
 };
 
@@ -42,6 +44,8 @@ describe("resolveToggles", () => {
         emailNotices: true,
         conciergeShift: false,
         conciergeCommitteeManage: false,
+        conciergeWall: false,
+        conciergeMaintenance: false,
       },
     });
   });
@@ -69,6 +73,8 @@ describe("resolveToggles", () => {
       emailNotices: true,
       conciergeShift: false,
       conciergeCommitteeManage: false,
+      conciergeWall: false,
+      conciergeMaintenance: false,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
     expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
@@ -162,5 +168,34 @@ describe("isContractedToggle", () => {
       ),
     ).toBe(false);
     expect(isContractedToggle(contracted, "toString")).toBe(false);
+  });
+});
+
+describe("visibleModules", () => {
+  const all = resolveToggles(contracted, []);
+
+  it("la caseta no ve el muro ni las solicitudes hasta que la administración lo enciende", () => {
+    expect(isOptInToggle("conciergeWall")).toBe(true);
+    expect(isOptInToggle("conciergeMaintenance")).toBe(true);
+    expect(togglePermission("conciergeWall")).toBe("residents:manage");
+    expect(visibleModules("concierge", all)).toEqual({
+      parking: true,
+      wall: false,
+      visitors: true,
+      community: true,
+      maintenance: false,
+    });
+    const on = resolveToggles(contracted, [], ["conciergeWall", "conciergeMaintenance"]);
+    expect(visibleModules("concierge", on)).toMatchObject({ wall: true, maintenance: true });
+  });
+
+  it("al resto le muestra los módulos encendidos", () => {
+    for (const role of ["resident", "committee", "admin", "superadmin"] as const)
+      expect(visibleModules(role, all)).toEqual(all.modules);
+  });
+
+  it("apagar el módulo lo apaga también para la caseta", () => {
+    const off = resolveToggles(contracted, ["wall"], ["conciergeWall"]);
+    expect(visibleModules("concierge", off).wall).toBe(false);
   });
 });
