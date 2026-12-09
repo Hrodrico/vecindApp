@@ -2,10 +2,11 @@
 -- ! Se ejecuta a mano en el SQL Editor (nunca va en supabase/migrations). Antes, respalda la base.
 --
 -- * Borra: reservas y su historial mensual, visitas, muro (publicaciones, fotos, me gusta, comentarios),
--- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos) y
--- * la auditoría.
+-- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos),
+-- * notificaciones, turnos de conserjería y la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
--- * estacionamientos, directorio, etiquetas del muro y visitas frecuentes (el libro de conserjería).
+-- * estacionamientos, directorio, etiquetas del muro, visitas frecuentes (el libro de conserjería) y los
+-- * conserjes de la caseta con su PIN.
 -- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall` y
 -- * `maintenance` en el panel de Supabase (Storage → bucket → Empty bucket).
 -- * Uso: tras pruebas con datos de ejemplo, o al partir de cero con los mismos vecinos.
@@ -40,6 +41,7 @@ truncate table
   public.maintenance_updates,
   public.maintenance_requests,
   public.notifications,
+  public.concierge_shifts,
   public.audit_log;
 
 commit;
