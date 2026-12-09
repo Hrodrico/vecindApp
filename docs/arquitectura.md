@@ -77,7 +77,7 @@ src/app/            Rutas, layouts, metadatos y Server Actions. Único lugar que
 src/proxy.ts        Renueva la sesión de Supabase en cada petición (no protege rutas: eso lo hace getSession()).
   manifest.ts, icon.tsx, apple-icon.tsx   PWA instalable (ícono generado con los colores del tema).
 src/components/
-  layout/           AppHeader, NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), DemoProfileSwitcher, AccountMenu, Container
+  layout/           AppHeader (con HeaderName: el nombre más largo que cabe, "Santa Herminia IV", "SH IV" de `compactName()` en `lib/site-name.ts` o solo el símbolo), NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), DemoProfileSwitcher, AccountMenu, Container
   auth/             LoginForm, CodeInput (código en 6 casillas: un solo campo transparente encima, para pegar y autocompletar; con "Pegar código", que lee lo copiado)
   parking/          SpotGrid, ReservationForm, ReservationList, AllReservationsList
   admin/            AdminGroup, ModuleToggleList, CommitteeEmailForm

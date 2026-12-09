@@ -20,6 +20,8 @@ type Props = {
   error?: string;
   /** Nombre del ojo; distinto en cada campo si hay dos (ej: "Mostrar el PIN repetido"). */
   revealLabel?: string;
+  /** Centrado (pantalla del turno); a la izquierda dentro de un formulario. */
+  centered?: boolean;
 };
 
 /** Cuánto se ve el PIN al tocar el ojo: lo justo para revisarlo, sin que quede a la vista en la caseta. */
@@ -42,6 +44,7 @@ export function PinField({
   hint,
   error,
   revealLabel = "Mostrar el PIN",
+  centered = false,
 }: Props) {
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -58,11 +61,13 @@ export function PinField({
   const active = Math.min(value.length, length - 1);
 
   return (
-    <div>
+    <div className={centered ? "flex flex-col items-center text-center" : undefined}>
       <label htmlFor={id} className="mb-1 block text-sm font-semibold">
         {label}
       </label>
+      {/* * Centrado, el ojo queda a la derecha sin correr las casillas: un espacio igual a la izquierda. */}
       <div className="flex items-center gap-2">
+        {centered && <span aria-hidden className="w-11 shrink-0 max-[380px]:hidden" />}
         <div className="relative">
           <div aria-hidden className="flex gap-2">
             {Array.from({ length }, (_, index) => (

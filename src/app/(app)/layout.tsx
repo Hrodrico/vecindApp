@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { localTime } from "@/lib/datetime";
+import { compactName } from "@/lib/site-name";
 import { site } from "@/lib/site";
 import { getConciergeShift, getEnabledFeatures, getEnabledModules, getNotifications, getUnits } from "@/lib/data";
 import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
@@ -60,6 +61,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <AppHeader
         name={site.name}
         shortName={site.shortName}
+        compactName={compactName(site.shortName)}
         logo={site.branding.logo}
         logoDark={site.themeDark ? site.branding.logoDark : undefined}
         mark={site.branding.mark}
