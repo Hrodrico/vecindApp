@@ -130,6 +130,93 @@ const demoSignIns = (): Record<string, string> =>
     }),
   );
 
+/**
+ * * Notificaciones de ejemplo para la demo: cada perfil del panel "Demo" ve algunas al entrar, armadas con los
+ * * datos ficticios (solicitudes, viviendas, estacionamientos), así lo que avisan existe. Unas leídas y otras no.
+ */
+function demoNotifications(): StoredNotification[] {
+  const now = Date.now();
+  const hour = 3_600_000;
+  const list: StoredNotification[] = [];
+  const add = (personId: string, hoursAgo: number, read: boolean, data: NotificationData) => {
+    const createdAt = new Date(now - hoursAgo * hour).toISOString();
+    list.push({ ...data, id: `demo-aviso-${list.length + 1}`, personId, createdAt, readAt: read ? createdAt : null });
+  };
+  const byEmail = (email: string) => demo.residents.find((resident) => resident.email === email);
+  const labelOf = (unitId?: string) => demo.units.find((unit) => unit.id === unitId)?.label ?? null;
+
+  // * A quien reportó cada solicitud: su estado o la respuesta de la gestión.
+  (demo.maintenance ?? []).forEach((request, i) => {
+    const reporter = byEmail(request.reporterEmail);
+    if (!reporter) return;
+    const requestId = `mantencion-${i + 1}`;
+    if (request.status === "open")
+      add(reporter.id, 2 + i, false, {
+        kind: "maintenance-reply",
+        requestId,
+        title: request.title,
+        message: "Ya le avisamos al proveedor: pasa esta semana.",
+      });
+    else
+      add(reporter.id, 5 + i, false, {
+        kind: "maintenance-status",
+        requestId,
+        title: request.title,
+        status: request.status,
+        note: request.status === "resolved" ? "Quedó funcionando." : null,
+      });
+  });
+
+  // * Las urgentes, a la administración.
+  const urgent = (demo.maintenance ?? []).flatMap((request, i) =>
+    request.priority === "urgent" ? [{ request, requestId: `mantencion-${i + 1}` }] : [],
+  );
+  const spot = config.parking.spots[config.parking.spots.length - 1];
+  const tomorrow = Math.ceil(now / hour) * hour + 24 * hour;
+
+  for (const person of demo.residents) {
+    if (person.unitId) {
+      if (spot)
+        add(person.id, 3, false, {
+          kind: "reservation-cancelled",
+          spotId: spot.id,
+          startsAt: new Date(tomorrow).toISOString(),
+          endsAt: new Date(tomorrow + 2 * hour).toISOString(),
+        });
+      add(person.id, 50, true, {
+        kind: "frequent-reviewed",
+        unitLabel: labelOf(person.unitId) ?? "",
+        visitorName: "Visita demo",
+        approved: true,
+        note: null,
+      });
+    }
+    if (person.role === "admin") {
+      const unit = demo.units[2];
+      const neighbor = demo.residents.find((resident) => resident.unitId === demo.units[3]?.id);
+      urgent.forEach(({ request, requestId }, i) =>
+        add(person.id, 1 + i * 30, i > 0, {
+          kind: "maintenance-urgent",
+          requestId,
+          title: request.title,
+          unitLabel: request.scope === "unit" ? labelOf(request.unitId) : null,
+        }),
+      );
+      if (unit)
+        add(person.id, 4, false, { kind: "frequent-requested", unitLabel: unit.label, visitorName: "Visita demo" });
+      if (neighbor)
+        add(person.id, 26, true, {
+          kind: "contact-change",
+          personName: neighbor.name,
+          unitLabel: labelOf(neighbor.unitId),
+          change: "phone",
+          value: "9 0000 0004",
+        });
+    }
+  }
+  return list;
+}
+
 /** Solicitudes de demo.ts, con quien reportó buscado por su correo. */
 const emptyMaintenance = (): Store["maintenance"] => ({
   requests: (demo.maintenance ?? []).map(({ reporterEmail, ...request }, i) => {
@@ -213,7 +300,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   vehicles: demoVehicles(),
   signIns: demoSignIns(),
   maintenance: emptyMaintenance(),
-  notifications: [],
+  notifications: demoNotifications(),
   wallMuted: [],
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
@@ -227,7 +314,7 @@ store.vehicles ??= demoVehicles();
 store.signIns ??= demoSignIns();
 store.maintenance ??= emptyMaintenance();
 store.enabledToggles ??= [];
-store.notifications ??= [];
+store.notifications ??= demoNotifications();
 store.wallMuted ??= [];
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
@@ -1389,6 +1476,6 @@ export function resetMemoryStore() {
   store.people = demoPeople();
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();
-  store.notifications = [];
+  store.notifications = demoNotifications();
   store.wallMuted = [];
 }
