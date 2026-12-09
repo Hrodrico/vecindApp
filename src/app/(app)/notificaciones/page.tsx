@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getNotifications } from "@/lib/data";
+import { getNotifications, getBoothTerm } from "@/lib/data";
 import { notificationFilters, parseNotificationFilter, type NotificationFilter } from "@/lib/app-notifications";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -52,7 +52,7 @@ async function NotificationsContent({ searchParams }: Pick<PageProps<"/notificac
   const [{ resident }, params, now] = await Promise.all([getSession(), searchParams, getNow()]);
   const filter = parseNotificationFilter(params.estado);
   const notifications = await getNotifications(resident.id);
-  const items = notificationItems(notifications, filter, notificationContext(resident.role, now));
+  const items = notificationItems(notifications, filter, notificationContext(resident.role, now), await getBoothTerm());
   const hasUnread = notifications.some((notification) => !notification.readAt);
 
   return (

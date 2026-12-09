@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { config, demo, goToSection, notification, openSections } from "./site";
+import { config, demo, notification, openSections } from "./site";
 
 /**
  * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto
@@ -31,9 +31,8 @@ test.describe("visitas", () => {
   test("conserjería registra un ingreso y luego su salida", { tag: CRITICAL }, async ({ page }, testInfo) => {
     const { unit, visitor } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "concierge" });
-    await page.goto("/");
-    await goToSection(page, config.labels.visitors);
-    await expect(page).toHaveURL(/\/visitas$/);
+    // * Directo a Visitas: con el conserje de turno encendido (otro test lo enciende), el inicio lleva al turno.
+    await page.goto("/visitas");
 
     await chooseUnit(page, unit.label);
     await page.getByLabel("Nombre", { exact: true }).fill(visitor);

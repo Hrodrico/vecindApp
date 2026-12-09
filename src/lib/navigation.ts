@@ -62,6 +62,10 @@ export const UPCOMING_EVENT_HREF = "/muro/proximo-evento";
 /** Ocupación de estacionamientos: quién ocupa cada uno. Para conserjería y administración. */
 export const PARKING_OCCUPANCY_HREF = "/estacionamientos/ocupacion";
 
+/** Conserjes de la caseta (gestión) y la pantalla del turno (cuenta de conserjería). */
+export const CONCIERGES_HREF = "/administracion/conserjes";
+export const CONCIERGE_SHIFT_HREF = "/turno";
+
 /**
  * Destinos de la navegación principal: el inicio, los módulos indicados en `modules` y, para
  * quien puede administrar, la administración.

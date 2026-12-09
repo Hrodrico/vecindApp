@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBusySlots, getEnabledModules, getParkingReservations } from "@/lib/data";
+import { getBusySlots, getEnabledModules, getParkingReservations, getBoothTerm } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
 import { currentForUnit } from "@/lib/parking";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
-import { can, roleLabels } from "@/lib/roles";
+import { can } from "@/lib/roles";
+import { boothText, roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
@@ -46,7 +47,12 @@ export default function ParkingPage() {
 }
 
 async function ParkingContent() {
-  const [{ resident, unit }, now, modules] = await Promise.all([getSession(), getNow(), getEnabledModules()]);
+  const [{ resident, unit }, now, modules, term] = await Promise.all([
+    getSession(),
+    getNow(),
+    getEnabledModules(),
+    getBoothTerm(),
+  ]);
   // * Sin vivienda no se reserva: el personal trabaja en la ocupación (la navegación ya lo lleva ahí).
   if (!unit && can(resident.role, "parking:view-all")) redirect(PARKING_OCCUPANCY_HREF);
   if (!modules.parking) {
@@ -102,7 +108,7 @@ async function ParkingContent() {
                   return {
                     id,
                     title,
-                    message,
+                    message: boothText(message, term),
                     icon: <Icon className="h-5 w-5" />,
                   };
                 })}
@@ -139,7 +145,7 @@ async function ParkingContent() {
       ) : (
         // * Las reservas son por vivienda: quien no vive en el condominio solo ve el estado.
         <Alert severity="info" role="status">
-          Las reservas son por vivienda y tu perfil de {roleLabels[resident.role]} no tiene una asignada.
+          Las reservas son por vivienda y tu perfil de {roleLabel(resident.role, term)} no tiene una asignada.
         </Alert>
       )}
     </>

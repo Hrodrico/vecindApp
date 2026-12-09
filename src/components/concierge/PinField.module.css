@@ -1,0 +1,4 @@
+/* * El foco lo muestra la casilla activa: el contorno global (:focus-visible) rodearía todo el campo invisible. */
+.input:focus-visible {
+  outline: none;
+}

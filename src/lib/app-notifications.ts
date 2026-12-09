@@ -23,6 +23,7 @@ export type NotificationContext = {
     parking: string;
     profile: string;
     cloud: string;
+    concierges: string;
     /** A dónde lleva un cambio de contacto; null si el perfil no tiene dónde verlo (conserjería). */
     contactChange: string | null;
   };
@@ -134,6 +135,12 @@ export function notificationView(notification: NotificationData, context: Notifi
         body: `Base de datos: ${formatPercent(notification.databasePercent)} · Fotos: ${formatPercent(notification.photosPercent)} del plan gratis.`,
         href: hrefs.cloud,
       };
+    case "concierge-pending":
+      return {
+        title: `Reemplazo en conserjería: ${notification.name}`,
+        body: "Se registró en la caseta y ya está trabajando. Apruébalo o recházalo.",
+        href: hrefs.concierges,
+      };
   }
 }
 
@@ -205,4 +212,5 @@ const knownKinds = new Set<string>([
   "contact-change",
   "wall-post",
   "cloud-usage",
+  "concierge-pending",
 ] satisfies NotificationData["kind"][]);

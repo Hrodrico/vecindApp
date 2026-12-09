@@ -46,6 +46,37 @@ describe("auditSentence y auditTarget", () => {
     expect(auditSentence(removed)).toBe("dio de baja la visita frecuente");
   });
 
+  it("redacta la revisión de un reemplazo en conserjería y nombra al conserje de cada visita", () => {
+    const approved = entry({
+      table: "concierges",
+      action: "UPDATE",
+      oldData: { first_name: "Pedro", last_name: "Rojas", status: "pending" },
+      newData: { first_name: "Pedro", last_name: "Rojas", status: "approved" },
+    });
+    expect(auditSentence(approved)).toBe("aprobó al conserje");
+    expect(auditTarget(approved, context)).toBe("Pedro Rojas");
+    expect(auditChanges(approved, context)).toEqual([{ field: "Estado", before: "Pendiente", after: "Aprobado" }]);
+    expect(
+      auditSentence(
+        entry({
+          table: "concierges",
+          action: "UPDATE",
+          oldData: { status: "approved" },
+          newData: { status: "inactive" },
+        }),
+      ),
+    ).toBe("dio de baja al conserje");
+    const exit = entry({
+      table: "visitor_entries",
+      action: "UPDATE",
+      oldData: { exit_concierge_id: null },
+      newData: { exit_concierge_id: "c1" },
+    });
+    expect(auditChanges(exit, { ...context, concierges: new Map([["c1", "Ana Soto"]]) })).toEqual([
+      { field: "Conserje de la salida", before: "—", after: "Ana Soto" },
+    ]);
+  });
+
   it("redacta qué se hizo y sobre qué registro, con nombres y no ids", () => {
     const deleted = entry({ oldData: { id: "v1", unit_id: "u7", plate: "BBCC12" } });
     expect(auditSentence(deleted)).toBe("borró la patente");

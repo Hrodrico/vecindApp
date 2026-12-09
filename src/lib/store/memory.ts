@@ -29,8 +29,23 @@ import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
-import type { RetentionSettings } from "@/types/content";
-import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer, type NewPhoto } from "./types";
+import type { Concierge, ConciergeSettings, RetentionSettings } from "@/types/content";
+import {
+  CONCIERGE_SHIFT_COOKIE,
+  conciergeName,
+  DEFAULT_CONCIERGE_SETTINGS,
+  nextShiftChange,
+  pinError,
+} from "@/lib/concierges";
+import {
+  duplicateMessages,
+  type ChangeResult,
+  type ConciergeShiftResult,
+  type DataStore,
+  type MaintenanceViewer,
+  type NewPhoto,
+} from "./types";
+import { DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments"> & { notify?: boolean };
 /** Como la tabla notifications: de quién es cada una. */
@@ -101,7 +116,25 @@ type Store = {
   notifications: StoredNotification[];
   /** Quienes silenciaron los avisos del muro (en la base, notification_settings). */
   wallMuted: string[];
+  /** Conserje de turno: conserjes (con su PIN, que en la base va cifrado y aparte), turnos y configuración. */
+  concierges: StoredConcierge[];
+  conciergeShifts: StoredShift[];
+  conciergeSettings: ConciergeSettings;
+  boothTerm: BoothTerm;
 };
+
+type StoredConcierge = Omit<Concierge, "hasPin"> & { pin?: string; failedAttempts: number };
+type StoredShift = { id: string; conciergeId: string; endsAt: string; endedAt?: string };
+
+const demoConcierges = (): StoredConcierge[] =>
+  (demo.concierges ?? []).map((input, i) => ({
+    ...input,
+    id: `conserje-${i + 1}`,
+    status: "approved",
+    lockedUntil: null,
+    failedAttempts: 0,
+    createdAt: new Date(0).toISOString(),
+  }));
 
 const { config, demo } = activeSite;
 
@@ -302,6 +335,10 @@ const store: Store = (globalStore.__vecindappStore ??= {
   maintenance: emptyMaintenance(),
   notifications: demoNotifications(),
   wallMuted: [],
+  concierges: demoConcierges(),
+  conciergeShifts: [],
+  conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
+  boothTerm: DEFAULT_BOOTH_TERM,
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -316,6 +353,10 @@ store.maintenance ??= emptyMaintenance();
 store.enabledToggles ??= [];
 store.notifications ??= demoNotifications();
 store.wallMuted ??= [];
+store.concierges ??= demoConcierges();
+store.conciergeShifts ??= [];
+store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
+store.boothTerm ??= DEFAULT_BOOTH_TERM;
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -414,6 +455,67 @@ function notifyContactChange(
         .join(", ") || null;
   notifyPeople(recipients, { kind: "contact-change", personName: actor.name, unitLabel, change, value }, actor.id);
 }
+
+/** Como concierge_shift_enabled(): contratado y encendido en Administración. */
+const conciergeShiftEnabled = () => config.features.conciergeShift && store.enabledToggles.includes("conciergeShift");
+
+/**
+ * * El turno de este equipo: la cookie de la caseta (en la base, la cabecera x-concierge-shift), si sigue
+ * * abierto y el interruptor está encendido. Fuera de una petición (tests unitarios) no hay turno.
+ */
+async function demoShift(at?: Date): Promise<StoredShift | null> {
+  if (!conciergeShiftEnabled()) return null;
+  try {
+    const { cookies } = await import("next/headers");
+    const id = (await cookies()).get(CONCIERGE_SHIFT_COOKIE)?.value;
+    const now = at ?? (await demoNow());
+    const shift = store.conciergeShifts.find((s) => s.id === id);
+    return shift && !shift.endedAt && new Date(shift.endsAt) > now ? shift : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * * La hora en una petición: como createSupabaseClient(), connection() antes de leerla (Cache Components no deja
+ * * leer `new Date()` al prerenderizar). Fuera de una petición (tests unitarios), la hora sin más.
+ */
+async function demoNow(): Promise<Date> {
+  try {
+    const { connection } = await import("next/server");
+    await connection();
+  } catch {
+    // * Sin petición: nada que marcar como dinámico.
+  }
+  return new Date();
+}
+
+const findConcierge = (id: string) => store.concierges.find((c) => c.id === id);
+
+function openShift(concierge: StoredConcierge): ConciergeShiftResult {
+  const now = new Date();
+  const shift: StoredShift = {
+    id: crypto.randomUUID(),
+    conciergeId: concierge.id,
+    endsAt: nextShiftChange(now, store.conciergeSettings.shiftTimes, config.timeZone).toISOString(),
+  };
+  store.conciergeShifts.push(shift);
+  return { ok: true, shiftId: shift.id, name: conciergeName(concierge) };
+}
+
+function pinLengthError(pin: string): ConciergeShiftResult | null {
+  return pinError(pin, store.conciergeSettings.pinLength)
+    ? { ok: false, message: "El PIN no tiene el largo correcto." }
+    : null;
+}
+
+function closeShiftsOf(conciergeId: string) {
+  const endedAt = new Date().toISOString();
+  for (const shift of store.conciergeShifts)
+    if (shift.conciergeId === conciergeId && !shift.endedAt) shift.endedAt = endedAt;
+}
+
+const conciergeGone: ChangeResult = { ok: false, message: "Ya no existe. Recarga la página." };
 
 const isAdministration = (person: Person | null) => person?.role === "admin" || person?.role === "superadmin";
 const frequentName = (visitor: FrequentVisitor) => `${visitor.firstName} ${visitor.lastName}`.trim();
@@ -1065,7 +1167,13 @@ export const memoryStore: DataStore = {
   },
 
   async registerVisitorEntry(input, now) {
-    const entry: VisitorEntry = { ...input, id: crypto.randomUUID(), enteredAt: now.toISOString() };
+    const shift = await demoShift(now);
+    const entry: VisitorEntry = {
+      ...input,
+      id: crypto.randomUUID(),
+      enteredAt: now.toISOString(),
+      ...(shift && { entryConciergeId: shift.conciergeId }),
+    };
     store.visitorEntries.push(entry);
     return entry;
   },
@@ -1074,6 +1182,8 @@ export const memoryStore: DataStore = {
     const entry = store.visitorEntries.find((e) => e.id === id);
     if (!entry || entry.exitedAt) return null;
     entry.exitedAt = now.toISOString();
+    const shift = await demoShift(now);
+    if (shift) entry.exitConciergeId = shift.conciergeId;
     // * Solo la reserva en curso: una futura no se toca (la visita podría volver).
     const reservation = store.reservations.find((r) => r.id === entry.reservationId);
     const ongoing =
@@ -1417,6 +1527,186 @@ export const memoryStore: DataStore = {
     if (!enabled) store.wallMuted.push(personId);
     return { ok: true };
   },
+  async getConciergeRoster() {
+    if (!conciergeShiftEnabled()) return [];
+    const now = await demoNow();
+    return store.concierges
+      .filter((c) => c.status === "approved" || c.status === "pending")
+      .map((c) => ({
+        id: c.id,
+        name: conciergeName(c),
+        pending: c.status === "pending",
+        hasPin: Boolean(c.pin),
+        lockedUntil: c.lockedUntil && new Date(c.lockedUntil) > now ? c.lockedUntil : null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  },
+
+  async getConciergeShift() {
+    const shift = await demoShift();
+    const concierge = shift && findConcierge(shift.conciergeId);
+    if (!shift || !concierge) return null;
+    return {
+      id: shift.id,
+      conciergeId: concierge.id,
+      name: conciergeName(concierge),
+      pending: concierge.status === "pending",
+      endsAt: shift.endsAt,
+    };
+  },
+
+  async startConciergeShift(conciergeId, pin) {
+    const concierge = findConcierge(conciergeId);
+    if (!concierge || (concierge.status !== "approved" && concierge.status !== "pending"))
+      return { ok: false, message: "Ese conserje ya no está en la lista." };
+    const lengthError = pinLengthError(pin);
+    if (lengthError) return lengthError;
+    const now = new Date();
+    if (!concierge.pin) concierge.pin = pin;
+    else if (concierge.lockedUntil && new Date(concierge.lockedUntil) > now)
+      return {
+        ok: false,
+        message: "PIN bloqueado por intentos fallidos. Espera unos minutos o pide que lo restablezcan.",
+      };
+    else if (concierge.pin !== pin) {
+      concierge.failedAttempts += 1;
+      if (concierge.failedAttempts >= 5) {
+        concierge.failedAttempts = 0;
+        concierge.lockedUntil = new Date(now.getTime() + 15 * 60_000).toISOString();
+      }
+      return { ok: false, message: "PIN incorrecto." };
+    }
+    concierge.failedAttempts = 0;
+    concierge.lockedUntil = null;
+    return openShift(concierge);
+  },
+
+  async registerConciergeReplacement(input, pin) {
+    const lengthError = pinLengthError(pin);
+    if (lengthError) return lengthError;
+    const existing = store.concierges.find((c) => c.rut === input.rut);
+    if (existing)
+      return {
+        ok: false,
+        message:
+          existing.status === "approved" || existing.status === "pending"
+            ? "Ya estás registrado: elige tu nombre en la lista."
+            : "Tu registro está dado de baja: pide a la administración que te reactive.",
+      };
+    const concierge: StoredConcierge = {
+      ...input,
+      id: crypto.randomUUID(),
+      status: "pending",
+      pin,
+      failedAttempts: 0,
+      lockedUntil: null,
+      createdAt: new Date().toISOString(),
+    };
+    store.concierges.push(concierge);
+    const committee = store.enabledToggles.includes("conciergeCommitteeManage") ? peopleWithRole("committee") : [];
+    notifyPeople([...peopleWithRole("admin"), ...committee], {
+      kind: "concierge-pending",
+      name: conciergeName(concierge),
+    });
+    return openShift(concierge);
+  },
+
+  async endConciergeShift() {
+    const shift = await demoShift();
+    if (shift) shift.endedAt = new Date().toISOString();
+  },
+
+  async getConciergeNames() {
+    return Object.fromEntries(store.concierges.map((c) => [c.id, conciergeName(c)]));
+  },
+
+  async getConcierges() {
+    const now = await demoNow();
+    // * Como list_concierges(): nunca el PIN, solo si lo tiene.
+    return store.concierges.map((c): Concierge => ({
+      id: c.id,
+      rut: c.rut,
+      firstName: c.firstName,
+      lastName: c.lastName,
+      status: c.status,
+      hasPin: Boolean(c.pin),
+      lockedUntil: c.lockedUntil && new Date(c.lockedUntil) > now ? c.lockedUntil : null,
+      createdAt: c.createdAt,
+    }));
+  },
+
+  async createConcierge(input) {
+    if (store.concierges.some((c) => c.rut === input.rut)) return { ok: false, message: duplicateMessages.concierge };
+    store.concierges.push({
+      ...input,
+      id: crypto.randomUUID(),
+      status: "approved",
+      failedAttempts: 0,
+      lockedUntil: null,
+      createdAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  },
+
+  async updateConcierge(id, input) {
+    const concierge = findConcierge(id);
+    if (!concierge) return conciergeGone;
+    if (store.concierges.some((c) => c.id !== id && c.rut === input.rut))
+      return { ok: false, message: duplicateMessages.concierge };
+    Object.assign(concierge, input);
+    return { ok: true };
+  },
+
+  async reviewConcierge(id, approve) {
+    const concierge = findConcierge(id);
+    if (!concierge || concierge.status !== "pending") return { ok: false, message: "Ese reemplazo ya fue revisado." };
+    concierge.status = approve ? "approved" : "rejected";
+    if (!approve) closeShiftsOf(id);
+    return { ok: true };
+  },
+
+  async setConciergeActive(id, active) {
+    const concierge = findConcierge(id);
+    if (!concierge) return conciergeGone;
+    concierge.status = active ? "approved" : "inactive";
+    if (!active) closeShiftsOf(id);
+    return { ok: true };
+  },
+
+  async resetConciergePin(id) {
+    const concierge = findConcierge(id);
+    if (!concierge) return conciergeGone;
+    concierge.pin = undefined;
+    concierge.failedAttempts = 0;
+    concierge.lockedUntil = null;
+    return { ok: true };
+  },
+
+  async getConciergeSettings() {
+    return { ...store.conciergeSettings, shiftTimes: [...store.conciergeSettings.shiftTimes] };
+  },
+
+  async setConciergeSettings(settings) {
+    // * Como la base: otro largo deja inválidos los PIN que había, así que se borran.
+    if (settings.pinLength !== store.conciergeSettings.pinLength)
+      for (const concierge of store.concierges) concierge.pin = undefined;
+    store.conciergeSettings = { ...settings, shiftTimes: [...settings.shiftTimes] };
+    return { ok: true };
+  },
+
+  async getBoothTerm() {
+    return store.boothTerm;
+  },
+
+  async setBoothTerm(term) {
+    store.boothTerm = term;
+    return { ok: true };
+  },
+
+  async getUnidentifiedConciergeActions() {
+    // * En el modo demo no hay auditoría de la cuenta de conserjería.
+    return 0;
+  },
 };
 
 const missing: ChangeResult = { ok: false, message: "Ya no existe. Recarga la página." };
@@ -1478,4 +1768,7 @@ export function resetMemoryStore() {
   store.maintenance = emptyMaintenance();
   store.notifications = demoNotifications();
   store.wallMuted = [];
+  store.concierges = demoConcierges();
+  store.conciergeShifts = [];
+  store.conciergeSettings = { ...DEFAULT_CONCIERGE_SETTINGS };
 }

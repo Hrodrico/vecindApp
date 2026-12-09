@@ -3,13 +3,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
-import { getEnabledFeatures, getEnabledModules, getOwnPhone, getVehicles, getWallNotifications } from "@/lib/data";
+import {
+  getEnabledFeatures,
+  getEnabledModules,
+  getOwnPhone,
+  getVehicles,
+  getWallNotifications,
+  getBoothTerm,
+} from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { demoMode } from "@/lib/demo-mode";
 import { FREQUENT_VISITORS_HREF } from "@/lib/navigation";
 import { formatPlate } from "@/lib/plate";
 import { isUnitHolder, relationLabels } from "@/lib/residents";
-import { can, canUseTotp, roleLabels } from "@/lib/roles";
+import { can, canUseTotp } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { NavSideToggle } from "@/components/layout/NavSideToggle";
@@ -30,6 +37,7 @@ import {
   startTotpAction,
   confirmTotpForPasskeysAction,
 } from "./security-actions";
+import { boothText, roleLabel } from "@/lib/booth-terms";
 
 export const metadata: Metadata = {
   title: "Mi perfil",
@@ -61,11 +69,13 @@ export default function ProfilePage() {
 }
 
 async function ProfileContent() {
-  const [{ resident, unit }, modules, features] = await Promise.all([
+  const [{ resident, unit }, modules, features, term] = await Promise.all([
     getSession(),
     getEnabledModules(),
     getEnabledFeatures(),
+    getBoothTerm(),
   ]);
+  const t = (text: string) => boothText(text, term);
   const [phone, vehicles, wallNotices] = await Promise.all([
     getOwnPhone(resident.id),
     unit ? getVehicles() : [],
@@ -79,12 +89,12 @@ async function ProfileContent() {
   // * A quién le avisamos (como en notifyChange de actions.ts): nadie se avisa a sí mismo.
   const notified = [
     !can(resident.role, "residents:manage") && "la administración",
-    features.contactChangeConcierge && resident.role !== "concierge" && "conserjería",
+    features.contactChangeConcierge && resident.role !== "concierge" && t("la conserjería"),
   ].filter(Boolean);
   const notice = notified.length ? `le avisamos a ${notified.join(" y a ")}` : "";
   const subtitle = unit
     ? [unit.label, resident.relation && relationLabels[resident.relation]].filter(Boolean).join(" · ")
-    : roleLabels[resident.role];
+    : roleLabel(resident.role, term);
 
   return (
     <>
@@ -111,9 +121,9 @@ async function ProfileContent() {
         <PhoneForm
           phone={phone ?? ""}
           action={updateOwnPhoneAction}
-          hint={
-            notice ? `Conserjería lo usa para avisarte. Al guardarlo, ${notice}.` : "Conserjería lo usa para avisarte."
-          }
+          hint={t(
+            notice ? `Conserjería lo usa para avisarte. Al guardarlo, ${notice}.` : "Conserjería lo usa para avisarte.",
+          )}
         />
         <p className="text-sm text-muted">Para cambiar tu nombre o tu correo, escríbele a la administración.</p>
       </section>
@@ -124,7 +134,7 @@ async function ProfileContent() {
             Patentes de {unit.label}
           </h2>
           <p className="text-sm text-muted">
-            Conserjería da acceso con estas patentes.
+            {t("Conserjería da acceso con estas patentes.")}
             {holder && notice && ` Al agregar o quitar una, ${notice}.`}
           </p>
           {holder ? (
@@ -164,7 +174,9 @@ async function ProfileContent() {
         >
           <span>
             <span className="block font-semibold">Visitas frecuentes</span>
-            <span className="block text-sm text-muted">Quién entra a {unit.label} sin que conserjería la anuncie.</span>
+            <span className="block text-sm text-muted">
+              {t(`Quién entra a ${unit.label} sin que la conserjería la anuncie.`)}
+            </span>
           </span>
           <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
         </Link>

@@ -21,6 +21,7 @@ const context: NotificationContext = {
     parking: "/estacionamientos",
     profile: "/perfil",
     cloud: "/administracion#espacio",
+    concierges: "/administracion/conserjes",
     contactChange: null,
   },
 };
@@ -172,6 +173,20 @@ describe("parseNotification", () => {
       read_at: null,
     });
     expect(parsed).toMatchObject({ id: "n1", kind: "cloud-usage", databasePercent: 81.5, readAt: null });
+  });
+
+  it("lee el aviso de un reemplazo en conserjería", () => {
+    const parsed = parseNotification({
+      id: "n2",
+      kind: "concierge-pending",
+      data: { name: "Pedro Rojas" },
+      created_at: "2026-12-01T12:00:00.000Z",
+      read_at: null,
+    });
+    expect(parsed && notificationView(parsed, context)).toMatchObject({
+      title: "Reemplazo en conserjería: Pedro Rojas",
+      href: "/administracion/conserjes",
+    });
   });
 
   it("descarta un tipo desconocido o datos que no son un objeto", () => {

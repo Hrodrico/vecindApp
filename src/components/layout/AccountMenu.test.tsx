@@ -87,3 +87,28 @@ describe("AccountMenu", () => {
     expect(details).not.toHaveAttribute("open");
   });
 });
+
+describe("AccountMenu en la caseta", () => {
+  const base = {
+    name: "Conserjería",
+    subtitle: "Conserjería",
+    units: [],
+    unitAction: vi.fn(),
+    signOutAction: vi.fn(),
+    profileHref: "/perfil",
+  };
+
+  it("con alguien de turno, ofrece terminar el turno", () => {
+    render(<AccountMenu {...base} finishShiftAction={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Terminar mi turno", hidden: true })).toBeInTheDocument();
+  });
+
+  it("antes de cerrar sesión explica la consecuencia y pide confirmar", () => {
+    render(<AccountMenu {...base} signOutWarning="El siguiente necesitará el código del correo." />);
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión", hidden: true }));
+    expect(screen.getByText("El siguiente necesitará el código del correo.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sí, cerrar sesión", hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar", hidden: true }));
+    expect(screen.queryByText("El siguiente necesitará el código del correo.")).not.toBeInTheDocument();
+  });
+});

@@ -9,6 +9,7 @@ import {
   getFrequentVisitorLimit,
   getFrequentVisitors,
   getUnits,
+  getBoothTerm,
 } from "@/lib/data";
 import { awaitsReview, MAX_FREQUENT_PLATES, MAX_REVIEW_NOTE } from "@/lib/frequent-visitors";
 import { ADMIN_HREF, FREQUENT_VISITORS_HREF } from "@/lib/navigation";
@@ -63,10 +64,11 @@ async function ReviewContent() {
       </Alert>
     );
   }
-  const [visitors, units, limit] = await Promise.all([
+  const [visitors, units, limit, term] = await Promise.all([
     getFrequentVisitors({ statuses: ["pending", "approved"] }),
     getUnits(),
     getFrequentVisitorLimit(),
+    getBoothTerm(),
   ]);
   const toReview = visitors.filter(awaitsReview);
 
@@ -79,6 +81,7 @@ async function ReviewContent() {
         {toReview.length ? (
           toReview.map((visitor) => (
             <FrequentVisitorCard
+              term={term}
               key={visitor.id}
               item={frequentVisitorItem(visitor, units, { withUnit: true })}
               reviewAction={reviewFrequentVisitorAction}
@@ -107,6 +110,7 @@ async function ReviewContent() {
           Agregar al libro
         </h2>
         <FrequentVisitorForm
+          term={term}
           action={requestFrequentVisitorAction}
           unit={{ options: units.map((unit) => ({ value: unit.id, label: unit.label })) }}
           relationOptions={frequentRelationOptions}

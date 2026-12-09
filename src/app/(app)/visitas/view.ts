@@ -16,6 +16,7 @@ import type { ParkingReservation, Unit, VisitorEntry } from "@/types/content";
 import type { SpotOption } from "@/components/visitors/VisitorEntryForm";
 import type { VisitorEntryItem } from "@/components/visitors/VisitorEntryList";
 import { normalizeSearch } from "@/lib/search";
+import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 
 const moment = (iso: string, now: Date) => formatMoment(new Date(iso), now, site.locale, site.timeZone);
 
@@ -59,6 +60,20 @@ export function unitLoads(units: Unit[], reservations: ParkingReservation[], now
   return Object.fromEntries(units.map((unit) => [unit.id, currentForUnit(reservations, unit.id, now).length]));
 }
 
+/**
+ * "Registró: Ana Soto" o, si la salida la registró otro conserje, "Ingreso: Ana Soto · Salida: Juan Pérez".
+ * Sin conserje identificado, nada (queda a nombre de Conserjería).
+ */
+export function conciergeLabel(
+  entry: Pick<VisitorEntry, "entryConciergeId" | "exitConciergeId">,
+  names: Record<string, string>,
+): string | undefined {
+  const entered = entry.entryConciergeId && names[entry.entryConciergeId];
+  const exited = entry.exitConciergeId && names[entry.exitConciergeId];
+  if (entered && (!exited || exited === entered)) return `Registró: ${entered}`;
+  return [entered && `Ingreso: ${entered}`, exited && `Salida: ${exited}`].filter(Boolean).join(" · ") || undefined;
+}
+
 /** Quién lee el plazo: el personal avisa a la vivienda o a la administración; el vecino, a su visita. */
 export type StayAudience = "staff" | "resident";
 
@@ -71,7 +86,15 @@ export function visitorEntryItems(
   entries: VisitorEntry[],
   units: Unit[],
   now: Date,
-  options: { withRut: boolean; reservations?: ParkingReservation[]; audience?: StayAudience },
+  options: {
+    withRut: boolean;
+    reservations?: ParkingReservation[];
+    audience?: StayAudience;
+    /** Conserje de turno encendido: quién registró el ingreso y la salida (solo el personal). */
+    conciergeNames?: Record<string, string>;
+    /** Cómo llama el condominio al personal de la caseta (los plazos para el vecino lo nombran). */
+    term?: BoothTerm;
+  },
 ): VisitorEntryItem[] {
   const stayOf = options.reservations ? stays(entries, options.reservations, now) : new Map<string, never>();
   const sorted = entries.toSorted(
@@ -94,8 +117,9 @@ export function visitorEntryItems(
       enteredLabel: `Entró: ${moment(entry.enteredAt, now)}`,
       exitedLabel: entry.exitedAt ? `Salió: ${moment(entry.exitedAt, now)}` : undefined,
       rutLabel: options.withRut ? formatDocument(entry) : undefined,
-      stay: stayItem(stayOf.get(entry.id), now, options.audience ?? "staff"),
+      stay: stayItem(stayOf.get(entry.id), now, options.audience ?? "staff", options.term ?? DEFAULT_BOOTH_TERM),
       notes: options.withRut && entry.notes ? entry.notes.split("\n") : undefined,
+      conciergeLabel: options.conciergeNames && conciergeLabel(entry, options.conciergeNames),
       // * Patente y RUT con y sin separadores (o el documento extranjero): se encuentran como sea que se escriban.
       searchText: options.withRut
         ? normalizeSearch(
@@ -117,6 +141,7 @@ function stayItem(
   stay: { endsAt: Date; status: StayStatus } | undefined,
   now: Date,
   audience: StayAudience,
+  term: BoothTerm,
 ): VisitorEntryItem["stay"] {
   if (!stay) return undefined;
   const time = localTime(stay.endsAt, site.timeZone);
@@ -130,8 +155,11 @@ function stayItem(
     // * El vecino es quien le avisa a su visita; más tiempo lo da conserjería.
     resident: {
       ok: `Plazo hasta las ${time}`,
-      soon: `Vence en ${minutes} (${time}): si necesita más tiempo, pídelo a conserjería`,
-      overdue: `Plazo vencido hace ${minutes} (${time}): debe retirar el vehículo o pedir más tiempo a conserjería`,
+      soon: boothText(`Vence en ${minutes} (${time}): si necesita más tiempo, pídelo a la conserjería`, term),
+      overdue: boothText(
+        `Plazo vencido hace ${minutes} (${time}): debe retirar el vehículo o pedir más tiempo a la conserjería`,
+        term,
+      ),
     },
   };
   return { status: stay.status, label: labels[audience][stay.status] };

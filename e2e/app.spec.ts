@@ -127,7 +127,8 @@ test.describe("ocupación de estacionamientos", () => {
   for (const role of ["concierge", "admin"] as const) {
     test(`el perfil ${role} entra directo a la ocupación desde la pestaña`, async ({ page }) => {
       await actAs(page, { role });
-      await page.goto("/");
+      // * Desde Mi Perfil: con el conserje de turno encendido (otro test lo enciende), el inicio lleva al turno.
+      await page.goto("/perfil");
       await goToSection(page, config.labels.parking);
       await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
       await expect(page.getByRole("heading", { level: 1, name: "Ocupación de estacionamientos" })).toBeVisible();

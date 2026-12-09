@@ -22,6 +22,9 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   loginTotp: null,
   // * Los correos de avisos son de la app entera; las notificaciones en la app siempre llegan.
   emailNotices: null,
+  // * Conserje de turno: identifica a quien usa la cuenta compartida de la caseta, en toda la app.
+  conciergeShift: null,
+  conciergeCommitteeManage: null,
 };
 
 /** Encendida si su módulo lo está (o si no depende de ninguno). */
@@ -41,6 +44,8 @@ export const optInFeatures: readonly FeatureKey[] = [
   "contactChangeConcierge",
   "loginPasskey",
   "loginTotp",
+  "conciergeShift",
+  "conciergeCommitteeManage",
 ];
 
 export function isOptInToggle(key: ToggleKey): boolean {
@@ -61,6 +66,9 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   loginTotp: "security:manage",
   // * Los correos de avisos afectan a todos: los decide la administración, no el comité.
   emailNotices: "residents:manage",
+  // * Conserje de turno: lo deciden la administración y el super administrador; el comité, solo si lo habilitan.
+  conciergeShift: "residents:manage",
+  conciergeCommitteeManage: "directory:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {

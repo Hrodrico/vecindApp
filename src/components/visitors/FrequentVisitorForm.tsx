@@ -15,6 +15,7 @@ import { PlateField } from "@/components/ui/PlateField";
 import { RutField } from "@/components/ui/RutField";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { Alert } from "@/components/ui/Alert";
+import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 
 type Option = { value: string; label: string };
 
@@ -35,6 +36,8 @@ type Props = {
   submitLabel: string;
   /** Prefijo de los ids, para que varios formularios convivan en la página. */
   idPrefix: string;
+  /** Cómo llama el condominio al personal de la caseta (conserje o guardia). */
+  term?: BoothTerm;
 };
 
 const empty: FrequentVisitorFormFields = {
@@ -52,7 +55,15 @@ const empty: FrequentVisitorFormFields = {
  * Agregar una visita frecuente: nombre, apellido y RUT (o pasaporte) para que conserjería la identifique;
  * relación y patente, opcionales. Valida cada campo al salir de él con el mismo esquema que el servidor.
  */
-export function FrequentVisitorForm({ action, unit, relationOptions, hint, submitLabel, idPrefix }: Props) {
+export function FrequentVisitorForm({
+  action,
+  unit,
+  relationOptions,
+  hint,
+  submitLabel,
+  idPrefix,
+  term = DEFAULT_BOOTH_TERM,
+}: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const fixedUnit = "id" in unit ? unit.id : "";
   const unitIds = "id" in unit ? [unit.id] : unit.options.map((option) => option.value);
@@ -119,7 +130,7 @@ export function FrequentVisitorForm({ action, unit, relationOptions, hint, submi
           name="rut"
           autoComplete="off"
           label={foreign ? "Pasaporte o documento" : "RUT"}
-          hint="Conserjería la identifica con su cédula."
+          hint={boothText("Conserjería la identifica con su cédula.", term)}
           placeholder={foreign ? "AAB123456" : "12.345.678-5"}
           value={values.rut}
           error={errors.rut}

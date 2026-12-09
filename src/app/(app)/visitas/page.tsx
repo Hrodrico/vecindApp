@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
+  getConciergeNames,
   getEnabledFeatures,
   getEnabledModules,
   getFrequentVisitors,
   getParkingReservations,
   getUnits,
   getVisitorEntries,
+  getBoothTerm,
 } from "@/lib/data";
 import { frequentRelationLabels, frequentVisitorName } from "@/lib/frequent-visitors";
 import { startOfLocalDay } from "@/lib/datetime";
@@ -40,6 +42,7 @@ import {
 import { reservationsFromFor, spotOptions, stayAlerts, unitLoads, visitorEntryItems } from "./view";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
+import { boothText } from "@/lib/booth-terms";
 
 export const metadata: Metadata = {
   title: site.labels.visitors,
@@ -92,10 +95,12 @@ async function VisitorsContent() {
   if (!unit) notFound();
 
   // * Vista del vecino: solo las visitas de su vivienda (en la base lo asegura RLS) y sin el RUT.
-  const [entries, units] = await Promise.all([
+  const [entries, units, term] = await Promise.all([
     getVisitorEntries({ unitId: unit.id, from: new Date(now.getTime() - RESIDENT_HISTORY_DAYS * DAY) }),
     getUnits(),
+    getBoothTerm(),
   ]);
+  const t = (text: string) => boothText(text, term);
   // * Las reservas que ocupan sus visitas son de su vivienda: con ellas ve el plazo de quienes siguen dentro.
   const inside = entries.filter((entry) => !entry.exitedAt);
   const reservations = await getParkingReservations({ unitId: unit.id, from: reservationsFromFor(inside, now) });
@@ -109,7 +114,9 @@ async function VisitorsContent() {
           <span>
             <span className="block font-semibold">Visitas frecuentes</span>
             <span className="block text-sm text-muted">
-              Quién entra a {unit.label} sin que conserjería la anuncie (familia, trabajadora de casa particular).
+              {t(
+                `Quién entra a ${unit.label} sin que la conserjería la anuncie (familia, trabajadora de casa particular).`,
+              )}
             </span>
           </span>
           <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
@@ -120,12 +127,12 @@ async function VisitorsContent() {
           Visitas a {unit.label}
         </h2>
         <p className="text-sm text-muted">
-          Las registradas por conserjería en los últimos {RESIDENT_HISTORY_DAYS} días.
+          {t(`Las registradas por la conserjería en los últimos ${RESIDENT_HISTORY_DAYS} días.`)}
         </p>
         <VisitorEntryList
-          items={visitorEntryItems(entries, units, now, { withRut: false, reservations, audience: "resident" })}
+          items={visitorEntryItems(entries, units, now, { withRut: false, reservations, audience: "resident", term })}
           emptyText="Sin visitas en los últimos días."
-          emptyHint="Cuando conserjería registre una visita a tu vivienda, la verás aquí."
+          emptyHint={t("Cuando la conserjería registre una visita a tu vivienda, la verás aquí.")}
         />
       </section>
     </>
@@ -148,6 +155,8 @@ async function StaffView({ now }: { now: Date }) {
   const reservations = await getParkingReservations({ from: reservationsFromFor(inside, now) });
   const left = today.filter((entry) => entry.exitedAt);
   const alerts = stayAlerts(inside, reservations, now);
+  // * Conserje de turno: apagado, todo queda a nombre de Conserjería (lo registrado se conserva).
+  const conciergeNames = features.conciergeShift ? await getConciergeNames() : undefined;
 
   return (
     <>
@@ -205,7 +214,7 @@ async function StaffView({ now }: { now: Date }) {
           hint="Avisa a la vivienda y, si ya venció, a la administración. Luego registra la salida o extiende el plazo."
         />
         <VisitorEntryList
-          items={visitorEntryItems(inside, units, now, { withRut: true, reservations })}
+          items={visitorEntryItems(inside, units, now, { withRut: true, reservations, conciergeNames })}
           emptyText="No hay visitas dentro del condominio."
           exitAction={registerVisitorExitAction}
           searchLabel="Buscar por patente, nombre, RUT o vivienda"
@@ -223,7 +232,7 @@ async function StaffView({ now }: { now: Date }) {
           Salidas de hoy
         </h2>
         <VisitorEntryList
-          items={visitorEntryItems(left, units, now, { withRut: true })}
+          items={visitorEntryItems(left, units, now, { withRut: true, conciergeNames })}
           emptyText="Nadie ha salido hoy."
         />
         <Link
