@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "@/lib/navigation";
 import { isActiveHref } from "@/lib/navigation";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { BottomNavigation } from "./BottomNavigation";
 import { navIcons } from "./navIcons";
 import { useRootAttribute } from "./root-preference";
@@ -33,18 +34,19 @@ export function AppNavigation({ items, variant }: Props) {
           const Icon = navIcons[item.icon];
           return (
             <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                title={collapsed ? item.label : undefined}
-                // * La actual, con un tono claro del color principal: el relleno sólido se confundía con un botón.
-                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 whitespace-nowrap transition in-data-[nav-collapsed=true]:justify-center in-data-[nav-collapsed=true]:px-0 ${
-                  active ? "bg-primary/12 font-semibold text-primary" : "text-foreground/80 hover:bg-accent/25"
-                }`}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className="in-data-[nav-collapsed=true]:sr-only">{item.label}</span>
-              </Link>
+              <Tooltip label={item.label} side="right" disabled={!collapsed}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  // * La actual, con un tono claro del color principal: el relleno sólido se confundía con un botón.
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3 whitespace-nowrap transition in-data-[nav-collapsed=true]:justify-center in-data-[nav-collapsed=true]:px-0 ${
+                    active ? "bg-primary/12 font-semibold text-primary" : "text-foreground/80 hover:bg-accent/25"
+                  }`}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  <span className="in-data-[nav-collapsed=true]:sr-only">{item.label}</span>
+                </Link>
+              </Tooltip>
             </li>
           );
         })}

@@ -19,7 +19,8 @@ describe("NavCollapseToggle", () => {
 
     await user.click(button);
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(button).toHaveAttribute("title", "Expandir menú");
+    // * El globo dice qué hará: queda como su descripción.
+    expect(button).toHaveAccessibleDescription("Expandir menú");
     expect(document.documentElement.dataset.navCollapsed).toBe("true");
     expect(localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY)).toBe("true");
 
