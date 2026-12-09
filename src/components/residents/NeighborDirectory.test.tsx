@@ -38,6 +38,19 @@ describe("NeighborDirectory", () => {
     expect(screen.getByRole("link", { name: "Editar Casa 7" })).toHaveAttribute("href", "/administracion/vecinos/u7");
   });
 
+  it("marca a la persona bloqueada y a la casa solo si todas sus personas lo están", () => {
+    render(
+      <NeighborDirectory
+        items={[
+          { ...items[0], people: [{ ...items[0].people[0], blocked: true }] },
+          { ...items[1], blocked: true, people: [{ ...items[1].people[0], blocked: true }] },
+        ]}
+      />,
+    );
+    expect(within(screen.getByRole("list", { name: "Personas de Casa 7" })).getByText("Bloqueado")).toBeInTheDocument();
+    expect(screen.queryAllByText("Bloqueada")).toHaveLength(1);
+  });
+
   it("filtra las arrendadas y busca por patente con guion", () => {
     render(<NeighborDirectory items={items} />);
     fireEvent.click(screen.getByLabelText("Solo arrendadas (1)"));

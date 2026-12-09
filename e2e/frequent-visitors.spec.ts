@@ -41,6 +41,8 @@ test.describe("visitas frecuentes", () => {
       await page.goto("/visitas");
       await page.getByRole("link", { name: /Visitas frecuentes/ }).click();
       await expect(page).toHaveURL(/\/visitas\/frecuentes$/);
+      // * Agregar es ocasional: parte cerrado y se abre con "+ Agregar visita frecuente".
+      await page.getByRole("heading", { name: "Agregar visita frecuente" }).click();
       await page.getByLabel("Nombre", { exact: true }).fill(name);
       await page.getByLabel("Apellido", { exact: true }).fill("Frecuente");
       await page.getByLabel("RUT", { exact: true }).fill(rut);

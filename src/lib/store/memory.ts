@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
 import { overstaySlots } from "@/lib/visitors";
+import { BLOCKED_MESSAGE, canBeBlocked } from "@/lib/residents";
 import type {
   AppNotification,
   FrequentVisitor,
@@ -121,6 +122,8 @@ type Store = {
   conciergeShifts: StoredShift[];
   conciergeSettings: ConciergeSettings;
   boothTerm: BoothTerm;
+  /** Personas bloqueadas por el super administrador (en la base, blocked_people). */
+  blocked: string[];
 };
 
 type StoredConcierge = Omit<Concierge, "hasPin"> & { pin?: string; failedAttempts: number };
@@ -339,6 +342,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   conciergeShifts: [],
   conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
   boothTerm: DEFAULT_BOOTH_TERM,
+  blocked: [],
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -357,6 +361,7 @@ store.concierges ??= demoConcierges();
 store.conciergeShifts ??= [];
 store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
 store.boothTerm ??= DEFAULT_BOOTH_TERM;
+store.blocked ??= [];
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -594,6 +599,25 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getBlockedPeople() {
+    return [...store.blocked];
+  },
+
+  async isBlocked(personId) {
+    return store.blocked.includes(personId);
+  },
+
+  async setPersonBlocked(personId, blocked) {
+    const person = findPerson(personId);
+    // * Como guard_blocked_people() en la base: solo vecinos; al personal se le da de baja en Equipo.
+    if (!canBeBlocked(person.role))
+      return { ok: false, message: "Solo se bloquea a vecinos; al personal se le da de baja en Equipo." };
+    store.blocked = blocked
+      ? [...new Set([...store.blocked, personId])]
+      : store.blocked.filter((id) => id !== personId);
+    return { ok: true };
+  },
+
   async setMembership(personId, membership) {
     const person = findPerson(personId);
     person.memberships = [...person.memberships.filter((m) => m.unitId !== membership.unitId), membership];
@@ -756,6 +780,8 @@ export const memoryStore: DataStore = {
 
   // * Lo mismo que las políticas de maintenance_supports: solo comunes pendientes.
   async setMaintenanceSupport(requestId, personId, supported) {
+    // * Como reject_blocked_author() en la base: una persona bloqueada no apoya.
+    if (supported && store.blocked.includes(personId)) return { ok: false, message: BLOCKED_MESSAGE };
     const request = findMaintenance(requestId);
     if (!request || request.scope !== "common" || !isPending(request.status))
       return { ok: false, message: "Solo se apoya un problema común pendiente." };
@@ -765,6 +791,7 @@ export const memoryStore: DataStore = {
   },
 
   async addMaintenanceComment(requestId, body, author) {
+    if (store.blocked.includes(author.id)) return { ok: false, message: BLOCKED_MESSAGE };
     const request = findMaintenance(requestId);
     if (!request) return { ok: false, message: "La solicitud ya no existe." };
     request.comments.push({
@@ -1327,12 +1354,14 @@ export const memoryStore: DataStore = {
   },
 
   async setWallLike(postId, personId, liked) {
+    if (liked && store.blocked.includes(personId)) throw new Error(BLOCKED_MESSAGE);
     const key = `${postId}:${personId}`;
     if (liked) store.wall.likes.add(key);
     else store.wall.likes.delete(key);
   },
 
   async addWallComment(postId, body, writer) {
+    if (store.blocked.includes(writer.author.id)) throw new Error(BLOCKED_MESSAGE);
     store.wall.comments.push({
       id: crypto.randomUUID(),
       postId,

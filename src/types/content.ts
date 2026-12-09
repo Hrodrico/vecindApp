@@ -51,6 +51,11 @@ export type Resident = {
    * Decide, por ejemplo, quién pide visitas frecuentes.
    */
   relation?: UnitRelation;
+  /**
+   * Bloqueada por el super administrador (en la sesión): vale como vecina en los permisos y no comenta, no da me
+   * gusta ni apoya solicitudes. Sigue usando lo de su vivienda.
+   */
+  blocked?: boolean;
 };
 
 export type ParkingReservation = {

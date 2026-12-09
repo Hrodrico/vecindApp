@@ -81,9 +81,12 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
   const reporter = request.reporterId === viewer.id;
   const rules = site.maintenance;
   const resolutionRemaining = rules.maxPhotosPerRequest - detail.resolutionPhotos.length;
+  // * Una cuenta bloqueada por el super administrador lee, pero no pregunta ni apoya.
+  const blocked = Boolean(session.resident.blocked);
   // * "A mí también me pasa": vecinos que no la reportaron, en una común pendiente.
   const canSupport =
-    features.maintenanceSupport && request.scope === "common" && isPending(request.status) && !reporter;
+    features.maintenanceSupport && request.scope === "common" && isPending(request.status) && !reporter && !blocked;
+  const canComment = detail.canComment && !blocked;
 
   const ownActions: MenuAction[] =
     reporter && request.status === "open"
@@ -280,7 +283,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
         {detail.confirmation.label && <p className="text-sm text-muted">{detail.confirmation.label}</p>}
       </section>
 
-      {(detail.canComment || detail.comments.length > 0) && (
+      {(canComment || detail.comments.length > 0) && (
         <section aria-labelledby="preguntas" className="space-y-3">
           <h2 id="preguntas" className="text-lg font-semibold">
             Preguntas y respuestas
@@ -289,7 +292,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
             requestId={request.id}
             items={detail.comments}
             maxLength={MAX_COMMENT}
-            action={detail.canComment ? commentMaintenanceAction : undefined}
+            action={canComment ? commentMaintenanceAction : undefined}
           />
         </section>
       )}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getPeople, getUnits, getVehicles } from "@/lib/data";
+import { getBlockedPeople, getPeople, getUnits, getVehicles } from "@/lib/data";
 import { inactiveNeighbors, neighborUnits, peopleWithoutUnit } from "@/lib/residents";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
@@ -36,13 +36,19 @@ export default function NeighborsPage() {
 async function NeighborsContent() {
   const { resident } = await getSession();
   if (!can(resident.role, "residents:manage")) notFound();
-  const [units, people, vehicles] = await Promise.all([getUnits(), getPeople(), getVehicles()]);
+  const [units, people, vehicles, blocked] = await Promise.all([
+    getUnits(),
+    getPeople(),
+    getVehicles(),
+    // * Solo el super administrador sabe quién está bloqueado (al resto le llega vacío).
+    can(resident.role, "people:block") ? getBlockedPeople() : Promise.resolve<string[]>([]),
+  ]);
   const withoutUnit = peopleWithoutUnit(people);
   const inactive = inactiveNeighbors(people);
 
   return (
     <div className="space-y-8">
-      <NeighborDirectory items={neighborUnitItems(neighborUnits(units, people, vehicles))} />
+      <NeighborDirectory items={neighborUnitItems(neighborUnits(units, people, vehicles), blocked)} />
 
       {withoutUnit.length > 0 && (
         <section aria-labelledby="sin-vivienda" className="space-y-3">

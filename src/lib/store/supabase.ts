@@ -552,6 +552,36 @@ export const supabaseStore: DataStore = {
     return data.length ? { ok: true } : notAllowed;
   },
 
+  async getBlockedPeople() {
+    const supabase = await createSupabaseClient();
+    // * RLS: solo el super administrador lee la tabla; al resto le llega vacía.
+    const { data, error } = await supabase.from("blocked_people").select("person_id").eq("community_id", communityId);
+    if (error) fail("leer las personas bloqueadas", error);
+    return data.map((row) => row.person_id);
+  },
+
+  async isBlocked() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("current_person_blocked");
+    if (error) fail("revisar si tu cuenta está bloqueada", error);
+    return data;
+  },
+
+  async setPersonBlocked(personId, blocked) {
+    const supabase = await createSupabaseClient();
+    if (blocked) {
+      const { error } = await supabase
+        .from("blocked_people")
+        .insert({ community_id: communityId, person_id: personId });
+      // * Ya estaba bloqueada (dos toques o dos pestañas): el resultado es el mismo.
+      if (error?.code === "23505") return { ok: true };
+      return error ? changeError("bloquear a la persona", error) : { ok: true };
+    }
+    const { data, error } = await supabase.from("blocked_people").delete().eq("person_id", personId).select("id");
+    if (error) return changeError("desbloquear a la persona", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
   async setMembership(personId, membership) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.from("unit_members").upsert({
@@ -899,13 +929,18 @@ export const supabaseStore: DataStore = {
     const userId = auth?.claims.sub;
     if (!userId) return null;
 
-    const { data: person, error } = await supabase
-      .from("people")
-      .select("id, full_name, email, role, unit_members(relation, units(id, label))")
-      .eq("auth_user_id", userId)
-      .eq("active", true)
-      .maybeSingle();
+    // * Si el super administrador la bloqueó, la app le muestra el aviso y le quita la gestión (getSession).
+    const [{ data: person, error }, { data: blocked, error: blockedError }] = await Promise.all([
+      supabase
+        .from("people")
+        .select("id, full_name, email, role, unit_members(relation, units(id, label))")
+        .eq("auth_user_id", userId)
+        .eq("active", true)
+        .maybeSingle(),
+      supabase.rpc("current_person_blocked"),
+    ]);
     if (error) fail("leer tu perfil", error);
+    if (blockedError) fail("revisar si tu cuenta está bloqueada", blockedError);
     if (!person) return null;
 
     const units = person.unit_members
@@ -918,6 +953,7 @@ export const supabaseStore: DataStore = {
         email: person.email ?? "",
         unitId: units[0]?.id,
         role: person.role,
+        blocked,
       },
       units,
     };

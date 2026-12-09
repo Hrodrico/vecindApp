@@ -1,3 +1,4 @@
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -80,10 +81,7 @@ async function StaffContent() {
         </ul>
       </section>
 
-      <section aria-labelledby="agregar-personal" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="agregar-personal" className="text-lg font-semibold">
-          Agregar cuenta del equipo
-        </h2>
+      <AddDisclosure id="agregar-personal" label="Agregar cuenta del equipo">
         <p className="text-sm text-muted">
           {boothText(
             "Conserjería o administración. No vive en el condominio: no se le asigna vivienda. Ingresa con el código que le llega al correo.",
@@ -98,7 +96,7 @@ async function StaffContent() {
           submitLabel="Agregar cuenta"
           idPrefix="new-staff"
         />
-      </section>
+      </AddDisclosure>
 
       <section aria-labelledby="comite" className="space-y-3">
         <h2 id="comite" className="text-lg font-semibold">

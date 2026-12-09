@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/Alert";
 import type { WallRules } from "@/types/site";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { AddPhotosForm } from "@/components/ui/AddPhotosForm";
@@ -98,7 +99,10 @@ export function WallPostMenu({
       panel: (
         <form action={deletePostAction} className="space-y-3">
           <input type="hidden" name="id" value={postId} />
-          <p>Se borrará con sus fotos, me gusta y comentarios. No se puede deshacer.</p>
+          <Alert severity="warning">
+            <p className="font-semibold">¿Borrar la publicación?</p>
+            <p className="mt-0.5">Se borrará con sus fotos, me gusta y comentarios. No se puede deshacer.</p>
+          </Alert>
           <button type="submit" className={primaryButton}>
             Sí, borrar
           </button>

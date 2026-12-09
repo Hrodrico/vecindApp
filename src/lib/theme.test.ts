@@ -14,6 +14,7 @@ const theme: ThemeColors = {
   muted: "#000008",
   border: "#000009",
   danger: "#00000b",
+  dangerForeground: "#00000c",
 };
 
 describe("themeToCssVars", () => {
@@ -30,6 +31,7 @@ describe("themeToCssVars", () => {
       "--brand-muted": "#000008",
       "--brand-border": "#000009",
       "--brand-danger": "#00000b",
+      "--brand-danger-foreground": "#00000c",
     });
   });
 
@@ -40,7 +42,7 @@ describe("themeToCssVars", () => {
     expect(vars["--brand-primary"]).toBe("#000001");
     expect(vars["--brand-dark-primary"]).toBe("#ffffff");
     expect(vars["--brand-dark-border"]).toBe("#fffffe");
-    expect(Object.keys(vars)).toHaveLength(22);
+    expect(Object.keys(vars)).toHaveLength(24);
     expect(Object.keys(themeToCssVars(theme)).some((key) => key.startsWith("--brand-dark-"))).toBe(false);
   });
 });

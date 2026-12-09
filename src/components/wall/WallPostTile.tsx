@@ -27,7 +27,8 @@ export type WallPostTileItem = {
 type Props = {
   item: WallPostTileItem;
   /** Server Action del me gusta: se da desde la tarjeta, sin abrir la publicación. */
-  likeAction: (formData: FormData) => Promise<void>;
+  /** Sin ella (cuenta bloqueada), el me gusta solo muestra el número. */
+  likeAction?: (formData: FormData) => Promise<void>;
 };
 
 /**

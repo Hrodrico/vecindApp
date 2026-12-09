@@ -64,6 +64,7 @@ export function StaffCard({ person, roleOptions, saveAction, setActiveAction, re
         <ConfirmForm
           action={setActiveAction}
           fields={{ personId: person.id, active: "false" }}
+          title={`¿Dar de baja a ${person.name}?`}
           text={`${person.name} deja de poder ingresar. Se conserva su historial y se puede reactivar si vuelve.`}
           button="Sí, dar de baja"
         />

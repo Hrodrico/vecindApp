@@ -75,6 +75,7 @@ export function FrequentVisitorCard({
         <ConfirmForm
           action={removeAction}
           fields={{ id: item.id }}
+          title={`¿Dar de baja a ${item.name}?`}
           text={boothText(`Desde ya, la conserjería debe anunciar a ${item.name}. Se avisa a la administración.`, term)}
           button="Sí, dar de baja"
         />

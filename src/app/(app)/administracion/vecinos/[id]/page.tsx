@@ -1,10 +1,11 @@
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getFrequentVisitors, getPeople, getSecureLogins, getUnits, getVehicles } from "@/lib/data";
+import { getBlockedPeople, getFrequentVisitors, getPeople, getSecureLogins, getUnits, getVehicles } from "@/lib/data";
 import { frequentVisitorName, movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
-import { canResetSecureLogin, neighborUnits, peopleWithoutUnit, secureLoginText } from "@/lib/residents";
+import { canBlock, canResetSecureLogin, neighborUnits, peopleWithoutUnit, secureLoginText } from "@/lib/residents";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -21,6 +22,7 @@ import {
   removeFromUnitAction,
   savePersonAction,
   setPersonActiveAction,
+  setPersonBlockedAction,
 } from "../actions";
 import { resetSecureLoginAction } from "../../secure-login-actions";
 import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonItem } from "../view";
@@ -54,11 +56,13 @@ export default function NeighborUnitPage({ params }: PageProps<"/administracion/
 async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[id]">, "params">) {
   const [{ id }, { resident }] = await Promise.all([params, getSession()]);
   if (!can(resident.role, "residents:manage")) notFound();
-  const [units, people, vehicles, secureLogins] = await Promise.all([
+  const [units, people, vehicles, secureLogins, blocked] = await Promise.all([
     getUnits(),
     getPeople(),
     getVehicles(),
     getSecureLogins(),
+    // * Solo el super administrador sabe quién está bloqueado (al resto le llega vacío).
+    can(resident.role, "people:block") ? getBlockedPeople() : Promise.resolve<string[]>([]),
   ]);
   const unit = units.find((u) => u.id === id);
   if (!unit) notFound();
@@ -92,6 +96,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                 person={{
                   ...unitPersonItem(person, resident),
                   secureLogin: secureLogins[person.id] && secureLoginText(secureLogins[person.id]),
+                  blocked: blocked.includes(person.id),
                 }}
                 unitId={unit.id}
                 unitLabel={unit.label}
@@ -108,6 +113,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                 removeAction={removeFromUnitAction}
                 setActiveAction={setPersonActiveAction}
                 resetLoginAction={canResetSecureLogin(resident, person) ? resetSecureLoginAction : undefined}
+                blockAction={canBlock(resident, person) ? setPersonBlockedAction : undefined}
               />
             );
           })
@@ -116,10 +122,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         )}
       </section>
 
-      <section aria-labelledby="agregar-persona" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="agregar-persona" className="text-lg font-semibold">
-          Agregar persona
-        </h2>
+      <AddDisclosure id="agregar-persona" label="Agregar persona" defaultOpen={neighbor.people.length === 0}>
         <PersonForm
           action={savePersonAction}
           extra={{ intent: "create", unitId: unit.id }}
@@ -150,7 +153,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
             />
           </div>
         )}
-      </section>
+      </AddDisclosure>
 
       <section aria-labelledby="patentes" className="space-y-3">
         <h2 id="patentes" className="text-lg font-semibold">

@@ -58,6 +58,7 @@ test.describe("vecinos", () => {
 
       // * Llega un arrendatario: la casa pasa a ser arrendada.
       const add = page.getByRole("region", { name: "Agregar persona" });
+      await add.getByRole("heading", { name: "Agregar persona" }).click();
       await add.getByLabel("Nombre completo").fill(newcomer);
       await add.getByLabel(/^Correo/).fill(`nuevo-${tag.toLowerCase()}@demo.invalid`);
       await add.getByLabel("Relación con la vivienda").selectOption({ label: "Arrendatario" });
@@ -90,6 +91,58 @@ test.describe("vecinos", () => {
       await expect(page.getByRole("button", { name: `Reactivar a ${newcomer}` })).toHaveCount(0);
     },
   );
+
+  test("el super administrador bloquea a un vecino: pierde la gestión, ve el aviso y nadie más lo sabe", async ({
+    page,
+  }, testInfo) => {
+    // * Viviendas que no usa el otro test de este archivo (ese muda a su vecino).
+    const unit = demo.units[22 + (testInfo.project.name === "mobile" ? 0 : 1)];
+    const neighbor = demo.residents.find((resident) => resident.unitId === unit.id);
+    if (!neighbor) throw new Error("demo.ts no tiene vecino en la vivienda del test.");
+    const card = page.getByRole("article", { name: neighbor.name });
+
+    await actAs(page, { role: "superadmin" });
+    await page.goto(`/administracion/vecinos/${unit.id}`);
+    await card.getByRole("button", { name: `Opciones de ${neighbor.name}` }).click();
+    await card.getByRole("button", { name: "Bloquear" }).click();
+    await card.getByRole("button", { name: "Sí, bloquear" }).click();
+    await expect(notification(page, `${neighbor.name} quedó bloqueado.`)).toBeVisible();
+    await expect(card.getByText("Bloqueado")).toBeVisible();
+
+    // * En el listado, junto a su nombre; y la casa, porque es la única persona que vive en ella.
+    await page.goto("/administracion/vecinos");
+    await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(neighbor.name);
+    const people = page.getByRole("list", { name: `Personas de ${unit.label}` });
+    await expect(people.getByText("Bloqueado")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Viviendas" }).getByText("Bloqueada")).toBeVisible();
+
+    // * Aunque sea del comité, entra como vecino sin voz y sabe por qué.
+    await actAs(page, { role: "committee", unitId: unit.id });
+    await page.goto("/");
+    await expect(page.getByText("Tu cuenta tiene acceso limitado.")).toBeVisible();
+    await page.goto("/administracion/vecinos");
+    await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+
+    // * La administración no ve la marca ni la opción.
+    await actAs(page, { role: "admin" });
+    await page.goto(`/administracion/vecinos/${unit.id}`);
+    await expect(card).toBeVisible();
+    await expect(card.getByText("Bloqueado")).toHaveCount(0);
+    await card.getByRole("button", { name: `Opciones de ${neighbor.name}` }).click();
+    await expect(card.getByRole("button", { name: "Bloquear" })).toHaveCount(0);
+
+    // * El super administrador lo desbloquea y vuelve todo.
+    await actAs(page, { role: "superadmin" });
+    await page.goto(`/administracion/vecinos/${unit.id}`);
+    await card.getByRole("button", { name: `Opciones de ${neighbor.name}` }).click();
+    await card.getByRole("button", { name: "Desbloquear" }).click();
+    await card.getByRole("button", { name: "Sí, desbloquear" }).click();
+    await expect(notification(page, `${neighbor.name} ya no está bloqueado.`)).toBeVisible();
+    await actAs(page, { role: "committee", unitId: unit.id });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: /^Hola/ })).toBeVisible();
+    await expect(page.getByText("Tu cuenta tiene acceso limitado.")).toHaveCount(0);
+  });
 
   test("un vecino no entra a la mantención de vecinos", async ({ page }) => {
     await actAs(page, { role: "resident" });

@@ -44,6 +44,22 @@ describe("UnitPersonCard", () => {
     }
   });
 
+  it("bloquear solo aparece con la acción (super administrador) y una bloqueada se marca y se desbloquea", () => {
+    const { rerender, unmount } = render(<UnitPersonCard {...props} />);
+    openMenu();
+    expect(screen.queryByRole("button", { name: "Bloquear" })).not.toBeInTheDocument();
+
+    rerender(<UnitPersonCard {...props} blockAction={ok} />);
+    fireEvent.click(screen.getByRole("button", { name: "Bloquear" }));
+    expect(screen.getByText(/queda como vecino sin voz/)).toBeInTheDocument();
+
+    unmount();
+    render(<UnitPersonCard {...props} person={{ ...person, blocked: true }} blockAction={ok} />);
+    expect(screen.getByText("Bloqueado")).toBeInTheDocument();
+    openMenu();
+    expect(screen.getByRole("button", { name: "Desbloquear" })).toBeInTheDocument();
+  });
+
   it("en el RUT no deja escribir letras, salvo la K final", () => {
     render(<UnitPersonCard {...props} />);
     openMenu();

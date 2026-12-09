@@ -26,6 +26,7 @@ import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { BadgeIcon, ChevronRightIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
 import { StayAlert } from "@/components/visitors/StayAlert";
+import { Alert } from "@/components/ui/Alert";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
@@ -106,6 +107,14 @@ async function HomeContent() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Hola, {resident.name.split(" ")[0]}</h1>
         <p className="mt-1 text-muted">{site.tagline}</p>
       </header>
+
+      {/* * Que no crea que la app falla: sabe por qué no ve los botones de comentar o gestionar. */}
+      {resident.blocked && (
+        <Alert severity="info">
+          <span className="font-semibold">Tu cuenta tiene acceso limitado.</span> Puedes usar lo de tu vivienda, pero no
+          comentar, reaccionar ni gestionar. Para más información, escribe a la administración del sistema.
+        </Alert>
+      )}
 
       {events.map((event) => (
         <UpcomingEventCard

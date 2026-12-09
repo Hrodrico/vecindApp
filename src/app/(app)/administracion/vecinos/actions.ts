@@ -13,13 +13,14 @@ import {
   removeMembership,
   setMembership,
   setPersonActive,
+  setPersonBlocked,
   updatePerson,
   type ChangeResult,
 } from "@/lib/data";
 import { plateSchema } from "@/lib/form-schemas";
 import { movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
-import { canAssignRole, isValidMove, parsePerson, parseRelation } from "@/lib/residents";
+import { canAssignRole, canBlock, isValidMove, parsePerson, parseRelation } from "@/lib/residents";
 import { can, isStaff, requiresUnit } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import type { Person, Resident } from "@/types/content";
@@ -179,6 +180,19 @@ export async function setPersonActiveAction(_prev: ResidentFormState, formData: 
   return done(
     await setPersonActive(person.id, active),
     active ? `${person.name} está activo de nuevo.` : `${person.name} quedó dado de baja.`,
+  );
+}
+
+/** Bloquea o desbloquea a un vecino conflictivo: solo el super administrador (la base lo vuelve a exigir). */
+export async function setPersonBlockedAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
+  const { resident: actor } = await getSession();
+  const person = (await getPeople()).find((p) => p.id === field(formData, "personId"));
+  if (!person) return notFound;
+  if (!canBlock(actor, person)) return { status: "error", message: "Solo el super administrador bloquea a un vecino." };
+  const blocked = field(formData, "blocked") === "true";
+  return done(
+    await setPersonBlocked(person.id, blocked),
+    blocked ? `${person.name} quedó bloqueado.` : `${person.name} ya no está bloqueado.`,
   );
 }
 

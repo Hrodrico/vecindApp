@@ -1,13 +1,13 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ADMIN_CLOSED_STORAGE_KEY } from "@/lib/admin-groups";
-import { AdminGroup } from "./AdminGroup";
+import { PANEL_CLOSED_STORAGE_KEY } from "@/lib/collapsible-panels";
+import { CollapsiblePanel } from "./CollapsiblePanel";
 
 function renderGroup() {
   return render(
-    <AdminGroup id="dia-a-dia" title="Día a día" sections={["Vecinos", "Directorio"]}>
+    <CollapsiblePanel id="dia-a-dia" title="Día a día" description="Vecinos · Directorio">
       <p>Contenido</p>
-    </AdminGroup>,
+    </CollapsiblePanel>,
   );
 }
 
@@ -18,11 +18,11 @@ function details(): HTMLDetailsElement {
 }
 
 afterEach(() => {
-  document.documentElement.removeAttribute("data-admin-closed");
+  document.documentElement.removeAttribute("data-closed-panels");
   localStorage.clear();
 });
 
-describe("AdminGroup", () => {
+describe("CollapsiblePanel", () => {
   it("parte abierto y dice qué secciones tiene", () => {
     renderGroup();
     expect(screen.getByRole("heading", { level: 2, name: "Día a día" })).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("AdminGroup", () => {
   });
 
   it("parte cerrado si este navegador lo dejó cerrado", () => {
-    document.documentElement.setAttribute("data-admin-closed", "configuracion dia-a-dia");
+    document.documentElement.setAttribute("data-closed-panels", "registrar-ingreso dia-a-dia");
     renderGroup();
     expect(details().open).toBe(false);
   });
@@ -41,13 +41,13 @@ describe("AdminGroup", () => {
     act(() => {
       details().open = false;
     });
-    await waitFor(() => expect(document.documentElement.getAttribute("data-admin-closed")).toBe("dia-a-dia"));
-    expect(localStorage.getItem(ADMIN_CLOSED_STORAGE_KEY)).toBe("dia-a-dia");
+    await waitFor(() => expect(document.documentElement.getAttribute("data-closed-panels")).toBe("dia-a-dia"));
+    expect(localStorage.getItem(PANEL_CLOSED_STORAGE_KEY)).toBe("dia-a-dia");
 
     act(() => {
       details().open = true;
     });
-    await waitFor(() => expect(document.documentElement.hasAttribute("data-admin-closed")).toBe(false));
-    expect(localStorage.getItem(ADMIN_CLOSED_STORAGE_KEY)).toBeNull();
+    await waitFor(() => expect(document.documentElement.hasAttribute("data-closed-panels")).toBe(false));
+    expect(localStorage.getItem(PANEL_CLOSED_STORAGE_KEY)).toBeNull();
   });
 });

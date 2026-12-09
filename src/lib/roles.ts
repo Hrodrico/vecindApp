@@ -9,6 +9,7 @@ export type Permission =
   | "maintenance:manage"
   | "modules:manage"
   | "parking:view-all"
+  | "people:block"
   | "parking:cancel-any"
   | "residents:manage"
   | "retention:manage"
@@ -47,6 +48,9 @@ const grants: Record<Permission, ResidentRole[]> = {
   "modules:manage": ["committee", "admin"],
   // * Ocupación de estacionamientos: quién reservó cada uno (nombres y viviendas). Solo personal del condominio.
   "parking:view-all": ["concierge", "admin"],
+  // * Bloquear a un vecino conflictivo (ej: alguien del comité): solo el super administrador, porque el conflicto
+  // * puede ser con la administración o el comité. Nadie más sabe quién está bloqueado.
+  "people:block": [],
   // * Cancelar o liberar la reserva de cualquier vivienda (ej: la visita no vino o el residente llamó).
   "parking:cancel-any": ["concierge", "admin"],
   // * Mantención de vecinos: personas, viviendas, perfiles de vecinos y patentes (datos personales: solo administración).
