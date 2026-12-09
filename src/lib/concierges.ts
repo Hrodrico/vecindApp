@@ -17,7 +17,6 @@ export const CONCIERGE_SHIFT_COOKIE = "concierge_shift";
 export const CONCIERGE_SHIFT_HEADER = "x-concierge-shift";
 
 export const PIN_LENGTHS = [4, 6] as const;
-export const MAX_SHIFT_TIMES = 4;
 export const DEFAULT_CONCIERGE_SETTINGS: ConciergeSettings = { pinLength: 4, shiftTimes: ["08:00", "20:00"] };
 
 /** Días que mira el aviso de acciones sin identificar. */
@@ -107,18 +106,19 @@ export function isPinLength(value: number): value is ConciergeSettings["pinLengt
 }
 
 /**
- * Horarios de cambio de turno ("08:00", "20:00"): de 1 a 4, sin repetir y ordenados. Error si alguno no es
- * una hora válida.
+ * Turnos del condominio: cuántos hay al día y a qué hora empieza el primero. Todos duran lo mismo, así que el
+ * resto de las horas se calcula (no se pueden escribir disparejas, ej: 08:00 y 09:00 para dos turnos de 12 horas).
  */
-export function parseShiftTimes(values: string[]): { ok: true; times: string[] } | { ok: false; message: string } {
-  const filled = values.map((value) => value.trim()).filter(Boolean);
-  if (!filled.length) return { ok: false, message: "Indica al menos un horario de cambio de turno." };
-  if (filled.some((value) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)))
-    return { ok: false, message: "Cada horario va como HH:MM (ej: 08:00)." };
-  const times = [...new Set(filled)].sort();
-  if (times.length > MAX_SHIFT_TIMES)
-    return { ok: false, message: `Como máximo ${MAX_SHIFT_TIMES} cambios de turno al día.` };
-  return { ok: true, times };
+export function parseShifts(
+  count: string,
+  first: string,
+): { ok: true; times: string[] } | { ok: false; message: string } {
+  const shifts = Number(count);
+  if (!(SHIFT_COUNTS as readonly number[]).includes(shifts))
+    return { ok: false, message: "Elige cuántos turnos hay al día." };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(first.trim()))
+    return { ok: false, message: "Indica a qué hora empieza el primer turno (ej: 08:00)." };
+  return { ok: true, times: evenShiftTimes(first.trim(), shifts) };
 }
 
 /** Primero los pendientes (esperan respuesta), luego los aprobados y al final los dados de baja. */

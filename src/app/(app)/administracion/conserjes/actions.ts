@@ -18,7 +18,7 @@ import {
   conciergeName,
   isPinLength,
   parseConcierge,
-  parseShiftTimes,
+  parseShifts,
 } from "@/lib/concierges";
 import { ADMIN_HREF, CONCIERGES_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
@@ -110,7 +110,8 @@ export async function setConciergeSettingsAction(_prev: ActionResult, formData: 
     return { status: "error", message: "Solo la administración cambia la configuración del turno." };
   const pinLength = Number(field(formData, "pinLength"));
   if (!isPinLength(pinLength)) return { status: "error", message: "Elige un largo de PIN de la lista." };
-  const times = parseShiftTimes(formData.getAll("shiftTime").map(String));
+  // * Todos los turnos duran lo mismo: se calculan desde la cantidad y la hora del primero.
+  const times = parseShifts(field(formData, "shiftCount"), field(formData, "firstShift"));
   if (!times.ok) return { status: "error", message: times.message };
   return done(await setConciergeSettings({ pinLength, shiftTimes: times.times }), "Configuración del turno guardada.");
 }

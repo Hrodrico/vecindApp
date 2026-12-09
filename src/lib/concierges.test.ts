@@ -7,7 +7,7 @@ import {
   morningFirst,
   nextShiftChange,
   parseConcierge,
-  parseShiftTimes,
+  parseShifts,
   pinError,
   shiftRanges,
   sortConcierges,
@@ -68,16 +68,16 @@ describe("pinError", () => {
   });
 });
 
-describe("parseShiftTimes", () => {
-  it("ordena y quita los repetidos y los vacíos", () => {
-    expect(parseShiftTimes(["20:00", "08:00", "", "08:00"])).toEqual({ ok: true, times: ["08:00", "20:00"] });
+describe("parseShifts", () => {
+  it("calcula todas las horas desde el primer turno", () => {
+    expect(parseShifts("2", "08:00")).toEqual({ ok: true, times: ["08:00", "20:00"] });
+    expect(parseShifts("3", "07:00")).toEqual({ ok: true, times: ["07:00", "15:00", "23:00"] });
   });
 
-  it("rechaza una hora inválida, ninguna o más de cuatro", () => {
-    expect(parseShiftTimes(["25:00"]).ok).toBe(false);
-    expect(parseShiftTimes(["8:00"]).ok).toBe(false);
-    expect(parseShiftTimes(["", " "]).ok).toBe(false);
-    expect(parseShiftTimes(["00:00", "06:00", "12:00", "18:00", "21:00"]).ok).toBe(false);
+  it("rechaza una cantidad que no se ofrece o una hora inválida", () => {
+    expect(parseShifts("5", "08:00").ok).toBe(false);
+    expect(parseShifts("2", "8:00").ok).toBe(false);
+    expect(parseShifts("2", "").ok).toBe(false);
   });
 });
 
