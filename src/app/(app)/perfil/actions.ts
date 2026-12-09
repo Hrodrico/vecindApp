@@ -11,6 +11,7 @@ import {
   getEnabledFeatures,
   getOwnPhone,
   getVehicles,
+  setWallNotifications,
   updateOwnPhone,
 } from "@/lib/data";
 import { sendEmail } from "@/lib/email";
@@ -42,6 +43,8 @@ const field = (formData: FormData, name: string) => String(formData.get(name) ??
 async function notifyChange(session: Session, notice: ContactChangeNotice) {
   const { role } = session.resident;
   const features = await getEnabledFeatures();
+  // * La notificación en la app la crea la base y siempre llega; el correo, solo con "Avisos por correo".
+  if (!features.emailNotices) return;
   const [admin, concierge] = await Promise.all([
     can(role, "residents:manage") ? [] : getAdministrationEmails(),
     features.contactChangeConcierge && role !== "concierge" ? getContactChangeConciergeEmails() : [],
@@ -118,4 +121,18 @@ export async function deleteOwnPlateAction(_prev: ResidentFormState, formData: F
   await notifyChange(holder.session, { kind: "plate-removed", plate: label });
   changed();
   return { status: "success", message: `Patente ${label} quitada` };
+}
+
+/** Cada persona silencia o vuelve a recibir los avisos de publicaciones nuevas del muro (solo los suyos). */
+export async function setWallNotificationsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { resident } = await getSession();
+  const enabled = formData.get("enabled") === "true";
+  const result = await setWallNotifications(resident.id, enabled);
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath(PROFILE_HREF);
+  refresh();
+  return {
+    status: "success",
+    message: enabled ? "Publicaciones nuevas del muro encendidas" : "Publicaciones nuevas del muro apagadas",
+  };
 }

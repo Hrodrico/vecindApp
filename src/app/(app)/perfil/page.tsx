@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
-import { getEnabledFeatures, getEnabledModules, getOwnPhone, getVehicles } from "@/lib/data";
+import { getEnabledFeatures, getEnabledModules, getOwnPhone, getVehicles, getWallNotifications } from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { demoMode } from "@/lib/demo-mode";
 import { FREQUENT_VISITORS_HREF } from "@/lib/navigation";
@@ -13,13 +13,14 @@ import { can, canUseTotp, roleLabels } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { NavSideToggle } from "@/components/layout/NavSideToggle";
+import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { PhoneForm } from "@/components/profile/PhoneForm";
 import { PasskeyManager } from "@/components/security/PasskeyManager";
 import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
 import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { addOwnPlateAction, deleteOwnPlateAction, updateOwnPhoneAction } from "./actions";
+import { addOwnPlateAction, deleteOwnPlateAction, setWallNotificationsAction, updateOwnPhoneAction } from "./actions";
 import {
   confirmTotpAction,
   deletePasskeyAction,
@@ -65,7 +66,11 @@ async function ProfileContent() {
     getEnabledModules(),
     getEnabledFeatures(),
   ]);
-  const [phone, vehicles] = await Promise.all([getOwnPhone(resident.id), unit ? getVehicles() : []]);
+  const [phone, vehicles, wallNotices] = await Promise.all([
+    getOwnPhone(resident.id),
+    unit ? getVehicles() : [],
+    modules.wall ? getWallNotifications(resident.id) : false,
+  ]);
   const holder = isUnitHolder(resident.relation);
   const plates = vehicles
     .filter((vehicle) => vehicle.unitId === unit?.id)
@@ -163,6 +168,28 @@ async function ProfileContent() {
           </span>
           <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
         </Link>
+      )}
+
+      {modules.wall && (
+        <section aria-labelledby="notificaciones" className={sectionClass}>
+          <h2 id="notificaciones" className="text-lg font-semibold">
+            Notificaciones
+          </h2>
+          <p className="text-sm text-muted">
+            Los avisos de tus solicitudes, reservas y visitas frecuentes siempre llegan a la campana.
+          </p>
+          <ModuleToggleList
+            items={[
+              {
+                key: "wall-notices",
+                label: "Publicaciones nuevas del muro",
+                description: "Te avisamos en la campana cuando se publica algo nuevo en el muro.",
+                enabled: wallNotices,
+              },
+            ]}
+            toggleAction={setWallNotificationsAction}
+          />
+        </section>
       )}
 
       {(features.loginPasskey || (features.loginTotp && canUseTotp(resident.role))) && (

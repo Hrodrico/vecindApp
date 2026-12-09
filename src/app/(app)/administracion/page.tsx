@@ -88,6 +88,10 @@ async function AdminContent() {
   const neighborToggles = (["committeeVehicles", "contactChangeConcierge"] as const)
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+  // * Avisos por correo: la administración y el super administrador.
+  const noticeToggles = (["emailNotices"] as const)
+    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
+    .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
   // * Ingreso seguro: solo el super administrador.
   const securityKeys = (["loginPasskey", "loginTotp"] as const).filter(
     (key) => site.features[key] && can(resident.role, togglePermission(key)),
@@ -119,6 +123,7 @@ async function AdminContent() {
   ].filter((label): label is string => typeof label === "string");
   const configSections = [
     "Módulos",
+    noticeToggles.length > 0 && "Avisos",
     securityToggles.length > 0 && "Ingreso",
     showRetention && "Privacidad",
     showAudit && "Auditoría",
@@ -233,6 +238,11 @@ async function AdminContent() {
             toggleAction={setModuleEnabledAction}
           />
         </AdminSection>
+        {noticeToggles.length > 0 && (
+          <AdminSection id="avisos" title="Avisos">
+            <ModuleToggleList items={noticeToggles} toggleAction={setModuleEnabledAction} />
+          </AdminSection>
+        )}
         {securityToggles.length > 0 && (
           <AdminSection
             id="ingreso"
@@ -247,7 +257,7 @@ async function AdminContent() {
             <AdminLink
               href={RETENTION_HREF}
               title="Plazos de conservación"
-              description="Cuánto se guardan las visitas, las reservas y la auditoría antes de borrarse solas."
+              description="Cuánto se guardan las visitas, las reservas, las notificaciones y la auditoría antes de borrarse solas."
             />
           </AdminSection>
         )}

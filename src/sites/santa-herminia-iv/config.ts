@@ -65,7 +65,6 @@ export const config: SiteConfig = {
     // * Visitas frecuentes ("libro rojo"): las pide la vivienda, las aprueba la administración y conserjería no las anuncia.
     visitorsFrequent: true,
     // * Mantención: correos de aviso y "A mí también me pasa" (se apagan desde Administración).
-    maintenanceEmails: true,
     maintenanceSupport: true,
     // * Solicitudes: pedir el certificado de residencia desde la app (correo a la administración).
     residenceCertificate: true,
@@ -78,6 +77,7 @@ export const config: SiteConfig = {
     // * enciende el super administrador (antes, configurarlos en el panel de Supabase con el dominio real).
     loginPasskey: true,
     loginTotp: true,
+    emailNotices: true,
   },
   labels: {
     parking: "Estacionamientos",

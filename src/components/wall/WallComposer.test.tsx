@@ -78,7 +78,13 @@ describe("WallComposer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Publicado en el muro."));
-    expect(props.startAction).toHaveBeenCalledWith({ title: "Adornos", body: "", tagId: "t1", photoCount: 2 });
+    expect(props.startAction).toHaveBeenCalledWith({
+      title: "Adornos",
+      body: "",
+      tagId: "t1",
+      photoCount: 2,
+      notify: true,
+    });
     expect(props.uploadAction).toHaveBeenCalledTimes(2);
     expect(vi.mocked(props.uploadAction).mock.calls[1]?.[0].get("sortOrder")).toBe("1");
     expect(props.publishAction).toHaveBeenCalledWith("p1");

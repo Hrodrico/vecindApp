@@ -2,6 +2,7 @@ import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import { defaultRetention } from "@/lib/retention";
+import { parseNotification } from "@/lib/app-notifications";
 import type {
   AuditAction,
   FrequentVisitor,
@@ -1095,7 +1096,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("community_settings")
       .select(
-        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months",
+        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months, notification_retention_months",
       )
       .eq("community_id", communityId)
       .maybeSingle();
@@ -1108,6 +1109,7 @@ export const supabaseStore: DataStore = {
       audit: data?.audit_retention_months ?? fallback.audit,
       inactivePeople: data?.inactive_person_retention_months ?? fallback.inactivePeople,
       maintenancePhotos: data?.maintenance_photo_retention_months ?? fallback.maintenancePhotos,
+      notifications: data?.notification_retention_months ?? fallback.notifications,
     };
   },
 
@@ -1122,6 +1124,7 @@ export const supabaseStore: DataStore = {
         audit_retention_months: settings.audit,
         inactive_person_retention_months: settings.inactivePeople,
         maintenance_photo_retention_months: settings.maintenancePhotos,
+        notification_retention_months: settings.notifications,
       })
       .eq("community_id", communityId)
       .select("community_id");
@@ -1294,7 +1297,7 @@ export const supabaseStore: DataStore = {
   },
 
   // * El autor lo completa la base con la sesión (set_wall_author): estos valores se reemplazan.
-  async createWallPost(input, writer) {
+  async createWallPost(input, writer, notify = true) {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("wall_posts")
@@ -1302,6 +1305,7 @@ export const supabaseStore: DataStore = {
         community_id: communityId,
         title: input.title,
         body: input.body,
+        notify,
         tag_id: input.tagId ?? null,
         author_unit_id: writer.unitId ?? null,
         author_name: writer.author.name,
@@ -1671,5 +1675,59 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("set_committee_email", { p_email: email ?? "" });
     return error ? changeError("guardar el correo del comité", error) : { ok: true };
+  },
+
+  // * RLS entrega solo las de la sesión: `personId` no hace falta.
+  async getNotifications() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("id, kind, data, created_at, read_at")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) fail("leer las notificaciones", error);
+    return data.flatMap((row) => parseNotification(row) ?? []);
+  },
+
+  async markNotificationRead(id) {
+    const supabase = await createSupabaseClient();
+    const { data: row, error } = await supabase
+      .from("notifications")
+      .select("id, kind, data, created_at, read_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) fail("leer la notificación", error);
+    if (!row) return null;
+    if (!row.read_at) {
+      const readAt = new Date().toISOString();
+      const { error: updateError } = await supabase.from("notifications").update({ read_at: readAt }).eq("id", id);
+      if (updateError) fail("marcar la notificación como leída", updateError);
+      row.read_at = readAt;
+    }
+    return parseNotification(row);
+  },
+
+  async markAllNotificationsRead() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .is("read_at", null)
+      .select("id");
+    if (error) fail("marcar las notificaciones como leídas", error);
+    return data.length;
+  },
+
+  async getWallNotifications() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("notification_settings").select("wall").maybeSingle();
+    if (error) fail("leer tus avisos", error);
+    return data?.wall ?? true;
+  },
+
+  async setWallNotifications(_personId, enabled) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_own_wall_notifications", { p_enabled: enabled });
+    return error ? changeError("guardar tus avisos", error) : { ok: true };
   },
 };

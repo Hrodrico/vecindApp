@@ -13,6 +13,7 @@ describe("parseRetention", () => {
         audit: "18",
         inactivePeople: "36",
         maintenancePhotos: "12",
+        notifications: "3",
       }),
     );
     expect(result).toEqual({
@@ -24,8 +25,26 @@ describe("parseRetention", () => {
         audit: 18,
         inactivePeople: 36,
         maintenancePhotos: 12,
+        notifications: 3,
       },
     });
+  });
+
+  it("las notificaciones tienen sus propias opciones (3, 6 o 12 meses)", () => {
+    const all = {
+      visitors: "18",
+      frequentVisitors: "18",
+      reservations: "18",
+      audit: "24",
+      inactivePeople: "24",
+      maintenancePhotos: "12",
+    };
+    expect(parseRetention(form({ ...all, notifications: "6" })).ok).toBe(true);
+    expect(parseRetention(form({ ...all, notifications: "18" }))).toEqual({
+      ok: false,
+      message: 'Elige un plazo para "Notificaciones": 3, 6, 12 meses.',
+    });
+    expect(parseRetention(form({ ...all, visitors: "6", notifications: "6" })).ok).toBe(false);
   });
 
   it("rechaza un plazo fuera de las opciones o vacío", () => {
@@ -52,6 +71,7 @@ describe("retentionChanges", () => {
       audit: 24,
       inactivePeople: 24,
       maintenancePhotos: 12,
+      notifications: 6,
     });
   });
 });

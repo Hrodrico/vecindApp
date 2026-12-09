@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getRetentionSettings } from "@/lib/data";
-import { RETENTION_OPTIONS } from "@/lib/retention";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -47,7 +46,7 @@ async function RetentionContent() {
         vecinos y a las visitas. Si acortas un plazo, lo que ya lo pasó se borra en el próximo borrado diario y no se
         puede recuperar.
       </Alert>
-      <RetentionForm items={retentionItems(settings)} options={[...RETENTION_OPTIONS]} action={setRetentionAction} />
+      <RetentionForm items={retentionItems(settings)} action={setRetentionAction} />
     </div>
   );
 }

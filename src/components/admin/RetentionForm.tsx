@@ -14,18 +14,18 @@ export type RetentionFormItem = {
   description: string;
   /** Meses elegidos hoy. */
   months: number;
+  /** Opciones en meses (ej: 12, 18, 24). */
+  options: readonly number[];
 };
 
 type Props = {
   items: RetentionFormItem[];
-  /** Opciones en meses (ej: 12, 18, 24). */
-  options: number[];
   /** Recibe un campo por cada ítem, con los meses. */
   action: ResultAction;
 };
 
 /** Cuánto se guarda cada dato personal antes de borrarse solo. Se guardan todos juntos. */
-export function RetentionForm({ items, options, action }: Props) {
+export function RetentionForm({ items, action }: Props) {
   const [state, formAction, pending] = useActionState(action, idle);
   useNotifyResult(state);
 
@@ -42,7 +42,7 @@ export function RetentionForm({ items, options, action }: Props) {
               defaultValue={String(item.months)}
               required
             >
-              {options.map((months) => (
+              {item.options.map((months) => (
                 <option key={months} value={String(months)}>
                   {months} meses
                 </option>

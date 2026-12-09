@@ -24,6 +24,8 @@ type Props = {
     body: string;
     tagId: string;
     photoCount: number;
+    /** "Avisar a todos": al publicarla, llega una notificación a todo el condominio. */
+    notify: boolean;
   }) => Promise<FormState & { postId?: string }>;
   /** Paso 2: recibe `postId`, `sortOrder` y `photo` (ya comprimida). */
   uploadAction: (formData: FormData) => Promise<FormState>;
@@ -65,6 +67,7 @@ export function WallComposer({
       body: String(data.get("body") ?? ""),
       tagId: String(data.get("tagId") ?? ""),
       photoCount: files.length,
+      notify: data.get("notify") === "on",
     };
 
     let postId: string | undefined;
@@ -167,6 +170,16 @@ export function WallComposer({
           disabled={working}
         />
       </fieldset>
+
+      <label className="flex min-h-11 w-fit cursor-pointer items-start gap-2 text-sm">
+        <input type="checkbox" name="notify" defaultChecked className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+        <span>
+          <span className="font-semibold">Avisar a todos</span>
+          <span className="block text-muted">
+            Llega una notificación a todo el condominio. Desmárcala para algo menor, como fotos de un evento.
+          </span>
+        </span>
+      </label>
 
       <FormMessage state={status} reserveSpace />
 

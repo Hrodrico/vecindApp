@@ -73,6 +73,7 @@ export async function startWallPostAction(fields: {
   body: string;
   tagId: string;
   photoCount: number;
+  notify?: boolean;
 }): Promise<FormState & { postId?: string }> {
   const session = await wallSession();
   if (!session) return off;
@@ -82,7 +83,8 @@ export async function startWallPostAction(fields: {
   }
   const parsed = parsePost(fields, await getWallTags());
   if (!parsed.ok) return { status: "error", message: parsed.message };
-  const postId = await createWallPost(parsed.input, writer(session));
+  // * La notificación a todos la crea la base al publicarla (no ahora, que es un borrador).
+  const postId = await createWallPost(parsed.input, writer(session), fields.notify !== false);
   return { status: "success", message: "", postId };
 }
 

@@ -11,7 +11,6 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   communityCommitteeEdits: "community",
   visitorsIdScan: "visitors",
   visitorsFrequent: "visitors",
-  maintenanceEmails: "maintenance",
   maintenanceSupport: "maintenance",
   residenceCertificate: "maintenance",
   requestsCommitteeCopy: "maintenance",
@@ -21,6 +20,8 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   // * Ingreso seguro: es de la app entera, no de un módulo.
   loginPasskey: null,
   loginTotp: null,
+  // * Los correos de avisos son de la app entera; las notificaciones en la app siempre llegan.
+  emailNotices: null,
 };
 
 /** Encendida si su módulo lo está (o si no depende de ninguno). */
@@ -58,6 +59,8 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   // * El ingreso depende del dominio y del panel de Supabase: lo decide quien mantiene la app.
   loginPasskey: "security:manage",
   loginTotp: "security:manage",
+  // * Los correos de avisos afectan a todos: los decide la administración, no el comité.
+  emailNotices: "residents:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {

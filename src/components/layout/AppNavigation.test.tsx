@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { NavItem } from "@/lib/navigation";
@@ -23,16 +23,24 @@ describe("AppNavigation (side)", () => {
     expect(screen.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
   });
 
-  it("comprimida, cada enlace conserva su nombre y lo muestra al pasar el mouse", () => {
+  it("comprimida, cada enlace conserva su nombre y lo muestra en un globo al pasar el mouse", async () => {
+    const show = vi.fn();
+    HTMLElement.prototype.showPopover = show;
+    HTMLElement.prototype.hidePopover = vi.fn();
     document.documentElement.dataset.navCollapsed = "true";
     render(<AppNavigation items={items} variant="side" />);
-    expect(screen.getByRole("link", { name: "Muro" })).toHaveAttribute("title", "Muro");
+    await userEvent.hover(screen.getByRole("link", { name: "Muro" }));
+    await waitFor(() => expect(show).toHaveBeenCalled());
     delete document.documentElement.dataset.navCollapsed;
   });
 
-  it("expandida, el nombre ya se ve y no lleva título", () => {
+  it("expandida, el nombre ya se ve y no muestra el globo", async () => {
+    const show = vi.fn();
+    HTMLElement.prototype.showPopover = show;
     render(<AppNavigation items={items} variant="side" />);
-    expect(screen.getByRole("link", { name: "Muro" })).not.toHaveAttribute("title");
+    await userEvent.hover(screen.getByRole("link", { name: "Muro" }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(show).not.toHaveBeenCalled();
   });
 });
 

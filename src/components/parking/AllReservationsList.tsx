@@ -111,10 +111,10 @@ export function AllReservationsList({ items, emptyText, emptyHint, action }: Pro
                     <input type="hidden" name="id" value={item.id} />
                     <p className="text-sm">
                       <strong>Esta reserva todavía no empieza.</strong> Cancélala solo si la visita no vendrá o si{" "}
-                      {item.residentName} lo pidió: le avisaremos por correo.
+                      {item.residentName} lo pidió: le avisaremos en la app.
                     </p>
                     <label className="block space-y-1 text-sm font-medium">
-                      <span>Motivo (opcional, va en el correo)</span>
+                      <span>Motivo (opcional, va en el correo de aviso)</span>
                       <textarea
                         name="reason"
                         rows={2}

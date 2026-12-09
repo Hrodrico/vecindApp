@@ -39,6 +39,7 @@ truncate table
   public.maintenance_photos,
   public.maintenance_updates,
   public.maintenance_requests,
+  public.notifications,
   public.audit_log;
 
 commit;
@@ -48,4 +49,5 @@ select 'reservas' as tabla, count(*) from public.parking_reservations
 union all select 'visitas', count(*) from public.visitor_entries
 union all select 'muro', count(*) from public.wall_posts
 union all select 'mantención', count(*) from public.maintenance_requests
+union all select 'notificaciones', count(*) from public.notifications
 union all select 'auditoría', count(*) from public.audit_log;

@@ -275,6 +275,7 @@ const fieldLabels: Record<string, string> = {
   audit_retention_months: "Plazo de la auditoría (meses)",
   inactive_person_retention_months: "Plazo de las personas dadas de baja (meses)",
   maintenance_photo_retention_months: "Plazo de las fotos de solicitudes cerradas (meses)",
+  notification_retention_months: "Plazo de las notificaciones (meses)",
   deactivated_at: "Dada de baja el",
 };
 

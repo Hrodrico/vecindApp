@@ -5,6 +5,7 @@ import { committeeEmail } from "@/lib/directory";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
+  AppNotification,
   HouseholdMember,
   SecureLogin,
   SecureLoginUsage,
@@ -477,8 +478,9 @@ export function getWallPost(postId: string, viewerId: string): Promise<WallPost 
   return store.getWallPost(postId, viewerId);
 }
 
-export function createWallPost(input: PostInput, writer: WallWriter): Promise<string> {
-  return store.createWallPost(input, writer);
+/** `notify`: "Avisar a todos" (al publicarla, llega una notificación a todo el condominio). */
+export function createWallPost(input: PostInput, writer: WallWriter, notify = true): Promise<string> {
+  return store.createWallPost(input, writer, notify);
 }
 
 export function addWallPhoto(postId: string, photo: NewWallPhoto): Promise<void> {
@@ -635,6 +637,30 @@ export function moveDirectoryContact(id: string, offset: -1 | 1): Promise<Change
 
 export function updateDirectoryNoteText(id: string, text: string): Promise<ChangeResult> {
   return store.updateDirectoryNoteText(id, text);
+}
+
+/**
+ * Notificaciones de la persona de la sesión, de la más nueva a la más antigua. Una vez por petición: las piden
+ * la campana del header y la página.
+ */
+export const getNotifications = cache((personId: string): Promise<AppNotification[]> =>
+  store.getNotifications(personId),
+);
+
+export function markNotificationRead(id: string, personId: string): Promise<AppNotification | null> {
+  return store.markNotificationRead(id, personId);
+}
+
+export function markAllNotificationsRead(personId: string): Promise<number> {
+  return store.markAllNotificationsRead(personId);
+}
+
+export function getWallNotifications(personId: string): Promise<boolean> {
+  return store.getWallNotifications(personId);
+}
+
+export function setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult> {
+  return store.setWallNotifications(personId, enabled);
 }
 
 export { demoDefaultResident, demoResidentByUnit, demoStaffMember } from "./store/memory";
