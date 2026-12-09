@@ -19,16 +19,16 @@ import { committeeItems, staffItem, staffRoleOptions } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
-  title: "Personal",
+  title: "Equipo",
 };
 
-/** Personal: cuentas de conserjería y administración, y si el personal y el comité ya ingresan. Solo el super administrador. */
+/** Equipo: cuentas de conserjería y administración, y si el personal y el comité ya ingresan. Solo el super administrador. */
 export default function StaffPage() {
   return (
     <Container className="max-w-4xl space-y-6 py-6 lg:py-10">
       <header>
         <BackLink href={ADMIN_HREF} to="Administración" />
-        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Personal</h1>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Equipo del condominio</h1>
         <p className="mt-1 text-muted">Cuentas de conserjería y administración, y quiénes ya ingresan a la app.</p>
       </header>
       <Suspense fallback={<StaffSkeleton />}>
@@ -55,9 +55,9 @@ async function StaffContent() {
     <div className="space-y-8">
       <section aria-labelledby="personal" className="space-y-3">
         <h2 id="personal" className="text-lg font-semibold">
-          Cuentas de personal
+          Cuentas del equipo
         </h2>
-        <ul aria-label="Cuentas de personal" className="grid gap-3 sm:grid-cols-2">
+        <ul aria-label="Cuentas del equipo" className="grid gap-3 sm:grid-cols-2">
           {staff.map((person) => (
             <li key={person.id}>
               <StaffCard
@@ -77,7 +77,7 @@ async function StaffContent() {
 
       <section aria-labelledby="agregar-personal" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
         <h2 id="agregar-personal" className="text-lg font-semibold">
-          Agregar cuenta de personal
+          Agregar cuenta del equipo
         </h2>
         <p className="text-sm text-muted">
           Conserjería o administración. No vive en el condominio: no se le asigna vivienda. Ingresa con el código que le

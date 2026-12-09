@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Geist } from "next/font/google";
 import { site } from "@/lib/site";
+import { adminInitScript } from "@/lib/admin-groups";
 import { navInitScript } from "@/lib/navigation";
 import { themeInitScript, themeToCssVars } from "@/lib/theme";
 import "./globals.css";
@@ -52,12 +53,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       {/**
-       * * Preferencias del dispositivo (tema, y lado y ancho de la barra lateral) antes de pintar, sin
+       * * Preferencias del dispositivo (tema, lado y ancho de la barra lateral, y grupos cerrados de Administración) antes de pintar, sin
        * * destello ni salto. Script en línea en el <head>: el navegador lo corre al leerlo.
        * ! No usar next/script con beforeInteractive: en Next 16 lo encola y lo corre después de pintar.
        */}
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `${site.themeDark ? themeInitScript : ""}${navInitScript}` }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `${site.themeDark ? themeInitScript : ""}${navInitScript}${adminInitScript}`,
+          }}
+        />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}
