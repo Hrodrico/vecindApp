@@ -1,6 +1,7 @@
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
+import { defaultRetention } from "@/lib/retention";
 import type {
   AuditAction,
   FrequentVisitor,
@@ -1042,6 +1043,43 @@ export const supabaseStore: DataStore = {
       .eq("community_id", communityId)
       .select("community_id");
     if (error) return changeError("cambiar el límite de visitas frecuentes", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async getRetentionSettings() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .select(
+        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months",
+      )
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer los plazos de conservación", error);
+    const fallback = defaultRetention();
+    return {
+      reservations: data?.reservation_retention_months ?? fallback.reservations,
+      visitors: data?.visitor_retention_months ?? fallback.visitors,
+      frequentVisitors: data?.frequent_visitor_retention_months ?? fallback.frequentVisitors,
+      audit: data?.audit_retention_months ?? fallback.audit,
+      inactivePeople: data?.inactive_person_retention_months ?? fallback.inactivePeople,
+    };
+  },
+
+  async setRetentionSettings(settings) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .update({
+        reservation_retention_months: settings.reservations,
+        visitor_retention_months: settings.visitors,
+        frequent_visitor_retention_months: settings.frequentVisitors,
+        audit_retention_months: settings.audit,
+        inactive_person_retention_months: settings.inactivePeople,
+      })
+      .eq("community_id", communityId)
+      .select("community_id");
+    if (error) return changeError("cambiar los plazos de conservación", error);
     return data.length ? { ok: true } : notAllowed;
   },
 

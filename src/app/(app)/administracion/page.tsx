@@ -23,6 +23,7 @@ import { STAFF_HREF } from "./personal/view";
 import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { PLATES_HREF } from "./patentes/view";
+import { RETENTION_HREF } from "./plazos/view";
 import { features } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
@@ -118,6 +119,25 @@ async function AdminContent() {
               <span className="block font-semibold">Quién cambió o borró qué</span>
               <span className="block text-sm text-muted">
                 Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves.
+              </span>
+            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+          </Link>
+        </section>
+      )}
+      {can(resident.role, "retention:manage") && (
+        <section aria-labelledby="plazos" className="space-y-3">
+          <h2 id="plazos" className="text-lg font-semibold">
+            Datos personales
+          </h2>
+          <Link
+            href={RETENTION_HREF}
+            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+          >
+            <span>
+              <span className="block font-semibold">Plazos de conservación</span>
+              <span className="block text-sm text-muted">
+                Cuánto se guardan las visitas, las reservas y la auditoría antes de borrarse solas.
               </span>
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />

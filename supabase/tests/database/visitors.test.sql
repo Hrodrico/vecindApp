@@ -148,7 +148,7 @@ select is(public.cancel_parking_reservation('00000000-0000-0000-0000-0000000000d
 reset role;
 insert into public.visitor_entries (community_id, unit_id, kind, first_name, last_name, rut, parking, entered_at, exited_at)
 values ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'visit', 'Antigua', 'Visita', '33333333-3', 'none',
-        now() - interval '13 months', now() - interval '13 months' + interval '1 hour');
+        now() - interval '19 months', now() - interval '19 months' + interval '1 hour');
 select is(public.purge_old_visitor_entries(), 1, 'borra las visitas más antiguas que el plazo');
 
 select * from finish();

@@ -26,6 +26,8 @@ import { isOptInToggle } from "@/lib/features";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
+import { defaultRetention } from "@/lib/retention";
+import type { RetentionSettings } from "@/types/content";
 import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer } from "./types";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
@@ -44,6 +46,8 @@ type Store = {
   frequentVisitors: FrequentVisitor[];
   /** Cupos por vivienda (en la base, community_settings.frequent_visitors_per_unit). */
   frequentVisitorLimit: number;
+  /** Plazos de conservación (en la base, community_settings.*_retention_months). */
+  retention: RetentionSettings;
   wall: {
     tags: WallTag[];
     posts: StoredPost[];
@@ -175,6 +179,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   visitorEntries: [],
   frequentVisitors: [],
   frequentVisitorLimit: DEFAULT_FREQUENT_LIMIT,
+  retention: defaultRetention(),
   wall: emptyWall(),
   disabledToggles: [],
   enabledToggles: [],
@@ -187,6 +192,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
 store.visitorEntries ??= [];
 store.frequentVisitors ??= [];
 store.frequentVisitorLimit ??= DEFAULT_FREQUENT_LIMIT;
+store.retention ??= defaultRetention();
 store.wall ??= emptyWall();
 store.people ??= demoPeople();
 store.vehicles ??= demoVehicles();
@@ -736,6 +742,15 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getRetentionSettings() {
+    return { ...store.retention };
+  },
+
+  async setRetentionSettings(settings) {
+    store.retention = { ...settings };
+    return { ok: true };
+  },
+
   async findLastVisitor({ plate, rut, foreignId }) {
     return (
       store.visitorEntries
@@ -1134,6 +1149,7 @@ export function resetMemoryStore() {
   store.visitorEntries = [];
   store.frequentVisitors = [];
   store.frequentVisitorLimit = DEFAULT_FREQUENT_LIMIT;
+  store.retention = defaultRetention();
   store.wall = emptyWall();
   store.disabledToggles = [];
   store.enabledToggles = [];

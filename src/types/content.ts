@@ -461,3 +461,9 @@ export type MaintenanceStatusChange = {
   provider?: string;
   amount?: number;
 };
+
+/** Datos personales que se borran solos pasado un plazo (en la base, `community_settings.*_retention_months`). */
+export type RetentionKey = "reservations" | "visitors" | "frequentVisitors" | "audit" | "inactivePeople";
+
+/** Meses que se guarda cada uno antes de borrarse. */
+export type RetentionSettings = Record<RetentionKey, number>;

@@ -1,0 +1,85 @@
+import type { RetentionKey, RetentionSettings } from "@/types/content";
+
+/**
+ * * Plazos de conservación: cuánto se guarda cada dato personal antes de borrarse solo (pg_cron). La Ley 21.719
+ * * no fija meses: pide un plazo proporcional e informarlo. Cada condominio elige entre estas opciones;
+ * * la base repite la lista en la restricción de cada columna.
+ */
+export const RETENTION_OPTIONS = [12, 18, 24, 36] as const;
+export const DEFAULT_RETENTION_MONTHS = 18;
+/**
+ * * La auditoría y las personas dadas de baja, 24: con plazos iguales, a los 2 años de irse no queda ningún dato
+ * * de la persona (la auditoría también los copia). Y 24 cubre un año completo de reclamos en la asamblea anual.
+ */
+export const DEFAULT_AUDIT_MONTHS = 24;
+export const DEFAULT_INACTIVE_PEOPLE_MONTHS = 24;
+
+export const retentionKeys: RetentionKey[] = [
+  "visitors",
+  "frequentVisitors",
+  "reservations",
+  "inactivePeople",
+  "audit",
+];
+
+/** Qué se borra con cada plazo, para quien lo elige (y el aviso de privacidad). */
+export const retentionLabels: Record<RetentionKey, { label: string; description: string }> = {
+  visitors: {
+    label: "Registro de visitas",
+    description: "Ingresos y salidas: nombre, RUT o documento, teléfono y patente de cada visita.",
+  },
+  frequentVisitors: {
+    label: "Visitas frecuentes rechazadas o dadas de baja",
+    description:
+      "Las aprobadas no vencen: siguen hasta que la vivienda las da de baja o quien la pidió deja el condominio. Se borra solo el registro de las rechazadas y las ya dadas de baja.",
+  },
+  reservations: {
+    label: "Reservas de estacionamientos",
+    description: "Se borra el detalle de cada reserva; queda solo el resumen de uso por vivienda y mes.",
+  },
+  inactivePeople: {
+    label: "Personas dadas de baja",
+    description:
+      'Pasado el plazo se borran la persona y su cuenta. Sus reservas, publicaciones y solicitudes se conservan sin su nombre ("Ex residente").',
+  },
+  audit: {
+    label: "Auditoría",
+    description: "Quién creó, cambió o borró cada dato, con los datos antes y después.",
+  },
+};
+
+export const defaultRetention = (): RetentionSettings => ({
+  reservations: DEFAULT_RETENTION_MONTHS,
+  visitors: DEFAULT_RETENTION_MONTHS,
+  frequentVisitors: DEFAULT_RETENTION_MONTHS,
+  audit: DEFAULT_AUDIT_MONTHS,
+  inactivePeople: DEFAULT_INACTIVE_PEOPLE_MONTHS,
+});
+
+export const isRetentionOption = (months: number): boolean => (RETENTION_OPTIONS as readonly number[]).includes(months);
+
+export const monthsLabel = (months: number) => `${months} meses`;
+
+/** Valida los plazos que llegan del formulario: cada uno debe ser una de las opciones. */
+export function parseRetention(
+  read: (key: RetentionKey) => string | null,
+): { ok: true; settings: RetentionSettings } | { ok: false; message: string } {
+  const settings = defaultRetention();
+  for (const key of retentionKeys) {
+    const months = Number(read(key));
+    if (!isRetentionOption(months))
+      return {
+        ok: false,
+        message: `Elige un plazo para "${retentionLabels[key].label}": ${RETENTION_OPTIONS.join(", ")} meses.`,
+      };
+    settings[key] = months;
+  }
+  return { ok: true, settings };
+}
+
+/** Plazos que cambiaron, para el mensaje de éxito ("Registro de visitas: 24 meses"). */
+export function retentionChanges(before: RetentionSettings, after: RetentionSettings): string[] {
+  return retentionKeys
+    .filter((key) => before[key] !== after[key])
+    .map((key) => `${retentionLabels[key].label}: ${monthsLabel(after[key])}`);
+}

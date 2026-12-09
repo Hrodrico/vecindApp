@@ -40,6 +40,7 @@ import type {
 } from "@/types/content";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
+import type { RetentionSettings } from "@/types/content";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
 import type {
@@ -383,6 +384,15 @@ export function getFrequentVisitorLimit(): Promise<number> {
 
 export function setFrequentVisitorLimit(limit: number): Promise<ChangeResult> {
   return store.setFrequentVisitorLimit(limit);
+}
+
+/** Cuánto se guarda cada dato personal antes de borrarse solo. */
+export function getRetentionSettings(): Promise<RetentionSettings> {
+  return store.getRetentionSettings();
+}
+
+export function setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult> {
+  return store.setRetentionSettings(settings);
 }
 
 /** Último ingreso con esa patente o ese RUT: para completar los datos de una visita frecuente. */

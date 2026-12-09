@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"community_settings": {
                   Row: {
-                    "audit_retention_months": number,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "audit_retention_months": number,"community_id": string,"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "audit_retention_months"?: number,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"community_id": string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "audit_retention_months"?: number,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"people": {
                   Row: {
-                    "active": boolean,"auth_user_id": string | null,"community_id": string,"created_at": string,"created_by": string | null,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null,"can_reset_secure_login": boolean | null
+                    "active": boolean,"auth_user_id": string | null,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null,"can_reset_secure_login": boolean | null
                   }
                   ComputedFields: "can_reset_secure_login"
                   Insert: {
-                    "active"?: boolean,"auth_user_id"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"auth_user_id"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "active"?: boolean,"auth_user_id"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"auth_user_id"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"email"?: string | null,"foreign_id"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -813,6 +813,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "passkeys": number,"person_id": string,"totp": boolean
             }[]
+                           },
+"purge_inactive_people":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_old_audit_log":
 { Args: Record<PropertyKey, never>; Returns: number

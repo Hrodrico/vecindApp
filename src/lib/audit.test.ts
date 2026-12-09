@@ -159,5 +159,9 @@ describe("interruptores de Administración", () => {
     const other = settings({ audit_retention_months: 24 }, { audit_retention_months: 12 });
     expect(auditSentence(other)).toBe("editó la configuración");
     expect(auditTarget(other, context)).toBe("");
+    // * Los plazos de conservación se leen con su nombre.
+    expect(auditChanges(other, context)).toEqual([
+      { field: "Plazo de la auditoría (meses)", before: "24", after: "12" },
+    ]);
   });
 });

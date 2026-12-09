@@ -10,6 +10,7 @@ export type Permission =
   | "parking:view-all"
   | "parking:cancel-any"
   | "residents:manage"
+  | "retention:manage"
   | "security:manage"
   | "staff:manage"
   | "visitors:manage"
@@ -47,6 +48,9 @@ const grants: Record<Permission, ResidentRole[]> = {
   "parking:cancel-any": ["concierge", "admin"],
   // * Mantención de vecinos: personas, viviendas, perfiles de vecinos y patentes (datos personales: solo administración).
   "residents:manage": ["admin"],
+  // * Plazos de conservación de los datos personales: la administración (y el super administrador, por si la
+  // * base se llena o la administración no los define).
+  "retention:manage": ["admin"],
   // * Encender o apagar el ingreso con passkey y la app de códigos: solo el super administrador.
   "security:manage": [],
   // * Sección Personal: cuentas de conserjería y administración, y cuándo ingresó cada una y el comité.
