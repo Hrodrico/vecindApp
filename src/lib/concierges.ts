@@ -143,3 +143,36 @@ export function nextShiftChange(now: Date, shiftTimes: string[], timeZone: strin
     candidates[0] ?? new Date(now.getTime() + 864e5),
   );
 }
+
+const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const toTime = (minutes: number) => {
+  const m = ((minutes % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+
+/** Turnos al día que se ofrecen: 1 de 24 horas, 2 de 12, 3 de 8 o 4 de 6. */
+export const SHIFT_COUNTS = [1, 2, 3, 4] as const;
+
+/**
+ * Horarios repartidos en partes iguales desde el primero, ej: 3 turnos desde las 08:00 → 08:00, 16:00 y 00:00.
+ * Es la sugerencia al elegir cuántos turnos hay; después se puede ajustar cada hora.
+ */
+export function evenShiftTimes(first: string, count: number): string[] {
+  const start = toMinutes(first);
+  return Array.from({ length: count }, (_, i) => toTime(start + (i * 1440) / count));
+}
+
+/** Cada turno con su fin (el inicio del siguiente), ej: "08:00 a 20:00". Con uno solo, dura 24 horas. */
+export function shiftRanges(times: string[]): { start: string; end: string }[] {
+  return times.map((start, i) => ({ start, end: times[(i + 1) % times.length] }));
+}
+
+/**
+ * La base guarda los horarios ordenados (ej: 02:00, 08:00, 14:00, 20:00). Para mostrarlos, el turno 1 es el
+ * primero que empieza desde las 06:00 (el de la mañana), como los nombra la gente: 08:00, 14:00, 20:00, 02:00.
+ */
+export function morningFirst(times: string[]): string[] {
+  const sorted = [...times].sort();
+  const first = sorted.findIndex((time) => time >= "06:00");
+  return first <= 0 ? sorted : [...sorted.slice(first), ...sorted.slice(0, first)];
+}

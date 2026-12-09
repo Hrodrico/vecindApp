@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Concierge } from "@/types/content";
 import {
   canManageConcierges,
+  evenShiftTimes,
   isShiftId,
+  morningFirst,
   nextShiftChange,
   parseConcierge,
   parseShiftTimes,
   pinError,
+  shiftRanges,
   sortConcierges,
   titleCaseName,
 } from "./concierges";
@@ -121,5 +124,28 @@ describe("nextShiftChange", () => {
   it("pasada la última hora, termina al día siguiente", () => {
     const end = nextShiftChange(new Date("2026-12-10T01:00:00Z"), ["08:00", "20:00"], timeZone);
     expect(end.toISOString()).toBe("2026-12-10T11:00:00.000Z");
+  });
+});
+
+describe("evenShiftTimes y shiftRanges", () => {
+  it("reparte los turnos en partes iguales desde el primero", () => {
+    expect(evenShiftTimes("08:00", 1)).toEqual(["08:00"]);
+    expect(evenShiftTimes("08:00", 2)).toEqual(["08:00", "20:00"]);
+    expect(evenShiftTimes("07:00", 3)).toEqual(["07:00", "15:00", "23:00"]);
+    expect(evenShiftTimes("08:00", 4)).toEqual(["08:00", "14:00", "20:00", "02:00"]);
+  });
+
+  it("muestra primero el turno de la mañana", () => {
+    expect(morningFirst(["02:00", "08:00", "14:00", "20:00"])).toEqual(["08:00", "14:00", "20:00", "02:00"]);
+    expect(morningFirst(["08:00", "20:00"])).toEqual(["08:00", "20:00"]);
+    expect(morningFirst(["00:00", "03:00"])).toEqual(["00:00", "03:00"]);
+  });
+
+  it("cada turno termina cuando empieza el siguiente", () => {
+    expect(shiftRanges(["08:00", "20:00"])).toEqual([
+      { start: "08:00", end: "20:00" },
+      { start: "20:00", end: "08:00" },
+    ]);
+    expect(shiftRanges(["08:00"])).toEqual([{ start: "08:00", end: "08:00" }]);
   });
 });

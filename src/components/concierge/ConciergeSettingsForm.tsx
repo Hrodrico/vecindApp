@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { evenShiftTimes, shiftRanges } from "@/lib/concierges";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -8,24 +9,91 @@ import { FormMessage } from "@/components/ui/FormMessage";
 type Props = {
   pinLength: number;
   pinLengths: readonly number[];
-  /** "08:00", "20:00". */
+  /** "08:00", "20:00": cuándo empieza cada turno. */
   shiftTimes: string[];
-  /** Cuántos horarios se pueden indicar. */
-  maxShiftTimes: number;
-  /** Recibe `pinLength` y un `shiftTime` por cada horario (los vacíos se ignoran). */
+  /** Cuántos turnos al día se pueden elegir, ej: [1, 2, 3, 4]. */
+  shiftCounts: readonly number[];
+  /** Recibe `pinLength` y un `shiftTime` por turno. */
   action: ResultAction;
 };
 
+const DEFAULT_START = "08:00";
+
 /**
- * Largo del PIN y horarios de cambio de turno: el turno de cada conserje termina solo en el próximo cambio, así
- * quien llega no trabaja con el nombre del anterior.
+ * Largo del PIN y turnos de la caseta. Primero se elige cuántos turnos hay al día y la app propone sus horas
+ * repartidas en partes iguales (se pueden ajustar); el resumen dice de qué hora a qué hora va cada uno. A la hora
+ * en que empieza un turno se cierra el anterior, así quien llega no trabaja con el nombre de quien se fue.
  */
-export function ConciergeSettingsForm({ pinLength, pinLengths, shiftTimes, maxShiftTimes, action }: Props) {
+export function ConciergeSettingsForm({ pinLength, pinLengths, shiftTimes, shiftCounts, action }: Props) {
   const [state, formAction, pending] = useActionState(action, idle);
-  const slots = Array.from({ length: maxShiftTimes }, (_, i) => shiftTimes[i] ?? "");
+  const [times, setTimes] = useState(shiftTimes.length ? shiftTimes : evenShiftTimes(DEFAULT_START, 2));
+
+  const chooseCount = (count: number) => setTimes(evenShiftTimes(times[0] || DEFAULT_START, count));
+  const changeTime = (index: number, value: string) =>
+    setTimes((current) => current.map((time, i) => (i === index ? value : time)));
+  const ranges = shiftRanges(times.filter(Boolean));
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="space-y-6">
+      <fieldset>
+        <legend className="mb-1 text-sm font-semibold">¿Cuántos turnos hay al día?</legend>
+        <p className="mb-2 text-sm text-muted">
+          Al elegir, las horas se reparten en partes iguales; luego puedes ajustarlas.
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {shiftCounts.map((count) => (
+            <label
+              key={count}
+              className="flex min-h-14 cursor-pointer flex-col justify-center rounded-2xl border border-border px-4 py-2 transition hover:border-accent has-checked:border-primary has-checked:bg-primary/12"
+            >
+              <span className="flex items-center gap-2 font-semibold">
+                <input
+                  type="radio"
+                  name="shiftCount"
+                  value={count}
+                  checked={times.length === count}
+                  onChange={() => chooseCount(count)}
+                  className="h-4 w-4 accent-primary"
+                />
+                {count === 1 ? "1 turno" : `${count} turnos`}
+              </span>
+              <span className="pl-6 text-sm text-muted">de {24 / count} horas</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">¿A qué hora empieza cada turno?</legend>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {times.map((time, i) => (
+            <TextField
+              key={`${times.length}-${i}`}
+              id={`concierge-shift-time-${i}`}
+              name="shiftTime"
+              type="time"
+              label={times.length === 1 ? "Empieza" : `Turno ${i + 1}`}
+              value={time}
+              required
+              onChange={(e) => changeTime(i, e.target.value)}
+            />
+          ))}
+        </div>
+        {/* * El resumen en 24 horas: el campo de hora sigue el formato del navegador (a veces a.m./p.m.). */}
+        <ul aria-label="Resumen de los turnos" aria-live="polite" className="mt-3 space-y-1 text-sm text-muted">
+          {ranges.map((range, i) => (
+            <li key={i}>
+              {ranges.length === 1
+                ? `Un turno de 24 horas: cambia a las ${range.start}.`
+                : `Turno ${i + 1}: de ${range.start} a ${range.end}.`}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-sm text-muted">
+          A la hora en que empieza un turno se cierra el anterior, y quien llega se identifica con su PIN.
+        </p>
+      </fieldset>
+
       <SelectField
         id="concierge-pin-length"
         name="pinLength"
@@ -41,25 +109,7 @@ export function ConciergeSettingsForm({ pinLength, pinLengths, shiftTimes, maxSh
           </option>
         ))}
       </SelectField>
-      <fieldset>
-        <legend className="mb-1 text-sm font-semibold">Horarios de cambio de turno</legend>
-        <p id="concierge-shift-times-hint" className="mb-2 text-sm text-muted">
-          A esa hora se cierra el turno y quien llega se identifica. Deja vacíos los que no uses.
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {slots.map((time, i) => (
-            <TextField
-              key={i}
-              id={`concierge-shift-time-${i}`}
-              name="shiftTime"
-              type="time"
-              label={`Cambio ${i + 1}`}
-              defaultValue={time}
-              aria-describedby="concierge-shift-times-hint"
-            />
-          ))}
-        </div>
-      </fieldset>
+
       <FormMessage state={state} />
       <button
         type="submit"

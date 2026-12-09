@@ -6,8 +6,9 @@ import { getConcierges, getConciergeSettings, getEnabledFeatures, getUnidentifie
 import {
   canManageConcierges,
   CONCIERGE_SETTINGS_PERMISSION,
-  MAX_SHIFT_TIMES,
+  morningFirst,
   PIN_LENGTHS,
+  SHIFT_COUNTS,
   UNIDENTIFIED_DAYS,
 } from "@/lib/concierges";
 import { ADMIN_HREF } from "@/lib/navigation";
@@ -133,8 +134,8 @@ async function ConciergesContent() {
           <ConciergeSettingsForm
             pinLength={settings.pinLength}
             pinLengths={PIN_LENGTHS}
-            shiftTimes={settings.shiftTimes}
-            maxShiftTimes={MAX_SHIFT_TIMES}
+            shiftTimes={morningFirst(settings.shiftTimes)}
+            shiftCounts={SHIFT_COUNTS}
             action={setConciergeSettingsAction}
           />
         </section>
