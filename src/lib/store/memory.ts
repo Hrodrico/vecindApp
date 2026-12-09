@@ -28,17 +28,29 @@ import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/freq
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
 import type { RetentionSettings } from "@/types/content";
-import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer } from "./types";
+import { duplicateMessages, type ChangeResult, type DataStore, type MaintenanceViewer, type NewPhoto } from "./types";
 
 type StoredPost = Omit<WallPost, "likeCount" | "likedByMe" | "comments">;
 /** Como en la base: los apoyos se guardan por persona y se cuentan al leer. */
 type StoredMaintenance = Omit<MaintenanceRequest, "supportCount" | "supportedByMe"> & { supporters: string[] };
 
+/** Foto guardada en memoria: la principal y, si llegó, su miniatura. */
+type StoredPhoto = { bytes: Uint8Array; type: string; thumb?: { bytes: Uint8Array; type: string } };
+
+const storedPhoto = (photo: NewPhoto): StoredPhoto => ({
+  bytes: photo.bytes,
+  type: photo.type,
+  thumb: photo.thumb && { bytes: photo.thumb.bytes, type: photo.thumb.type },
+});
+
+/** Sin miniatura (fotos antiguas), la principal. */
+const photoVersion = (photo: StoredPhoto, thumb = false) =>
+  thumb && photo.thumb ? photo.thumb : { bytes: photo.bytes, type: photo.type };
+
 /**
  * Almacenamiento del modo demo y de los tests: datos ficticios de `demo.ts` y reservas en memoria.
  * ! Se pierde al reiniciar el servidor y no se comparte entre instancias.
  */
-
 type Store = {
   reservations: ParkingReservation[];
   visitorEntries: VisitorEntry[];
@@ -51,7 +63,7 @@ type Store = {
   wall: {
     tags: WallTag[];
     posts: StoredPost[];
-    photos: Map<string, { postId: string; bytes: Uint8Array; type: string }>;
+    photos: Map<string, StoredPhoto & { postId: string }>;
     /** "<postId>:<personId>" */
     likes: Set<string>;
     comments: WallComment[];
@@ -73,7 +85,7 @@ type Store = {
   signIns: Record<string, string>;
   maintenance: {
     requests: StoredMaintenance[];
-    photos: Map<string, { requestId: string; bytes: Uint8Array; type: string }>;
+    photos: Map<string, StoredPhoto & { requestId: string }>;
   };
 };
 
@@ -412,13 +424,13 @@ export const memoryStore: DataStore = {
     const request = findMaintenance(requestId);
     if (!request) throw new Error("La solicitud no existe.");
     const id = crypto.randomUUID();
-    store.maintenance.photos.set(id, { requestId, bytes: photo.bytes, type: photo.type });
+    store.maintenance.photos.set(id, { requestId, ...storedPhoto(photo) });
     request.photos.push({ id, width: photo.width, height: photo.height, sortOrder: photo.sortOrder, kind });
   },
 
-  async getMaintenancePhoto(photoId) {
+  async getMaintenancePhoto(photoId, thumb) {
     const photo = store.maintenance.photos.get(photoId);
-    return photo ? { bytes: photo.bytes, type: photo.type } : null;
+    return photo ? photoVersion(photo, thumb) : null;
   },
 
   // * Como change_maintenance_status() y el trigger de la base: fechas según el estado e historial.
@@ -752,8 +764,8 @@ export const memoryStore: DataStore = {
   },
 
   async getCloudUsage() {
-    const size = (photos: Map<string, { bytes: Uint8Array }>) =>
-      [...photos.values()].reduce((total, photo) => total + photo.bytes.length, 0);
+    const size = (photos: Map<string, StoredPhoto>) =>
+      [...photos.values()].reduce((total, photo) => total + photo.bytes.length + (photo.thumb?.bytes.length ?? 0), 0);
     // * En el modo demo no hay base: un tamaño de ejemplo, para ver el indicador.
     return {
       databaseBytes: 42_000_000,
@@ -883,7 +895,7 @@ export const memoryStore: DataStore = {
     const post = store.wall.posts.find((p) => p.id === postId);
     if (!post) throw new Error("La publicación no existe.");
     const id = crypto.randomUUID();
-    store.wall.photos.set(id, { postId, bytes: photo.bytes, type: photo.type });
+    store.wall.photos.set(id, { postId, ...storedPhoto(photo) });
     post.photos.push({ id, width: photo.width, height: photo.height, sortOrder: photo.sortOrder });
     post.photos.sort((a, b) => a.sortOrder - b.sortOrder);
   },
@@ -934,9 +946,9 @@ export const memoryStore: DataStore = {
     });
   },
 
-  async getWallPhoto(photoId) {
+  async getWallPhoto(photoId, thumb) {
     const photo = store.wall.photos.get(photoId);
-    return photo ? { bytes: photo.bytes, type: photo.type } : null;
+    return photo ? photoVersion(photo, thumb) : null;
   },
 
   async setWallLike(postId, personId, liked) {

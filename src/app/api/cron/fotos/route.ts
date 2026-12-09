@@ -1,8 +1,8 @@
 import { demoMode } from "@/lib/demo-mode";
-import { purgeExpiredMaintenancePhotos } from "@/lib/photo-purge";
+import { purgePhotoStorage } from "@/lib/photo-purge";
 
 /**
- * * Vercel Cron mensual (vercel.json): borra los archivos de las fotos de mantención que pasaron su plazo de
+ * * Vercel Cron mensual (vercel.json): borra las fotos de mantención que pasaron su plazo de
  * * conservación. Supabase no deja borrarlos por SQL, por eso lo hace la app con la Storage API.
  * ! Vercel envía `Authorization: Bearer <CRON_SECRET>`; sin ese secreto, la ruta no hace nada.
  */
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return Response.json({ error: "No autorizado." }, { status: 401 });
   }
-  if (demoMode) return Response.json({ deleted: 0, demo: true });
-  const result = await purgeExpiredMaintenancePhotos();
+  if (demoMode) return Response.json({ deleted: 0, orphans: 0, demo: true });
+  const result = await purgePhotoStorage();
   return Response.json(result, { status: result.error ? 500 : 200 });
 }

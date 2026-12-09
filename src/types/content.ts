@@ -14,6 +14,8 @@ export type ImageAsset = {
    * del usuario y ya vienen comprimidas.
    */
   unoptimized?: boolean;
+  /** Versión chica (miniatura) para las tiras de miniaturas y las grillas; sin ella se usa `src`. */
+  thumbSrc?: string;
 };
 
 /** Vivienda del condominio. Los límites (ej: reservas) se cuentan por vivienda, no por persona. */

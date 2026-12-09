@@ -265,14 +265,14 @@ isOneToOne: false
                   ]
                 },"maintenance_photos": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"kind": string,"request_id": string,"sort_order": number,"storage_path": string,"updated_at": string,"updated_by": string | null,"width": number
+                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"kind": string,"request_id": string,"sort_order": number,"storage_path": string,"thumb_path": string | null,"updated_at": string,"updated_by": string | null,"width": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"kind"?: string,"request_id": string,"sort_order"?: number,"storage_path": string,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"kind"?: string,"request_id": string,"sort_order"?: number,"storage_path": string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width": number
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"kind"?: string,"request_id"?: string,"sort_order"?: number,"storage_path"?: string,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"kind"?: string,"request_id"?: string,"sort_order"?: number,"storage_path"?: string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
                   }
                   Relationships: [
                     {
@@ -643,14 +643,14 @@ isOneToOne: false
                   ]
                 },"wall_photos": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"post_id": string,"sort_order": number,"storage_path": string,"updated_at": string,"updated_by": string | null,"width": number
+                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"post_id": string,"sort_order": number,"storage_path": string,"thumb_path": string | null,"updated_at": string,"updated_by": string | null,"width": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"post_id": string,"sort_order"?: number,"storage_path": string,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"post_id": string,"sort_order"?: number,"storage_path": string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width": number
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"post_id"?: string,"sort_order"?: number,"storage_path"?: string,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"post_id"?: string,"sort_order"?: number,"storage_path"?: string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
                   }
                   Relationships: [
                     {
@@ -768,7 +768,7 @@ isOneToOne: false
                            },
 "expired_maintenance_photos":
 { Args: { "p_limit"?: number }; Returns: {
-              "id": string,"storage_path": string
+              "id": string,"storage_path": string,"thumb_path": string
             }[]
                            },
 "extend_visitor_stay":
@@ -811,6 +811,11 @@ isOneToOne: false
                            },
 "move_person":
 { Args: { "p_frequent_visitor_ids"?: (string)[],"p_from_unit": string,"p_person_id": string,"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
+                           },
+"orphan_photo_files":
+{ Args: { "p_limit"?: number }; Returns: {
+              "bucket_id": string,"name": string
+            }[]
                            },
 "parking_busy_slots":
 { Args: { "p_from": string }; Returns: {

@@ -1,6 +1,6 @@
 -- * Tests del espacio en la nube (pgTAP): fotos de solicitudes cerradas que vencen y el espacio usado.
 begin;
-select plan(11);
+select plan(14);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -24,15 +24,15 @@ insert into public.maintenance_requests (id, community_id, title, category, scop
 update public.maintenance_requests set resolved_at = now() - interval '13 months' where id = '00000000-0000-0000-0000-0000000000e1';
 update public.maintenance_requests set resolved_at = now() - interval '11 months' where id = '00000000-0000-0000-0000-0000000000e2';
 update public.maintenance_requests set created_at = now() - interval '24 months' where id = '00000000-0000-0000-0000-0000000000e3';
-insert into public.maintenance_photos (id, community_id, request_id, storage_path, width, height, sort_order) values
-  ('00000000-0000-0000-0000-0000000000f1', 'test-condo', '00000000-0000-0000-0000-0000000000e1', 'test-condo/e1/f1.webp', 10, 10, 0),
-  ('00000000-0000-0000-0000-0000000000f2', 'test-condo', '00000000-0000-0000-0000-0000000000e2', 'test-condo/e2/f2.webp', 10, 10, 0),
-  ('00000000-0000-0000-0000-0000000000f3', 'test-condo', '00000000-0000-0000-0000-0000000000e3', 'test-condo/e3/f3.webp', 10, 10, 0);
+insert into public.maintenance_photos (id, community_id, request_id, storage_path, thumb_path, width, height, sort_order) values
+  ('00000000-0000-0000-0000-0000000000f1', 'test-condo', '00000000-0000-0000-0000-0000000000e1', 'test-condo/e1/f1.webp', 'test-condo/e1/f1.thumb.webp', 10, 10, 0),
+  ('00000000-0000-0000-0000-0000000000f2', 'test-condo', '00000000-0000-0000-0000-0000000000e2', 'test-condo/e2/f2.webp', 'test-condo/e2/f2.thumb.webp', 10, 10, 0),
+  ('00000000-0000-0000-0000-0000000000f3', 'test-condo', '00000000-0000-0000-0000-0000000000e3', 'test-condo/e3/f3.webp', null, 10, 10, 0);
 
 select results_eq(
-  $$select storage_path from public.expired_maintenance_photos()$$,
-  $$values ('test-condo/e1/f1.webp')$$,
-  'vence solo la foto de la solicitud cerrada hace más del plazo'
+  $$select storage_path, thumb_path from public.expired_maintenance_photos()$$,
+  $$values ('test-condo/e1/f1.webp', 'test-condo/e1/f1.thumb.webp')$$,
+  'vence solo la foto de la solicitud cerrada hace más del plazo, con su miniatura'
 );
 select is(public.forget_maintenance_photos(array['00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2']::uuid[]),
   1, 'olvida solo las vencidas, aunque reciba otra'
@@ -47,6 +47,17 @@ select is((select count(*) from public.maintenance_requests where community_id =
 update public.community_settings set maintenance_photo_retention_months = 24 where community_id = 'test-condo';
 select is_empty($$select * from public.expired_maintenance_photos()$$, 'el plazo elegido se respeta');
 
+-- * Archivos sin registro: solo los de un día o más (una subida en curso aún no guarda su registro).
+insert into storage.objects (bucket_id, name, created_at) values
+  ('maintenance', 'test-condo/e2/f2.thumb.webp', now() - interval '2 days'),
+  ('maintenance', 'test-condo/e2/huerfana.webp', now() - interval '2 days'),
+  ('wall', 'test-condo/p1/subiendo.webp', now());
+select results_eq(
+  $$select bucket_id, name from public.orphan_photo_files(1000) where name like 'test-condo/%'$$,
+  $$values ('maintenance'::text, 'test-condo/e2/huerfana.webp'::text)$$,
+  'lista solo el archivo sin registro de hace más de un día (la miniatura tiene su registro)'
+);
+
 -- * Espacio usado: solo el super administrador.
 insert into storage.objects (bucket_id, name, metadata) values
   ('wall', 'test-condo/p1/a.webp', '{"size": 1000}'),
@@ -56,6 +67,8 @@ insert into storage.objects (bucket_id, name, metadata) values
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
 select throws_ok($$select * from public.expired_maintenance_photos()$$, '42501', null, 'un usuario no lista las fotos vencidas');
+select throws_ok($$select * from public.orphan_photo_files()$$, '42501', null, 'un usuario no lista los archivos sin registro');
+select throws_ok($$select public.forget_maintenance_photos(array[]::uuid[])$$, '42501', null, 'ni olvida fotos');
 select is_empty($$select * from public.cloud_usage()$$, 'el comité no ve el espacio usado');
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c9", "role": "authenticated"}', true);

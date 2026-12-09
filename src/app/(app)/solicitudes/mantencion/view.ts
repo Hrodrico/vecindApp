@@ -32,6 +32,7 @@ export const MAINTENANCE_REPORT_HREF = "/solicitudes/mantencion/reportar";
 export const maintenanceHref = (id: string) => `${MAINTENANCE_HREF}/${id}`;
 /** Fotos: las sirve src/app/(app)/mantencion/fotos/[id] con la sesión de quien las pide. */
 export const maintenancePhotoSrc = (id: string) => `${MAINTENANCE_HREF}/fotos/${id}`;
+export const maintenanceThumbSrc = (id: string) => `${maintenancePhotoSrc(id)}/miniatura`;
 
 /** Quién mira: decide qué solicitudes ve (modo demo) y si ve proveedor y costo. */
 export function maintenanceViewer({ resident, units }: Session): MaintenanceViewer {
@@ -155,6 +156,7 @@ function gallery(request: MaintenanceRequest, kind: MaintenancePhoto["kind"], pr
   return photos.map((photo, index) => ({
     id: photo.id,
     src: maintenancePhotoSrc(photo.id),
+    thumbSrc: maintenanceThumbSrc(photo.id),
     alt: `Foto ${index + 1} de ${photos.length}: ${prefix}${request.title}`,
     unoptimized: true as const,
   }));

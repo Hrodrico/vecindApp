@@ -135,6 +135,8 @@ export const config: SiteConfig = {
     maxPhotoDimension: 1280,
     maxPhotoBytes: 300_000,
     photoQuality: 0.7,
+    thumbDimension: 480,
+    thumbMaxBytes: 60_000,
     // * 2 filas de 3 en escritorio; una columna en celular.
     postsPerPage: 6,
     excerptLength: 120,
@@ -156,6 +158,8 @@ export const config: SiteConfig = {
     maxPhotoDimension: 1280,
     maxPhotoBytes: 300_000,
     photoQuality: 0.7,
+    thumbDimension: 480,
+    thumbMaxBytes: 60_000,
     requestsPerPage: 10,
   },
   residenceCertificate: {

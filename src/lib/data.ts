@@ -249,8 +249,11 @@ export function getHousehold(unitId: string): Promise<HouseholdMember[]> {
   return store.getHousehold(unitId);
 }
 
-export function getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null> {
-  return store.getMaintenancePhoto(photoId);
+export function getMaintenancePhoto(
+  photoId: string,
+  thumb = false,
+): Promise<{ bytes: Uint8Array; type: string } | null> {
+  return store.getMaintenancePhoto(photoId, thumb);
 }
 
 export function changeMaintenanceStatus(
@@ -510,8 +513,8 @@ export function deleteWallPost(postId: string): Promise<void> {
   return store.deleteWallPost(postId);
 }
 
-export function getWallPhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null> {
-  return store.getWallPhoto(photoId);
+export function getWallPhoto(photoId: string, thumb = false): Promise<{ bytes: Uint8Array; type: string } | null> {
+  return store.getWallPhoto(photoId, thumb);
 }
 
 export function setWallLike(postId: string, personId: string, liked: boolean): Promise<void> {

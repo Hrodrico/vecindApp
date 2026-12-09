@@ -1,5 +1,5 @@
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
-import type { PhotoType } from "@/lib/photos";
+import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
   HouseholdMember,
@@ -52,7 +52,7 @@ export type WallWriter = { author: WallAuthor; unitId?: string };
 export type WallPostQuery = { tagId?: string; offset: number; limit: number; viewerId: string };
 
 /** Foto ya comprimida y validada, lista para guardar (muro, mantención). */
-export type NewPhoto = { bytes: Uint8Array; type: PhotoType; width: number; height: number; sortOrder: number };
+export type NewPhoto = UploadedPhoto & { sortOrder: number };
 export type NewWallPhoto = NewPhoto;
 
 /** Ingresos de visitas, del más reciente al más antiguo. */
@@ -201,7 +201,7 @@ export type DataStore = {
   getSecureLoginUsage(): Promise<SecureLoginUsage>;
   /** Borra la app de códigos y las passkeys de la persona (perdió el celular); vuelve a entrar con el correo. */
   resetSecureLogin(personId: string): Promise<ChangeResult>;
-  getMaintenancePhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
+  getMaintenancePhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
   /** Estado, nota en el historial, responsable y, al resolver, proveedor y costo (solo la gestión). */
   changeMaintenanceStatus(id: string, change: MaintenanceStatusChange, author: { name: string }): Promise<ChangeResult>;
   /** Corrige categoría, prioridad o tipo (solo la gestión). */
@@ -306,7 +306,7 @@ export type DataStore = {
   getWallCommentAuthorId(commentId: string): Promise<string | null>;
   /** Borra la publicación con sus fotos, me gusta y comentarios. */
   deleteWallPost(postId: string): Promise<void>;
-  getWallPhoto(photoId: string): Promise<{ bytes: Uint8Array; type: string } | null>;
+  getWallPhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
   /** Quita fotos de una publicación (registro y archivo). Con Supabase, su autor o la moderación (RLS). */
   deleteWallPhotos(photoIds: string[]): Promise<void>;
   /** Deja las fotos en el orden de `photoIds` (todas las de la publicación). */

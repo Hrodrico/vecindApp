@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { compressPhoto } from "@/lib/image-compress";
+import { appendPhoto, compressPhoto } from "@/lib/image-compress";
 import type { WallRules } from "@/types/site";
 import { FormatHint } from "./FormatHint";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
@@ -89,7 +89,7 @@ export function WallComposer({
         const upload = new FormData();
         upload.set("postId", postId);
         upload.set("sortOrder", String(index));
-        upload.set("photo", photo.blob);
+        appendPhoto(upload, photo);
         const uploaded = await uploadAction(upload);
         if (uploaded.status === "error") throw new Error(uploaded.message);
       }

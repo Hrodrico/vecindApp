@@ -96,6 +96,10 @@ export type PhotoRules = {
   maxPhotoBytes: number;
   /** Calidad inicial de compresión (0 a 1); baja sola si la foto supera el peso máximo. */
   photoQuality: number;
+  /** Lado mayor de la miniatura (grilla del muro, tiras de miniaturas), en píxeles. */
+  thumbDimension: number;
+  /** Peso máximo de la miniatura, en bytes. */
+  thumbMaxBytes: number;
 };
 
 /** Categoría de una solicitud de mantención (ej: "Iluminación"). `id` se guarda en la base: no cambiarlo si ya hay solicitudes. */

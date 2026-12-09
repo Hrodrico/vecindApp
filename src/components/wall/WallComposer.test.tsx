@@ -9,7 +9,17 @@ vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi
 
 // * jsdom no tiene canvas: la compresión se prueba aparte (lib/image-compress.test.ts).
 vi.mock("@/lib/image-compress", () => ({
-  compressPhoto: vi.fn(async () => ({ blob: new Blob(["webp"], { type: "image/webp" }), width: 800, height: 600 })),
+  compressPhoto: vi.fn(async () => ({
+    main: { blob: new Blob(["webp"], { type: "image/webp" }), width: 800, height: 600 },
+    thumb: { blob: new Blob(["mini"], { type: "image/webp" }), width: 480, height: 360 },
+    encoder: "canvas",
+    where: "worker",
+    ms: 1,
+  })),
+  appendPhoto: (form: FormData, photo: { main: { blob: Blob }; thumb: { blob: Blob } }) => {
+    form.set("photo", photo.main.blob);
+    form.set("thumb", photo.thumb.blob);
+  },
 }));
 
 const rules: WallRules = {
@@ -17,6 +27,8 @@ const rules: WallRules = {
   maxPhotoDimension: 1600,
   maxPhotoBytes: 500_000,
   photoQuality: 0.8,
+  thumbDimension: 480,
+  thumbMaxBytes: 60_000,
   postsPerPage: 6,
   excerptLength: 120,
 };

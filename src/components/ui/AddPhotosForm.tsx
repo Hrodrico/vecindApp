@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { compressPhoto } from "@/lib/image-compress";
+import { appendPhoto, compressPhoto } from "@/lib/image-compress";
 import type { PhotoRules } from "@/types/site";
 import { PhotoPicker } from "./PhotoPicker";
 import type { ActionResult } from "./action-result";
@@ -45,7 +45,7 @@ export function AddPhotosForm({ fields, remaining, rules, target, action }: Prop
         setStatus({ status: "working", message: `Subiendo foto ${index + 1} de ${photos.length}…` });
         const upload = new FormData();
         for (const [name, value] of Object.entries(fields)) upload.set(name, value);
-        upload.set("photo", photo.blob);
+        appendPhoto(upload, photo);
         const result = await action(upload);
         if (result.status === "error") throw new Error(result.message);
         added++;

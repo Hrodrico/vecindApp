@@ -33,7 +33,7 @@ import {
   type MaintenanceFormFields,
 } from "@/lib/maintenance";
 import { maintenanceEmail, type MaintenanceNotice } from "@/lib/notifications";
-import { nextPhotoSortOrder, validatePhoto } from "@/lib/photos";
+import { nextPhotoSortOrder, readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
 import { getSession, type Session } from "@/lib/session";
 import type { MaintenancePriority, MaintenanceRequest, MaintenanceScope } from "@/types/content";
@@ -130,9 +130,7 @@ export async function uploadMaintenancePhotoAction(formData: FormData): Promise<
   if (!session) return off;
   const manager = can(session.resident.role, "maintenance:manage");
   const resolution = field(formData, "kind") === "resolution";
-  const file = formData.get("photo");
   const rules = site.maintenance;
-  if (!(file instanceof Blob)) return { status: "error", message: "La foto no llegó bien." };
   const request = await getMaintenanceRequest(field(formData, "requestId"), maintenanceViewer(session));
   // * Las del problema, quien la reportó o la gestión; las del después, solo la gestión (y RLS otra vez).
   if (!request || !(manager || (!resolution && request.reporterId === session.resident.id))) return forbidden;
@@ -146,14 +144,9 @@ export async function uploadMaintenancePhotoAction(formData: FormData): Promise<
   } else if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder >= rules.maxPhotosPerRequest) {
     return { status: "error", message: "La foto no llegó bien." };
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const photo = validatePhoto(bytes, rules);
-  if (!photo.ok) return { status: "error", message: photo.message };
-  await addMaintenancePhoto(
-    request.id,
-    { bytes, type: photo.info.type, width: photo.info.width, height: photo.info.height, sortOrder },
-    resolution ? "resolution" : "report",
-  );
+  const upload = await readPhotoUpload(formData.get("photo"), formData.get("thumb"), rules);
+  if (!upload.ok) return { status: "error", message: upload.message };
+  await addMaintenancePhoto(request.id, { ...upload.photo, sortOrder }, resolution ? "resolution" : "report");
   return resolution ? done("Foto del trabajo hecho agregada.") : { status: "success", message: "" };
 }
 

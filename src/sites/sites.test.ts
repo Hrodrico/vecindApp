@@ -94,6 +94,11 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(maxPhotoBytes).toBeLessThanOrEqual(2_097_152);
       expect(photoQuality).toBeGreaterThan(0);
       expect(photoQuality).toBeLessThanOrEqual(1);
+      // * La miniatura es más chica y más liviana que la foto.
+      expect(config.wall.thumbDimension).toBeLessThan(maxPhotoDimension);
+      expect(config.wall.thumbMaxBytes).toBeLessThan(maxPhotoBytes);
+      expect(config.maintenance.thumbDimension).toBeLessThan(config.maintenance.maxPhotoDimension);
+      expect(config.maintenance.thumbMaxBytes).toBeLessThan(config.maintenance.maxPhotoBytes);
     });
 
     it("define el aviso y las extensiones del plazo de las visitas", () => {
