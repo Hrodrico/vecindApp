@@ -7,7 +7,7 @@ import { ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
 import { useReorderAnimation } from "@/components/ui/useReorderAnimation";
 import type { FormState } from "./types";
 
-type Photo = { id: string; src: string; alt: string };
+type Photo = { id: string; src: string; thumbSrc?: string; alt: string };
 
 type Props = {
   postId: string;
@@ -56,7 +56,14 @@ export function PhotoOrderForm({ postId, photos, action }: Props) {
             <li key={id} data-reorder-key={id} className="flex items-center gap-3 rounded-xl bg-background p-2">
               <input type="hidden" name="photoId" value={id} />
               <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-surface">
-                <Image src={photo.src} alt={photo.alt} fill sizes="80px" unoptimized className="object-cover" />
+                <Image
+                  src={photo.thumbSrc ?? photo.src}
+                  alt={photo.alt}
+                  fill
+                  sizes="80px"
+                  unoptimized
+                  className="object-cover"
+                />
               </span>
               <span className="flex-1 font-semibold">{index === 0 ? "1 · Portada" : index + 1}</span>
               {/* * Foto y posición a la izquierda; las flechas al final de la fila, como en toda lista que se ordena. */}

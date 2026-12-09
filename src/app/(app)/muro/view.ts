@@ -13,6 +13,8 @@ import type { WallPostTileItem } from "@/components/wall/WallPostTile";
 
 /** Ruta de una foto del muro: la sirve src/app/(app)/muro/fotos/[id] con la sesión del usuario. */
 export const wallPhotoSrc = (id: string) => `/muro/fotos/${id}`;
+/** Su miniatura (grilla del muro y tiras de miniaturas). */
+export const wallThumbSrc = (id: string) => `/muro/fotos/${id}/miniatura`;
 
 function author(person: WallAuthor, iso: string | undefined, now: Date): AuthorLineProps {
   return {
@@ -34,6 +36,7 @@ export function wallPostItems(posts: WallPost[], tags: WallTag[], viewer: Reside
     photos: post.photos.map((photo, index) => ({
       id: photo.id,
       src: wallPhotoSrc(photo.id),
+      thumbSrc: wallThumbSrc(photo.id),
       alt: `Foto ${index + 1} de ${post.photos.length}: ${post.title}`,
       // * Privadas (se leen con la sesión) y ya comprimidas en el celular.
       unoptimized: true,
@@ -72,7 +75,7 @@ export function wallPostTileItems(posts: WallPost[], tags: WallTag[], now: Date)
       dateLabel: post.publishedAt
         ? formatMoment(new Date(post.publishedAt), now, site.locale, site.timeZone)
         : "Borrador",
-      cover: first ? { src: wallPhotoSrc(first.id), alt: `Foto de ${post.title}`, unoptimized: true } : undefined,
+      cover: first ? { src: wallThumbSrc(first.id), alt: `Foto de ${post.title}`, unoptimized: true } : undefined,
       photoCount: post.photos.length,
       likeCount: post.likeCount,
       likedByMe: post.likedByMe,

@@ -13,11 +13,14 @@ export const DEFAULT_RETENTION_MONTHS = 18;
  */
 export const DEFAULT_AUDIT_MONTHS = 24;
 export const DEFAULT_INACTIVE_PEOPLE_MONTHS = 24;
+/** Las fotos son lo que más espacio ocupa (Storage del plan gratis: 1 GB). */
+export const DEFAULT_MAINTENANCE_PHOTOS_MONTHS = 12;
 
 export const retentionKeys: RetentionKey[] = [
   "visitors",
   "frequentVisitors",
   "reservations",
+  "maintenancePhotos",
   "inactivePeople",
   "audit",
 ];
@@ -37,6 +40,11 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
     label: "Reservas de estacionamientos",
     description: "Se borra el detalle de cada reserva; queda solo el resumen de uso por vivienda y mes.",
   },
+  maintenancePhotos: {
+    label: "Fotos de solicitudes cerradas",
+    description:
+      "Fotos de las solicitudes de mantención resueltas o descartadas. La solicitud y su historial se conservan; las fotos del muro no se borran.",
+  },
   inactivePeople: {
     label: "Personas dadas de baja",
     description:
@@ -54,6 +62,7 @@ export const defaultRetention = (): RetentionSettings => ({
   frequentVisitors: DEFAULT_RETENTION_MONTHS,
   audit: DEFAULT_AUDIT_MONTHS,
   inactivePeople: DEFAULT_INACTIVE_PEOPLE_MONTHS,
+  maintenancePhotos: DEFAULT_MAINTENANCE_PHOTOS_MONTHS,
 });
 
 export const isRetentionOption = (months: number): boolean => (RETENTION_OPTIONS as readonly number[]).includes(months);

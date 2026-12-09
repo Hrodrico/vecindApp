@@ -129,11 +129,14 @@ export const config: SiteConfig = {
     phone: "optional",
   },
   // * Fotos del muro: se comprimen en el celular antes de subirlas y el servidor vuelve a validarlas.
+  // * 1280 px y calidad 0,7: casi igual en la pantalla del celular y la mitad del peso (Storage del plan gratis: 1 GB).
   wall: {
     maxPhotosPerPost: 10,
-    maxPhotoDimension: 1600,
-    maxPhotoBytes: 500_000,
-    photoQuality: 0.8,
+    maxPhotoDimension: 1280,
+    maxPhotoBytes: 300_000,
+    photoQuality: 0.7,
+    thumbDimension: 480,
+    thumbMaxBytes: 60_000,
     // * 2 filas de 3 en escritorio; una columna en celular.
     postsPerPage: 6,
     excerptLength: 120,
@@ -152,9 +155,11 @@ export const config: SiteConfig = {
     dueHours: { urgent: 48, normal: 168 },
     confirmAfterDays: 7,
     maxPhotosPerRequest: 4,
-    maxPhotoDimension: 1600,
-    maxPhotoBytes: 500_000,
-    photoQuality: 0.8,
+    maxPhotoDimension: 1280,
+    maxPhotoBytes: 300_000,
+    photoQuality: 0.7,
+    thumbDimension: 480,
+    thumbMaxBytes: 60_000,
     requestsPerPage: 10,
   },
   residenceCertificate: {

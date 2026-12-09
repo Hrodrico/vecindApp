@@ -77,18 +77,48 @@ export function isPhotoOrder(photos: { id: string }[], order: string[]): boolean
 export function validatePhoto(
   bytes: Uint8Array,
   rules: PhotoRules,
+  version: "main" | "thumb" = "main",
 ): { ok: true; info: PhotoInfo } | { ok: false; message: string } {
+  const thumb = version === "thumb";
+  const what = thumb ? "La miniatura" : "La foto";
+  const maxBytes = thumb ? rules.thumbMaxBytes : rules.maxPhotoBytes;
+  const maxDimension = thumb ? rules.thumbDimension : rules.maxPhotoDimension;
   const info = photoInfo(bytes);
   if (!info || info.width === 0 || info.height === 0) {
-    return { ok: false, message: "La foto no es una imagen válida (WebP o JPEG)." };
+    return { ok: false, message: `${what} no es una imagen válida (WebP o JPEG).` };
   }
-  if (bytes.length > rules.maxPhotoBytes) {
-    return { ok: false, message: `La foto pesa más de ${formatBytes(rules.maxPhotoBytes)}.` };
+  if (bytes.length > maxBytes) {
+    return { ok: false, message: `${what} pesa más de ${formatBytes(maxBytes)}.` };
   }
-  if (Math.max(info.width, info.height) > rules.maxPhotoDimension) {
-    return { ok: false, message: `La foto mide más de ${rules.maxPhotoDimension} píxeles por lado.` };
+  if (Math.max(info.width, info.height) > maxDimension) {
+    return { ok: false, message: `${what} mide más de ${maxDimension} píxeles por lado.` };
   }
   return { ok: true, info };
+}
+
+export type PhotoFile = PhotoInfo & { bytes: Uint8Array };
+/** Foto subida y validada: la principal y, si llegó, su miniatura. */
+export type UploadedPhoto = PhotoFile & { thumb?: PhotoFile };
+
+/**
+ * Lee y valida lo que envía el formulario: `photo` y `thumb`.
+ * * La miniatura es opcional: una página abierta antes de esta versión envía solo la foto, y sin miniatura
+ * * se muestra la principal.
+ */
+export async function readPhotoUpload(
+  photo: FormDataEntryValue | null,
+  thumb: FormDataEntryValue | null,
+  rules: PhotoRules,
+): Promise<{ ok: true; photo: UploadedPhoto } | { ok: false; message: string }> {
+  if (!(photo instanceof Blob)) return { ok: false, message: "La foto no llegó bien. Inténtalo de nuevo." };
+  const bytes = new Uint8Array(await photo.arrayBuffer());
+  const main = validatePhoto(bytes, rules);
+  if (!main.ok) return main;
+  if (!(thumb instanceof Blob)) return { ok: true, photo: { ...main.info, bytes } };
+  const thumbBytes = new Uint8Array(await thumb.arrayBuffer());
+  const small = validatePhoto(thumbBytes, rules, "thumb");
+  if (!small.ok) return small;
+  return { ok: true, photo: { ...main.info, bytes, thumb: { ...small.info, bytes: thumbBytes } } };
 }
 
 export function formatBytes(bytes: number): string {

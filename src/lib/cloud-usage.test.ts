@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { cloudMeters, formatCloudBytes } from "./cloud-usage";
+
+const limits = { databaseBytes: 500_000_000, storageBytes: 1_000_000_000 };
+
+describe("cloudMeters", () => {
+  it("compara la base y las fotos con su límite", () => {
+    const [database, photos] = cloudMeters(
+      { databaseBytes: 50_000_000, wallBytes: 600_000_000, maintenanceBytes: 200_000_000 },
+      limits,
+    );
+    expect(database).toMatchObject({ label: "Base de datos", percent: 10, warning: false });
+    expect(photos).toMatchObject({ label: "Fotos", usedBytes: 800_000_000, percent: 80, warning: true });
+    expect(photos.detail).toBe("Muro: 600 MB · Mantención: 200 MB");
+  });
+
+  it("avisa desde el 80 %", () => {
+    const [database] = cloudMeters({ databaseBytes: 399_000_000, wallBytes: 0, maintenanceBytes: 0 }, limits);
+    expect(database.warning).toBe(false);
+  });
+});
+
+describe("formatCloudBytes", () => {
+  it("usa KB, MB o GB con una cifra decimal", () => {
+    expect(formatCloudBytes(12_345_678)).toBe("12,3 MB");
+    expect(formatCloudBytes(1_200_000_000)).toBe("1,2 GB");
+    expect(formatCloudBytes(512_000)).toBe("512 KB");
+  });
+});

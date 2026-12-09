@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { compressPhoto } from "@/lib/image-compress";
+import { appendPhoto, compressPhoto } from "@/lib/image-compress";
 import { parseMaintenanceRequest, type MaintenanceField, type MaintenanceFormFields } from "@/lib/maintenance";
 import type { MaintenanceCategory, PhotoRules } from "@/types/site";
 import { SelectField, TextField } from "@/components/ui/FormField";
@@ -108,7 +108,7 @@ export function MaintenanceReportForm({
         const upload = new FormData();
         upload.set("requestId", started.id);
         upload.set("sortOrder", String(index));
-        upload.set("photo", photo.blob);
+        appendPhoto(upload, photo);
         const uploaded = await uploadAction(upload);
         // * La solicitud ya quedó: se avisa la foto que falló, pero se abre igual.
         if (uploaded.status === "error") notify.error(uploaded.message);

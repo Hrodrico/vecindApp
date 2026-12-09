@@ -38,7 +38,17 @@ test.describe("muro", () => {
 
       // * En el muro aparece como tarjeta; al tocarla se abre completa.
       const grid = page.getByRole("list", { name: "Publicaciones" });
-      await expect(grid.getByRole("img", { name: `Foto de ${title}` })).toBeVisible();
+      const cover = grid.getByRole("img", { name: `Foto de ${title}` });
+      await expect(cover).toBeVisible();
+      // * La grilla usa la miniatura, que pesa menos que la foto.
+      const thumbSrc = await cover.getAttribute("src");
+      expect(thumbSrc).toMatch(/\/miniatura$/);
+      const [thumb, full] = await Promise.all([
+        page.request.get(thumbSrc!),
+        page.request.get(thumbSrc!.replace(/\/miniatura$/, "")),
+      ]);
+      expect(thumb.headers()["content-type"]).toBe("image/webp");
+      expect((await thumb.body()).length).toBeLessThanOrEqual((await full.body()).length);
       await grid.getByRole("link", { name: title }).click();
       await expect(page).toHaveURL(/\/muro\/[\w-]+$/);
       const post = page.getByRole("article", { name: title });

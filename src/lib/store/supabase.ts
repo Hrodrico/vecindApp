@@ -179,31 +179,63 @@ const extensions = { "image/webp": "webp", "image/jpeg": "jpg" } as const;
 type Supabase = Awaited<ReturnType<typeof createSupabaseClient>>;
 
 /**
- * Sube una foto a `<community>/<folder>/<id>.<ext>` y guarda su fila con `insertRow`. Si la fila no se
- * guarda (ej: RLS), borra el archivo: sin su fila, la foto quedaría huérfana en el bucket.
+ * Sube una foto y su miniatura a `<community>/<folder>/<id>.<ext>` (`<id>.thumb.<ext>`) y guarda su fila con
+ * `insertRow`. Si algo falla a medio camino, borra lo ya subido: sin su fila, los archivos quedarían huérfanos
+ * en el bucket (si ni eso se puede, el cron los barre: `orphan_photo_files()`).
  */
 async function storePhoto(
   supabase: Supabase,
   bucket: string,
   folder: string,
   photo: NewPhoto,
-  insertRow: (path: string) => PromiseLike<{ error: { message: string } | null }>,
+  insertRow: (paths: { path: string; thumbPath: string | null }) => PromiseLike<{ error: { message: string } | null }>,
 ): Promise<void> {
-  const path = `${communityId}/${folder}/${crypto.randomUUID()}.${extensions[photo.type]}`;
+  const base = `${communityId}/${folder}/${crypto.randomUUID()}`;
+  const path = `${base}.${extensions[photo.type]}`;
+  const thumbPath = photo.thumb ? `${base}.thumb.${extensions[photo.thumb.type]}` : null;
+  const uploaded: string[] = [];
+  const undo = () => (uploaded.length ? supabase.storage.from(bucket).remove(uploaded) : null);
+
   const { error: uploadError } = await supabase.storage
     .from(bucket)
     .upload(path, photo.bytes, { contentType: photo.type, upsert: false });
   if (uploadError) fail("subir la foto", uploadError);
-  const { error } = await insertRow(path);
+  uploaded.push(path);
+  if (photo.thumb && thumbPath) {
+    const { error: thumbError } = await supabase.storage
+      .from(bucket)
+      .upload(thumbPath, photo.thumb.bytes, { contentType: photo.thumb.type, upsert: false });
+    if (thumbError) {
+      await undo();
+      fail("subir la miniatura", thumbError);
+    }
+    uploaded.push(thumbPath);
+  }
+  const { error } = await insertRow({ path, thumbPath });
   if (error) {
-    await supabase.storage.from(bucket).remove([path]);
+    await undo();
     fail("guardar la foto", error);
   }
 }
 
+/** Archivos de unas fotos (la principal y, si tiene, la miniatura). */
+const photoFiles = (rows: { storage_path: string; thumb_path: string | null }[]) =>
+  rows.flatMap((row) => (row.thumb_path ? [row.storage_path, row.thumb_path] : [row.storage_path]));
+
+/**
+ * Borra los archivos de fotos cuyas filas ya se borraron. Si falla, no se informa como error a la persona (la foto
+ * ya no se ve): el cron barre los archivos sin fila (`orphan_photo_files()`).
+ */
+async function removePhotoFiles(supabase: Supabase, bucket: string, paths: string[]) {
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(bucket).remove(paths);
+  if (error)
+    console.error(`No se pudieron borrar ${paths.length} archivos de fotos; los barrerá el cron.`, error.message);
+}
+
 // * Un solo literal (no concatenado): así supabase-js deduce el tipo de cada fila.
 const MAINTENANCE_COLUMNS =
-  "id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
+  "id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, photos_purged_at, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
 const MAINTENANCE_DETAIL_COLUMNS =
   `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount), maintenance_comments(id, body, author_id, author_name, created_at)` as const;
 
@@ -224,6 +256,7 @@ type MaintenanceRow = Pick<
   | "resolved_at"
   | "confirmed_at"
   | "confirmed_by_reporter"
+  | "photos_purged_at"
 > & {
   maintenance_photos: { id: string; width: number; height: number; sort_order: number; kind: string }[];
   maintenance_supports: { person_id: string }[];
@@ -245,6 +278,7 @@ function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceReques
     createdAt: iso(row.created_at),
     startedAt: row.started_at ? iso(row.started_at) : undefined,
     resolvedAt: row.resolved_at ? iso(row.resolved_at) : undefined,
+    photosPurgedAt: row.photos_purged_at ? iso(row.photos_purged_at) : undefined,
     confirmedAt: row.confirmed_at ? iso(row.confirmed_at) : undefined,
     confirmedByReporter: row.confirmed_by_reporter ?? undefined,
     photos: row.maintenance_photos
@@ -271,8 +305,17 @@ async function maintenanceReporter(supabase: Supabase, requestId: string) {
   return reporter ?? null;
 }
 
-/** Descarga una foto ya autorizada (su fila se leyó con RLS). */
-async function downloadPhoto(supabase: Supabase, bucket: string, path: string) {
+/**
+ * Descarga una foto ya autorizada (su fila se leyó con RLS). Con `thumb`, su miniatura; las fotos subidas antes de
+ * las miniaturas no la tienen y se usa la principal.
+ */
+async function downloadPhoto(
+  supabase: Supabase,
+  bucket: string,
+  row: { storage_path: string; thumb_path: string | null },
+  thumb = false,
+) {
+  const path = thumb && row.thumb_path ? row.thumb_path : row.storage_path;
   const { data: file } = await supabase.storage.from(bucket).download(path);
   if (!file) return null;
   return { bytes: new Uint8Array(await file.arrayBuffer()), type: path.endsWith(".jpg") ? "image/jpeg" : "image/webp" };
@@ -630,11 +673,12 @@ export const supabaseStore: DataStore = {
 
   async addMaintenancePhoto(requestId, photo, kind = "report") {
     const supabase = await createSupabaseClient();
-    await storePhoto(supabase, MAINTENANCE_BUCKET, requestId, photo, (path) =>
+    await storePhoto(supabase, MAINTENANCE_BUCKET, requestId, photo, ({ path, thumbPath }) =>
       supabase.from("maintenance_photos").insert({
         community_id: communityId,
         request_id: requestId,
         storage_path: path,
+        thumb_path: thumbPath,
         width: photo.width,
         height: photo.height,
         sort_order: photo.sortOrder,
@@ -754,14 +798,14 @@ export const supabaseStore: DataStore = {
     return data ?? [];
   },
 
-  async getMaintenancePhoto(photoId) {
+  async getMaintenancePhoto(photoId, thumb) {
     const supabase = await createSupabaseClient();
     const { data: photo } = await supabase
       .from("maintenance_photos")
-      .select("storage_path")
+      .select("storage_path, thumb_path")
       .eq("id", photoId)
       .maybeSingle();
-    return photo ? downloadPhoto(supabase, MAINTENANCE_BUCKET, photo.storage_path) : null;
+    return photo ? downloadPhoto(supabase, MAINTENANCE_BUCKET, photo, thumb) : null;
   },
 
   async changeMaintenanceStatus(id, change) {
@@ -1051,7 +1095,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("community_settings")
       .select(
-        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months",
+        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months",
       )
       .eq("community_id", communityId)
       .maybeSingle();
@@ -1063,6 +1107,7 @@ export const supabaseStore: DataStore = {
       frequentVisitors: data?.frequent_visitor_retention_months ?? fallback.frequentVisitors,
       audit: data?.audit_retention_months ?? fallback.audit,
       inactivePeople: data?.inactive_person_retention_months ?? fallback.inactivePeople,
+      maintenancePhotos: data?.maintenance_photo_retention_months ?? fallback.maintenancePhotos,
     };
   },
 
@@ -1076,11 +1121,22 @@ export const supabaseStore: DataStore = {
         frequent_visitor_retention_months: settings.frequentVisitors,
         audit_retention_months: settings.audit,
         inactive_person_retention_months: settings.inactivePeople,
+        maintenance_photo_retention_months: settings.maintenancePhotos,
       })
       .eq("community_id", communityId)
       .select("community_id");
     if (error) return changeError("cambiar los plazos de conservación", error);
     return data.length ? { ok: true } : notAllowed;
+  },
+
+  async getCloudUsage() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("cloud_usage");
+    if (error) fail("leer el espacio usado", error);
+    const [row] = data ?? [];
+    return row
+      ? { databaseBytes: row.database_bytes, wallBytes: row.wall_bytes, maintenanceBytes: row.maintenance_bytes }
+      : null;
   },
 
   async findLastVisitor({ plate, rut, foreignId }) {
@@ -1271,11 +1327,12 @@ export const supabaseStore: DataStore = {
 
   async addWallPhoto(postId, photo) {
     const supabase = await createSupabaseClient();
-    await storePhoto(supabase, WALL_BUCKET, postId, photo, (path) =>
+    await storePhoto(supabase, WALL_BUCKET, postId, photo, ({ path, thumbPath }) =>
       supabase.from("wall_photos").insert({
         community_id: communityId,
         post_id: postId,
         storage_path: path,
+        thumb_path: thumbPath,
         width: photo.width,
         height: photo.height,
         sort_order: photo.sortOrder,
@@ -1306,21 +1363,28 @@ export const supabaseStore: DataStore = {
 
   async deleteWallPost(postId) {
     const supabase = await createSupabaseClient();
-    const { data: photos } = await supabase.from("wall_photos").select("storage_path").eq("post_id", postId);
-    // * Primero los archivos: al borrar la publicación, sus filas de fotos se van en cascada.
-    if (photos?.length) await supabase.storage.from(WALL_BUCKET).remove(photos.map((p) => p.storage_path));
-    const { error } = await supabase.from("wall_posts").delete().eq("id", postId);
+    const { data: photos } = await supabase
+      .from("wall_photos")
+      .select("storage_path, thumb_path")
+      .eq("post_id", postId);
+    // * Primero la publicación (sus fotos se van en cascada) y después los archivos: si RLS no la deja borrar,
+    // * las fotos siguen intactas.
+    const { data, error } = await supabase.from("wall_posts").delete().eq("id", postId).select("id");
     if (error) fail("borrar la publicación", error);
+    if (data.length) await removePhotoFiles(supabase, WALL_BUCKET, photoFiles(photos ?? []));
   },
 
   async deleteWallPhotos(photoIds) {
     const supabase = await createSupabaseClient();
     // * Primero el registro: si RLS no lo permite no borra nada y el archivo queda intacto.
-    const { data, error } = await supabase.from("wall_photos").delete().in("id", photoIds).select("storage_path");
+    const { data, error } = await supabase
+      .from("wall_photos")
+      .delete()
+      .in("id", photoIds)
+      .select("storage_path, thumb_path");
     if (error) fail("borrar la foto", error);
     if (!data.length) throw new Error("No se pudo borrar la foto: no existe o no tienes permiso.");
-    const { error: storageError } = await supabase.storage.from(WALL_BUCKET).remove(data.map((p) => p.storage_path));
-    if (storageError) fail("borrar el archivo de la foto", storageError);
+    await removePhotoFiles(supabase, WALL_BUCKET, photoFiles(data));
   },
 
   async reorderWallPhotos(postId, photoIds) {
@@ -1329,10 +1393,14 @@ export const supabaseStore: DataStore = {
     if (error) fail("ordenar las fotos", error);
   },
 
-  async getWallPhoto(photoId) {
+  async getWallPhoto(photoId, thumb) {
     const supabase = await createSupabaseClient();
-    const { data: photo } = await supabase.from("wall_photos").select("storage_path").eq("id", photoId).maybeSingle();
-    return photo ? downloadPhoto(supabase, WALL_BUCKET, photo.storage_path) : null;
+    const { data: photo } = await supabase
+      .from("wall_photos")
+      .select("storage_path, thumb_path")
+      .eq("id", photoId)
+      .maybeSingle();
+    return photo ? downloadPhoto(supabase, WALL_BUCKET, photo, thumb) : null;
   },
 
   async setWallLike(postId, personId, liked) {

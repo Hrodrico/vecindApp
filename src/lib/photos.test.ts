@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { PhotoRules } from "@/types/site";
-import { isPhotoOrder, nextPhotoSortOrder, photoInfo, photosOfPost, validatePhoto } from "./photos";
+import { isPhotoOrder, nextPhotoSortOrder, photoInfo, photosOfPost, readPhotoUpload, validatePhoto } from "./photos";
 
 // * Reglas propias del test: no dependen de la config de ningún condominio.
 const rules: PhotoRules = {
   maxPhotoDimension: 1600,
   maxPhotoBytes: 500_000,
   photoQuality: 0.8,
+  thumbDimension: 480,
+  thumbMaxBytes: 60_000,
 };
 
 const text = (value: string) => [...value].map((c) => c.charCodeAt(0));
@@ -123,6 +125,43 @@ describe("validatePhoto", () => {
     expect(validatePhoto(webpVp8x(800, 600, 500_001), rules)).toMatchObject({
       ok: false,
       message: expect.stringContaining("500 KB"),
+    });
+  });
+});
+
+describe("validatePhoto (miniatura)", () => {
+  it("usa los límites de la miniatura", () => {
+    expect(validatePhoto(webpVp8x(480, 360), rules, "thumb")).toMatchObject({ ok: true });
+    expect(validatePhoto(webpVp8x(481, 360), rules, "thumb")).toMatchObject({
+      ok: false,
+      message: "La miniatura mide más de 480 píxeles por lado.",
+    });
+    expect(validatePhoto(webpVp8x(400, 300, 60_001), rules, "thumb")).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("La miniatura pesa"),
+    });
+  });
+});
+
+describe("readPhotoUpload", () => {
+  const blob = (bytes: Uint8Array) => new File([bytes.slice().buffer], "foto.webp", { type: "image/webp" });
+
+  it("lee la foto y su miniatura", async () => {
+    const result = await readPhotoUpload(blob(webpVp8x(1600, 900)), blob(webpVp8x(480, 270)), rules);
+    expect(result).toMatchObject({ ok: true, photo: { width: 1600, thumb: { width: 480, height: 270 } } });
+  });
+
+  it("acepta la foto sin miniatura (una página abierta antes de las miniaturas)", async () => {
+    const result = await readPhotoUpload(blob(webpVp8x(800, 600)), null, rules);
+    expect(result).toMatchObject({ ok: true, photo: { width: 800 } });
+    expect(result.ok && result.photo.thumb).toBeUndefined();
+  });
+
+  it("rechaza si falta la foto o la miniatura no cumple", async () => {
+    expect(await readPhotoUpload(null, null, rules)).toMatchObject({ ok: false });
+    expect(await readPhotoUpload(blob(webpVp8x(800, 600)), blob(webpVp8x(800, 600)), rules)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("La miniatura"),
     });
   });
 });

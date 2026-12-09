@@ -56,6 +56,8 @@ export default defineConfig({
     : [
         { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /id-scan\.spec/ },
         { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /id-scan\.spec/ },
+        // * Compresión de fotos en WebKit (motor de Safari): su canvas no genera WebP y se usa WebAssembly.
+        { name: "webkit", testMatch: /photo-compression\.spec/, use: { ...devices["iPhone 15"] } },
         // * Escanear la cédula: Chromium con una cámara falsa que muestra una cédula ficticia (e2e/camera.ts).
         {
           name: "camera",

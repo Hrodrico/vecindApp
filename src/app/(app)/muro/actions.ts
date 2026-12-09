@@ -33,7 +33,7 @@ import { moduleHrefs, WALL_TAGS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getSession, type Session } from "@/lib/session";
 import { DISMISSED_EVENTS_COOKIE, parseComment, parsePost, parseTagName, parseUpcomingEvent } from "@/lib/wall";
-import { isPhotoOrder, nextPhotoSortOrder, photosOfPost, validatePhoto } from "@/lib/photos";
+import { isPhotoOrder, nextPhotoSortOrder, photosOfPost, readPhotoUpload } from "@/lib/photos";
 import type { FormState } from "@/components/wall/types";
 
 const cookieOptions = {
@@ -93,27 +93,14 @@ export async function uploadWallPhotoAction(formData: FormData): Promise<FormSta
   if (!can(session.resident.role, "wall:publish")) return forbidden;
   const postId = String(formData.get("postId") ?? "");
   const sortOrder = Number(formData.get("sortOrder"));
-  const file = formData.get("photo");
-  if (
-    !(file instanceof Blob) ||
-    !Number.isInteger(sortOrder) ||
-    sortOrder < 0 ||
-    sortOrder >= site.wall.maxPhotosPerPost
-  ) {
+  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder >= site.wall.maxPhotosPerPost) {
     return { status: "error", message: "La foto no llegó bien. Inténtalo de nuevo." };
   }
   // * Solo a un borrador propio (con Supabase, RLS lo vuelve a exigir).
   if ((await getWallPostAuthorId(postId)) !== session.resident.id) return forbidden;
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const photo = validatePhoto(bytes, site.wall);
-  if (!photo.ok) return { status: "error", message: photo.message };
-  await addWallPhoto(postId, {
-    bytes,
-    type: photo.info.type,
-    width: photo.info.width,
-    height: photo.info.height,
-    sortOrder,
-  });
+  const upload = await readPhotoUpload(formData.get("photo"), formData.get("thumb"), site.wall);
+  if (!upload.ok) return { status: "error", message: upload.message };
+  await addWallPhoto(postId, { ...upload.photo, sortOrder });
   return { status: "success", message: "" };
 }
 
@@ -212,24 +199,15 @@ export async function addWallPhotoAction(formData: FormData): Promise<FormState>
   const session = await wallSession();
   if (!session) return off;
   const postId = String(formData.get("postId") ?? "");
-  const file = formData.get("photo");
-  if (!(file instanceof Blob)) return { status: "error", message: "La foto no llegó bien. Inténtalo de nuevo." };
   const post = await getWallPost(postId, session.resident.id);
   if (!post) return { status: "error", message: "La publicación ya no existe." };
   if (!canManagePhotos(session, post.author.id)) return forbidden;
   if (post.photos.length >= site.wall.maxPhotosPerPost) {
     return { status: "error", message: `La publicación ya tiene el máximo de ${site.wall.maxPhotosPerPost} fotos.` };
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const photo = validatePhoto(bytes, site.wall);
-  if (!photo.ok) return { status: "error", message: photo.message };
-  await addWallPhoto(postId, {
-    bytes,
-    type: photo.info.type,
-    width: photo.info.width,
-    height: photo.info.height,
-    sortOrder: nextPhotoSortOrder(post.photos),
-  });
+  const upload = await readPhotoUpload(formData.get("photo"), formData.get("thumb"), site.wall);
+  if (!upload.ok) return { status: "error", message: upload.message };
+  await addWallPhoto(postId, { ...upload.photo, sortOrder: nextPhotoSortOrder(post.photos) });
   // * También la portada y el contador de fotos de la tarjeta en la grilla del muro.
   revalidatePath(moduleHrefs.wall, "layout");
   refresh();

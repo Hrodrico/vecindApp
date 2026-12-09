@@ -14,6 +14,8 @@ export type ImageAsset = {
    * del usuario y ya vienen comprimidas.
    */
   unoptimized?: boolean;
+  /** Versión chica (miniatura) para las tiras de miniaturas y las grillas; sin ella se usa `src`. */
+  thumbSrc?: string;
 };
 
 /** Vivienda del condominio. Los límites (ej: reservas) se cuentan por vivienda, no por persona. */
@@ -441,6 +443,8 @@ export type MaintenanceRequest = MaintenanceInput & {
   startedAt?: string;
   resolvedAt?: string;
   photos: MaintenancePhoto[];
+  /** Cuándo se borraron sus fotos por el plazo de conservación (cerrada hace más de ese plazo). */
+  photosPurgedAt?: string;
   updates: MaintenanceUpdate[];
   comments: MaintenanceComment[];
   /** "A mí también me pasa": cuántos vecinos la apoyan y si quien mira es uno de ellos. */
@@ -463,7 +467,11 @@ export type MaintenanceStatusChange = {
 };
 
 /** Datos personales que se borran solos pasado un plazo (en la base, `community_settings.*_retention_months`). */
-export type RetentionKey = "reservations" | "visitors" | "frequentVisitors" | "audit" | "inactivePeople";
+export type RetentionKey =
+  "reservations" | "visitors" | "frequentVisitors" | "audit" | "inactivePeople" | "maintenancePhotos";
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
+
+/** Espacio usado en la nube: tamaño de la base y peso de las fotos de cada bucket, en bytes. */
+export type CloudUsage = { databaseBytes: number; wallBytes: number; maintenanceBytes: number };

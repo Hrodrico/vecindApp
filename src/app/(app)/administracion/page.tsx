@@ -3,7 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getCommitteeEmail, getEnabledFeatures, getEnabledModules, getSecureLoginUsage } from "@/lib/data";
+import {
+  getCloudUsage,
+  getCommitteeEmail,
+  getEnabledFeatures,
+  getEnabledModules,
+  getSecureLoginUsage,
+} from "@/lib/data";
+import { cloudMeters, formatCloudBytes } from "@/lib/cloud-usage";
 import { directoryAccess } from "@/lib/directory";
 import { featureParents, togglePermission } from "@/lib/features";
 import { secureLoginOffNotice } from "@/lib/residents";
@@ -11,6 +18,7 @@ import { FREQUENT_REVIEW_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
+import { CloudUsageMeters } from "@/components/admin/CloudUsageMeters";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
@@ -65,6 +73,7 @@ async function AdminContent() {
     getCommitteeEmail(),
   ]);
   if (!can(resident.role, "modules:manage")) notFound();
+  const cloudUsage = can(resident.role, "cloud:view") ? await getCloudUsage() : null;
 
   // * Solo los módulos contratados: los demás los activa quien mantiene la app, en la config.
   const keys = (Object.keys(site.modules) as ModuleKey[]).filter((key) => site.modules[key]);
@@ -142,6 +151,26 @@ async function AdminContent() {
             </span>
             <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
           </Link>
+        </section>
+      )}
+      {cloudUsage && (
+        <section aria-labelledby="espacio" className="space-y-3">
+          <h2 id="espacio" className="text-lg font-semibold">
+            Espacio en la nube
+          </h2>
+          <p className="text-sm text-muted">
+            Lo usado frente al plan gratis de Supabase. La transferencia mensual se ve en su panel (Usage).
+          </p>
+          <CloudUsageMeters
+            items={cloudMeters(cloudUsage).map((meter) => ({
+              label: meter.label,
+              used: formatCloudBytes(meter.usedBytes),
+              limit: formatCloudBytes(meter.limitBytes),
+              percent: meter.percent,
+              warning: meter.warning,
+              detail: meter.detail,
+            }))}
+          />
         </section>
       )}
       {can(resident.role, "staff:manage") && (

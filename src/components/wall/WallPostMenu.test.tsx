@@ -8,6 +8,8 @@ const rules: WallRules = {
   maxPhotoDimension: 1600,
   maxPhotoBytes: 500_000,
   photoQuality: 0.8,
+  thumbDimension: 480,
+  thumbMaxBytes: 60_000,
   postsPerPage: 6,
   excerptLength: 160,
 };

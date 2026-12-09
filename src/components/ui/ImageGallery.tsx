@@ -87,7 +87,7 @@ export function ImageGallery({ images, label, className = "" }: Props) {
                 }`}
               >
                 <Image
-                  src={thumb.src}
+                  src={thumb.thumbSrc ?? thumb.src}
                   alt=""
                   fill
                   unoptimized={thumb.unoptimized}

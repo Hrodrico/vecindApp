@@ -5,7 +5,7 @@ import { useState } from "react";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
-type Photo = { id: string; src: string; alt: string };
+type Photo = { id: string; src: string; thumbSrc?: string; alt: string };
 
 type Props = {
   postId: string;
@@ -43,7 +43,7 @@ export function RemovePhotosForm({ postId, photos, action }: Props) {
               >
                 <span className="relative block aspect-4/3 overflow-hidden rounded-lg bg-surface">
                   <Image
-                    src={photo.src}
+                    src={photo.thumbSrc ?? photo.src}
                     alt={photo.alt}
                     fill
                     sizes="(min-width: 640px) 200px, 45vw"

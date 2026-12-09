@@ -9,7 +9,14 @@ vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi
 const props = {
   categories: [{ id: "lighting", label: "Iluminación" }],
   units: [{ value: "u7", label: "Casa 7" }],
-  rules: { maxPhotos: 2, maxPhotoDimension: 1600, maxPhotoBytes: 500_000, photoQuality: 0.8 },
+  rules: {
+    maxPhotos: 2,
+    maxPhotoDimension: 1600,
+    maxPhotoBytes: 500_000,
+    photoQuality: 0.8,
+    thumbDimension: 480,
+    thumbMaxBytes: 60_000,
+  },
   uploadAction: vi.fn(),
   detailBase: "/mantencion",
 };
