@@ -50,7 +50,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
               className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3"
             >
               <span className="flex min-w-0 items-center gap-3">
-                <FingerprintIcon className="h-5 w-5 shrink-0 text-primary" />
+                <FingerprintIcon className="h-6 w-6 shrink-0 text-primary" />
                 <span className="min-w-0">
                   <span className="block font-semibold">Passkey {index + 1}</span>
                   <span className="block text-sm text-muted">{passkey.detail}</span>
@@ -91,7 +91,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           disabled={pending}
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
         >
-          <FingerprintIcon className="h-5 w-5" />
+          <FingerprintIcon className="h-6 w-6" />
           {pending ? "Esperando la huella…" : "Agregar passkey"}
         </button>
       ) : (

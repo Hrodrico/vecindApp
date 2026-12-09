@@ -244,7 +244,7 @@ async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: bool
       {passkey && (
         <section aria-labelledby="seguridad-passkey" className={card}>
           <h3 id="seguridad-passkey" className="flex items-center gap-2 font-semibold">
-            <FingerprintIcon className="h-5 w-5 shrink-0 text-primary" />
+            <FingerprintIcon className="h-6 w-6 shrink-0 text-primary" />
             Entrar con huella o Face ID (passkey)
           </h3>
           <p className="text-sm text-muted">

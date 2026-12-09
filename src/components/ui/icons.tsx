@@ -175,14 +175,22 @@ export const SidebarRightIcon = (props: IconProps) => (
 );
 
 /** Passkey: entrar con huella o Face ID. */
-/** Passkey: huella dentro del marco de un lector (trazo más fino para que se lean las líneas). */
+/**
+ * * Passkey: huella dentro del marco de un lector, calcada de la imagen de referencia (por eso su propio viewBox,
+ * * con las proporciones del original). Tiene muchas líneas: se lee bien desde h-6 (24 px).
+ */
 export const FingerprintIcon = (props: IconProps) => (
-  <svg {...base} strokeWidth={1.5} {...props}>
-    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
-    <path d="M8.3 6.4a7 7 0 0 1 7.4 0" />
-    <path d="M6.9 16.4c.5-.6.7-1.4.7-2.2v-1.6a4.4 4.4 0 0 1 8.8 0v1.6c0 1.2.5 2.3 1.4 3" />
-    <path d="M8.1 19.2c1.4-1.4 2.1-3.2 2.1-5.1v-1.5a1.8 1.8 0 0 1 3.6 0v1c0 2 .8 3.8 2.2 5" />
-    <path d="M12 13v.8c0 2.4-.6 4.6-1.6 6.4" />
+  <svg {...base} viewBox="0 0 1294 1216" strokeWidth={44} {...props}>
+    <path d="M38 330V130a92 92 0 0 1 92-92h220M945 38h215a95 95 0 0 1 95 92v200M1255 815v230a95 95 0 0 1-95 95H945M350 1140H130a92 92 0 0 1-92-95V815" />
+    <path d="M340 205C540 60 750 60 950 205" />
+    <path d="M275 390C460 100 830 100 1015 390" />
+    <path d="M288 575C330 380 470 262 645 262C860 262 1000 430 997 600L993 700" />
+    <path d="M285 680C340 670 375 620 380 575C400 440 510 345 645 345C800 345 915 460 910 610L905 690C905 745 940 778 1005 782" />
+    <path d="M290 780C400 750 455 680 468 580C485 480 560 425 645 425C740 425 825 495 825 600L818 700C818 790 880 840 970 865" />
+    <path d="M320 865C450 820 545 720 558 590C565 535 600 505 645 505C695 505 732 545 732 595C728 760 640 900 440 1010" />
+    <path d="M645 578C640 760 560 880 375 945" />
+    <path d="M762 795C800 865 860 915 920 940M712 885C760 945 805 985 852 1010" />
+    <path d="M540 1050L615 995C640 978 670 978 695 995L760 1052" />
   </svg>
 );
 
