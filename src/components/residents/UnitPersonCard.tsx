@@ -120,6 +120,7 @@ export function UnitPersonCard({
           <ConfirmForm
             action={removeAction}
             fields={{ personId: person.id, unitId }}
+            title={`¿Quitar a ${person.name} de ${unitLabel}?`}
             text={`${person.name} deja de estar en ${unitLabel}, pero sigue en la app. Si se fue del condominio, mejor dala de baja.${frequentNote}`}
             button="Sí, quitar"
           />
@@ -132,6 +133,7 @@ export function UnitPersonCard({
           <ConfirmForm
             action={setActiveAction}
             fields={{ personId: person.id, active: "false" }}
+            title={`¿Dar de baja a ${person.name}?`}
             text={`${person.name} deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve.${frequentNote}`}
             button="Sí, dar de baja"
           />
@@ -151,12 +153,14 @@ export function UnitPersonCard({
         <ConfirmForm
           action={blockAction}
           fields={{ personId: person.id, blocked: String(!person.blocked) }}
+          title={person.blocked ? `¿Desbloquear a ${person.name}?` : `¿Bloquear a ${person.name}?`}
           text={
             person.blocked
               ? `${person.name} recupera su perfil y vuelve a comentar, reaccionar y gestionar lo que le corresponda.`
               : `${person.name} queda como vecino sin voz: pierde los permisos de gestión (comité, eventos) y no comenta, no da me gusta ni apoya solicitudes. Sigue usando lo de su vivienda y verá un aviso de acceso limitado. Solo tú ves que está bloqueado.`
           }
           button={person.blocked ? "Sí, desbloquear" : "Sí, bloquear"}
+          severity={person.blocked ? "info" : "warning"}
         />
       ),
     });

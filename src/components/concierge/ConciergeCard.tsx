@@ -61,6 +61,7 @@ export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAc
         <ConfirmForm
           action={resetPinAction}
           fields={{ id: concierge.id }}
+          title={`¿Restablecer el PIN de ${concierge.name}?`}
           text={`Se borra el PIN de ${concierge.name} (y se desbloquea si estaba bloqueado). En su próximo turno, el PIN que escriba quedará como el suyo.`}
           button="Sí, restablecer PIN"
         />
@@ -74,6 +75,7 @@ export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAc
         <ConfirmForm
           action={setActiveAction}
           fields={{ id: concierge.id, active: "false" }}
+          title={`¿Dar de baja a ${concierge.name}?`}
           text={`${concierge.name} sale de la lista de la caseta y se cierra su turno, si está de turno. Lo que registró conserva su nombre.`}
           button="Sí, dar de baja"
         />
@@ -87,6 +89,8 @@ export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAc
         <ConfirmForm
           action={setActiveAction}
           fields={{ id: concierge.id, active: "true" }}
+          title={`¿Reactivar a ${concierge.name}?`}
+          severity="info"
           text={`${concierge.name} vuelve a la lista de la caseta.`}
           button="Sí, reactivar"
         />

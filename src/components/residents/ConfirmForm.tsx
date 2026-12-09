@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, type AlertSeverity } from "@/components/ui/Alert";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 import type { ResidentAction, ResidentFormState } from "./types";
@@ -8,12 +9,20 @@ type Props = {
   action: ResidentAction;
   /** Campos ocultos, ej: `{ personId, active: "false" }`. */
   fields: Record<string, string>;
+  /** La pregunta, ej: "¿Dar de baja a Ana Pérez?". */
+  title: string;
+  /** Qué pasa si se confirma. */
   text: string;
   button: string;
+  /** `warning` (por defecto) si quita o restringe algo; `info` si lo devuelve (reactivar, desbloquear). */
+  severity?: AlertSeverity;
 };
 
-/** Confirmación de una acción sobre una persona con su resultado (ej: quitar de la vivienda, dar de baja). */
-export function ConfirmForm({ action, fields, text, button }: Props) {
+/**
+ * Confirmación de una acción sobre una persona con su resultado (ej: quitar de la vivienda, dar de baja): el aviso
+ * como en toda la app (ícono, pregunta y detalle) y el botón aparte, fuera del aviso.
+ */
+export function ConfirmForm({ action, fields, title, text, button, severity = "warning" }: Props) {
   // * La persona sale del listado con el éxito: se notifica al responder (ver useResultAction).
   const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
   return (
@@ -21,7 +30,10 @@ export function ConfirmForm({ action, fields, text, button }: Props) {
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <p>{text}</p>
+      <Alert severity={severity}>
+        <p className="font-semibold">{title}</p>
+        <p className="mt-0.5">{text}</p>
+      </Alert>
       <FormMessage state={state} />
       <button
         type="submit"

@@ -20,6 +20,7 @@ export function resetLoginOption(
       <ConfirmForm
         action={action}
         fields={{ personId: person.id }}
+        title={`¿Restablecer el ingreso seguro de ${person.name}?`}
         text={`Si ${person.name} perdió el celular: se borran su ${person.secureLogin}. Vuelve a entrar con el código del correo y las configura de nuevo en Mi Perfil. Le avisamos por correo.`}
         button="Sí, restablecer"
       />

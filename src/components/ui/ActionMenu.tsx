@@ -98,7 +98,7 @@ export function ActionMenu({ label, actions, className = "absolute top-2 right-2
           ref={panelRef}
           tabIndex={-1}
           aria-label={panel.label}
-          className="space-y-3 rounded-2xl border border-accent bg-accent/20 p-3 text-sm outline-none"
+          className="space-y-3 rounded-2xl border border-border bg-background p-3 text-sm outline-none"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="font-semibold">{panel.label}</p>
