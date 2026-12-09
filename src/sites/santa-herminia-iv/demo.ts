@@ -145,3 +145,9 @@ export const maintenance: Site["demo"]["maintenance"] = [
     assignee: "Portones Demo",
   },
 ];
+
+/** Conserjes ficticios de la caseta (conserje de turno): RUT válidos pero inventados. */
+export const concierges: Site["demo"]["concierges"] = [
+  { rut: "15000001-7", firstName: "Conserje", lastName: "Demo Uno" },
+  { rut: "16000002-3", firstName: "Conserje", lastName: "Demo Dos" },
+];

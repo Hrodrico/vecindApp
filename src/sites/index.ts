@@ -1,4 +1,11 @@
-import type { DirectoryFile, MaintenanceInput, MaintenanceStatus, Resident, Unit } from "@/types/content";
+import type {
+  ConciergeInput,
+  DirectoryFile,
+  MaintenanceInput,
+  MaintenanceStatus,
+  Resident,
+  Unit,
+} from "@/types/content";
 import type { SiteConfig } from "@/types/site";
 import * as santaHerminiaIv from "./santa-herminia-iv/config";
 import * as santaHerminiaIvDemo from "./santa-herminia-iv/demo";
@@ -15,6 +22,8 @@ export type Site = {
     vehicles?: { unitId: string; plate: string }[];
     /** Solicitudes de mantención ficticias (quien reporta, por su correo en `residents`). */
     maintenance?: (MaintenanceInput & { reporterEmail: string; status: MaintenanceStatus; assignee?: string })[];
+    /** Conserjes ficticios de la caseta (conserje de turno). */
+    concierges?: ConciergeInput[];
   };
 };
 

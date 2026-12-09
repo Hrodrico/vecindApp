@@ -1,3 +1,4 @@
+import { conciergeStatusLabels } from "@/lib/concierges";
 import { formatMoment } from "@/lib/datetime";
 import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
@@ -9,6 +10,7 @@ import { excerpt } from "@/lib/wall";
 import type {
   AuditAction,
   AuditEntry,
+  ConciergeStatus,
   FrequentVisitorRelation,
   FrequentVisitorStatus,
   UnitRelation,
@@ -22,7 +24,7 @@ import type {
  * con viviendas, personas, perfiles y fechas por su nombre y no por su id.
  */
 
-export type AuditArea = "residents" | "parking" | "visitors" | "wall" | "community" | "settings";
+export type AuditArea = "residents" | "parking" | "visitors" | "wall" | "community" | "concierges" | "settings";
 
 /** `slug`: cómo va en la URL (?area=vecinos), en español como las rutas. */
 export const auditAreas: Record<AuditArea, { slug: string; label: string; tables: string[] }> = {
@@ -47,6 +49,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
     label: "Comunidad",
     tables: ["directory_groups", "directory_contacts", "directory_bank_accounts", "directory_links", "directory_notes"],
   },
+  concierges: { slug: "conserjes", label: "Conserjes", tables: ["concierges"] },
   settings: { slug: "configuracion", label: "Configuración", tables: ["communities", "community_settings"] },
 };
 
@@ -77,6 +80,8 @@ export type AuditContext = {
   spots: Map<string, string>;
   /** Nombre de cada módulo y sección (interruptores de Administración). */
   toggles: Map<string, string>;
+  /** Nombre de cada conserje de la caseta (conserje de turno). */
+  concierges?: Map<string, string>;
   now: Date;
   locale: string;
   timeZone: string;
@@ -109,6 +114,7 @@ const nouns: Record<string, string> = {
   directory_notes: "la información útil",
   communities: "el condominio",
   community_settings: "la configuración",
+  concierges: "al conserje",
   // * No es una tabla: lo registra reset_secure_login() (las tablas de auth no tienen auditoría).
   secure_login: "el ingreso seguro de",
 };
@@ -149,6 +155,12 @@ function verbFor(entry: AuditEntry): string {
       if (after.status === "removed") return "dio de baja";
     }
     if (entry.table === "frequent_visitor_plates" && !before.approved && after.approved) return "aprobó";
+    if (entry.table === "concierges" && before.status !== after.status) {
+      if (before.status === "pending" && after.status === "approved") return "aprobó";
+      if (after.status === "approved") return "reactivó";
+      if (after.status === "rejected") return "rechazó";
+      if (after.status === "inactive") return "dio de baja";
+    }
   }
   if (entry.table === "visitor_entries" && entry.action === "INSERT") return "registró";
   if (entry.table === "secure_login") return "restableció";
@@ -192,6 +204,8 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
       );
     case "frequent_visitors":
       return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
+    case "concierges":
+      return `${text(data.first_name)} ${text(data.last_name)}`.trim();
     case "frequent_visitor_plates":
       return formatPlate(text(data.plate));
     case "wall_comments":
@@ -277,6 +291,10 @@ const fieldLabels: Record<string, string> = {
   maintenance_photo_retention_months: "Plazo de las fotos de solicitudes cerradas (meses)",
   notification_retention_months: "Plazo de las notificaciones (meses)",
   deactivated_at: "Dada de baja el",
+  entry_concierge_id: "Conserje del ingreso",
+  exit_concierge_id: "Conserje de la salida",
+  concierge_pin_length: "Largo del PIN de los conserjes",
+  concierge_shift_times: "Horarios de cambio de turno",
 };
 
 function moment(iso: string, context: AuditContext): string {
@@ -285,7 +303,7 @@ function moment(iso: string, context: AuditContext): string {
 }
 
 /** Un valor legible: nombres en vez de ids, fechas locales, Sí/No y "—" si está vacío. */
-function formatValue(field: string, value: unknown, context: AuditContext): string {
+function formatValue(field: string, value: unknown, context: AuditContext, table?: string): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Sí" : "No";
   if (Array.isArray(value)) {
@@ -294,10 +312,13 @@ function formatValue(field: string, value: unknown, context: AuditContext): stri
   }
   if (typeof value === "object") return JSON.stringify(value);
   const raw = String(value);
+  if (field.endsWith("_concierge_id")) return context.concierges?.get(raw) ?? "Un conserje ya eliminado";
   if (field === "role" && isRole(raw)) return roleLabels[raw];
   if (field === "relation" && raw in relationLabels) return relationLabels[raw as UnitRelation];
   if (field === "relation" && raw in frequentRelationLabels)
     return frequentRelationLabels[raw as FrequentVisitorRelation];
+  if (table === "concierges" && field === "status" && raw in conciergeStatusLabels)
+    return conciergeStatusLabels[raw as ConciergeStatus];
   if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
   if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
   if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
@@ -331,14 +352,14 @@ export function auditChanges(entry: AuditEntry, context: AuditContext): AuditCha
         : [
             {
               field: label,
-              before: formatValue(field, before[field], context),
-              after: formatValue(field, after[field], context),
+              before: formatValue(field, before[field], context, entry.table),
+              after: formatValue(field, after[field], context, entry.table),
             },
           ];
     }
     const value = entry.action === "INSERT" ? after[field] : before[field];
     if (value === null || value === undefined || value === "") return [];
-    const shown = formatValue(field, value, context);
+    const shown = formatValue(field, value, context, entry.table);
     return [entry.action === "INSERT" ? { field: label, after: shown } : { field: label, before: shown }];
   });
 }

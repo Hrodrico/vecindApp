@@ -6,16 +6,18 @@ import { site } from "@/lib/site";
 import {
   getCloudUsage,
   getCommitteeEmail,
+  getConcierges,
   getEnabledFeatures,
   getEnabledModules,
   getSecureLoginUsage,
 } from "@/lib/data";
 import { adminGroupIds } from "@/lib/admin-groups";
 import { cloudMeters, formatCloudBytes } from "@/lib/cloud-usage";
+import { canManageConcierges } from "@/lib/concierges";
 import { directoryAccess } from "@/lib/directory";
 import { featureParents, togglePermission } from "@/lib/features";
 import { secureLoginOffNotice } from "@/lib/residents";
-import { FREQUENT_REVIEW_HREF } from "@/lib/navigation";
+import { CONCIERGES_HREF, FREQUENT_REVIEW_HREF } from "@/lib/navigation";
 import { can, roleLabels } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -104,6 +106,17 @@ async function AdminContent() {
     enabled: enabledFeatures[key],
     confirmOff: usage ? secureLoginOffNotice(key, usage) : undefined,
   }));
+  /**
+   * * Conserje de turno: lo gestionan la administración y el super administrador (el comité, si lo habilitan).
+   * * Los interruptores los ve solo quien puede encenderlos.
+   */
+  const showConcierges = site.features.conciergeShift && canManageConcierges(resident.role, enabledFeatures);
+  const conciergeToggles = (["conciergeShift", "conciergeCommitteeManage"] as const)
+    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
+    .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+  const pendingConcierges = showConcierges
+    ? (await getConcierges()).filter((concierge) => concierge.status === "pending").length
+    : 0;
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
   const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
@@ -118,6 +131,7 @@ async function AdminContent() {
     showFrequent && "Visitas frecuentes",
     showNeighbors && "Vecinos",
     showPlates && "Patentes",
+    showConcierges && "Conserjes",
     directory && "Directorio",
     showTeam && "Equipo",
   ].filter((label): label is string => typeof label === "string");
@@ -180,6 +194,22 @@ async function AdminContent() {
                 title="Patentes de cada vivienda"
                 description="La administración te habilitó para agregar o quitar patentes de cualquier vivienda."
               />
+            </AdminSection>
+          )}
+          {showConcierges && (
+            <AdminSection id="conserjes" title="Conserjes">
+              <AdminLink
+                href={CONCIERGES_HREF}
+                title={
+                  pendingConcierges > 0
+                    ? `${pendingConcierges} ${pendingConcierges === 1 ? "reemplazo por aprobar" : "reemplazos por aprobar"}`
+                    : "Conserjes de la caseta"
+                }
+                description="Quién usa la cuenta de conserjería: agrega conserjes, aprueba reemplazos y restablece su PIN."
+              />
+              {conciergeToggles.length > 0 && (
+                <ModuleToggleList items={conciergeToggles} toggleAction={setModuleEnabledAction} />
+              )}
             </AdminSection>
           )}
           {directory && (

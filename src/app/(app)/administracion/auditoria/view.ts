@@ -31,8 +31,14 @@ export function auditHref(filter: AuditFilter, area: AuditArea | undefined, page
   return query ? `${AUDIT_HREF}?${query}` : AUDIT_HREF;
 }
 
-export function auditContext(units: Unit[], people: Person[], now: Date): AuditContext {
+export function auditContext(
+  units: Unit[],
+  people: Person[],
+  now: Date,
+  concierges: Record<string, string> = {},
+): AuditContext {
   return {
+    concierges: new Map(Object.entries(concierges)),
     units: new Map(units.map((unit) => [unit.id, unit.label])),
     people: new Map(people.map((person) => [person.id, person.name])),
     spots: new Map(site.parking.spots.map((spot) => [spot.id, spot.label])),
@@ -53,15 +59,19 @@ export function auditItems(entries: AuditEntry[], people: Person[], context: Aud
   const shown = entries.filter((entry) => entry.action !== "UPDATE" || auditChanges(entry, context).length > 0);
   return shown.map((entry) => {
     const actor = entry.actorId ? byId.get(entry.actorId) : undefined;
+    // * Conserje de turno: la cuenta de conserjería es compartida, así que se nombra a quien estaba de turno.
+    const concierge = entry.actorConciergeId && context.concierges?.get(entry.actorConciergeId);
     const [tone, toneLabel] = tones[entry.action];
     return {
       id: entry.id,
       // * Con su perfil: deja claro si fue la administración, conserjería o un vecino.
-      actor: actor
-        ? `${actor.name} (${roleLabels[actor.role]})`
-        : entry.actorId
-          ? "Una persona ya eliminada"
-          : "El sistema",
+      actor: concierge
+        ? `${concierge} (${roleLabels.concierge})`
+        : actor
+          ? `${actor.name} (${roleLabels[actor.role]})`
+          : entry.actorId
+            ? "Una persona ya eliminada"
+            : "El sistema",
       sentence: auditSentence(entry),
       target: auditTarget(entry, context) || undefined,
       when: formatMoment(new Date(entry.createdAt), context.now, context.locale, context.timeZone),

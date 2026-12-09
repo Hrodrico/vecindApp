@@ -132,6 +132,9 @@ export type VisitorEntry = VisitorEntryInput & {
   notes?: string;
   /** Visita frecuente aprobada de esa vivienda: conserjería no la anunció. */
   frequentVisitorId?: string;
+  /** Conserje de turno que registró el ingreso y la salida (solo lo ven la gestión y conserjería). */
+  entryConciergeId?: string;
+  exitConciergeId?: string;
 };
 
 /**
@@ -378,6 +381,8 @@ export type AuditEntry = {
   action: AuditAction;
   /** Persona que hizo el cambio; sin ella, lo hizo el sistema (importación, tareas programadas). */
   actorId?: string;
+  /** Conserje de turno, si fue la cuenta de conserjería con alguien identificado. */
+  actorConciergeId?: string;
   oldData?: Record<string, unknown>;
   newData?: Record<string, unknown>;
   createdAt: string;
@@ -499,7 +504,8 @@ export type NotificationData =
       value: string;
     }
   | { kind: "wall-post"; postId: string; title: string; authorName: string | null }
-  | { kind: "cloud-usage"; databasePercent: number; photosPercent: number };
+  | { kind: "cloud-usage"; databasePercent: number; photosPercent: number }
+  | { kind: "concierge-pending"; name: string };
 
 export type NotificationKind = NotificationData["kind"];
 
@@ -510,3 +516,50 @@ export type AppNotification = NotificationData & {
   /** ISO UTC; null mientras no se lee. */
   readAt: string | null;
 };
+
+/**
+ * Estado de un conserje (mismos valores que `concierges.status`): el reemplazo que se registra en la caseta
+ * queda `pending` hasta que la gestión lo aprueba; `inactive`, dado de baja.
+ */
+export type ConciergeStatus = "approved" | "pending" | "rejected" | "inactive";
+
+/**
+ * Conserje de la caseta (no tiene cuenta: usa la compartida de conserjería y se identifica con su PIN).
+ * Lo ve la gestión, nunca su PIN.
+ */
+export type Concierge = {
+  id: string;
+  rut: string;
+  firstName: string;
+  lastName: string;
+  status: ConciergeStatus;
+  hasPin: boolean;
+  /** ISO UTC, mientras su PIN está bloqueado por intentos fallidos. */
+  lockedUntil: string | null;
+  createdAt: string;
+};
+
+/** Lo que se pide al cargar o editar un conserje (ya validado y normalizado). */
+export type ConciergeInput = { rut: string; firstName: string; lastName: string };
+
+/** Quien aparece en la lista de la caseta (sin RUT). */
+export type ConciergeRosterEntry = {
+  id: string;
+  name: string;
+  pending: boolean;
+  hasPin: boolean;
+  lockedUntil: string | null;
+};
+
+/** Turno abierto en este equipo de la caseta. */
+export type ConciergeShift = {
+  id: string;
+  conciergeId: string;
+  name: string;
+  pending: boolean;
+  /** ISO UTC: el próximo cambio de turno. */
+  endsAt: string;
+};
+
+/** Largo del PIN y horarios de cambio de turno ("08:00"), en la zona horaria del condominio. */
+export type ConciergeSettings = { pinLength: 4 | 6; shiftTimes: string[] };

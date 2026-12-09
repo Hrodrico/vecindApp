@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import type { Concierge } from "@/types/content";
+import {
+  canManageConcierges,
+  isShiftId,
+  nextShiftChange,
+  parseConcierge,
+  parseShiftTimes,
+  pinError,
+  sortConcierges,
+  titleCaseName,
+} from "./concierges";
+
+describe("canManageConcierges", () => {
+  it("la administración y el super administrador siempre; el comité solo si lo habilitan", () => {
+    const off = { conciergeCommitteeManage: false };
+    const on = { conciergeCommitteeManage: true };
+    expect(canManageConcierges("admin", off)).toBe(true);
+    expect(canManageConcierges("superadmin", off)).toBe(true);
+    expect(canManageConcierges("committee", off)).toBe(false);
+    expect(canManageConcierges("committee", on)).toBe(true);
+    expect(canManageConcierges("concierge", on)).toBe(false);
+    expect(canManageConcierges("resident", on)).toBe(false);
+  });
+});
+
+describe("titleCaseName", () => {
+  it("deja cada palabra con mayúscula inicial", () => {
+    expect(titleCaseName("  juan   CARLOS ")).toBe("Juan Carlos");
+    expect(titleCaseName("pérez-cotapos")).toBe("Pérez-Cotapos");
+    expect(titleCaseName("o'higgins")).toBe("O'Higgins");
+    expect(titleCaseName("ñuñez")).toBe("Ñuñez");
+  });
+});
+
+describe("parseConcierge", () => {
+  it("normaliza el RUT y el nombre", () => {
+    expect(parseConcierge({ rut: "12.345.678-5", firstName: "juan carlos", lastName: "PÉREZ" })).toEqual({
+      ok: true,
+      input: { rut: "12345678-5", firstName: "Juan Carlos", lastName: "Pérez" },
+    });
+  });
+
+  it("devuelve el error de cada campo", () => {
+    const parsed = parseConcierge({ rut: "12.345.678-9", firstName: "", lastName: "R2" });
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.fieldErrors.rut).toMatch(/RUT no es válido/);
+    expect(parsed.fieldErrors.firstName).toBe("Este campo es requerido");
+    expect(parsed.fieldErrors.lastName).toMatch(/solo lleva letras/);
+  });
+
+  it("el RUT es obligatorio", () => {
+    const parsed = parseConcierge({ rut: "", firstName: "Ana", lastName: "Soto" });
+    expect(parsed.ok || parsed.fieldErrors.rut).toBe("Este campo es requerido");
+  });
+});
+
+describe("pinError", () => {
+  it("exige solo dígitos y el largo de la comunidad", () => {
+    expect(pinError("", 4)).toBe("Este campo es requerido");
+    expect(pinError("12a4", 4)).toBe("El PIN solo lleva números.");
+    expect(pinError("123", 4)).toBe("El PIN tiene 4 dígitos.");
+    expect(pinError("123456", 6)).toBeNull();
+  });
+});
+
+describe("parseShiftTimes", () => {
+  it("ordena y quita los repetidos y los vacíos", () => {
+    expect(parseShiftTimes(["20:00", "08:00", "", "08:00"])).toEqual({ ok: true, times: ["08:00", "20:00"] });
+  });
+
+  it("rechaza una hora inválida, ninguna o más de cuatro", () => {
+    expect(parseShiftTimes(["25:00"]).ok).toBe(false);
+    expect(parseShiftTimes(["8:00"]).ok).toBe(false);
+    expect(parseShiftTimes(["", " "]).ok).toBe(false);
+    expect(parseShiftTimes(["00:00", "06:00", "12:00", "18:00", "21:00"]).ok).toBe(false);
+  });
+});
+
+describe("isShiftId", () => {
+  it("acepta solo un uuid", () => {
+    expect(isShiftId("4f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f")).toBe(true);
+    expect(isShiftId("no-es-un-uuid")).toBe(false);
+    expect(isShiftId(undefined)).toBe(false);
+  });
+});
+
+describe("sortConcierges", () => {
+  const concierge = (firstName: string, status: Concierge["status"]): Concierge => ({
+    id: firstName,
+    rut: "1-9",
+    firstName,
+    lastName: "Soto",
+    status,
+    hasPin: false,
+    lockedUntil: null,
+    createdAt: "2026-12-01T12:00:00.000Z",
+  });
+
+  it("pone primero a los pendientes y al final a los dados de baja", () => {
+    const sorted = sortConcierges([
+      concierge("Bruno", "inactive"),
+      concierge("Carla", "approved"),
+      concierge("Ana", "approved"),
+      concierge("Pedro", "pending"),
+    ]);
+    expect(sorted.map((c) => c.firstName)).toEqual(["Pedro", "Ana", "Carla", "Bruno"]);
+  });
+});
+
+describe("nextShiftChange", () => {
+  const timeZone = "America/Santiago";
+
+  it("termina en el próximo cambio de turno del mismo día", () => {
+    // * 10:00 en Santiago (UTC-3 en diciembre) → el turno termina a las 20:00, 23:00 UTC.
+    const end = nextShiftChange(new Date("2026-12-09T13:00:00Z"), ["08:00", "20:00"], timeZone);
+    expect(end.toISOString()).toBe("2026-12-09T23:00:00.000Z");
+  });
+
+  it("pasada la última hora, termina al día siguiente", () => {
+    const end = nextShiftChange(new Date("2026-12-10T01:00:00Z"), ["08:00", "20:00"], timeZone);
+    expect(end.toISOString()).toBe("2026-12-10T11:00:00.000Z");
+  });
+});

@@ -61,6 +61,16 @@ export const features: Record<FeatureKey, { label: string; description: string }
     description:
       "Además de la notificación en la app (que siempre llega), envía cada aviso por correo: solicitudes de mantención, visitas frecuentes, reservas canceladas y cambios de contacto. Apagado, solo llegan a la campana. El código de ingreso, el restablecimiento del ingreso seguro y el certificado de residencia siempre van por correo.",
   },
+  conciergeShift: {
+    label: "Conserje de turno",
+    description:
+      "Al empezar su turno, cada conserje elige su nombre y escribe su PIN en la caseta: lo que registra la cuenta de conserjería (visitas, reservas, auditoría) queda con su nombre, que ve solo la gestión. Apagado, todo vuelve a decir Conserjería y lo registrado se conserva. Parte apagado.",
+  },
+  conciergeCommitteeManage: {
+    label: "El comité gestiona a los conserjes",
+    description:
+      "Encendido, el comité también agrega conserjes, aprueba los reemplazos y restablece su PIN. Parte apagado.",
+  },
   requestsCommitteeCopy: {
     label: "Copia al comité",
     description:

@@ -42,7 +42,15 @@ import type {
   WallTag,
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
-import type { CloudUsage, RetentionSettings } from "@/types/content";
+import type {
+  CloudUsage,
+  Concierge,
+  ConciergeInput,
+  ConciergeRosterEntry,
+  ConciergeSettings,
+  ConciergeShift,
+  RetentionSettings,
+} from "@/types/content";
 
 /**
  * Quien escribe en el muro, según la sesión. Con Supabase la base vuelve a tomar el autor de la
@@ -80,6 +88,7 @@ export const duplicateMessages = {
   plate: "Esa patente ya está registrada en una vivienda.",
   membership: "La persona ya está en esa vivienda.",
   frequentVisitor: "Esa persona ya está en las visitas frecuentes de la vivienda.",
+  concierge: "Ya hay un conserje con ese RUT.",
 } as const;
 
 /** Página de la auditoría, del cambio más reciente al más antiguo. */
@@ -362,6 +371,38 @@ export type DataStore = {
   /** Si recibe los avisos del muro (lo elige en Mi Perfil). */
   getWallNotifications(personId: string): Promise<boolean>;
   setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
+  /**
+   * * Conserje de turno, en la caseta (cuenta de conserjería). El turno de este equipo lo lleva cada petición:
+   * * con Supabase, en la cabecera `x-concierge-shift` (la base lo valida); en el modo demo, en la cookie.
+   */
+  /** Quiénes se pueden identificar (sin RUT); vacía si el interruptor está apagado. */
+  getConciergeRoster(): Promise<ConciergeRosterEntry[]>;
+  /** El turno abierto en este equipo, o null. */
+  getConciergeShift(): Promise<ConciergeShift | null>;
+  /** Con el PIN correcto abre el turno (la primera vez, el PIN queda como el suyo). */
+  startConciergeShift(conciergeId: string, pin: string): Promise<ConciergeShiftResult>;
+  /** Un reemplazo que no está en la lista: queda pendiente, trabaja de inmediato y avisa a la gestión. */
+  registerConciergeReplacement(input: ConciergeInput, pin: string): Promise<ConciergeShiftResult>;
+  /** "Cambiar de conserje": cierra el turno de este equipo. */
+  endConciergeShift(): Promise<void>;
+  /** Nombres de los conserjes (id → nombre), para la gestión y conserjería; vacío para el resto. */
+  getConciergeNames(): Promise<Record<string, string>>;
+  /** Gestión (administración, super administrador y el comité habilitado): vacía para el resto. */
+  getConcierges(): Promise<Concierge[]>;
+  createConcierge(input: ConciergeInput): Promise<ChangeResult>;
+  updateConcierge(id: string, input: ConciergeInput): Promise<ChangeResult>;
+  /** Aprueba o rechaza un reemplazo pendiente (rechazado, su turno se cierra). */
+  reviewConcierge(id: string, approve: boolean): Promise<ChangeResult>;
+  setConciergeActive(id: string, active: boolean): Promise<ChangeResult>;
+  /** Borra su PIN: el próximo que escriba en la caseta queda como el suyo. */
+  resetConciergePin(id: string): Promise<ChangeResult>;
+  getConciergeSettings(): Promise<ConciergeSettings>;
+  /** Solo la administración y el super administrador. */
+  setConciergeSettings(settings: ConciergeSettings): Promise<ChangeResult>;
+  /** Acciones de la cuenta de conserjería sin conserje identificado en los últimos `days` días. */
+  getUnidentifiedConciergeActions(days: number): Promise<number>;
 };
+
+export type ConciergeShiftResult = { ok: true; shiftId: string; name: string } | { ok: false; message: string };
 
 export type ToggleState = { disabled: readonly string[]; enabled: readonly string[] };

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
+  getConciergeNames,
   getEnabledFeatures,
   getEnabledModules,
   getFrequentVisitors,
@@ -148,6 +149,8 @@ async function StaffView({ now }: { now: Date }) {
   const reservations = await getParkingReservations({ from: reservationsFromFor(inside, now) });
   const left = today.filter((entry) => entry.exitedAt);
   const alerts = stayAlerts(inside, reservations, now);
+  // * Conserje de turno: apagado, todo queda a nombre de Conserjería (lo registrado se conserva).
+  const conciergeNames = features.conciergeShift ? await getConciergeNames() : undefined;
 
   return (
     <>
@@ -205,7 +208,7 @@ async function StaffView({ now }: { now: Date }) {
           hint="Avisa a la vivienda y, si ya venció, a la administración. Luego registra la salida o extiende el plazo."
         />
         <VisitorEntryList
-          items={visitorEntryItems(inside, units, now, { withRut: true, reservations })}
+          items={visitorEntryItems(inside, units, now, { withRut: true, reservations, conciergeNames })}
           emptyText="No hay visitas dentro del condominio."
           exitAction={registerVisitorExitAction}
           searchLabel="Buscar por patente, nombre, RUT o vivienda"
@@ -223,7 +226,7 @@ async function StaffView({ now }: { now: Date }) {
           Salidas de hoy
         </h2>
         <VisitorEntryList
-          items={visitorEntryItems(left, units, now, { withRut: true })}
+          items={visitorEntryItems(left, units, now, { withRut: true, conciergeNames })}
           emptyText="Nadie ha salido hoy."
         />
         <Link

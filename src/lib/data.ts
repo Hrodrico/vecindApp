@@ -41,12 +41,21 @@ import type {
 } from "@/types/content";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
-import type { CloudUsage, RetentionSettings } from "@/types/content";
+import type {
+  CloudUsage,
+  Concierge,
+  ConciergeInput,
+  ConciergeRosterEntry,
+  ConciergeSettings,
+  ConciergeShift,
+  RetentionSettings,
+} from "@/types/content";
 import { memoryStore } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
 import type {
   AuditQuery,
   ChangeResult,
+  ConciergeShiftResult,
   FrequentVisitorActor,
   FrequentVisitorQuery,
   MaintenanceQuery,
@@ -71,6 +80,7 @@ const store = demoMode ? memoryStore : supabaseStore;
 export type {
   AuditQuery,
   ChangeResult,
+  ConciergeShiftResult,
   FrequentVisitorActor,
   FrequentVisitorQuery,
   MaintenanceQuery,
@@ -661,6 +671,67 @@ export function getWallNotifications(personId: string): Promise<boolean> {
 
 export function setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult> {
   return store.setWallNotifications(personId, enabled);
+}
+
+/**
+ * * Conserje de turno. El turno de este equipo de la caseta viaja en cada petición (cookie → cabecera): estas
+ * * funciones no lo reciben.
+ */
+export function getConciergeRoster(): Promise<ConciergeRosterEntry[]> {
+  return store.getConciergeRoster();
+}
+
+/** El turno abierto en este equipo; una vez por petición (header, aviso y páginas). */
+export const getConciergeShift = cache((): Promise<ConciergeShift | null> => store.getConciergeShift());
+
+export function startConciergeShift(conciergeId: string, pin: string): Promise<ConciergeShiftResult> {
+  return store.startConciergeShift(conciergeId, pin);
+}
+
+export function registerConciergeReplacement(input: ConciergeInput, pin: string): Promise<ConciergeShiftResult> {
+  return store.registerConciergeReplacement(input, pin);
+}
+
+export function endConciergeShift(): Promise<void> {
+  return store.endConciergeShift();
+}
+
+export function getConciergeNames(): Promise<Record<string, string>> {
+  return store.getConciergeNames();
+}
+
+export function getConcierges(): Promise<Concierge[]> {
+  return store.getConcierges();
+}
+
+export function createConcierge(input: ConciergeInput): Promise<ChangeResult> {
+  return store.createConcierge(input);
+}
+
+export function updateConcierge(id: string, input: ConciergeInput): Promise<ChangeResult> {
+  return store.updateConcierge(id, input);
+}
+
+export function reviewConcierge(id: string, approve: boolean): Promise<ChangeResult> {
+  return store.reviewConcierge(id, approve);
+}
+
+export function setConciergeActive(id: string, active: boolean): Promise<ChangeResult> {
+  return store.setConciergeActive(id, active);
+}
+
+export function resetConciergePin(id: string): Promise<ChangeResult> {
+  return store.resetConciergePin(id);
+}
+
+export const getConciergeSettings = cache((): Promise<ConciergeSettings> => store.getConciergeSettings());
+
+export function setConciergeSettings(settings: ConciergeSettings): Promise<ChangeResult> {
+  return store.setConciergeSettings(settings);
+}
+
+export function getUnidentifiedConciergeActions(days: number): Promise<number> {
+  return store.getUnidentifiedConciergeActions(days);
 }
 
 export { demoDefaultResident, demoResidentByUnit, demoStaffMember } from "./store/memory";

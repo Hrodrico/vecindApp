@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getNotifications, getUnits } from "@/lib/data";
+import { getConciergeShift, getEnabledFeatures, getEnabledModules, getNotifications, getUnits } from "@/lib/data";
 import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
-import { buildNavigation, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
+import { buildNavigation, CONCIERGE_SHIFT_HREF, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
 import { can, isStaff, roleLabels, roles } from "@/lib/roles";
 import { demoMode, getNow, getSession } from "@/lib/session";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -12,6 +12,8 @@ import { AccountMenu } from "@/components/layout/AccountMenu";
 import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
+import { ShiftChip } from "@/components/concierge/ShiftChip";
+import { ShiftNotice } from "@/components/concierge/ShiftNotice";
 import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 import { markAllNotificationsReadAction, openNotificationAction } from "./notificaciones/actions";
 import { notificationContext, notificationItems } from "./notificaciones/view";
@@ -47,6 +49,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         actions={
           // * Leen la sesión: cada uno en su propio Suspense para no frenar el resto.
           <>
+            <Suspense fallback={null}>
+              <Shift slot="chip" />
+            </Suspense>
             <Suspense fallback={<span className="h-9 w-9" />}>
               <Bell />
             </Suspense>
@@ -68,6 +73,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </aside>
         {/* * En celular, espacio al final para que la barra inferior no tape el contenido. */}
         <main id="contenido" className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12">
+          <Suspense fallback={null}>
+            <Shift slot="notice" />
+          </Suspense>
           {children}
         </main>
       </div>
@@ -110,6 +118,23 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
     },
   );
   return <AppNavigation items={items} variant={variant} />;
+}
+
+/**
+ * * Conserje de turno, solo para la cuenta de conserjería con el interruptor encendido: en el header, quién está de
+ * * turno (o que nadie se identificó) y, sin nadie, un aviso sobre el contenido.
+ */
+async function Shift({ slot }: { slot: "chip" | "notice" }) {
+  const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
+  if (resident.role !== "concierge" || !features.conciergeShift) return null;
+  const shift = await getConciergeShift();
+  if (slot === "chip") return <ShiftChip href={CONCIERGE_SHIFT_HREF} name={shift?.name ?? null} />;
+  // * ShiftNotice lee la URL (usePathname): va en su propio Suspense, como la navegación.
+  return shift ? null : (
+    <Suspense fallback={null}>
+      <ShiftNotice href={CONCIERGE_SHIFT_HREF} />
+    </Suspense>
+  );
 }
 
 async function Bell() {

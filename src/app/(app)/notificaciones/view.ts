@@ -7,7 +7,14 @@ import {
   type NotificationFilter,
 } from "@/lib/app-notifications";
 import { formatRange, localDate } from "@/lib/datetime";
-import { ADMIN_HREF, FREQUENT_REVIEW_HREF, FREQUENT_VISITORS_HREF, moduleHrefs, PROFILE_HREF } from "@/lib/navigation";
+import {
+  ADMIN_HREF,
+  CONCIERGES_HREF,
+  FREQUENT_REVIEW_HREF,
+  FREQUENT_VISITORS_HREF,
+  moduleHrefs,
+  PROFILE_HREF,
+} from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import type { AppNotification, ResidentRole } from "@/types/content";
 import type { NotificationItem } from "@/components/notifications/NotificationList";
@@ -29,6 +36,7 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
       parking: moduleHrefs.parking,
       profile: PROFILE_HREF,
       cloud: `${ADMIN_HREF}#espacio`,
+      concierges: CONCIERGES_HREF,
       // * Conserjería recibe el cambio pero no tiene una página de vecinos: el aviso basta.
       contactChange: can(role, "residents:manage") ? NEIGHBORS_HREF : null,
     },

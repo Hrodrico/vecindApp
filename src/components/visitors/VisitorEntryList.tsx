@@ -34,6 +34,8 @@ export type VisitorEntryItem = {
   stay?: { status: StayStatus; label: string };
   /** Notas de conserjería (ej: "Mayordoma autoriza 2 h más"). */
   notes?: string[];
+  /** Conserje de turno que registró el ingreso y la salida (solo el personal). */
+  conciergeLabel?: string;
 };
 
 /** Resultado de registrar una salida o extender un plazo (ver `ActionResult`). */
@@ -129,6 +131,11 @@ export function VisitorEntryList({
                 {item.stay && (
                   <p className={`text-sm ${stayStyles[item.stay.status]}`} data-stay={item.stay.status}>
                     {item.stay.label}
+                  </p>
+                )}
+                {item.conciergeLabel && (
+                  <p className="text-sm text-muted" data-concierge>
+                    {item.conciergeLabel}
                   </p>
                 )}
                 {item.notes?.map((note, index) => (

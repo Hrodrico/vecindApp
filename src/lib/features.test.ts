@@ -17,6 +17,8 @@ const contracted = {
     loginPasskey: true,
     loginTotp: true,
     emailNotices: true,
+    conciergeShift: true,
+    conciergeCommitteeManage: true,
   },
 };
 
@@ -38,6 +40,8 @@ describe("resolveToggles", () => {
         loginPasskey: false,
         loginTotp: false,
         emailNotices: true,
+        conciergeShift: false,
+        conciergeCommitteeManage: false,
       },
     });
   });
@@ -63,6 +67,8 @@ describe("resolveToggles", () => {
       loginPasskey: false,
       loginTotp: false,
       emailNotices: true,
+      conciergeShift: false,
+      conciergeCommitteeManage: false,
     });
     expect(resolveToggles(contracted, ["visitors"]).features.visitorsIdScan).toBe(false);
     expect(resolveToggles(contracted, ["maintenance"]).features).toMatchObject({
@@ -99,6 +105,16 @@ describe("secciones que parten apagadas", () => {
       expect(resolveToggles(contracted, [], [key]).features[key]).toBe(true);
       expect(togglePermission(key)).toBe("security:manage");
     }
+  });
+
+  it("el conserje de turno parte apagado y lo encienden la administración y el super administrador", () => {
+    for (const key of ["conciergeShift", "conciergeCommitteeManage"] as const) {
+      expect(isOptInToggle(key)).toBe(true);
+      expect(resolveToggles(contracted, []).features[key]).toBe(false);
+      expect(resolveToggles(contracted, [], [key]).features[key]).toBe(true);
+    }
+    expect(togglePermission("conciergeShift")).toBe("residents:manage");
+    expect(togglePermission("conciergeCommitteeManage")).toBe("directory:manage");
   });
 
   it("se apagan con su módulo aunque estén encendidas", () => {

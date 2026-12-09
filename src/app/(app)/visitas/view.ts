@@ -59,6 +59,20 @@ export function unitLoads(units: Unit[], reservations: ParkingReservation[], now
   return Object.fromEntries(units.map((unit) => [unit.id, currentForUnit(reservations, unit.id, now).length]));
 }
 
+/**
+ * "Registró: Ana Soto" o, si la salida la registró otro conserje, "Ingreso: Ana Soto · Salida: Juan Pérez".
+ * Sin conserje identificado, nada (queda a nombre de Conserjería).
+ */
+export function conciergeLabel(
+  entry: Pick<VisitorEntry, "entryConciergeId" | "exitConciergeId">,
+  names: Record<string, string>,
+): string | undefined {
+  const entered = entry.entryConciergeId && names[entry.entryConciergeId];
+  const exited = entry.exitConciergeId && names[entry.exitConciergeId];
+  if (entered && (!exited || exited === entered)) return `Registró: ${entered}`;
+  return [entered && `Ingreso: ${entered}`, exited && `Salida: ${exited}`].filter(Boolean).join(" · ") || undefined;
+}
+
 /** Quién lee el plazo: el personal avisa a la vivienda o a la administración; el vecino, a su visita. */
 export type StayAudience = "staff" | "resident";
 
@@ -71,7 +85,13 @@ export function visitorEntryItems(
   entries: VisitorEntry[],
   units: Unit[],
   now: Date,
-  options: { withRut: boolean; reservations?: ParkingReservation[]; audience?: StayAudience },
+  options: {
+    withRut: boolean;
+    reservations?: ParkingReservation[];
+    audience?: StayAudience;
+    /** Conserje de turno encendido: quién registró el ingreso y la salida (solo el personal). */
+    conciergeNames?: Record<string, string>;
+  },
 ): VisitorEntryItem[] {
   const stayOf = options.reservations ? stays(entries, options.reservations, now) : new Map<string, never>();
   const sorted = entries.toSorted(
@@ -96,6 +116,7 @@ export function visitorEntryItems(
       rutLabel: options.withRut ? formatDocument(entry) : undefined,
       stay: stayItem(stayOf.get(entry.id), now, options.audience ?? "staff"),
       notes: options.withRut && entry.notes ? entry.notes.split("\n") : undefined,
+      conciergeLabel: options.conciergeNames && conciergeLabel(entry, options.conciergeNames),
       // * Patente y RUT con y sin separadores (o el documento extranjero): se encuentran como sea que se escriban.
       searchText: options.withRut
         ? normalizeSearch(

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getEnabledModules, getUnits, getVisitorEntries } from "@/lib/data";
+import { getConciergeNames, getEnabledFeatures, getEnabledModules, getUnits, getVisitorEntries } from "@/lib/data";
 import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
 import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
@@ -47,10 +47,11 @@ export default function VisitorHistoryPage({ searchParams }: PageProps<"/visitas
 }
 
 async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/historial">, "searchParams">) {
-  const [{ resident }, now, modules, params] = await Promise.all([
+  const [{ resident }, now, modules, features, params] = await Promise.all([
     getSession(),
     getNow(),
     getEnabledModules(),
+    getEnabledFeatures(),
     searchParams,
   ]);
   if (!modules.visitors || !can(resident.role, "visitors:manage")) notFound();
@@ -64,11 +65,12 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
   // * Días completos en la zona del condominio: desde las 00:00 de "desde" hasta las 00:00 del día siguiente a "hasta".
   const fromDate = zonedToUtc(from, "00:00", site.timeZone);
   const toDate = zonedToUtc(addDays(to, 1), "00:00", site.timeZone);
-  const [entries, units] = await Promise.all([
+  const [entries, units, conciergeNames] = await Promise.all([
     fromDate && toDate && fromDate < toDate
       ? getVisitorEntries({ from: fromDate, to: toDate, limit: MAX_RESULTS })
       : [],
     getUnits(),
+    features.conciergeShift ? getConciergeNames() : undefined,
   ]);
   const unitLabel = (id: string) => units.find((unit) => unit.id === id)?.label ?? id;
   const found = query ? entries.filter((entry) => matchesVisitorQuery(entry, unitLabel(entry.unitId), query)) : entries;
@@ -137,7 +139,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
           </p>
         )}
         <VisitorEntryList
-          items={visitorEntryItems(found, units, now, { withRut: true })}
+          items={visitorEntryItems(found, units, now, { withRut: true, conciergeNames })}
           emptyText="No hay visitas que coincidan."
           emptyHint="Prueba con otras fechas u otra búsqueda."
         />

@@ -78,6 +78,9 @@ export const config: SiteConfig = {
     loginPasskey: true,
     loginTotp: true,
     emailNotices: true,
+    // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
+    conciergeShift: true,
+    conciergeCommitteeManage: true,
   },
   labels: {
     parking: "Estacionamientos",
