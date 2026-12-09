@@ -22,7 +22,7 @@ import { CloudUsageMeters } from "@/components/admin/CloudUsageMeters";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
 import { setCommitteeEmailAction } from "./actions";
@@ -105,14 +105,30 @@ async function AdminContent() {
   const showNeighbors = can(resident.role, "residents:manage");
   const showPlates = resident.role === "committee" && enabledFeatures.committeeVehicles;
   const showTeam = can(resident.role, "staff:manage");
-  const hasDailyWork = showFrequent || showNeighbors || showPlates || Boolean(directory) || showTeam;
+  const showRetention = can(resident.role, "retention:manage");
+  const showAudit = can(resident.role, "audit:view");
+  // * Lo que muestra cada grupo cerrado, en el mismo orden que sus secciones.
+  const dailySections = [
+    showFrequent && "Visitas frecuentes",
+    showNeighbors && "Vecinos",
+    showPlates && "Patentes",
+    directory && "Directorio",
+    showTeam && "Equipo",
+  ].filter((label): label is string => typeof label === "string");
+  const configSections = [
+    "Módulos",
+    securityToggles.length > 0 && "Ingreso",
+    showRetention && "Privacidad",
+    showAudit && "Auditoría",
+    cloudUsage && "Espacio en la nube",
+  ].filter((label): label is string => typeof label === "string");
 
   /**
    * * Orden por uso: primero lo del día a día (lo que espera respuesta, como las visitas frecuentes por
    * * aprobar, va arriba) y al final la configuración, que se toca una vez y se olvida.
    */
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <p className="text-sm text-muted">Ingresaste como {roleLabels[resident.role]}.</p>
       {missingCommitteeEmail && (
         <DismissibleNotice storageKey="copia-comite-sin-correo" dismissLabel="Ocultar aviso del correo del comité">
@@ -126,8 +142,8 @@ async function AdminContent() {
           </p>
         </DismissibleNotice>
       )}
-      {hasDailyWork && (
-        <AdminGroup id="dia-a-dia" title="Día a día">
+      {dailySections.length > 0 && (
+        <AdminGroup id="dia-a-dia" title="Día a día" sections={dailySections}>
           {showFrequent && (
             <AdminSection id="visitas-frecuentes" title="Visitas frecuentes">
               <AdminLink
@@ -183,7 +199,7 @@ async function AdminContent() {
           )}
         </AdminGroup>
       )}
-      <AdminGroup id="configuracion" title="Configuración" divided={hasDailyWork}>
+      <AdminGroup id="configuracion" title="Configuración" sections={configSections}>
         <AdminSection id="modulos" title="Módulos">
           <ModuleToggleList
             items={keys.map((key) => ({
@@ -224,7 +240,7 @@ async function AdminContent() {
             <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
           </AdminSection>
         )}
-        {can(resident.role, "retention:manage") && (
+        {showRetention && (
           <AdminSection id="privacidad" title="Privacidad">
             <AdminLink
               href={RETENTION_HREF}
@@ -233,7 +249,7 @@ async function AdminContent() {
             />
           </AdminSection>
         )}
-        {can(resident.role, "audit:view") && (
+        {showAudit && (
           <AdminSection id="auditoria" title="Auditoría">
             <AdminLink
               href={AUDIT_HREF}
@@ -265,24 +281,39 @@ async function AdminContent() {
   );
 }
 
-/** Grupo de secciones con su título ("Día a día", "Configuración"); `divided` lo separa del anterior con una línea. */
+/**
+ * * Grupo de secciones ("Día a día", "Configuración") en una tarjeta que se contrae para pasar rápido al
+ * * otro. `<details>` funciona sin JavaScript; cerrado, el resumen dice qué secciones tiene.
+ */
 function AdminGroup({
   id,
   title,
-  divided = false,
+  sections,
   children,
 }: {
   id: string;
   title: string;
-  divided?: boolean;
+  sections: string[];
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={divided ? "space-y-6 border-t border-border pt-8" : "space-y-6"}>
-      <h2 id={id} className="text-sm font-semibold tracking-wide text-muted uppercase">
-        {title}
-      </h2>
-      {children}
+    <section aria-labelledby={id}>
+      <details open className="group/admin rounded-3xl bg-surface">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span>
+            <h2 id={id} className="text-xl font-bold tracking-tight">
+              {title}
+            </h2>
+            <span className="block text-sm text-muted">{sections.join(" · ")}</span>
+          </span>
+          {/* * Cerrado, el chevron mira hacia abajo; abierto, gira hacia arriba. */}
+          <ChevronDownIcon
+            aria-hidden
+            className="h-6 w-6 shrink-0 transition-transform duration-200 group-open/admin:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="space-y-8 px-4 pb-6 sm:px-6">{children}</div>
+      </details>
     </section>
   );
 }
