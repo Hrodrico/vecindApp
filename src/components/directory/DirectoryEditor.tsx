@@ -72,7 +72,8 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
           <h2 id="directorio-cuenta" className="text-lg font-semibold">
             Cuenta del condominio
           </h2>
-          <div className={`${card} relative space-y-3`}>
+          {/* * Con cuenta, el botón de editar va sobre la fila y el panel abierto trae su margen: sin space-y, que dejaba más espacio abajo. */}
+          <div className={`${card} relative ${directory.bankAccount ? "" : "space-y-3"}`}>
             {directory.bankAccount ? (
               <p className={`${rowText} text-sm text-muted`}>
                 {directory.bankAccount.bank} · {directory.bankAccount.accountType} N°{" "}
@@ -248,12 +249,13 @@ function GroupCard({
       {group.contacts.length > 0 && (
         <ReorderList
           className="divide-y divide-border border-t border-border"
+          rowClassName="pr-14 sm:pr-40"
           action={actions.moveContact}
           items={group.contacts.map((contact) => ({
             key: contact.id,
             name: contact.name,
             summary: (
-              <div className={rowText}>
+              <div className="min-h-11">
                 <p className="font-medium">{contact.name}</p>
                 {(contact.role || contact.unitLabel) && (
                   <p className="text-sm text-muted">{[contact.role, contact.unitLabel].filter(Boolean).join(" · ")}</p>
@@ -306,7 +308,7 @@ function GroupCard({
 /**
  * Panel que se abre al tocar su botón. `name` completa el nombre accesible (ej: "Editar Ana Demo").
  * `edit`: lápiz y el botón a la derecha de su fila (`position`, dentro de un contenedor `relative`; el texto de
- * la fila deja el espacio con `rowText`); en el celular, solo el lápiz. `add`: con el más, bajo la lista.
+ * la fila deja el espacio con `rowText`, o `rowClassName` en una `ReorderList`); en el celular, solo el lápiz. `add`: con el más, bajo la lista.
  */
 function Panel({
   label,

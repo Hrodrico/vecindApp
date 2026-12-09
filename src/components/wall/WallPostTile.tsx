@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ImageAsset } from "@/types/content";
 import { Media } from "@/components/ui/Media";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
-import { CommentIcon, HeartIcon } from "@/components/ui/icons";
+import { CommentIcon } from "@/components/ui/icons";
+import { LikeButton } from "./LikeButton";
 
 export type WallPostTileItem = {
   id: string;
@@ -19,14 +20,22 @@ export type WallPostTileItem = {
   cover?: ImageAsset;
   photoCount: number;
   likeCount: number;
+  likedByMe: boolean;
   commentCount: number;
+};
+
+type Props = {
+  item: WallPostTileItem;
+  /** Server Action del me gusta: se da desde la tarjeta, sin abrir la publicación. */
+  likeAction: (formData: FormData) => Promise<void>;
 };
 
 /**
  * Tarjeta compacta de una publicación en la grilla del muro. Todas miden lo mismo: cada parte tiene
- * alto fijo (etiqueta, título de 2 líneas, extracto de 3) aunque venga vacía. Al tocarla se abre completa.
+ * alto fijo (etiqueta, título de 2 líneas, extracto de 3) aunque venga vacía. Al tocarla se abre completa,
+ * salvo el corazón, que da el me gusta ahí mismo.
  */
-export function WallPostTile({ item }: { item: WallPostTileItem }) {
+export function WallPostTile({ item, likeAction }: Props) {
   return (
     // * Como las tarjetas de trabajos de noua: sube con sombra y un brillo del color de acento sigue al mouse.
     <SpotlightCard
@@ -62,9 +71,7 @@ export function WallPostTile({ item }: { item: WallPostTileItem }) {
         <p className="line-clamp-3 min-h-15 text-sm leading-5 text-muted">{item.excerpt}</p>
         <div className="mt-auto flex items-center gap-4 pt-2 text-sm text-muted">
           <span>{item.dateLabel}</span>
-          <span className="inline-flex items-center gap-1" aria-label={`${item.likeCount} me gusta`}>
-            <HeartIcon className="h-4 w-4" /> {item.likeCount}
-          </span>
+          <LikeButton postId={item.id} count={item.likeCount} liked={item.likedByMe} action={likeAction} compact />
           <span className="inline-flex items-center gap-1" aria-label={`${item.commentCount} comentarios`}>
             <CommentIcon className="h-4 w-4" /> {item.commentCount}
           </span>
