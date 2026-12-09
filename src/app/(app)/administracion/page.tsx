@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import {
   getCloudUsage,
@@ -56,7 +56,7 @@ export default function AdminPage() {
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Administración</h1>
-        <p className="mt-1 text-muted">Enciende o apaga las secciones de la app para toda la comunidad.</p>
+        <p className="mt-1 text-muted">Gestiona vecinos y visitas, y configura la app para la comunidad.</p>
       </header>
       <Suspense fallback={<AdminSkeleton />}>
         <AdminContent />
@@ -101,8 +101,19 @@ async function AdminContent() {
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
   const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
+  const showFrequent = can(resident.role, "frequent-visitors:review") && enabledFeatures.visitorsFrequent;
+  const showNeighbors = can(resident.role, "residents:manage");
+  const showPlates = resident.role === "committee" && enabledFeatures.committeeVehicles;
+  const showTeam = can(resident.role, "staff:manage");
+  const hasDailyWork = showFrequent || showNeighbors || showPlates || Boolean(directory) || showTeam;
+
+  /**
+   * * Orden por uso: primero lo del día a día (lo que espera respuesta, como las visitas frecuentes por
+   * * aprobar, va arriba) y al final la configuración, que se toca una vez y se olvida.
+   */
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
+      <p className="text-sm text-muted">Ingresaste como {roleLabels[resident.role]}.</p>
       {missingCommitteeEmail && (
         <DismissibleNotice storageKey="copia-comite-sin-correo" dismissLabel="Ocultar aviso del correo del comité">
           <p className="font-semibold text-danger">El comité no tiene correo: no se le puede dejar en copia.</p>
@@ -115,211 +126,202 @@ async function AdminContent() {
           </p>
         </DismissibleNotice>
       )}
-      {can(resident.role, "audit:view") && (
-        <section aria-labelledby="auditoria" className="space-y-3">
-          <h2 id="auditoria" className="text-lg font-semibold">
-            Auditoría
-          </h2>
-          <Link
-            href={AUDIT_HREF}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
-          >
-            <span>
-              <span className="block font-semibold">Quién cambió o borró qué</span>
-              <span className="block text-sm text-muted">
-                Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves.
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-          </Link>
-        </section>
-      )}
-      {can(resident.role, "retention:manage") && (
-        <section aria-labelledby="plazos" className="space-y-3">
-          <h2 id="plazos" className="text-lg font-semibold">
-            Datos personales
-          </h2>
-          <Link
-            href={RETENTION_HREF}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
-          >
-            <span>
-              <span className="block font-semibold">Plazos de conservación</span>
-              <span className="block text-sm text-muted">
-                Cuánto se guardan las visitas, las reservas y la auditoría antes de borrarse solas.
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-          </Link>
-        </section>
-      )}
-      {cloudUsage && (
-        <section aria-labelledby="espacio" className="space-y-3">
-          <h2 id="espacio" className="text-lg font-semibold">
-            Espacio en la nube
-          </h2>
-          <p className="text-sm text-muted">
-            Lo usado frente al plan gratis de Supabase. La transferencia mensual se ve en su panel (Usage).
-          </p>
-          <CloudUsageMeters
-            items={cloudMeters(cloudUsage).map((meter) => ({
-              label: meter.label,
-              used: formatCloudBytes(meter.usedBytes),
-              limit: formatCloudBytes(meter.limitBytes),
-              percent: meter.percent,
-              warning: meter.warning,
-              detail: meter.detail,
-            }))}
-          />
-        </section>
-      )}
-      {can(resident.role, "staff:manage") && (
-        <section aria-labelledby="personal" className="space-y-3">
-          <h2 id="personal" className="text-lg font-semibold">
-            Personal
-          </h2>
-          <Link
-            href={STAFF_HREF}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
-          >
-            <span>
-              <span className="block font-semibold">Conserjería, administración y comité</span>
-              <span className="block text-sm text-muted">
-                Agrega o da de baja cuentas de personal y ve quiénes ya ingresan a la app.
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-          </Link>
-        </section>
-      )}
-      {securityToggles.length > 0 && (
-        <section aria-labelledby="ingreso" className="space-y-3">
-          <h2 id="ingreso" className="text-lg font-semibold">
-            Ingreso
-          </h2>
-          <p className="text-sm text-muted">
-            El código al correo siempre está. Estas opciones suman rapidez o seguridad; cada persona decide si las usa.
-          </p>
-          <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
-        </section>
-      )}
-      {can(resident.role, "residents:manage") && (
-        <section aria-labelledby="vecinos" className="space-y-3">
-          <h2 id="vecinos" className="text-lg font-semibold">
-            Vecinos
-          </h2>
-          <Link
-            href={NEIGHBORS_HREF}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
-          >
-            <span>
-              <span className="block font-semibold">Personas, viviendas y patentes</span>
-              <span className="block text-sm text-muted">
-                Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas.
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-          </Link>
-          {neighborToggles.length > 0 && (
-            <ModuleToggleList items={neighborToggles} toggleAction={setModuleEnabledAction} />
+      {hasDailyWork && (
+        <AdminGroup id="dia-a-dia" title="Día a día">
+          {showFrequent && (
+            <AdminSection id="visitas-frecuentes" title="Visitas frecuentes">
+              <AdminLink
+                href={FREQUENT_REVIEW_HREF}
+                title="Aprobar, agregar y límite por vivienda"
+                description="Las que piden las viviendas esperan tu visto bueno antes de llegar al libro de conserjería."
+              />
+            </AdminSection>
           )}
-        </section>
+          {showNeighbors && (
+            <AdminSection id="vecinos" title="Vecinos">
+              <AdminLink
+                href={NEIGHBORS_HREF}
+                title="Personas, viviendas y patentes"
+                description="Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas."
+              />
+              {neighborToggles.length > 0 && (
+                <ModuleToggleList items={neighborToggles} toggleAction={setModuleEnabledAction} />
+              )}
+            </AdminSection>
+          )}
+          {/* * El comité no ve Vecinos: sus patentes ocupan ese mismo lugar. */}
+          {showPlates && (
+            <AdminSection id="patentes" title="Patentes">
+              <AdminLink
+                href={PLATES_HREF}
+                title="Patentes de cada vivienda"
+                description="La administración te habilitó para agregar o quitar patentes de cualquier vivienda."
+              />
+            </AdminSection>
+          )}
+          {directory && (
+            <AdminSection id="directorio" title="Directorio">
+              <AdminLink
+                href={DIRECTORY_HREF}
+                title={`Contactos, cuenta y documentos de ${site.labels.community}`}
+                description={
+                  directory === "full"
+                    ? "Edita contactos, la cuenta del condominio, documentos e información útil."
+                    : "Cambia teléfonos, cargos, el orden de los contactos y el texto de la información útil."
+                }
+              />
+            </AdminSection>
+          )}
+          {showTeam && (
+            <AdminSection id="equipo" title="Equipo">
+              <AdminLink
+                href={STAFF_HREF}
+                title="Conserjería, administración y comité"
+                description="Agrega o da de baja cuentas del equipo y ve quiénes ya ingresan a la app."
+              />
+            </AdminSection>
+          )}
+        </AdminGroup>
       )}
-      {can(resident.role, "frequent-visitors:review") && enabledFeatures.visitorsFrequent && (
-        <section aria-labelledby="visitas-frecuentes" className="space-y-3">
-          <h2 id="visitas-frecuentes" className="text-lg font-semibold">
-            Visitas frecuentes
-          </h2>
-          <Link
-            href={FREQUENT_REVIEW_HREF}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+      <AdminGroup id="configuracion" title="Configuración" divided={hasDailyWork}>
+        <AdminSection id="modulos" title="Módulos">
+          <ModuleToggleList
+            items={keys.map((key) => ({
+              key,
+              label: site.labels[key],
+              description: moduleDescriptions[key],
+              enabled: enabled[key],
+              // * El desplegable parte abierto si tiene algo pendiente (hoy, el correo del comité).
+              open: key === featureParents.requestsCommitteeCopy && missingCommitteeEmail,
+              sections: featureKeys
+                .filter((feature) => featureParents[feature] === key)
+                .map((feature) => ({
+                  key: feature,
+                  ...features[feature],
+                  enabled: enabledFeatures[feature],
+                  parentLabel: site.labels[key],
+                  locked: !enabled[key],
+                  // * El correo va con su interruptor; se puede dejar listo aunque la copia esté apagada.
+                  children:
+                    feature === "requestsCommitteeCopy" ? (
+                      <CommitteeEmailForm
+                        email={committeeEmail}
+                        copyEnabled={enabledFeatures.requestsCommitteeCopy}
+                        action={setCommitteeEmailAction}
+                      />
+                    ) : undefined,
+                })),
+            }))}
+            toggleAction={setModuleEnabledAction}
+          />
+        </AdminSection>
+        {securityToggles.length > 0 && (
+          <AdminSection
+            id="ingreso"
+            title="Ingreso"
+            description="El código al correo siempre está. Estas opciones suman rapidez o seguridad; cada persona decide si las usa."
           >
-            <span>
-              <span className="block font-semibold">Aprobar, agregar y límite por vivienda</span>
-              <span className="block text-sm text-muted">
-                Las que piden las viviendas esperan tu visto bueno antes de llegar al libro de conserjería.
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-          </Link>
-        </section>
-      )}
-      {resident.role === "committee" && enabledFeatures.committeeVehicles && (
-        <section aria-labelledby="patentes" className="space-y-3">
-          <h2 id="patentes" className="text-lg font-semibold">
-            Patentes
-          </h2>
-          <Link
-            href={PLATES_HREF}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+            <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
+          </AdminSection>
+        )}
+        {can(resident.role, "retention:manage") && (
+          <AdminSection id="privacidad" title="Privacidad">
+            <AdminLink
+              href={RETENTION_HREF}
+              title="Plazos de conservación"
+              description="Cuánto se guardan las visitas, las reservas y la auditoría antes de borrarse solas."
+            />
+          </AdminSection>
+        )}
+        {can(resident.role, "audit:view") && (
+          <AdminSection id="auditoria" title="Auditoría">
+            <AdminLink
+              href={AUDIT_HREF}
+              title="Quién cambió o borró qué"
+              description="Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves."
+            />
+          </AdminSection>
+        )}
+        {cloudUsage && (
+          <AdminSection
+            id="espacio"
+            title="Espacio en la nube"
+            description="Lo usado frente al plan gratis de Supabase. La transferencia mensual se ve en su panel (Usage)."
           >
-            <span>
-              <span className="block font-semibold">Patentes de cada vivienda</span>
-              <span className="block text-sm text-muted">
-                La administración te habilitó para agregar o quitar patentes de cualquier vivienda.
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-          </Link>
-        </section>
-      )}
-      {directory && (
-        <section aria-labelledby="directorio" className="space-y-3">
-          <h2 id="directorio" className="text-lg font-semibold">
-            Directorio
-          </h2>
-          <Link
-            href={DIRECTORY_HREF}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
-          >
-            <span>
-              <span className="block font-semibold">Contactos, cuenta y documentos de {site.labels.community}</span>
-              <span className="block text-sm text-muted">
-                {directory === "full"
-                  ? "Edita contactos, la cuenta del condominio, documentos e información útil."
-                  : "Cambia teléfonos, cargos, el orden de los contactos y el texto de la información útil."}
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-          </Link>
-        </section>
-      )}
-      <section aria-labelledby="modulos" className="space-y-3">
-        <h2 id="modulos" className="text-lg font-semibold">
-          Módulos
-        </h2>
-        <p className="text-sm text-muted">Ingresaste como {roleLabels[resident.role]}.</p>
-        <ModuleToggleList
-          items={keys.map((key) => ({
-            key,
-            label: site.labels[key],
-            description: moduleDescriptions[key],
-            enabled: enabled[key],
-            // * El desplegable parte abierto si tiene algo pendiente (hoy, el correo del comité).
-            open: key === featureParents.requestsCommitteeCopy && missingCommitteeEmail,
-            sections: featureKeys
-              .filter((feature) => featureParents[feature] === key)
-              .map((feature) => ({
-                key: feature,
-                ...features[feature],
-                enabled: enabledFeatures[feature],
-                parentLabel: site.labels[key],
-                locked: !enabled[key],
-                // * El correo va con su interruptor; se puede dejar listo aunque la copia esté apagada.
-                children:
-                  feature === "requestsCommitteeCopy" ? (
-                    <CommitteeEmailForm
-                      email={committeeEmail}
-                      copyEnabled={enabledFeatures.requestsCommitteeCopy}
-                      action={setCommitteeEmailAction}
-                    />
-                  ) : undefined,
-              })),
-          }))}
-          toggleAction={setModuleEnabledAction}
-        />
-      </section>
+            <CloudUsageMeters
+              items={cloudMeters(cloudUsage).map((meter) => ({
+                label: meter.label,
+                used: formatCloudBytes(meter.usedBytes),
+                limit: formatCloudBytes(meter.limitBytes),
+                percent: meter.percent,
+                warning: meter.warning,
+                detail: meter.detail,
+              }))}
+            />
+          </AdminSection>
+        )}
+      </AdminGroup>
     </div>
+  );
+}
+
+/** Grupo de secciones con su título ("Día a día", "Configuración"); `divided` lo separa del anterior con una línea. */
+function AdminGroup({
+  id,
+  title,
+  divided = false,
+  children,
+}: {
+  id: string;
+  title: string;
+  divided?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className={divided ? "space-y-6 border-t border-border pt-8" : "space-y-6"}>
+      <h2 id={id} className="text-sm font-semibold tracking-wide text-muted uppercase">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function AdminSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="space-y-3">
+      <h3 id={id} className="text-lg font-semibold">
+        {title}
+      </h3>
+      {description && <p className="text-sm text-muted">{description}</p>}
+      {children}
+    </section>
+  );
+}
+
+/** Tarjeta que lleva a una página de Administración. */
+function AdminLink({ href, title, description }: { href: string; title: string; description: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+    >
+      <span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{description}</span>
+      </span>
+      <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+    </Link>
   );
 }
 

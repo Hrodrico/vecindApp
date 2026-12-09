@@ -25,20 +25,20 @@ test.describe("personal", () => {
       await actAs(page, { role: "superadmin" });
       await page.goto("/administracion");
       await page.getByRole("link", { name: /Conserjería, administración y comité/ }).click();
-      await expect(page.getByRole("heading", { level: 1, name: "Personal" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Equipo del condominio" })).toBeVisible();
 
       // * El super administrador acaba de ingresar; el comité aparece aparte, solo para ver.
       await expect(page.getByRole("article", { name: superadmin.name })).toContainText("Último ingreso:");
       await expect(page.getByRole("list", { name: "Comité" })).toContainText(committee.name);
 
       // * Una cuenta nueva, sin vivienda, aún no ingresa.
-      const add = page.getByRole("region", { name: "Agregar cuenta de personal" });
+      const add = page.getByRole("region", { name: "Agregar cuenta del equipo" });
       await expect(add.getByLabel("Relación con la vivienda")).toHaveCount(0);
       await add.getByLabel("Nombre completo").fill(name);
       await add.getByLabel(/^Correo/).fill(`${name.replace(" ", "-").toLowerCase()}@demo.invalid`);
       await add.getByLabel("Perfil en la app").selectOption({ label: "Conserjería" });
       await add.getByRole("button", { name: "Agregar cuenta" }).click();
-      await expect(notification(page, `${name} quedó en el personal.`)).toBeVisible();
+      await expect(notification(page, `${name} quedó en el equipo.`)).toBeVisible();
       const card = page.getByRole("article", { name });
       await expect(card).toContainText("Nunca ha ingresado");
 

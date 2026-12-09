@@ -14,7 +14,7 @@ import { STAFF_HREF } from "./view";
  * * sesión y las reglas de lib/staff.ts; con Supabase, la base las exige otra vez (guard_people_changes).
  */
 
-const forbidden: ResidentFormState = { status: "error", message: "Solo el super administrador maneja el personal." };
+const forbidden: ResidentFormState = { status: "error", message: "Solo el super administrador maneja el equipo." };
 const notFound: ResidentFormState = { status: "error", message: "La cuenta ya no existe. Recarga la página." };
 
 async function manager(): Promise<Resident | null> {
@@ -53,7 +53,7 @@ export async function saveStaffAction(_prev: ResidentFormState, formData: FormDa
   if (field(formData, "intent") === "create") {
     const parsed = parseStaff(fields, actor);
     if (!parsed.ok) return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };
-    return done(await createPerson(parsed.input), `${parsed.input.name} quedó en el personal.`);
+    return done(await createPerson(parsed.input), `${parsed.input.name} quedó en el equipo.`);
   }
 
   const person = await staffPerson(field(formData, "personId"));
