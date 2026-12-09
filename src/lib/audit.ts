@@ -268,6 +268,13 @@ const fieldLabels: Record<string, string> = {
   removed_at: "Dada de baja",
   removed_by: "Dada de baja por",
   frequent_visitor_id: "Visita frecuente",
+  frequent_visitors_per_unit: "Visitas frecuentes por vivienda",
+  reservation_retention_months: "Plazo de las reservas (meses)",
+  visitor_retention_months: "Plazo del registro de visitas (meses)",
+  frequent_visitor_retention_months: "Plazo de las visitas frecuentes dadas de baja (meses)",
+  audit_retention_months: "Plazo de la auditoría (meses)",
+  inactive_person_retention_months: "Plazo de las personas dadas de baja (meses)",
+  deactivated_at: "Dada de baja el",
 };
 
 function moment(iso: string, context: AuditContext): string {

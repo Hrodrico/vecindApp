@@ -177,7 +177,7 @@ select is(
 
 -- * Borrado por plazo: las rechazadas y dadas de baja, pasado frequent_visitor_retention_months.
 reset role;
-update public.frequent_visitors set removed_at = now() - interval '13 months' where rut = '11111111-1';
+update public.frequent_visitors set removed_at = now() - interval '19 months' where rut = '11111111-1';
 select is(public.purge_old_frequent_visitors(), 1, 'borra las dadas de baja hace más del plazo');
 select is(
   (select count(*) from public.frequent_visitors where status = 'removed')::int,
