@@ -23,7 +23,7 @@ export function FrequentLimitForm({ limit, action }: Props) {
         inputMode="numeric"
         min={1}
         max={50}
-        label="Visitas frecuentes por vivienda"
+        label="Máximo por vivienda"
         defaultValue={String(limit)}
         className="w-40"
         required

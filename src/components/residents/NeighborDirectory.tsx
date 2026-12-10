@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import { useState } from "react";
 import { matchesSearch, searchWords } from "@/lib/search";
 import { SearchField } from "@/components/ui/SearchField";
@@ -75,10 +76,22 @@ export function NeighborDirectory({ items }: Props) {
       ) : (
         <ul aria-label="Viviendas" className="grid gap-3 lg:grid-cols-2">
           {shown.map((item) => (
-            <li key={item.id} className="space-y-3 rounded-2xl border border-border bg-background p-4">
+            <li
+              key={item.id}
+              className="relative space-y-3 rounded-2xl border border-border bg-background p-4 transition focus-within:ring-2 focus-within:ring-primary hover:border-accent"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold">{item.label}</h3>
+                  {/* * Toda la tarjeta lleva a la vivienda: el enlace del título la cubre (como las filas de Administración). */}
+                  <h3 className="text-lg font-semibold">
+                    <Link
+                      href={item.href}
+                      aria-label={`Editar ${item.label}`}
+                      className="after:absolute after:inset-0 focus-visible:outline-none"
+                    >
+                      {item.label}
+                    </Link>
+                  </h3>
                   {item.rented && (
                     <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
                       Arrendada
@@ -86,13 +99,7 @@ export function NeighborDirectory({ items }: Props) {
                   )}
                   {item.blocked && <BlockedChip variant="unit" />}
                 </div>
-                <Link
-                  href={item.href}
-                  aria-label={`Editar ${item.label}`}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-primary underline"
-                >
-                  Editar
-                </Link>
+                <ChevronRightIcon aria-hidden className="mt-1 h-5 w-5 shrink-0 text-muted" />
               </div>
 
               {item.people.length ? (

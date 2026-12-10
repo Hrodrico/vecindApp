@@ -18,7 +18,7 @@ type Props = {
 };
 
 const arrowButton =
-  "flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background transition hover:bg-surface disabled:opacity-30";
+  "flex h-11 w-11 items-center justify-center rounded-full border border-muted/70 bg-background transition hover:bg-surface disabled:opacity-30";
 
 /**
  * Cambia el orden de las fotos con flechas (subir y bajar), ej: se subieron desordenadas y se quiere

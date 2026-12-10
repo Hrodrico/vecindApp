@@ -24,7 +24,8 @@ export default function RetentionPage() {
         <BackLink href="/administracion" to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Plazos de conservación</h1>
         <p className="mt-1 text-muted">
-          Cuánto tiempo se guarda cada dato personal. Pasado el plazo, se borra solo cada noche.
+          Cuánto tiempo se guarda cada dato personal. Pasado el plazo, se borra solo una vez por semana (los domingos de
+          madrugada).
         </p>
       </header>
       <Suspense fallback={<RetentionSkeleton />}>
@@ -43,7 +44,7 @@ async function RetentionContent() {
     <div className="space-y-4">
       <Alert severity="info">
         La ley de protección de datos personales pide guardarlos solo el tiempo necesario e informar el plazo a los
-        vecinos y a las visitas. Si acortas un plazo, lo que ya lo pasó se borra en el próximo borrado diario y no se
+        vecinos y a las visitas. Si acortas un plazo, lo que ya lo pasó se borra en el próximo borrado semanal y no se
         puede recuperar.
       </Alert>
       <RetentionForm items={retentionItems(settings)} action={setRetentionAction} />

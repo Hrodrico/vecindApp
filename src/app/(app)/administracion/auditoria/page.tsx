@@ -37,6 +37,9 @@ export default function AuditPage({ searchParams }: PageProps<"/administracion/a
   );
 }
 
+// * Mismo ancho en las dos filas, así los filtros parten alineados.
+const filterLabel = "flex min-h-11 w-16 shrink-0 items-center text-sm font-medium text-muted";
+
 const chip = (active: boolean) =>
   `inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${
     active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-surface"
@@ -66,36 +69,47 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
   return (
     <PendingNavigation>
       <div className="space-y-3">
-        <nav aria-label="Filtrar por acción" className="flex gap-2 overflow-x-auto pb-1">
-          {filters.map((key) => (
-            <PendingLink
-              key={key}
-              href={auditHref(key, area)}
-              aria-current={key === filter ? "page" : undefined}
-              className={chip(key === filter)}
-            >
-              {auditFilters[key].label}
-            </PendingLink>
-          ))}
+        {/* * Cada fila con su nombre y, si no cabe, las opciones bajan de línea (deslizar de lado no se descubre). */}
+        <nav aria-label="Filtrar por acción" className="flex items-start gap-2">
+          <span aria-hidden className={filterLabel}>
+            Cambios
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {filters.map((key) => (
+              <PendingLink
+                key={key}
+                href={auditHref(key, area)}
+                aria-current={key === filter ? "page" : undefined}
+                className={chip(key === filter)}
+              >
+                {auditFilters[key].label}
+              </PendingLink>
+            ))}
+          </div>
         </nav>
-        <nav aria-label="Filtrar por área" className="flex gap-2 overflow-x-auto pb-1">
-          <PendingLink
-            href={auditHref(filter, undefined)}
-            aria-current={!area ? "page" : undefined}
-            className={chip(!area)}
-          >
-            Todas las áreas
-          </PendingLink>
-          {areas.map((key) => (
+        <nav aria-label="Filtrar por área" className="flex items-start gap-2">
+          <span aria-hidden className={filterLabel}>
+            Área
+          </span>
+          <div className="flex flex-wrap gap-2">
             <PendingLink
-              key={key}
-              href={auditHref(filter, key)}
-              aria-current={key === area ? "page" : undefined}
-              className={chip(key === area)}
+              href={auditHref(filter, undefined)}
+              aria-current={!area ? "page" : undefined}
+              className={chip(!area)}
             >
-              {boothText(auditAreas[key].label, term)}
+              Todas
             </PendingLink>
-          ))}
+            {areas.map((key) => (
+              <PendingLink
+                key={key}
+                href={auditHref(filter, key)}
+                aria-current={key === area ? "page" : undefined}
+                className={chip(key === area)}
+              >
+                {boothText(auditAreas[key].label, term)}
+              </PendingLink>
+            ))}
+          </div>
         </nav>
       </div>
 
