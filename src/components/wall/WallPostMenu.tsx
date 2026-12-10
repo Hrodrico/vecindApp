@@ -89,6 +89,7 @@ export function WallPostMenu({
     actions.push({
       id: "remove-photos",
       label: "Quitar fotos",
+      destructive: true,
       panel: <RemovePhotosForm postId={postId} photos={photos} action={deletePhotosAction} />,
     });
   }
@@ -96,6 +97,7 @@ export function WallPostMenu({
     actions.push({
       id: "delete",
       label: "Borrar publicación",
+      destructive: true,
       panel: (
         <form action={deletePostAction} className="space-y-3">
           <input type="hidden" name="id" value={postId} />

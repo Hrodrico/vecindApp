@@ -233,13 +233,17 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
         {detail.photos.length > 0 && (
           <div className="space-y-2">
             {detail.resolutionPhotos.length > 0 && <h2 className="text-sm font-semibold">Antes</h2>}
-            <ImageGallery images={detail.photos} label={request.title} />
+            <ImageGallery images={detail.photos} label={request.title} className="max-w-3xl" />
           </div>
         )}
         {detail.resolutionPhotos.length > 0 && (
           <div className="space-y-2">
             <h2 className="text-sm font-semibold">{detail.photos.length > 0 ? "Después" : "Trabajo hecho"}</h2>
-            <ImageGallery images={detail.resolutionPhotos} label={`Trabajo hecho: ${request.title}`} />
+            <ImageGallery
+              images={detail.resolutionPhotos}
+              label={`Trabajo hecho: ${request.title}`}
+              className="max-w-3xl"
+            />
           </div>
         )}
         {canSupport ? (

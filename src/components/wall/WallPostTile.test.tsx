@@ -39,9 +39,11 @@ describe("WallPostTile", () => {
     expect(screen.queryByText("Ver más")).not.toBeInTheDocument();
   });
 
-  it("sin fotos muestra el título sobre los colores del tema", () => {
+  it("sin fotos muestra el ícono sobre los colores del tema, sin repetir el título ni la etiqueta", () => {
     render(<WallPostTile likeAction={like} item={{ ...item, cover: undefined, photoCount: 0 }} />);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Así quedó la conserjería")).toHaveLength(1);
+    expect(screen.getAllByText("Navidad")).toHaveLength(1);
     expect(screen.queryByText(/fotos/)).not.toBeInTheDocument();
   });
 

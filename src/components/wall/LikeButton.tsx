@@ -19,14 +19,16 @@ type Props = {
  */
 export function LikeButton({ postId, count, liked, action, compact }: Props) {
   const [state, setOptimistic] = useOptimistic({ count, liked });
-  const size = compact ? "h-4 w-4" : "h-6 w-6";
+  const size = compact ? "h-4 w-4" : "h-5 w-5";
+  // * En el detalle dice "3 me gusta", con el mismo formato que "3 comentarios"; en la tarjeta, solo el número.
+  const text = (value: number) => (compact ? value : `${value} me gusta`);
 
   if (!action) {
     return (
-      <span className={`inline-flex min-h-11 items-center text-sm ${compact ? "gap-1" : "gap-2 px-3 font-semibold"}`}>
+      <span className={`inline-flex min-h-11 items-center text-sm ${compact ? "gap-1" : "gap-2 px-3 font-medium"}`}>
         <HeartIcon aria-hidden className={`${size} ${liked ? "fill-danger text-danger" : ""}`} />
-        <span className="sr-only">Me gusta:</span>
-        {count}
+        {compact && <span className="sr-only">Me gusta:</span>}
+        {text(count)}
       </span>
     );
   }
@@ -49,10 +51,10 @@ export function LikeButton({ postId, count, liked, action, compact }: Props) {
         aria-pressed={state.liked}
         aria-label={`Me gusta (${state.count})`}
         data-liked={state.liked}
-        className={`inline-flex min-h-11 items-center rounded-full text-sm transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100 ${compact ? "-mx-2 -my-3 gap-1 px-2" : "gap-2 px-3 font-semibold"}`}
+        className={`inline-flex min-h-11 items-center rounded-full text-sm transition hover:bg-surface active:scale-95 motion-reduce:active:scale-100 ${compact ? "-mx-2 -my-3 gap-1 px-2" : "gap-2 px-3 font-medium"}`}
       >
         <HeartIcon className={`${size} ${state.liked ? "fill-danger text-danger" : ""}`} />
-        {state.count}
+        {text(state.count)}
       </button>
     </form>
   );

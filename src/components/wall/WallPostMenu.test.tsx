@@ -50,6 +50,14 @@ describe("WallPostMenu", () => {
     expect(screen.queryByRole("button", { name: "Ordenar fotos" })).not.toBeInTheDocument();
   });
 
+  it("marca como destructivas las opciones que quitan o borran", () => {
+    render(<WallPostMenu {...base} editHref="/muro/p1/editar" />);
+    openMenu();
+    expect(screen.getByRole("link", { name: "Editar" })).not.toHaveAttribute("data-destructive");
+    expect(screen.getByRole("button", { name: "Quitar fotos" })).toHaveAttribute("data-destructive", "true");
+    expect(screen.getByRole("button", { name: "Borrar publicación" })).toHaveAttribute("data-destructive", "true");
+  });
+
   it("no se muestra si no hay nada que hacer", () => {
     render(<WallPostMenu {...base} canDelete={false} canManagePhotos={false} />);
     expect(screen.queryByRole("button", { name: /^Opciones/ })).not.toBeInTheDocument();

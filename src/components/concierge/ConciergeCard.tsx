@@ -82,6 +82,7 @@ export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAc
     actions.push({
       id: "deactivate",
       label: "Dar de baja",
+      destructive: true,
       panel: (
         <ConfirmForm
           action={setActiveAction}

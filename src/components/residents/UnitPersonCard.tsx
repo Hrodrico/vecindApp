@@ -117,6 +117,7 @@ export function UnitPersonCard({
       {
         id: "remove",
         label: "Quitar de esta vivienda",
+        destructive: true,
         panel: (
           <ConfirmForm
             action={removeAction}
@@ -130,6 +131,7 @@ export function UnitPersonCard({
       {
         id: "deactivate",
         label: "Dar de baja",
+        destructive: true,
         panel: (
           <ConfirmForm
             action={setActiveAction}

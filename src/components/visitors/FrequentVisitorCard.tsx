@@ -71,6 +71,7 @@ export function FrequentVisitorCard({
     actions.push({
       id: "remove",
       label: "Dar de baja",
+      destructive: true,
       panel: (
         <ConfirmForm
           action={removeAction}

@@ -6,9 +6,12 @@ import { CloseIcon, MoreVerticalIcon } from "@/components/ui/icons";
 import { useDismiss } from "@/components/ui/useDismiss";
 
 /** Opción del menú: un enlace (ej: Editar, otra página) o un panel que se abre en la tarjeta. */
-export type MenuAction = { id: string; label: string } & (
-  { href: string; panel?: never } | { panel: ReactNode; href?: never }
-);
+export type MenuAction = {
+  id: string;
+  label: string;
+  /** Quita o borra algo (ej: Borrar publicación, Dar de baja): va en rojo y separada de las demás por una línea. */
+  destructive?: boolean;
+} & ({ href: string; panel?: never } | { panel: ReactNode; href?: never });
 
 type Props = {
   /** Nombre accesible del botón, ej: 'Opciones de la publicación "Navidad"'. */
@@ -77,19 +80,29 @@ export function ActionMenu({ label, actions, className = "absolute top-2 right-2
           hidden={!open}
           className="absolute top-full right-0 z-20 mt-1 min-w-56 overflow-hidden rounded-2xl border border-border bg-background py-1 shadow-lg"
         >
-          {actions.map((action) => (
-            <li key={action.id}>
-              {action.href ? (
-                <Link href={action.href} className={itemClass}>
-                  {action.label}
-                </Link>
-              ) : (
-                <button type="button" onClick={() => choose(action.id)} className={itemClass}>
-                  {action.label}
-                </button>
-              )}
-            </li>
-          ))}
+          {actions.map((action, index) => {
+            const className = action.destructive ? `${itemClass} text-danger` : itemClass;
+            // * Una línea separa las que quitan o borran de las demás.
+            const separated = index > 0 && Boolean(action.destructive) !== Boolean(actions[index - 1]?.destructive);
+            return (
+              <li key={action.id} className={separated ? "mt-1 border-t border-border pt-1" : undefined}>
+                {action.href ? (
+                  <Link href={action.href} data-destructive={action.destructive || undefined} className={className}>
+                    {action.label}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => choose(action.id)}
+                    data-destructive={action.destructive || undefined}
+                    className={className}
+                  >
+                    {action.label}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
 
