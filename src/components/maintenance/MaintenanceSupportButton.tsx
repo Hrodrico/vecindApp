@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/ui/ActionForm";
+import { buttonClass } from "@/components/ui/button-styles";
 import type { ResultAction } from "@/components/ui/action-result";
 
 type Props = {
@@ -19,9 +20,8 @@ export function MaintenanceSupportButton({ requestId, supported, countLabel, act
       <button
         type="submit"
         aria-pressed={supported}
-        className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition active:scale-95 motion-reduce:active:scale-100 ${
-          supported ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"
-        }`}
+        // * Marcado, relleno como el principal: la persona ya se sumó.
+        className={buttonClass(supported ? "primary" : "secondary", "sm")}
       >
         A mí también me pasa
       </button>

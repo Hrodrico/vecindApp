@@ -4,6 +4,7 @@ import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import type { Option, ResidentAction, ResidentFormState } from "./types";
 import { useResultAction } from "@/components/ui/useNotifyResult";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
   unitId: string;
@@ -52,11 +53,7 @@ export function AssignPersonForm({ unitId, people, relationOptions, action }: Pr
         </SelectField>
       </div>
       <FormMessage state={state} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
-      >
+      <button type="submit" disabled={pending} className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}>
         Agregar a esta vivienda
       </button>
     </form>

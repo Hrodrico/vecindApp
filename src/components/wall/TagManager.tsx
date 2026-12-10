@@ -6,6 +6,7 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { InlineField } from "@/components/ui/FormField";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TagIcon } from "@/components/ui/icons";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export type TagManagerItem = {
   id: string;
@@ -36,8 +37,7 @@ const intent = {
 const fieldClass = "h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base";
 const primaryButton =
   "min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50 transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground";
-const secondaryButton =
-  "inline-flex min-h-11 cursor-pointer list-none items-center rounded-full border border-border px-4 text-sm font-semibold disabled:opacity-50 [&::-webkit-details-marker]:hidden transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:border-accent not-disabled:hover:bg-accent/15";
+const secondaryButton = `${buttonClass("secondary", "sm")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`;
 
 const posts = (count: number) => (count === 1 ? "1 publicación" : `${count} publicaciones`);
 

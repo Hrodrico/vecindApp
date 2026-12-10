@@ -25,7 +25,7 @@ describe("MaintenanceReportForm", () => {
   it("marca lo que falta y no envía", () => {
     const startAction = vi.fn();
     render(<MaintenanceReportForm {...props} startAction={startAction} />);
-    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar reporte" }));
     expect(startAction).not.toHaveBeenCalled();
     expect(screen.getByLabelText("¿Qué pasa?")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Categoría")).toHaveAttribute("aria-invalid", "true");
@@ -37,7 +37,7 @@ describe("MaintenanceReportForm", () => {
     fireEvent.click(screen.getByLabelText(/En una vivienda/));
     fireEvent.change(screen.getByLabelText("¿Qué pasa?"), { target: { value: "Humedad en el muro" } });
     fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "lighting" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar reporte" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/mantencion/m9"));
     expect(startAction).toHaveBeenCalledWith(
       expect.objectContaining({ scope: "unit", unitId: "u7", title: "Humedad en el muro" }),

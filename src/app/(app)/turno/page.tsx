@@ -25,6 +25,7 @@ import { BadgeIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/ic
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
 import { BoothText } from "../booth-text";
 import { endShiftAction, registerReplacementAction, skipShiftAction, startShiftAction } from "./actions";
+import { buttonClass } from "@/components/ui/button-styles";
 
 // * Título neutro: la página es estática y el nombre (conserje o guardia) se lee por petición.
 export const metadata: Metadata = {
@@ -118,10 +119,7 @@ async function ShiftContent() {
               <ChevronRightIcon className="h-4 w-4" />
             </ButtonLink>
             <ActionForm action={endShiftAction}>
-              <button
-                type="submit"
-                className="min-h-11 w-full rounded-full border border-border px-6 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
-              >
+              <button type="submit" className={`${buttonClass("secondary", "sm")} w-full sm:w-auto`}>
                 {t("Cambiar de conserje")}
               </button>
             </ActionForm>

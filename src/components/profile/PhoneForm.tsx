@@ -6,6 +6,7 @@ import { idle, type ActionResult, type ResultAction } from "@/components/ui/acti
 import { TextField } from "@/components/ui/FormField";
 import { PencilIcon } from "@/components/ui/icons";
 import { useNotifyResult } from "@/components/ui/useNotifyResult";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
   /** Celular guardado ("9 1234 5678"); vacío si aún no tiene. */
@@ -16,9 +17,7 @@ type Props = {
   hint: string;
 };
 
-const motion =
-  "transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none";
-const outlineButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-semibold ${motion} not-disabled:hover:border-accent not-disabled:hover:bg-accent/15`;
+const outlineButton = buttonClass("secondary", "sm");
 
 /**
  * Celular de la persona: se ve como un dato más y lo cambia ella misma con "Editar" (por robo, extravío o
@@ -93,11 +92,7 @@ export function PhoneForm({ phone, action, hint }: Props) {
         required
       />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button
-          type="submit"
-          disabled={pending}
-          className={`min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground ${motion} not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground sm:w-auto`}
-        >
+        <button type="submit" disabled={pending} className={`${buttonClass("primary")} w-full sm:w-auto`}>
           {pending ? "Guardando…" : "Guardar celular"}
         </button>
         {saved && (

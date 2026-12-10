@@ -214,18 +214,22 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
           <h1 id="solicitud" className="text-2xl font-bold tracking-tight">
             {request.title}
           </h1>
+          {/* * Dónde, cuándo, quién y el plazo en una línea (salta sola si no cabe). */}
           <p className="text-sm text-muted">
             {detail.placeLabel} · {detail.createdLabel}
             {detail.reporterLabel && ` · Reportó: ${detail.reporterLabel}`}
+            {detail.dueLabel && (
+              <>
+                {" · "}
+                <span className={detail.overdue ? "font-semibold text-danger" : undefined}>{detail.dueLabel}</span>
+              </>
+            )}
           </p>
         </header>
         <ActionMenu
           label={viewer.manager ? `Gestionar "${request.title}"` : `Opciones de "${request.title}"`}
           actions={actions}
         />
-        {detail.dueLabel && (
-          <p className={`text-sm ${detail.overdue ? "font-semibold text-danger" : "text-muted"}`}>{detail.dueLabel}</p>
-        )}
         {request.description && <RichText text={request.description} className="max-w-prose" />}
         {request.photosPurgedAt && (
           <p className="text-sm text-muted">Sus fotos se borraron al cumplirse el plazo de conservación.</p>
@@ -284,7 +288,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
         <h2 id="avance" className="text-lg font-semibold">
           Avance
         </h2>
-        <MaintenanceHistory items={detail.history} />
+        <MaintenanceHistory items={detail.history} status={request.status} />
         {detail.confirmation.label && <p className="text-sm text-muted">{detail.confirmation.label}</p>}
       </section>
 

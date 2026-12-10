@@ -55,6 +55,9 @@ export default function MaintenancePage({ searchParams }: PageProps<"/solicitude
   );
 }
 
+// * Mismo ancho en las dos filas, así los filtros parten alineados; si no caben, bajan a otra línea bajo los suyos (deslizar de lado no se descubre).
+const filterLabel = "flex min-h-11 w-14 shrink-0 items-center text-sm font-medium text-muted";
+
 const chip = (active: boolean) =>
   `inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${
     active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-surface"
@@ -102,36 +105,47 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
   return (
     <PendingNavigation>
       <div className="space-y-3">
-        <nav aria-label="Filtrar por estado" className="flex gap-2 overflow-x-auto pb-1">
-          {filters.map((key) => (
-            <PendingLink
-              key={key}
-              href={maintenanceListHref(key, scope)}
-              aria-current={key === filter ? "page" : undefined}
-              className={chip(key === filter)}
-            >
-              {maintenanceFilters[key].label}
-            </PendingLink>
-          ))}
+        {/* * Cada fila con su nombre: sin él, las dos tenían un "Todas" marcado y no se sabía qué filtraba cada una. */}
+        <nav aria-label="Filtrar por estado" className="flex items-start gap-2">
+          <span aria-hidden className={filterLabel}>
+            Estado
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {filters.map((key) => (
+              <PendingLink
+                key={key}
+                href={maintenanceListHref(key, scope)}
+                aria-current={key === filter ? "page" : undefined}
+                className={chip(key === filter)}
+              >
+                {maintenanceFilters[key].label}
+              </PendingLink>
+            ))}
+          </div>
         </nav>
-        <nav aria-label="Filtrar por tipo" className="flex gap-2 overflow-x-auto pb-1">
-          <PendingLink
-            href={maintenanceListHref(filter)}
-            aria-current={!scope ? "page" : undefined}
-            className={chip(!scope)}
-          >
-            Todas
-          </PendingLink>
-          {scopes.map((key) => (
+        <nav aria-label="Filtrar por lugar" className="flex items-start gap-2">
+          <span aria-hidden className={filterLabel}>
+            Dónde
+          </span>
+          <div className="flex flex-wrap gap-2">
             <PendingLink
-              key={key}
-              href={maintenanceListHref(filter, key)}
-              aria-current={key === scope ? "page" : undefined}
-              className={chip(key === scope)}
+              href={maintenanceListHref(filter)}
+              aria-current={!scope ? "page" : undefined}
+              className={chip(!scope)}
             >
-              {scopeFilters[key].label}
+              Cualquiera
             </PendingLink>
-          ))}
+            {scopes.map((key) => (
+              <PendingLink
+                key={key}
+                href={maintenanceListHref(filter, key)}
+                aria-current={key === scope ? "page" : undefined}
+                className={chip(key === scope)}
+              >
+                {scopeFilters[key].label}
+              </PendingLink>
+            ))}
+          </div>
         </nav>
       </div>
 

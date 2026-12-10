@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
   value: string;
@@ -23,12 +24,7 @@ export function CopyButton({ value, label }: Props) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-label={label}
-      className="min-h-11 shrink-0 rounded-full border border-border px-3 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
-    >
+    <button type="button" onClick={copy} aria-label={label} className={`${buttonClass("secondary", "sm")} shrink-0`}>
       <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
     </button>
   );

@@ -6,6 +6,7 @@ import { ReorderList } from "@/components/ui/ReorderList";
 import { DirectoryForm } from "./DirectoryForm";
 import type { DirectoryActions, DirectoryField } from "./types";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
   directory: CommunityDirectory;
@@ -19,8 +20,7 @@ type Props = {
 const card = "rounded-2xl border border-border bg-background p-4";
 /** Texto de una fila con su botón de editar a la derecha: deja el espacio del botón (solo el lápiz en el celular). */
 const rowText = "min-h-11 pr-14 sm:pr-40";
-const summaryClass =
-  "inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:border-accent not-disabled:hover:bg-accent/15";
+const summaryClass = `${buttonClass("secondary", "sm")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`;
 const dangerButton =
   "min-h-11 rounded-full border border-danger px-4 text-sm font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-danger/10";
 

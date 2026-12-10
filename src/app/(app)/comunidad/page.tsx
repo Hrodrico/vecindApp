@@ -15,6 +15,7 @@ import { NoticeList } from "@/components/ui/NoticeList";
 import { InfoIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export const metadata: Metadata = {
   title: site.labels.community,
@@ -62,10 +63,7 @@ async function CommunityContent() {
             Contactos
           </h2>
           {canEdit && (
-            <Link
-              href={DIRECTORY_HREF}
-              className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
-            >
+            <Link href={DIRECTORY_HREF} className={buttonClass("secondary", "sm")}>
               Editar directorio
             </Link>
           )}

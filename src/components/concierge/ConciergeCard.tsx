@@ -6,6 +6,7 @@ import type { ResultAction } from "@/components/ui/action-result";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
 import { ConciergeForm } from "./ConciergeForm";
 import type { ConciergeAction } from "./types";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export type ConciergeItem = {
   id: string;
@@ -29,8 +30,7 @@ type Props = {
   resetPinAction: ResultAction;
 };
 
-const outlineButton =
-  "min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none";
+const outlineButton = buttonClass("secondary", "sm");
 
 /**
  * Conserje de la caseta para la gestión: su estado y su PIN (nunca el PIN mismo). Un reemplazo pendiente se

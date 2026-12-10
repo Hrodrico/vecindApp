@@ -120,7 +120,7 @@ export function TotpManager({ active, startAction, confirmAction, disableAction 
         type="button"
         onClick={start}
         disabled={pending}
-        className="min-h-11 w-full rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
+        className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}
       >
         {pending ? "Preparando…" : "Activar app de códigos"}
       </button>
