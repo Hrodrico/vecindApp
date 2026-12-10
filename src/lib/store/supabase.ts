@@ -1,3 +1,4 @@
+import { petRow } from "./pet-row";
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
@@ -13,7 +14,6 @@ import type {
   Person,
   PersonInput,
   Pet,
-  PetInput,
   PetSex,
   PetSize,
   PetSpecies,
@@ -391,20 +391,6 @@ const toPet = (row: PetRow): Pet => ({
   photos: row.pet_photos
     .map((photo) => ({ id: photo.id, width: photo.width, height: photo.height, sortOrder: photo.sort_order }))
     .toSorted((a, b) => a.sortOrder - b.sortOrder),
-});
-
-const petRow = (input: PetInput) => ({
-  name: input.name,
-  species: input.species,
-  species_other: input.speciesOther ?? null,
-  sex: input.sex ?? null,
-  size: input.size ?? null,
-  color: input.color ?? null,
-  breed: input.breed ?? null,
-  birth_month: input.birthMonth ? `${input.birthMonth}-01` : null,
-  national_registry: input.nationalRegistry ?? null,
-  chip: input.chip ?? null,
-  last_vaccine_on: input.lastVaccineOn ?? null,
 });
 
 type AuthorRow = {
