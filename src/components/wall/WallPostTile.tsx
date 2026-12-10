@@ -12,8 +12,6 @@ export type WallPostTileItem = {
   title: string;
   /** Extracto del texto (ya recortado a `config.wall.excerptLength`). */
   excerpt: string;
-  /** Si el texto quedó cortado: se ofrece "Ver más". */
-  truncated: boolean;
   tagLabel?: string;
   dateLabel: string;
   /** Primera foto; sin fotos, el ícono del muro sobre los colores del tema. */
@@ -78,11 +76,10 @@ export function WallPostTile({ item, likeAction }: Props) {
           <span className="inline-flex items-center gap-1" aria-label={`${item.commentCount} comentarios`}>
             <CommentIcon className="h-4 w-4" /> {item.commentCount}
           </span>
-          {item.truncated && (
-            <span className="ml-auto font-semibold">
-              Ver más <span aria-hidden="true">→</span>
-            </span>
-          )}
+          {/* * En todas las tarjetas, aunque el texto quepa: solo en algunas se veía disparejo, y abre también las fotos y comentarios. */}
+          <span className="ml-auto font-semibold">
+            Ver más <span aria-hidden="true">→</span>
+          </span>
         </div>
       </div>
     </SpotlightCard>

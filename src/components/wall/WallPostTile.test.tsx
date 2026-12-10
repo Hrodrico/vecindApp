@@ -7,7 +7,6 @@ const item: WallPostTileItem = {
   href: "/muro/p1",
   title: "Así quedó la conserjería",
   excerpt: "La conserjería ya está con adornos navideños y luces en la…",
-  truncated: true,
   tagLabel: "Navidad",
   dateLabel: "Hoy, 10:15",
   cover: { src: "/muro/fotos/f1", alt: "Foto de Así quedó la conserjería", unoptimized: true },
@@ -34,9 +33,9 @@ describe("WallPostTile", () => {
     expect(screen.queryByText("Eva Demo")).not.toBeInTheDocument();
   });
 
-  it("sin texto cortado no ofrece Ver más", () => {
-    render(<WallPostTile likeAction={like} item={{ ...item, excerpt: "Corto", truncated: false }} />);
-    expect(screen.queryByText("Ver más")).not.toBeInTheDocument();
+  it("ofrece Ver más aunque el texto quepa, igual en todas las tarjetas", () => {
+    render(<WallPostTile likeAction={like} item={{ ...item, excerpt: "Corto" }} />);
+    expect(screen.getByText("Ver más")).toBeInTheDocument();
   });
 
   it("sin fotos muestra el ícono sobre los colores del tema, sin repetir el título ni la etiqueta", () => {

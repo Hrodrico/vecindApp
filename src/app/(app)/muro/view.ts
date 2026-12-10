@@ -77,7 +77,6 @@ export function wallPostTileItems(posts: WallPost[], tags: WallTag[], now: Date)
       href: wallPostHref(post.id),
       title: post.title,
       excerpt: summary.text,
-      truncated: summary.truncated,
       tagLabel: tags.find((tag) => tag.id === post.tagId)?.name,
       dateLabel: post.publishedAt
         ? formatMoment(new Date(post.publishedAt), now, site.locale, site.timeZone)
