@@ -60,6 +60,7 @@ export function StaffCard({ person, roleOptions, saveAction, setActiveAction, re
     actions.push({
       id: "deactivate",
       label: "Dar de baja",
+      destructive: true,
       panel: (
         <ConfirmForm
           action={setActiveAction}

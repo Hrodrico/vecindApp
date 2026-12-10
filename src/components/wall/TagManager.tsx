@@ -5,7 +5,7 @@ import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { InlineField } from "@/components/ui/FormField";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WallIcon } from "@/components/ui/icons";
+import { TagIcon } from "@/components/ui/icons";
 
 export type TagManagerItem = {
   id: string;
@@ -76,7 +76,7 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
       {tags.length === 0 ? (
         <EmptyState
           size="compact"
-          icon={<WallIcon />}
+          icon={<TagIcon />}
           title="Aún no hay etiquetas"
           description="Crea una para ordenar las publicaciones (ej: Navidad, Avisos)."
         />

@@ -105,13 +105,13 @@ export function WallPostCard({
         reorderPhotosAction={reorderPhotosAction}
       />
 
-      {post.body && <RichText text={post.body} />}
+      {post.body && <RichText text={post.body} className="max-w-prose" />}
 
-      {post.photos.length > 0 && <ImageGallery images={post.photos} label={post.title} />}
+      {post.photos.length > 0 && <ImageGallery images={post.photos} label={post.title} className="max-w-3xl" />}
 
       <div className="flex items-center gap-2 border-t border-border pt-2">
         <LikeButton postId={post.id} count={post.likeCount} liked={post.likedByMe} action={likeAction} />
-        <span className="inline-flex items-center gap-2 px-3 text-sm text-muted">
+        <span className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium">
           <CommentIcon className="h-5 w-5" aria-hidden />
           {post.comments.length === 1 ? "1 comentario" : `${post.comments.length} comentarios`}
         </span>

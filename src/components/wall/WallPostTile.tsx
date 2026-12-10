@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ImageAsset } from "@/types/content";
 import { Media } from "@/components/ui/Media";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
-import { CommentIcon } from "@/components/ui/icons";
+import { CommentIcon, WallIcon } from "@/components/ui/icons";
 import { LikeButton } from "./LikeButton";
 
 export type WallPostTileItem = {
@@ -16,7 +16,7 @@ export type WallPostTileItem = {
   truncated: boolean;
   tagLabel?: string;
   dateLabel: string;
-  /** Primera foto; sin fotos se muestra el título sobre los colores del tema. */
+  /** Primera foto; sin fotos, el ícono del muro sobre los colores del tema. */
   cover?: ImageAsset;
   photoCount: number;
   likeCount: number;
@@ -32,8 +32,8 @@ type Props = {
 };
 
 /**
- * Tarjeta compacta de una publicación en la grilla del muro. Todas miden lo mismo: cada parte tiene
- * alto fijo (etiqueta, título de 2 líneas, extracto de 3) aunque venga vacía. Al tocarla se abre completa,
+ * Tarjeta compacta de una publicación en la grilla del muro. Desde 2 columnas todas miden lo mismo: cada
+ * parte tiene alto fijo (etiqueta, título de 2 líneas, extracto de 3) aunque venga vacía; en celular, lo que trae. Al tocarla se abre completa,
  * salvo el corazón, que da el me gusta ahí mismo.
  */
 export function WallPostTile({ item, likeAction }: Props) {
@@ -46,7 +46,8 @@ export function WallPostTile({ item, likeAction }: Props) {
       {/* * 16:9 y no 4:3: en celular (una columna) la tarjeta no ocupa toda la pantalla. */}
       <Media
         image={item.cover}
-        fallbackLabel={item.title}
+        // * Sin foto, la portada no repite el título ni la etiqueta (van justo abajo): solo el ícono del muro.
+        fallback={<WallIcon className="h-10 w-10" />}
         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
         className="aspect-video shrink-0 transition group-hover:opacity-90"
       />
@@ -56,20 +57,21 @@ export function WallPostTile({ item, likeAction }: Props) {
         </span>
       )}
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="h-6">
+        {/* * En celular (una columna) cada tarjeta mide lo que trae; desde 2 columnas se reservan los espacios. */}
+        <p className={item.tagLabel ? "h-6" : "hidden h-6 sm:block"}>
           {item.tagLabel && (
             <span className="inline-block rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
               {item.tagLabel}
             </span>
           )}
         </p>
-        <h2 className="line-clamp-2 min-h-12 text-base leading-6 font-semibold group-hover:underline">
+        <h2 className="line-clamp-2 text-base leading-6 font-semibold group-hover:underline sm:min-h-12">
           {/* * El enlace cubre toda la tarjeta (::after), pero su nombre accesible es solo el título. */}
           <Link href={item.href} className="after:absolute after:inset-0 focus-visible:outline-none">
             {item.title}
           </Link>
         </h2>
-        <p className="line-clamp-3 min-h-15 text-sm leading-5 text-muted">{item.excerpt}</p>
+        <p className="line-clamp-3 text-sm leading-5 text-muted sm:min-h-15">{item.excerpt}</p>
         <div className="mt-auto flex items-center gap-4 pt-2 text-sm text-muted">
           <span>{item.dateLabel}</span>
           <LikeButton postId={item.id} count={item.likeCount} liked={item.likedByMe} action={likeAction} compact />
@@ -77,7 +79,7 @@ export function WallPostTile({ item, likeAction }: Props) {
             <CommentIcon className="h-4 w-4" /> {item.commentCount}
           </span>
           {item.truncated && (
-            <span className="ml-auto font-semibold text-accent-text">
+            <span className="ml-auto font-semibold">
               Ver más <span aria-hidden="true">→</span>
             </span>
           )}
