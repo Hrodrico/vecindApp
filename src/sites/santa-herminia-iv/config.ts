@@ -174,7 +174,7 @@ export const config: SiteConfig = {
   },
   // * Censo de mascotas: de 1 a 3 fotos por mascota (la primera es la principal), livianas como las del muro.
   pets: {
-    maxPhotosPerPet: 1,
+    maxPhotosPerPet: 3,
     maxPhotoDimension: 1280,
     maxPhotoBytes: 300_000,
     photoQuality: 0.7,
