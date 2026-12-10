@@ -226,7 +226,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
         {detail.dueLabel && (
           <p className={`text-sm ${detail.overdue ? "font-semibold text-danger" : "text-muted"}`}>{detail.dueLabel}</p>
         )}
-        {request.description && <RichText text={request.description} />}
+        {request.description && <RichText text={request.description} className="max-w-prose" />}
         {request.photosPurgedAt && (
           <p className="text-sm text-muted">Sus fotos se borraron al cumplirse el plazo de conservación.</p>
         )}

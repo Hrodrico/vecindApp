@@ -190,6 +190,8 @@ test.describe("ingreso seguro: passkey y app de códigos juntas", () => {
       await passkeys.getByRole("button", { name: "Confirmar" }).click();
       await expect(notification(page, "Código confirmado")).toBeVisible();
       await passkeys.getByRole("button", { name: "Quitar passkey 1" }).click();
+      await expect(passkeys.getByText("¿Quitar la passkey 1?")).toBeVisible();
+      await passkeys.getByRole("button", { name: "Quitar", exact: true }).click();
       await expect(notification(page, "Passkey quitada")).toBeVisible();
       await expect(page.getByText("Aún no tienes passkeys")).toBeVisible();
     },

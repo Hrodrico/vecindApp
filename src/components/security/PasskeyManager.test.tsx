@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PasskeyManager } from "./PasskeyManager";
 
@@ -19,6 +19,17 @@ describe("PasskeyManager", () => {
     expect(list).toHaveTextContent("Aún sin usar");
     expect(screen.getByRole("button", { name: "Quitar passkey 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar passkey" })).toBeInTheDocument();
+  });
+
+  it("pide confirmar antes de quitar una passkey y Cancelar la deja", () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    render(<PasskeyManager {...props} passkeys={[{ id: "p1", detail: "Aún sin usar" }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Quitar passkey 1" }));
+    expect(screen.getByText("¿Quitar la passkey 1?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Quitar" })).toHaveAttribute("type", "submit");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByText("¿Quitar la passkey 1?")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Quitar passkey 1" })).toBeInTheDocument();
   });
 
   it("marca la passkey de este dispositivo y no ofrece agregar otra", () => {
