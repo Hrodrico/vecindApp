@@ -38,6 +38,7 @@ import {
   statusOptions,
 } from "../view";
 import { BackLink } from "@/components/ui/BackLink";
+import { RichText } from "@/components/ui/RichText";
 
 // * Sin el título de la solicitud: el metadato se genera sin sesión (puede ser de una vivienda).
 export const metadata: Metadata = {
@@ -225,7 +226,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
         {detail.dueLabel && (
           <p className={`text-sm ${detail.overdue ? "font-semibold text-danger" : "text-muted"}`}>{detail.dueLabel}</p>
         )}
-        {request.description && <p className="whitespace-pre-line">{request.description}</p>}
+        {request.description && <RichText text={request.description} />}
         {request.photosPurgedAt && (
           <p className="text-sm text-muted">Sus fotos se borraron al cumplirse el plazo de conservación.</p>
         )}
