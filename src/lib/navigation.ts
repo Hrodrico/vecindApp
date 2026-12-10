@@ -39,7 +39,7 @@ const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
 };
 
 // * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, solicitudes, comunidad y mascotas).
-const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "maintenance", "community", "pets"];
+const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "maintenance", "pets", "community"];
 
 export const ADMIN_HREF = "/administracion";
 

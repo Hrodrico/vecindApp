@@ -88,6 +88,16 @@ describe("edad y resúmenes", () => {
     const sorted = sortPets([{ name: "Zeus" }, { name: "Ana" }, { name: "Kira", lostAt: "2026-12-10T10:00:00Z" }]);
     expect(sorted.map((pet) => pet.name)).toEqual(["Kira", "Ana", "Zeus"]);
   });
+
+  it("ordena el censo por número de casa y dentro de cada una por nombre", () => {
+    const pets = [
+      { name: "Toby", unit: "Casa 14" },
+      { name: "Zeus", unit: "Casa 4" },
+      { name: "Ana", unit: "Casa 4" },
+      { name: "Kira", unit: "Casa 2" },
+    ];
+    expect(sortPets(pets, (pet) => pet.unit).map((pet) => pet.name)).toEqual(["Kira", "Ana", "Zeus", "Toby"]);
+  });
 });
 
 describe("petAccess", () => {
@@ -148,5 +158,22 @@ describe("búsqueda en el censo", () => {
     expect(matchesPet(pet, "Casa 4", "toby movil")).toBe(true);
     expect(matchesPet(pet, "Casa 4", "Perro casa 4")).toBe(true);
     expect(matchesPet(pet, "Casa 4", "gato")).toBe(false);
+  });
+
+  it("no busca por el chip y un número busca esa casa exacta", () => {
+    const pet = {
+      id: "1",
+      unitId: "casa-4",
+      name: "Toby",
+      species: "dog" as const,
+      chip: "900000000000014",
+      photos: [],
+      active: true,
+      createdAt: "",
+    };
+    expect(matchesPet(pet, "Casa 4", "4")).toBe(true);
+    expect(matchesPet(pet, "Casa 4", "14")).toBe(false);
+    expect(matchesPet(pet, "Casa 14", "4")).toBe(false);
+    expect(matchesPet(pet, "Casa 4", "900000000000014")).toBe(false);
   });
 });

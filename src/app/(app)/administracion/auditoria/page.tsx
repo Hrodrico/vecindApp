@@ -1,3 +1,4 @@
+import { filterChipClass, filterLabelClass } from "@/components/ui/filter-styles";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -38,12 +39,9 @@ export default function AuditPage({ searchParams }: PageProps<"/administracion/a
 }
 
 // * Mismo ancho en las dos filas, así los filtros parten alineados.
-const filterLabel = "flex min-h-11 w-16 shrink-0 items-center text-sm font-medium text-muted";
+const filterLabel = `${filterLabelClass} w-16`;
 
-const chip = (active: boolean) =>
-  `inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-surface"
-  }`;
+const chip = filterChipClass;
 
 async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/auditoria">, "searchParams">) {
   const [{ resident }, params, now] = await Promise.all([getSession(), searchParams, getNow()]);

@@ -683,14 +683,14 @@ isOneToOne: false
                   ]
                 },"units": {
                   Row: {
-                    "code": string,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"label": string,"ownership_share": number | null,"updated_at": string,"updated_by": string | null
+                    "code": string,"community_id": string,"created_at": string,"created_by": string | null,"exterior": boolean,"id": string,"label": string,"ownership_share": number | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label": string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "code": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"id"?: string,"label": string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "code"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"label"?: string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "code"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"id"?: string,"label"?: string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {

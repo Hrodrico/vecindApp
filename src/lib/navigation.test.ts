@@ -20,8 +20,8 @@ describe("buildNavigation", () => {
       "Parking visitas",
       "Muro",
       "Mantención",
-      "Vecinos",
       "Mascotas",
+      "Vecinos",
     ]);
   });
 

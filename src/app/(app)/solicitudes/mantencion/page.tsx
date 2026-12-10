@@ -1,3 +1,4 @@
+import { filterChipClass, filterLabelClass } from "@/components/ui/filter-styles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,12 +57,9 @@ export default function MaintenancePage({ searchParams }: PageProps<"/solicitude
 }
 
 // * Mismo ancho en las dos filas, así los filtros parten alineados; si no caben, bajan a otra línea bajo los suyos (deslizar de lado no se descubre).
-const filterLabel = "flex min-h-11 w-14 shrink-0 items-center text-sm font-medium text-muted";
+const filterLabel = `${filterLabelClass} w-14`;
 
-const chip = (active: boolean) =>
-  `inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-surface"
-  }`;
+const chip = filterChipClass;
 
 async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes/mantencion">, "searchParams">) {
   const [session, modules, params, now] = await Promise.all([

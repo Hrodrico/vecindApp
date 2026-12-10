@@ -105,6 +105,10 @@ export function getUnit(id: string): Promise<Unit | undefined> {
   return store.getUnit(id);
 }
 
+export function setUnitExterior(unitId: string, exterior: boolean): Promise<ChangeResult> {
+  return store.setUnitExterior(unitId, exterior);
+}
+
 /** Residentes y personal del condominio. Con Supabase, solo el personal los ve todos. */
 export function getResidents(): Promise<Resident[]> {
   return store.getResidents();

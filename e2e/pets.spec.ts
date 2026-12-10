@@ -67,6 +67,14 @@ test.describe("censo de mascotas", () => {
         await page.getByRole("searchbox").fill(name);
         await expect(page.getByText(/^1 de \d+$/)).toBeVisible({ timeout: 1000 });
       }).toPass();
+      // * Filtra por casas: la de la prueba está solo en las de su tipo (interior o exterior).
+      const filter = page.getByRole("group", { name: "Filtrar por casas" });
+      if (await filter.isVisible()) {
+        await filter.getByRole("button", { name: unit.exterior ? "Interiores" : "Exteriores" }).click();
+        await expect(page.getByText("Ninguna mascota calza con la búsqueda")).toBeVisible();
+        await filter.getByRole("button", { name: unit.exterior ? "Exteriores" : "Interiores" }).click();
+        await expect(page.getByText(/^1 de \d+$/)).toBeVisible();
+      }
       await page.getByRole("link", { name: new RegExp(name) }).click();
       await page.getByRole("button", { name: "Marcar como encontrada" }).click();
       await expect(notification(page, `${name} quedó como encontrada`)).toBeVisible();

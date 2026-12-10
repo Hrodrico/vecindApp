@@ -1,25 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { matchesSearch, searchWords } from "@/lib/search";
+import { matchesPetSearch } from "@/lib/pets";
+import { searchWords } from "@/lib/search";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { filterChipClass, filterLabelClass } from "@/components/ui/filter-styles";
 import { PawIcon } from "@/components/ui/icons";
 import { SearchField } from "@/components/ui/SearchField";
 import { PetCard, type PetCardItem } from "./PetCard";
 
 type Props = {
-  /** Cada mascota con su texto buscable (nombre, tipo, raza, color, chip y vivienda). */
-  items: (PetCardItem & { searchText: string })[];
+  /** Cada mascota con su texto buscable (nombre, tipo, raza, color y vivienda) y si su casa da a la calle. */
+  items: (PetCardItem & { searchText: string; exterior: boolean })[];
 };
 
+type Location = "all" | "interior" | "exterior";
+
+const locations: { key: Location; label: string }[] = [
+  { key: "all", label: "Todas" },
+  { key: "interior", label: "Interiores" },
+  { key: "exterior", label: "Exteriores" },
+];
+
 /**
- * Censo de todo el condominio, con buscador: la caseta reconoce una mascota que anda suelta por su nombre, color,
- * chip o vivienda. Las perdidas van primero.
+ * Censo de todo el condominio, con buscador: la caseta reconoce una mascota que anda suelta por su nombre, color
+ * o vivienda. Las perdidas van primero. Si el condominio marcó casas exteriores (dan a la calle), se filtran
+ * por casas: las de las interiores andan dentro del condominio.
  */
 export function PetCensus({ items }: Props) {
   const [query, setQuery] = useState("");
+  const [location, setLocation] = useState<Location>("all");
   const words = searchWords(query);
-  const shown = items.filter((item) => matchesSearch(item.searchText, words));
+  // * Sin casas de los dos tipos, el filtro no separa nada: no se muestra.
+  const hasBoth = items.some((item) => item.exterior) && items.some((item) => !item.exterior);
+  const shown = items.filter(
+    (item) =>
+      (location === "all" || item.exterior === (location === "exterior")) && matchesPetSearch(item.searchText, words),
+  );
 
   if (!items.length)
     return (
@@ -34,10 +51,30 @@ export function PetCensus({ items }: Props) {
     <div className="space-y-3">
       <SearchField
         id="buscar-mascotas"
-        label="Buscar por nombre, tipo, color, chip o vivienda"
+        label="Buscar por nombre, tipo, color o vivienda"
         value={query}
         onChange={setQuery}
       />
+      {hasBoth && (
+        <div role="group" aria-label="Filtrar por casas" className="flex items-start gap-2">
+          <span aria-hidden className={`${filterLabelClass} w-14`}>
+            Casas
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {locations.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={location === key}
+                onClick={() => setLocation(key)}
+                className={filterChipClass(location === key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <p aria-live="polite" className="text-sm text-muted">
         {shown.length === items.length ? `${items.length} en el censo` : `${shown.length} de ${items.length}`}
       </p>

@@ -506,7 +506,7 @@ const rejected: ReservationError = {
 export const supabaseStore: DataStore = {
   async getUnits() {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.from("units").select("id, label").eq("community_id", communityId);
+    const { data, error } = await supabase.from("units").select("id, label, exterior").eq("community_id", communityId);
     if (error) fail("leer las viviendas", error);
     return data.toSorted(byLabel);
   },
@@ -514,8 +514,16 @@ export const supabaseStore: DataStore = {
   async getUnit(id) {
     const supabase = await createSupabaseClient();
     // * Un id que no es uuid (cookie vieja o manipulada) da error: se trata como "no existe".
-    const { data } = await supabase.from("units").select("id, label").eq("id", id).maybeSingle();
+    const { data } = await supabase.from("units").select("id, label, exterior").eq("id", id).maybeSingle();
     return data ?? undefined;
+  },
+
+  async setUnitExterior(unitId, exterior) {
+    const supabase = await createSupabaseClient();
+    // * RLS ("administración gestiona viviendas"): a otro perfil no le actualiza ninguna fila.
+    const { data, error } = await supabase.from("units").update({ exterior }).eq("id", unitId).select("id");
+    if (error) return changeError("cambiar la ubicación de la vivienda", error);
+    return data.length ? { ok: true } : notAllowed;
   },
 
   async getResidents() {

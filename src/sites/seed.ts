@@ -12,7 +12,9 @@ import { quote } from "./sql";
 export function buildSeedSql(sites: Record<string, Site>): string {
   const blocks = Object.entries(sites).map(([id, { config, demo }]) => {
     const c = quote(id);
-    const units = demo.units.map((unit) => `  (${c}, ${quote(unit.id)}, ${quote(unit.label)})`);
+    const units = demo.units.map(
+      (unit) => `  (${c}, ${quote(unit.id)}, ${quote(unit.label)}, ${unit.exterior ? "true" : "false"})`,
+    );
     const people = demo.residents.map(
       (resident) => `  (${c}, ${quote(resident.name)}, ${quote(resident.email)}, ${quote(resident.role)})`,
     );
@@ -51,7 +53,7 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       `insert into public.communities (id, name, time_zone) values (${c}, ${quote(config.name)}, ${quote(config.timeZone)});`,
       `insert into public.community_settings (community_id) values (${c});`,
       "",
-      "insert into public.units (community_id, code, label) values",
+      "insert into public.units (community_id, code, label, exterior) values",
       `${units.join(",\n")};`,
       "",
       "insert into public.people (community_id, full_name, email, role) values",

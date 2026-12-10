@@ -133,6 +133,8 @@ export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok
 export type DataStore = {
   getUnits(): Promise<Unit[]>;
   getUnit(id: string): Promise<Unit | undefined>;
+  /** Marca una vivienda como exterior (da a la calle) o interior: solo la administración. */
+  setUnitExterior(unitId: string, exterior: boolean): Promise<ChangeResult>;
   getResidents(): Promise<Resident[]>;
 
   // * Mantención de vecinos (administración y super administrador; con Supabase, RLS y el trigger guard_people_changes).

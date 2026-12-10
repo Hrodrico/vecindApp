@@ -5,9 +5,11 @@ import type { DirectoryFile, Resident, ResidentRole, Unit } from "@/types/conten
  * ! Datos ficticios solo para el modo demo (sin login ni base de datos). Las viviendas y
  * ! residentes reales vendrán de la base de datos; no publicar estos datos como reales.
  */
+// * Las últimas 10 casas dan a la calle (exteriores), para ver el filtro del censo de mascotas.
 export const units: Unit[] = Array.from({ length: 50 }, (_, i) => ({
   id: `casa-${i + 1}`,
   label: `Casa ${i + 1}`,
+  ...(i >= 40 && { exterior: true }),
 }));
 
 /**
@@ -188,7 +190,7 @@ export const pets: Site["demo"]["pets"] = [
     chip: "900000000000002",
     lostNote: "Se escapó por el portón de visitas en la mañana.",
   },
-  { unitId: "casa-12", name: "Bugs", species: "rabbit", color: "Blanco con orejas grises" },
+  { unitId: "casa-44", name: "Bugs", species: "rabbit", color: "Blanco con orejas grises" },
 ];
 
 /** Conserjes ficticios de la caseta (conserje de turno): RUT válidos pero inventados. */

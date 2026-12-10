@@ -263,14 +263,14 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           {request.assignee && (
             <div>
-              <dt className="text-muted">Responsable</dt>
-              <dd className="font-semibold">{request.assignee}</dd>
+              <dt className="font-semibold">Responsable</dt>
+              <dd>{request.assignee}</dd>
             </div>
           )}
           {detail.costLabel && (
             <div>
-              <dt className="text-muted">Proveedor y costo (solo gestión)</dt>
-              <dd className="font-semibold">{detail.costLabel}</dd>
+              <dt className="font-semibold">Proveedor y costo (solo gestión)</dt>
+              <dd>{detail.costLabel}</dd>
             </div>
           )}
         </dl>
