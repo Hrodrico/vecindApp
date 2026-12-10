@@ -31,7 +31,7 @@ jobs:
       - run: npm test
 
   e2e:
-    name: Build y E2E (${{ matrix.site }})
+    name: Build y E2E (${{ matrix.site }}, ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -39,6 +39,8 @@ jobs:
       matrix:
         # Un condominio por carpeta de src/sites.
         site: [santa-herminia-iv]
+        # * Los E2E demo en 2 partes paralelas (shard): cada una con su build y su servidor, con su propia memoria.
+        shard: [1, 2]
     env:
       SITE_ID: ${{ matrix.site }}
       # Set completo en modo demo (datos en memoria); los flujos críticos además corren contra Supabase (e2e-supabase).
@@ -59,11 +61,11 @@ jobs:
       - run: npm run build
       # ! Sin caché de los navegadores: con ella, instalar las dependencias del sistema (apt) tarda lo mismo.
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.site }}
+          name: playwright-report-${{ matrix.site }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 
