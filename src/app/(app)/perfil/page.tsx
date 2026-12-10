@@ -108,17 +108,17 @@ async function ProfileContent() {
         </h2>
         <dl className="space-y-2 text-sm">
           <div>
-            <dt className="text-muted">Nombre</dt>
-            <dd className="font-semibold">{resident.name}</dd>
+            <dt className="font-semibold">Nombre</dt>
+            <dd>{resident.name}</dd>
           </div>
           <div>
-            <dt className="text-muted">{unit ? "Vivienda" : "Perfil"}</dt>
-            <dd className="font-semibold">{subtitle}</dd>
+            <dt className="font-semibold">{unit ? "Vivienda" : "Perfil"}</dt>
+            <dd>{subtitle}</dd>
           </div>
           {resident.email && (
             <div>
-              <dt className="text-muted">Correo de ingreso</dt>
-              <dd className="font-semibold break-all">{resident.email}</dd>
+              <dt className="font-semibold">Correo de ingreso</dt>
+              <dd className="break-all">{resident.email}</dd>
             </div>
           )}
         </dl>

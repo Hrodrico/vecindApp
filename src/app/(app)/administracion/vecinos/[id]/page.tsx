@@ -23,10 +23,13 @@ import {
   savePersonAction,
   setPersonActiveAction,
   setPersonBlockedAction,
+  setUnitExteriorAction,
 } from "../actions";
 import { resetSecureLoginAction } from "../../secure-login-actions";
 import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonItem } from "../view";
 import { BackLink } from "@/components/ui/BackLink";
+import { ActionForm } from "@/components/ui/ActionForm";
+import { buttonClass } from "@/components/ui/button-styles";
 
 // * Sin el nombre de la vivienda: el metadato se genera sin sesión.
 export const metadata: Metadata = {
@@ -80,6 +83,9 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
           <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground">
             Arrendada
           </span>
+        )}
+        {unit.exterior && (
+          <span className="rounded-full border border-border px-3 py-1 text-sm font-semibold">Exterior</span>
         )}
       </header>
 
@@ -166,6 +172,26 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
           addAction={addVehicleAction}
           deleteAction={deleteVehicleAction}
         />
+      </section>
+
+      {/* * Se marca una vez: el censo de mascotas filtra por casas interiores (dan al pasaje) o exteriores. */}
+      <section aria-labelledby="ubicacion" className="space-y-3">
+        <h2 id="ubicacion" className="text-lg font-semibold">
+          Ubicación
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-4">
+          <p>
+            <span className="font-semibold">{unit.exterior ? "Exterior" : "Interior"}:</span>{" "}
+            {unit.exterior ? "da a la calle." : "da al pasaje del condominio."}
+          </p>
+          <ActionForm action={setUnitExteriorAction}>
+            <input type="hidden" name="unitId" value={unit.id} />
+            <input type="hidden" name="exterior" value={String(!unit.exterior)} />
+            <button type="submit" className={`${buttonClass("secondary", "sm")} w-full sm:w-auto`}>
+              {unit.exterior ? "Marcar como interior" : "Marcar como exterior"}
+            </button>
+          </ActionForm>
+        </div>
       </section>
     </div>
   );

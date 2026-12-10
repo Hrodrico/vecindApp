@@ -132,8 +132,8 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
       <dl className="grid gap-x-6 gap-y-3 rounded-2xl border border-border p-4 sm:grid-cols-2">
         {petDetails(pet, now).map((item) => (
           <div key={item.label}>
-            <dt className="text-sm text-muted">{item.label}</dt>
-            <dd className={item.label === "Chip" ? "font-mono" : "font-semibold"}>{item.value}</dd>
+            <dt className="text-sm font-semibold">{item.label}</dt>
+            <dd className={item.label === "Chip" ? "font-mono" : undefined}>{item.value}</dd>
           </div>
         ))}
       </dl>

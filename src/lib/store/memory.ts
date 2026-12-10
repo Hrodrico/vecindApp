@@ -31,7 +31,7 @@ import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
-import type { Concierge, ConciergeSettings, RetentionSettings } from "@/types/content";
+import type { Concierge, ConciergeSettings, RetentionSettings, Unit } from "@/types/content";
 import {
   CONCIERGE_SHIFT_COOKIE,
   conciergeName,
@@ -125,6 +125,8 @@ type Store = {
   boothTerm: BoothTerm;
   /** Personas bloqueadas por el super administrador (en la base, blocked_people). */
   blocked: string[];
+  /** Viviendas (copia de demo.ts: la administración marca cuáles son exteriores). */
+  units: Unit[];
   /** Censo de mascotas, sus fotos y quienes silenciaron los avisos de perdidas. */
   pets: {
     pets: Pet[];
@@ -350,6 +352,8 @@ const emptyWall = (): Store["wall"] => ({
   comments: [],
   upcoming: [],
 });
+const demoUnits = () => demo.units.map((unit) => ({ ...unit }));
+
 const store: Store = (globalStore.__vecindappStore ??= {
   reservations: [],
   visitorEntries: [],
@@ -370,6 +374,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
   boothTerm: DEFAULT_BOOTH_TERM,
   blocked: [],
+  units: demoUnits(),
   pets: demoPets(),
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
@@ -390,6 +395,7 @@ store.conciergeShifts ??= [];
 store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
 store.boothTerm ??= DEFAULT_BOOTH_TERM;
 store.blocked ??= [];
+store.units ??= demoUnits();
 store.pets ??= demoPets();
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
@@ -558,11 +564,18 @@ const frequentName = (visitor: FrequentVisitor) => `${visitor.firstName} ${visit
 
 export const memoryStore: DataStore = {
   async getUnits() {
-    return demo.units;
+    return store.units;
   },
 
   async getUnit(id) {
-    return demo.units.find((unit) => unit.id === id);
+    return store.units.find((unit) => unit.id === id);
+  },
+
+  async setUnitExterior(unitId, exterior) {
+    const unit = store.units.find((u) => u.id === unitId);
+    if (!unit) return { ok: false, message: "La vivienda no existe." };
+    unit.exterior = exterior;
+    return { ok: true };
   },
 
   async getResidents() {

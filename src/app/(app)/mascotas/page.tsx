@@ -18,7 +18,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PawIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { createPetAction, uploadPetPhotoAction } from "./actions";
-import { PETS_HREF, lostPetItem, petCardItem, petCensusItem, petViewer, registrableUnits } from "./view";
+import { PETS_HREF, lostPetItem, petCardItem, petCensusItem, petViewer, registrableUnits, unitLabelOf } from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.pets,
@@ -119,7 +119,7 @@ async function UnitPets({ session, unit, units, now }: { session: Session; unit:
 
 /** Censo de todo el condominio, con buscador; la administración también registra por cualquier vivienda. */
 async function Census({ session, units, now }: { session: Session; units: Unit[]; now: Date }) {
-  const pets = sortPets(await getPets({}));
+  const pets = sortPets(await getPets({}), (pet) => unitLabelOf(units, pet.unitId));
   const manageAny = can(session.resident.role, "pets:manage-any");
   const summary = censusSummary(pets);
   return (

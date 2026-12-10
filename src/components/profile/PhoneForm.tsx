@@ -57,8 +57,8 @@ export function PhoneForm({ phone, action, hint }: Props) {
     return (
       <div className="flex items-center justify-between gap-3 text-sm">
         <div className="min-w-0">
-          <p className="text-muted">Celular</p>
-          <p className="font-semibold">{value}</p>
+          <p className="font-semibold">Celular</p>
+          <p>{value}</p>
         </div>
         <button
           ref={editRef}

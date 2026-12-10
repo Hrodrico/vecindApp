@@ -138,4 +138,5 @@ export function lostPetItem(pet: Pet, units: Unit[], now: Date): LostPetItem {
 export const petCensusItem = (pet: Pet, units: Unit[], now: Date) => ({
   ...petCardItem(pet, units, now, true),
   searchText: petSearchText(pet, unitLabelOf(units, pet.unitId)),
+  exterior: units.some((unit) => unit.id === pet.unitId && unit.exterior),
 });

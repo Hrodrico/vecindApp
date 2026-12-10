@@ -23,6 +23,8 @@ export type Unit = {
   id: string;
   /** Nombre visible, ej: "Casa 12". */
   label: string;
+  /** Da a la calle (casa exterior); sin marcar, es interior y da al pasaje del condominio. */
+  exterior?: boolean;
 };
 
 /**

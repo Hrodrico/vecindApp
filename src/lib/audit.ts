@@ -280,6 +280,7 @@ const fieldLabels: Record<string, string> = {
   enabled_toggles: "Opciones encendidas",
   link_url: "Enlace",
   location: "Lugar",
+  exterior: "Casa exterior (da a la calle)",
   status: "Estado",
   approved: "Aprobada",
   review_note: "Nota de la administración",

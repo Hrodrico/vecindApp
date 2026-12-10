@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { REQUIRED_MESSAGE, requiredText } from "@/lib/form-schemas";
-import { matchesSearch, normalizeSearch, searchWords } from "@/lib/search";
+import { normalizeSearch, searchWords } from "@/lib/search";
 import type { Pet, PetInput, PetPhoto, PetSex, PetSize, PetSpecies, ResidentRole, UnitRelation } from "@/types/content";
 import { can } from "@/lib/roles";
 import { isUnitHolder } from "@/lib/residents";
@@ -92,25 +92,37 @@ export function censusSummary(pets: Pick<Pet, "species">[]): string {
     .join(" · ");
 }
 
-/** Perdidas primero (la más reciente arriba) y luego por nombre. */
-export function sortPets<T extends Pick<Pet, "name" | "lostAt">>(pets: T[]): T[] {
+/**
+ * Perdidas primero (la más reciente arriba), luego por vivienda en orden numérico ("Casa 4" antes que "Casa 14")
+ * y dentro de cada una por nombre.
+ */
+export function sortPets<T extends Pick<Pet, "name" | "lostAt">>(
+  pets: T[],
+  unitLabel: (pet: T) => string = () => "",
+): T[] {
   return [...pets].sort((a, b) => {
     if (a.lostAt && b.lostAt) return b.lostAt.localeCompare(a.lostAt);
     if (a.lostAt || b.lostAt) return a.lostAt ? -1 : 1;
-    return a.name.localeCompare(b.name, "es");
+    return unitLabel(a).localeCompare(unitLabel(b), "es", { numeric: true }) || a.name.localeCompare(b.name, "es");
   });
 }
 
-/** Texto en el que busca el censo (sin tildes ni mayúsculas): nombre, especie, raza, color, chip y vivienda. */
+/**
+ * Texto en el que busca el censo (sin tildes ni mayúsculas): nombre, especie, raza, color y vivienda.
+ * ! Sin el chip: sus 15 dígitos calzaban con el número de cualquier casa.
+ */
 export function petSearchText(pet: Pet, unitLabel: string): string {
-  return normalizeSearch(
-    [pet.name, petSpeciesLabel(pet), pet.breed, pet.color, pet.chip, unitLabel].filter(Boolean).join(" "),
-  );
+  return normalizeSearch([pet.name, petSpeciesLabel(pet), pet.breed, pet.color, unitLabel].filter(Boolean).join(" "));
+}
+
+/** ¿Calza con lo buscado? Un número busca esa casa exacta: "casa 4" no trae la 14 ni la 40. */
+export function matchesPetSearch(text: string, words: string[]): boolean {
+  const numbers = (text.match(/\d+/g) ?? []).map(Number);
+  return words.every((word) => (/^\d+$/.test(word) ? numbers.includes(Number(word)) : text.includes(word)));
 }
 
 export function matchesPet(pet: Pet, unitLabel: string, query: string): boolean {
-  const words = searchWords(query);
-  return !words.length || matchesSearch(petSearchText(pet, unitLabel), words);
+  return matchesPetSearch(petSearchText(pet, unitLabel), searchWords(query));
 }
 
 export type PetFormFields = {

@@ -14,6 +14,7 @@ import {
   setMembership,
   setPersonActive,
   setPersonBlocked,
+  setUnitExterior,
   updatePerson,
   type ChangeResult,
 } from "@/lib/data";
@@ -193,6 +194,19 @@ export async function setPersonBlockedAction(_prev: ResidentFormState, formData:
   return done(
     await setPersonBlocked(person.id, blocked),
     blocked ? `${person.name} quedó bloqueado.` : `${person.name} ya no está bloqueado.`,
+  );
+}
+
+/** Marca la vivienda como exterior (da a la calle) o interior: el censo de mascotas las filtra. */
+export async function setUnitExteriorAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
+  const actor = await manager();
+  if (!actor) return forbidden;
+  const unit = (await getUnits()).find((u) => u.id === field(formData, "unitId"));
+  if (!unit) return { status: "error", message: "La vivienda no existe." };
+  const exterior = field(formData, "exterior") === "true";
+  return done(
+    await setUnitExterior(unit.id, exterior),
+    `${unit.label} marcada como ${exterior ? "exterior" : "interior"}.`,
   );
 }
 

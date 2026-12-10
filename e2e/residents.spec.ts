@@ -149,4 +149,21 @@ test.describe("vecinos", () => {
     await page.goto("/administracion/vecinos");
     await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   });
+
+  test("administración marca una casa como exterior y la vuelve a interior", async ({ page }, testInfo) => {
+    // * Viviendas propias de este test (sin mascotas ni otros tests): la casa parte interior.
+    const unit = demo.units[12 + (testInfo.project.name === "mobile" ? 0 : 1)];
+    await actAs(page, { role: "admin" });
+    await page.goto(`/administracion/vecinos/${unit.id}`);
+    const location = page.getByRole("region", { name: "Ubicación" });
+    await expect(location).toContainText("Interior: da al pasaje del condominio.");
+
+    await location.getByRole("button", { name: "Marcar como exterior" }).click();
+    await expect(notification(page, `${unit.label} marcada como exterior`)).toBeVisible();
+    await expect(location).toContainText("Exterior: da a la calle.");
+
+    await location.getByRole("button", { name: "Marcar como interior" }).click();
+    await expect(notification(page, `${unit.label} marcada como interior`)).toBeVisible();
+    await expect(location).toContainText("Interior: da al pasaje del condominio.");
+  });
 });
