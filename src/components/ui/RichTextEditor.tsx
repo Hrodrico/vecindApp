@@ -32,9 +32,13 @@ const buttons: { kind: MarkKind; label: string; keys: string; glyph: ReactNode }
   },
 ];
 
-/** Atajo de teclado de cada formato, como en Word y Google Docs. */
+/**
+ * * Atajo de teclado de cada formato, como en Word y Google Docs: Cmd en Mac y Ctrl en el resto. En Mac, Ctrl+B e
+ * * Ctrl+I mueven el cursor en cualquier campo de texto y no se le quitan.
+ */
 function shortcut(event: KeyboardEvent): MarkKind | undefined {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return undefined;
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  if (!(mac ? event.metaKey : event.ctrlKey) || event.altKey) return undefined;
   const key = event.key.toLowerCase();
   if (!event.shiftKey && key === "b") return "bold";
   if (!event.shiftKey && key === "i") return "italic";
@@ -43,7 +47,7 @@ function shortcut(event: KeyboardEvent): MarkKind | undefined {
 }
 
 const toolClass =
-  "flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-base transition-colors hover:bg-accent/15 aria-pressed:bg-primary/12 aria-pressed:text-primary disabled:cursor-not-allowed disabled:opacity-40";
+  "flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-base transition-colors sm:h-9 sm:min-w-9 hover:bg-accent/15 aria-pressed:bg-primary/12 aria-pressed:text-primary disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
  * * Texto con formato (publicaciones del muro y detalle de las solicitudes): una barra con negrita, cursiva y tachado, y "Vista previa".

@@ -8,7 +8,8 @@ const motion =
 
 const variants = {
   primary: "bg-primary text-primary-foreground not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground",
-  secondary: "border border-border not-disabled:hover:border-accent not-disabled:hover:bg-accent/15",
+  // * Borde `muted/70`: el de los campos (`border-border`) no llega a 3:1 y el botón no se distinguía del fondo.
+  secondary: "border border-muted/70 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15",
   // * Quitar o borrar algo (ej: una passkey): borde y texto rojos, con un fondo rojo suave al pasar el mouse.
   danger: "border border-danger text-danger not-disabled:hover:bg-danger/10",
 } as const;

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
@@ -38,6 +40,8 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
   const { run, pending } = usePasskeyCeremony("register", start, finish);
   const deviceIds = useDevicePasskeys();
   const onDevice = passkeys.some((passkey) => deviceIds.includes(passkey.id));
+  // * Quitarla no se deshace: pide confirmar, como las demás confirmaciones de la app.
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   /**
    * * Un botón suelto: el resultado sale como notificación, como en `ActionForm`. Si quedara junto al
@@ -60,7 +64,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           {passkeys.map((passkey, index) => (
             <li
               key={passkey.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3"
             >
               <span className="flex min-w-0 items-center gap-3">
                 <FingerprintPlainIcon className="h-6 w-6 shrink-0 text-primary" />
@@ -76,18 +80,44 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
                   <span className="block text-sm text-muted">{passkey.detail}</span>
                 </span>
               </span>
-              {!confirmAction && (
-                <ActionForm action={deleteAction}>
-                  <input type="hidden" name="id" value={passkey.id} />
-                  <button
-                    type="submit"
-                    aria-label={`Quitar passkey ${index + 1}`}
-                    className={`${buttonClass("danger", "sm")} shrink-0`}
-                  >
-                    <TrashIcon className="h-4 w-4" />
-                    Quitar
-                  </button>
-                </ActionForm>
+              {!confirmAction && confirming !== passkey.id && (
+                <button
+                  type="button"
+                  onClick={() => setConfirming(passkey.id)}
+                  aria-label={`Quitar passkey ${index + 1}`}
+                  className={`${buttonClass("danger", "sm")} shrink-0`}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                  Quitar
+                </button>
+              )}
+              {!confirmAction && confirming === passkey.id && (
+                <div className="basis-full space-y-3 rounded-xl bg-surface p-3">
+                  <Alert severity="warning">
+                    <p className="font-semibold">¿Quitar la passkey {index + 1}?</p>
+                    <p className="mt-0.5">
+                      {deviceIds.includes(passkey.id)
+                        ? "Desde este dispositivo volverás a entrar con el código del correo."
+                        : "Desde ese dispositivo volverás a entrar con el código del correo."}
+                    </p>
+                  </Alert>
+                  <div className="flex flex-wrap gap-2">
+                    <ActionForm action={deleteAction}>
+                      <input type="hidden" name="id" value={passkey.id} />
+                      <button type="submit" className={buttonClass("danger", "sm")}>
+                        <TrashIcon className="h-4 w-4" />
+                        Quitar
+                      </button>
+                    </ActionForm>
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(null)}
+                      className={buttonClass("secondary", "sm")}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
               )}
             </li>
           ))}
