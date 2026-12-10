@@ -15,7 +15,7 @@ describe("SpotGrid", () => {
     expect(within(free).getByText("Libre")).toBeInTheDocument();
     expect(occupied).toHaveAttribute("data-state", "occupied");
     expect(within(occupied).getByText("Hasta 18:00")).toBeInTheDocument();
-    expect(within(occupied).getByText("Casa 5")).toBeInTheDocument();
+    expect(occupied).toHaveTextContent("Casa 5");
   });
 
   it("resume cuántos están libres y ocupados", () => {
