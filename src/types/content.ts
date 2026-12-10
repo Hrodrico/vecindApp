@@ -374,6 +374,35 @@ export type ResidentsImport = {
   }[];
 };
 
+/**
+ * Carga inicial del censo de mascotas (`npm run db:pets`), desde la planilla de un formulario anterior. Los campos
+ * vienen como en el formulario de la app (texto); el script los valida con las mismas reglas y avisa lo que descarta.
+ */
+export type PetsImport = {
+  pets: {
+    /** Para los avisos, sin datos personales (ej: "fila 12 · Casa 4"). */
+    source: string;
+    /** Como en la app: "Casa 4". */
+    unitLabel: string;
+    name: string;
+    species: string;
+    speciesOther?: string;
+    sex?: string;
+    size?: string;
+    color?: string;
+    breed?: string;
+    /** "AAAA-MM". */
+    birthMonth?: string;
+    /** "yes", "no" o vacío. */
+    nationalRegistry?: string;
+    chip?: string;
+    /** "AAAA-MM-DD". */
+    lastVaccineOn?: string;
+    /** Foto, relativa a `private/`. Sin ella, la mascota va sin foto y su vivienda la sube en la app. */
+    photo?: string;
+  }[];
+};
+
 /** Acción registrada en la auditoría (mismos valores que `audit_log.action`). */
 export type AuditAction = "INSERT" | "UPDATE" | "DELETE";
 
