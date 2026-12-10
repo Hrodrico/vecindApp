@@ -44,7 +44,7 @@ export function generateStaticParams() {
 /** Una vivienda: sus personas (editar, mudar, quitar, dar de baja), agregar a alguien y sus patentes. */
 export default function NeighborUnitPage({ params }: PageProps<"/administracion/vecinos/[id]">) {
   return (
-    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-6 py-6 lg:py-10">
       <BackLink href={NEIGHBORS_HREF} to="Vecinos" />
       <Suspense fallback={<UnitSkeleton />}>
         <UnitContent params={params} />

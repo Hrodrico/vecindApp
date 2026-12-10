@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 export default function MaintenancePage({ searchParams }: PageProps<"/solicitudes/mantencion">) {
   if (!site.modules.maintenance) notFound();
   return (
-    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-6 py-6 lg:py-10">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <BackLink href={REQUESTS_HREF} to={site.labels.maintenance} />

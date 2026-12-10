@@ -27,7 +27,7 @@ export default function EditWallPostPage({ params }: PageProps<"/muro/[id]/edita
   if (!site.modules.wall) notFound();
 
   return (
-    <Container className="max-w-3xl space-y-4 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-4 py-6 lg:py-10">
       <Suspense fallback={<EditPostSkeleton />}>
         <EditContent params={params} />
       </Suspense>

@@ -57,7 +57,7 @@ export function generateStaticParams() {
 export default function MaintenanceRequestPage({ params }: PageProps<"/solicitudes/mantencion/[id]">) {
   if (!site.modules.maintenance) notFound();
   return (
-    <Container className="max-w-3xl space-y-4 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-4 py-6 lg:py-10">
       <BackLink href={MAINTENANCE_HREF} to={MAINTENANCE_TITLE} />
       <Suspense fallback={<RequestSkeleton />}>
         <RequestContent params={params} />

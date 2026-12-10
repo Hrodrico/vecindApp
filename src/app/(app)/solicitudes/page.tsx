@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default function RequestsPage() {
   if (!site.modules.maintenance) notFound();
   return (
-    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-6 py-6 lg:py-10">
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.maintenance}</h1>
         <p className="mt-1 text-muted">¿Qué necesitas pedir a la administración?</p>

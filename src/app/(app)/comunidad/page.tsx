@@ -24,7 +24,7 @@ export default function CommunityPage() {
   if (!site.modules.community) notFound();
 
   return (
-    <Container className="space-y-8 py-6 lg:py-10">
+    <Container width="4xl" className="space-y-8 py-6 lg:py-10">
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.community}</h1>
         <p className="mt-1 text-muted">Contactos, cuenta para pagos, documentos e información útil.</p>
@@ -70,7 +70,7 @@ async function CommunityContent() {
       </section>
 
       {directory.bankAccount && (
-        <section aria-labelledby="pagos" className="max-w-2xl space-y-3">
+        <section aria-labelledby="pagos" className="space-y-3">
           <h2 id="pagos" className="text-lg font-semibold">
             Cuenta del condominio
           </h2>
@@ -79,7 +79,7 @@ async function CommunityContent() {
       )}
 
       {features.communityDocuments && directory.links.length > 0 && (
-        <section aria-labelledby="documentos" className="max-w-2xl space-y-3">
+        <section aria-labelledby="documentos" className="space-y-3">
           <h2 id="documentos" className="text-lg font-semibold">
             Documentos y formularios
           </h2>

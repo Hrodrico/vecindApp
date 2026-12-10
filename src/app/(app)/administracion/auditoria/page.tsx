@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 /** Auditoría: quién creó, cambió o borró qué y cuándo. Solo el super administrador. */
 export default function AuditPage({ searchParams }: PageProps<"/administracion/auditoria">) {
   return (
-    <Container className="max-w-4xl space-y-6 py-6 lg:py-10">
+    <Container width="4xl" className="space-y-6 py-6 lg:py-10">
       <header>
         <BackLink href={ADMIN_HREF} to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Auditoría</h1>

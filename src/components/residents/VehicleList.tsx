@@ -68,7 +68,7 @@ export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction
         <PlateField
           id={`plate-${unitId}`}
           name="plate"
-          label="Agregar patente"
+          label="Patente nueva"
           placeholder={foreign ? "AB123CD" : "BBCC-12"}
           error={addState.status === "error" ? addState.message : undefined}
           value={plate}

@@ -28,7 +28,7 @@ test.describe("auditoría", () => {
     await page.goto("/administracion/vecinos");
     await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(unit.label);
     await page.getByRole("link", { name: `Editar ${unit.label}`, exact: true }).click();
-    await page.getByLabel("Agregar patente").fill(shown);
+    await page.getByLabel("Patente nueva").fill(shown);
     await page.getByRole("button", { name: "Agregar patente" }).click();
     await page.getByRole("button", { name: `Quitar la patente ${shown}` }).click();
     await expect(page.getByRole("button", { name: `Quitar la patente ${shown}` })).toHaveCount(0);
