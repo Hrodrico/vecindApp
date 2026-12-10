@@ -89,7 +89,7 @@ src/components/
   residents/        NeighborDirectory, UnitPersonCard, PersonForm (con o sin vivienda), ConfirmForm, MovePersonForm, AssignPersonForm, VehicleList
   security/         PasskeyManager, TotpManager y usePasskeyCeremony (Seguridad del ingreso en Mi Perfil)
   staff/            StaffCard (cuenta de personal con su menú ⋮), SignInList y SignInText (último ingreso)
-  community/        ContactGroupList (grupos en columnas tipo mosaico, cada uno del alto de lo que trae; llamar, WhatsApp y correo como botones secundarios con ícono), BankAccountCard, LinkList (toda la página de Comunidad con el ancho completo de un listado, el mismo en cada sección, para que calcen)
+  community/        ContactGroupList (grupos en dos columnas tipo mosaico, cada uno del alto de lo que trae, repartidos con `splitColumns()` para que ambas terminen en la misma línea: el último de cada columna se estira; llamar, WhatsApp y correo como botones secundarios con ícono), BankAccountCard, LinkList (toda la página de Comunidad con el ancho completo de un listado, el mismo en cada sección, para que calcen)
   directory/        DirectoryEditor (grupos, contactos, cuenta, enlaces e información útil, según el acceso; cada fila con su botón de editar a la derecha, con el lápiz, que en el celular muestra solo el lápiz, y los de agregar con el más, bajo la lista) y DirectoryForm
   concierge/        useShiftEnding (avisa el fin del turno y recarga al llegar la hora), ShiftNotice (aviso si nadie se identificó), ShiftStartForm (nombre y PIN), PinField (el PIN en casillas grandes, con puntos y un ojo que lo muestra 5 segundos), ConciergeForm (RUT, nombre y apellido; con PIN, el reemplazo), ConciergeCard (para la gestión, con su menú ⋮) y ConciergeSettingsForm (largo del PIN y horarios de turno)
   visitors/         VisitorEntryForm, VisitorEntryList, IdScanner (QR y MRZ de la cédula), mrz-reader (OCR con tesseract.js) y las visitas frecuentes: FrequentVisitorForm, FrequentVisitorCard, FrequentVisitorBook y FrequentLimitForm
@@ -287,6 +287,24 @@ Estado revisado el 2026-12-04 (en código y en las cabeceras que responde Vercel
 - **SEO:** cada página con título propio y canonical; `site.url` con el dominio real antes de publicar.
 - **Contenido:** los datos de `demo.ts` son ficticios (correos `.invalid`) y solo existen en modo demo; no publicarlos como reales.
 - **Privacidad:** es una app privada de vecinos: `noindex`, sin datos personales en URLs ni logs.
+
+### Antes de cerrar una pantalla nueva
+
+Errores que la revisión de diseño por módulo (PR #73 a #84) encontró varias veces. Revisar cada punto al crear o cambiar una pantalla:
+
+1. **Botones:** siempre `buttonClass()`, nunca clases armadas a mano (había 19 secundarios sin el borde visible). "Cancelar" es secundario; quitar o borrar, `danger`. En el celular, todo lo que se toca mide al menos 44 px.
+2. **Ancho:** con la prop `width` de `Container`, nunca `max-w-*` en su `className` (16 páginas se veían más anchas de lo previsto). Dentro de una página, todas las secciones con el mismo ancho para que los bordes calcen; el texto largo con `max-w-prose`.
+3. **Grillas:** elementos del mismo tipo en tarjetas del mismo alto y ancho cuando la grilla tiene varias columnas (estacionamientos, muro, ocupación); el detalle que no cabe se corta con "…", no agranda la tarjeta. En una sola columna (celular), cada tarjeta mide lo que trae. Si las alturas varían mucho (contactos), mosaico con `columns-2`.
+4. **Filtros:** cada fila con su nombre delante ("Estado", "Dónde", "Área") y opciones que bajan de línea (`flex-wrap`), nunca una fila que se desliza escondiendo opciones.
+5. **Lo mismo, igual en todas partes:** un elemento repetido en una lista lleva siempre lo mismo (ej: "Ver más" en todas las tarjetas del muro, no solo en las cortadas); contadores con el mismo formato ("3 me gusta · 2 comentarios").
+6. **Sin repetir:** no repetir lo que ya está a la vista: el título en la portada, el nombre del condominio que ya está en el header, una etiqueta que repite el botón ("Patente nueva", no "Agregar patente"), un subtítulo igual al título.
+7. **Cada perfil lee textos para él:** revisar la pantalla con cada perfil que la ve. Un texto nunca le habla a quien lo menciona (a la caseta, "Conserjería lo usa para avisarte"), ni se saluda a una cuenta compartida ("Hola, Conserjería"); lo que el perfil no usa, no se muestra.
+8. **El texto dice lo que la app hace:** plazos, horarios y avisos coinciden con lo que ocurre de verdad (el borrado corre una vez por semana, no "cada noche"), sobre todo lo que se informa por ley.
+9. **Confirmaciones y menús:** quitar o borrar pide confirmar con `Alert` (`warning`), el botón de peligro aparte y "Cancelar" o "Mantener…" secundario. En el menú ⋮, las opciones `destructive` van en rojo y al final, separadas por una línea.
+10. **Lo diario primero:** el acceso más usado arriba (Visitas primero para la caseta; "Dentro del condominio (N)" bajo el título), los ocasionales en `PageTools` y lo que no exige atención discreto (estacionamientos libres en borde, ocupados rellenos).
+11. **Estados según el caso:** un texto de avance o un vacío cambia según el estado ("Aún sin novedades" solo si está abierta); `EmptyState size="compact"` dentro de tarjetas y con el ícono de lo que falta.
+12. **Al cambiar un texto visible**, buscar ese texto en `e2e/` y en los tests junto al componente, y reemplazar solo ese botón o campo: un reemplazo global cambió otro botón con el mismo nombre. Si el texto visible se acorta, el nombre accesible se mantiene (`sr-only` o `aria-label`) para que los tests y el lector de pantalla lo sigan encontrando.
+13. **Verificar con capturas** en celular y computador (también en pantalla ancha, 1900 px) y en modo oscuro, desde cada perfil que usa la pantalla, antes de abrir el PR.
 
 ## Convenciones de código
 

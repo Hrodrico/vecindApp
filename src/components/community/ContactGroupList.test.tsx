@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ContactGroup } from "@/types/content";
-import { ContactGroupList } from "./ContactGroupList";
+import { ContactGroupList, splitColumns } from "./ContactGroupList";
 
 const groups: ContactGroup[] = [
   {
@@ -40,5 +40,25 @@ describe("ContactGroupList", () => {
       "href",
       "mailto:comite@demo.invalid",
     );
+  });
+});
+
+describe("splitColumns", () => {
+  const person = (id: string) => ({ id, name: id, phone: "9 0000 0000" });
+  const big: ContactGroup = { id: "big", title: "Grande", contacts: ["a", "b", "c", "d"].map(person) };
+  const small = (id: string): ContactGroup => ({ id, title: id, phone: "9 0000 0000", contacts: [] });
+
+  it("deja un grupo grande solo y apila los chicos al lado, sin cambiar el orden", () => {
+    const columns = splitColumns([big, small("x"), small("y"), small("z")]);
+    expect(columns.map((column) => column.map((group) => group.id))).toEqual([["big"], ["x", "y", "z"]]);
+  });
+
+  it("con un solo grupo usa una columna", () => {
+    expect(splitColumns([big])).toEqual([[big]]);
+  });
+
+  it("reparte grupos parecidos por mitades", () => {
+    const columns = splitColumns(["a", "b", "c", "d"].map(small));
+    expect(columns.map((column) => column.length)).toEqual([2, 2]);
   });
 });
