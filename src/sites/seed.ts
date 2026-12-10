@@ -28,6 +28,20 @@ export function buildSeedSql(sites: Record<string, Site>): string {
         `  (${quote(m.title)}, ${quote(m.description)}, ${quote(m.category)}, ${quote(m.priority)}, ${quote(m.scope)}, ` +
         `${m.unitId ? quote(m.unitId) : "null"}, ${quote(m.reporterEmail)}, ${quote(m.status)}, ${m.assignee ? quote(m.assignee) : "null"})`,
     );
+    const sqlOrNull = (value: string | boolean | undefined) =>
+      value === undefined ? "null" : typeof value === "boolean" ? String(value) : quote(value);
+    // * La perdida la reporta el primer vecino de la casa: su nombre corto y su celular son el contacto.
+    const pets = (demo.pets ?? []).map((pet) => {
+      const owner = demo.residents.find((resident) => resident.unitId === pet.unitId);
+      const lost = pet.lostNote !== undefined;
+      return (
+        `  (${quote(pet.unitId)}, ${quote(pet.name)}, ${quote(pet.species)}, ${sqlOrNull(pet.speciesOther)}, ` +
+        `${sqlOrNull(pet.sex)}, ${sqlOrNull(pet.size)}, ${sqlOrNull(pet.color)}, ${sqlOrNull(pet.breed)}, ` +
+        `${pet.birthMonth ? `${quote(`${pet.birthMonth}-01`)}::date` : "null::date"}, ${sqlOrNull(pet.nationalRegistry)}, ` +
+        `${sqlOrNull(pet.chip)}, ${lost ? "now()" : "null::timestamptz"}, ${sqlOrNull(pet.lostNote)}, ` +
+        `${lost && owner ? quote(owner.name) : "null"})`
+      );
+    });
     const spots = config.parking.spots.map(
       (spot, index) => `  (${c}, ${quote(spot.id)}, ${quote(spot.label)}, ${spot.accessible ?? false}, ${index})`,
     );
@@ -71,6 +85,17 @@ export function buildSeedSql(sites: Record<string, Site>): string {
             ") as m (title, description, category, priority, scope, unit_code, email, status, assignee)",
             `left join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
             `join public.people p on p.community_id = ${c} and p.email = m.email;`,
+            "",
+          ]
+        : []),
+      ...(pets.length
+        ? [
+            "insert into public.pets (community_id, unit_id, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, lost_at, lost_note, lost_contact_name)",
+            `select ${c}, u.id, m.name, m.species, m.species_other, m.sex, m.size, m.color, m.breed, m.birth_month, m.national_registry, m.chip, m.lost_at, m.lost_note, m.lost_contact_name`,
+            "from (values",
+            `${pets.join(",\n")}`,
+            ") as m (unit_code, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, lost_at, lost_note, lost_contact_name)",
+            `join public.units u on u.community_id = ${c} and u.code = m.unit_code;`,
             "",
           ]
         : []),

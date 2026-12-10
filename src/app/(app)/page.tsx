@@ -11,6 +11,8 @@ import {
   getEnabledFeatures,
   getFrequentVisitors,
   getParkingReservations,
+  getLostPets,
+  getUnits,
   getUpcomingEvents,
   getVisitorEntries,
 } from "@/lib/data";
@@ -27,6 +29,10 @@ import { BadgeIcon, ChevronRightIcon, ParkingIcon, WrenchIcon } from "@/componen
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { Alert } from "@/components/ui/Alert";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
+import { LostPetNotice } from "@/components/pets/LostPetNotice";
+import { DISMISSED_LOST_PETS_COOKIE } from "@/lib/pets";
+import { dismissLostPetAction } from "./mascotas/actions";
+import { lostPetItem } from "./mascotas/view";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
@@ -97,6 +103,12 @@ async function HomeContent() {
         (event) => !dismissed.includes(event.id),
       )
     : [];
+  // * Mascotas perdidas: cada persona cierra con la X las que no le interesan (la campana sigue llevando a la ficha).
+  const hiddenLost = ((await cookies()).get(DISMISSED_LOST_PETS_COOKIE)?.value ?? "").split(",");
+  const lostPets = modules.pets
+    ? (await getLostPets()).filter((pet) => !hiddenLost.includes(pet.id) && pet.unitId !== unit?.id)
+    : [];
+  const lostUnits = lostPets.length ? await getUnits() : [];
   const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
   /**
    * * La cuenta de la caseta es compartida: no se le dice "Hola, Conserjería". Saluda al conserje de turno, si lo hay,
@@ -153,6 +165,10 @@ async function HomeContent() {
           event={upcomingEventItem(event, now)}
           dismissAction={dismissUpcomingEventAction}
         />
+      ))}
+
+      {lostPets.map((pet) => (
+        <LostPetNotice key={pet.id} pet={lostPetItem(pet, lostUnits, now)} dismissAction={dismissLostPetAction} />
       ))}
 
       {alerts && <StayAlert {...alerts} hint="Revísalas en Visitas." />}

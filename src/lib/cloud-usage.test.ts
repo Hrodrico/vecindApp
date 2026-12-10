@@ -6,16 +6,19 @@ const limits = { databaseBytes: 500_000_000, storageBytes: 1_000_000_000 };
 describe("cloudMeters", () => {
   it("compara la base y las fotos con su límite", () => {
     const [database, photos] = cloudMeters(
-      { databaseBytes: 50_000_000, wallBytes: 600_000_000, maintenanceBytes: 200_000_000 },
+      { databaseBytes: 50_000_000, wallBytes: 600_000_000, maintenanceBytes: 150_000_000, petsBytes: 50_000_000 },
       limits,
     );
     expect(database).toMatchObject({ label: "Base de datos", percent: 10, warning: false });
     expect(photos).toMatchObject({ label: "Fotos", usedBytes: 800_000_000, percent: 80, warning: true });
-    expect(photos.detail).toBe("Muro: 600 MB · Mantención: 200 MB");
+    expect(photos.detail).toBe("Muro: 600 MB · Mantención: 150 MB · Mascotas: 50 MB");
   });
 
   it("avisa desde el 80 %", () => {
-    const [database] = cloudMeters({ databaseBytes: 399_000_000, wallBytes: 0, maintenanceBytes: 0 }, limits);
+    const [database] = cloudMeters(
+      { databaseBytes: 399_000_000, wallBytes: 0, maintenanceBytes: 0, petsBytes: 0 },
+      limits,
+    );
     expect(database.warning).toBe(false);
   });
 });

@@ -25,7 +25,8 @@ import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
  * con viviendas, personas, perfiles y fechas por su nombre y no por su id.
  */
 
-export type AuditArea = "residents" | "parking" | "visitors" | "wall" | "community" | "concierges" | "settings";
+export type AuditArea =
+  "residents" | "parking" | "visitors" | "wall" | "pets" | "community" | "concierges" | "settings";
 
 /** `slug`: cómo va en la URL (?area=vecinos), en español como las rutas. */
 export const auditAreas: Record<AuditArea, { slug: string; label: string; tables: string[] }> = {
@@ -45,6 +46,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
     label: "Muro",
     tables: ["wall_posts", "wall_photos", "wall_comments", "wall_tags", "upcoming_events"],
   },
+  pets: { slug: "mascotas", label: "Mascotas", tables: ["pets", "pet_photos"] },
   community: {
     slug: "comunidad",
     label: "Comunidad",
@@ -108,6 +110,8 @@ const nouns: Record<string, string> = {
   wall_comments: "un comentario",
   wall_tags: "la etiqueta",
   upcoming_events: "el próximo evento",
+  pets: "la mascota",
+  pet_photos: "una foto de mascota",
   directory_groups: "un grupo del directorio",
   directory_contacts: "el contacto",
   directory_bank_accounts: "la cuenta bancaria",

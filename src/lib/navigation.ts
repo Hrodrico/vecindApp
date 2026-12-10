@@ -1,7 +1,7 @@
 import type { ModuleKey, SiteConfig } from "@/types/site";
 
 /** Ícono de cada destino; el componente de navegación lo traduce a un SVG. */
-export type NavIcon = "home" | "parking" | "wall" | "visitors" | "community" | "maintenance" | "settings";
+export type NavIcon = "home" | "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "settings";
 
 export type NavItem = {
   href: string;
@@ -18,6 +18,7 @@ export const moduleHrefs: Record<ModuleKey, string> = {
   visitors: "/visitas",
   community: "/comunidad",
   maintenance: "/solicitudes",
+  pets: "/mascotas",
 };
 
 const moduleIcons: Record<ModuleKey, NavIcon> = {
@@ -26,6 +27,7 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   visitors: "visitors",
   community: "community",
   maintenance: "maintenance",
+  pets: "pets",
 };
 
 /**
@@ -36,8 +38,8 @@ const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
   parking: "Estacionar",
 };
 
-// * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, solicitudes y comunidad).
-const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "maintenance", "community"];
+// * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, solicitudes, comunidad y mascotas).
+const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "maintenance", "community", "pets"];
 
 export const ADMIN_HREF = "/administracion";
 
@@ -65,6 +67,9 @@ export const PARKING_OCCUPANCY_HREF = "/estacionamientos/ocupacion";
 /** Conserjes de la caseta (gestión) y la pantalla del turno (cuenta de conserjería). */
 export const CONCIERGES_HREF = "/administracion/conserjes";
 export const CONCIERGE_SHIFT_HREF = "/turno";
+
+/** Ficha de una mascota del censo (también la de una perdida, que ve todo el condominio). */
+export const petHref = (id: string) => `${moduleHrefs.pets}/${id}`;
 
 /**
  * Destinos de la navegación principal: el inicio, los módulos indicados en `modules` y, para

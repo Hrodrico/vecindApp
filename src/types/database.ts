@@ -79,14 +79,14 @@ isOneToOne: true
                   ]
                 },"community_settings": {
                   Row: {
-                    "audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"pet_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"pet_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"pet_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -467,14 +467,14 @@ isOneToOne: false
                   ]
                 },"notification_settings": {
                   Row: {
-                    "community_id": string,"person_id": string,"updated_at": string,"wall": boolean
+                    "community_id": string,"person_id": string,"pets": boolean,"updated_at": string,"wall": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"person_id": string,"updated_at"?: string,"wall"?: boolean
+                    "community_id": string,"person_id": string,"pets"?: boolean,"updated_at"?: string,"wall"?: boolean
                   }
                   Update: {
-                    "community_id"?: string,"person_id"?: string,"updated_at"?: string,"wall"?: boolean
+                    "community_id"?: string,"person_id"?: string,"pets"?: boolean,"updated_at"?: string,"wall"?: boolean
                   }
                   Relationships: [
                     {
@@ -607,6 +607,52 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "communities"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_photos": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"pet_id": string,"sort_order": number,"storage_path": string,"thumb_path": string | null,"updated_at": string,"updated_by": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"pet_id": string,"sort_order"?: number,"storage_path": string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"pet_id"?: string,"sort_order"?: number,"storage_path"?: string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_photos_pet_id_fkey"
+      columns: ["pet_id"]
+isOneToOne: false
+      referencedRelation: "pets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pets": {
+                  Row: {
+                    "active": boolean,"birth_month": string | null,"breed": string | null,"chip": string | null,"color": string | null,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"id": string,"last_vaccine_on": string | null,"lost_at": string | null,"lost_contact_name": string | null,"lost_contact_phone": string | null,"lost_note": string | null,"name": string,"national_registry": boolean | null,"sex": string | null,"size": string | null,"species": string,"species_other": string | null,"unit_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"birth_month"?: string | null,"breed"?: string | null,"chip"?: string | null,"color"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"id"?: string,"last_vaccine_on"?: string | null,"lost_at"?: string | null,"lost_contact_name"?: string | null,"lost_contact_phone"?: string | null,"lost_note"?: string | null,"name": string,"national_registry"?: boolean | null,"sex"?: string | null,"size"?: string | null,"species": string,"species_other"?: string | null,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"birth_month"?: string | null,"breed"?: string | null,"chip"?: string | null,"color"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"id"?: string,"last_vaccine_on"?: string | null,"lost_at"?: string | null,"lost_contact_name"?: string | null,"lost_contact_phone"?: string | null,"lost_note"?: string | null,"name"?: string,"national_registry"?: boolean | null,"sex"?: string | null,"size"?: string | null,"species"?: string,"species_other"?: string | null,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pets_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pets_community_id_unit_id_fkey"
+      columns: ["community_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["community_id","id"]
     }
                   ]
                 },"unit_members": {
@@ -925,7 +971,7 @@ isOneToOne: false
                            },
 "cloud_usage":
 { Args: Record<PropertyKey, never>; Returns: {
-              "database_bytes": number,"maintenance_bytes": number,"wall_bytes": number
+              "database_bytes": number,"maintenance_bytes": number,"pets_bytes": number,"wall_bytes": number
             }[]
                            },
 "committee_edits_vehicles":
@@ -1027,6 +1073,9 @@ isOneToOne: false
               "email": string,"name": string
             }[]
                            },
+"mark_pet_found":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "move_directory_contact":
 { Args: { "p_id": string,"p_offset": number }; Returns: undefined
                            },
@@ -1083,6 +1132,9 @@ isOneToOne: false
 "purge_old_parking_reservations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"purge_old_pets":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "purge_old_visitor_entries":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1103,6 +1155,9 @@ isOneToOne: false
                            },
 "reorder_wall_photos":
 { Args: { "p_photo_ids": (string)[],"p_post_id": string }; Returns: undefined
+                           },
+"report_lost_pet":
+{ Args: { "p_id": string,"p_note"?: string }; Returns: undefined
                            },
 "request_frequent_visitor":
 { Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_plates"?: (string)[],"p_relation"?: Database["public"]['Enums']["frequent_visitor_relation"],"p_rut": string,"p_unit_id": string }; Returns: string
@@ -1135,6 +1190,9 @@ isOneToOne: false
                            },
 "set_concierge_settings":
 { Args: { "p_pin_length": number,"p_shift_times": (string)[] }; Returns: undefined
+                           },
+"set_own_pet_notifications":
+{ Args: { "p_enabled": boolean }; Returns: undefined
                            },
 "set_own_wall_notifications":
 { Args: { "p_enabled": boolean }; Returns: undefined

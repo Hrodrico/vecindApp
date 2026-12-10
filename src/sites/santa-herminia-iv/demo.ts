@@ -146,6 +146,51 @@ export const maintenance: Site["demo"]["maintenance"] = [
   },
 ];
 
+/**
+ * * Mascotas ficticias: varias por casa (dos perros, tres gatos) y una perdida, para ver el aviso en el inicio.
+ * * Chips inventados de 15 dígitos.
+ */
+export const pets: Site["demo"]["pets"] = [
+  {
+    unitId: "casa-4",
+    name: "Rocco",
+    species: "dog",
+    sex: "male",
+    size: "large",
+    color: "Negro",
+    breed: "Labrador",
+    birthMonth: "2021-03",
+    nationalRegistry: true,
+    chip: "900000000000001",
+  },
+  {
+    unitId: "casa-4",
+    name: "Kira",
+    species: "dog",
+    sex: "female",
+    size: "small",
+    color: "Café con blanco",
+    birthMonth: "2023-08",
+  },
+  { unitId: "casa-6", name: "Michi", species: "cat", sex: "female", color: "Gris atigrado", birthMonth: "2020-01" },
+  { unitId: "casa-6", name: "Tom", species: "cat", sex: "male", color: "Naranjo" },
+  { unitId: "casa-6", name: "Nieve", species: "cat", sex: "female", color: "Blanca", birthMonth: "2024-05" },
+  {
+    unitId: "casa-9",
+    name: "Canela",
+    species: "dog",
+    sex: "female",
+    size: "medium",
+    color: "Canela, collar rojo",
+    breed: "Mestiza",
+    birthMonth: "2022-11",
+    nationalRegistry: true,
+    chip: "900000000000002",
+    lostNote: "Se escapó por el portón de visitas en la mañana.",
+  },
+  { unitId: "casa-12", name: "Bugs", species: "rabbit", color: "Blanco con orejas grises" },
+];
+
 /** Conserjes ficticios de la caseta (conserje de turno): RUT válidos pero inventados. */
 export const concierges: Site["demo"]["concierges"] = [
   { rut: "15000001-7", firstName: "Conserje", lastName: "Demo Uno" },

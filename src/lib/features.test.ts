@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isContractedToggle, isOptInToggle, resolveToggles, togglePermission, visibleModules } from "./features";
 
 const contracted = {
-  modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
+  modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true },
   features: {
     communityDocuments: true,
     communityInfo: false,
@@ -27,7 +27,7 @@ const contracted = {
 describe("resolveToggles", () => {
   it("enciende lo contratado que nadie apagó", () => {
     expect(resolveToggles(contracted, [])).toEqual({
-      modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
+      modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true },
       features: {
         communityDocuments: true,
         communityInfo: false,
@@ -137,7 +137,7 @@ describe("secciones que parten apagadas", () => {
 
 describe("secciones sin módulo", () => {
   it("no se apagan con ningún módulo y parten apagadas", () => {
-    const allOff = ["parking", "wall", "visitors", "community", "maintenance"];
+    const allOff = ["parking", "wall", "visitors", "community", "maintenance", "pets"];
     expect(resolveToggles(contracted, allOff, ["committeeVehicles"]).features.committeeVehicles).toBe(true);
     expect(resolveToggles(contracted, []).features.committeeVehicles).toBe(false);
     expect(isContractedToggle(contracted, "committeeVehicles")).toBe(true);
@@ -163,7 +163,10 @@ describe("isContractedToggle", () => {
     expect(isContractedToggle(contracted, "communityInfo")).toBe(false);
     expect(
       isContractedToggle(
-        { ...contracted, modules: { parking: true, wall: true, visitors: true, community: false, maintenance: false } },
+        {
+          ...contracted,
+          modules: { parking: true, wall: true, visitors: true, community: false, maintenance: false, pets: false },
+        },
         "communityDocuments",
       ),
     ).toBe(false);
@@ -184,9 +187,11 @@ describe("visibleModules", () => {
       visitors: true,
       community: true,
       maintenance: false,
+      // * El censo de mascotas sí le sirve a la caseta (ej: una mascota perdida o que se escapó).
+      pets: true,
     });
     const on = resolveToggles(contracted, [], ["conciergeWall", "conciergeMaintenance"]);
-    expect(visibleModules("concierge", on)).toMatchObject({ wall: true, maintenance: true });
+    expect(visibleModules("concierge", on)).toMatchObject({ wall: true, maintenance: true, pets: true });
   });
 
   it("al resto le muestra los módulos encendidos", () => {

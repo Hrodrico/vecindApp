@@ -16,6 +16,7 @@ const context: NotificationContext = {
   hrefs: {
     maintenance: (id) => `/solicitudes/mantencion/${id}`,
     wallPost: (id) => `/muro/${id}`,
+    pet: (id) => `/mascotas/${id}`,
     frequentReview: "/administracion/visitas-frecuentes",
     frequentVisitors: "/visitas/frecuentes",
     parking: "/estacionamientos",
@@ -109,6 +110,16 @@ describe("notificationView", () => {
     expect(view.title).toBe("Nuevo en el muro: Navidad");
     expect(view.body).not.toContain("Soto");
     expect(view.href).toBe("/muro/p1");
+  });
+
+  it("una mascota perdida lleva a su ficha, con la especie y la casa", () => {
+    const view = notificationView(
+      { kind: "pet-lost", petId: "m1", name: "Luna", species: "dog", unitLabel: "Casa 3" },
+      context,
+    );
+    expect(view.title).toBe("Se perdió Luna");
+    expect(view.body).toBe("Perro de la Casa 3. Toca para ver su foto y a quién avisar.");
+    expect(view.href).toBe("/mascotas/m1");
   });
 
   it("un cambio de contacto no enlaza si el perfil no tiene dónde verlo", () => {

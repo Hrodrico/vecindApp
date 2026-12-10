@@ -1,0 +1,152 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { site } from "@/lib/site";
+import { getPet, getUnits } from "@/lib/data";
+import { petAccess, petSummary } from "@/lib/pets";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
+import { Container } from "@/components/layout/Container";
+import { ConfirmForm } from "@/components/residents/ConfirmForm";
+import { LostPetForm } from "@/components/pets/LostPetForm";
+import { LostPetNotice } from "@/components/pets/LostPetNotice";
+import { ActionForm } from "@/components/ui/ActionForm";
+import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
+import { Alert } from "@/components/ui/Alert";
+import { BackLink } from "@/components/ui/BackLink";
+import { buttonClass } from "@/components/ui/button-styles";
+import { ImageGallery } from "@/components/ui/ImageGallery";
+import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
+import { deactivatePetAction, markPetFoundAction, reportLostPetAction } from "../actions";
+import { PETS_HREF, lostPetItem, petDetails, petEditHref, petImages, petViewer, unitLabelOf } from "../view";
+
+// * Sin el nombre de la mascota: el metadato se genera sin sesión y la ficha es privada.
+export const metadata: Metadata = {
+  title: site.labels.pets,
+};
+
+/**
+ * ! Con Cache Components, una ruta dinámica necesita al menos un parámetro conocido para prerenderizar su
+ * ! esqueleto. Las fichas son privadas y se leen con la sesión en streaming: este id no existe.
+ */
+export function generateStaticParams() {
+  return [{ id: "_" }];
+}
+
+/** Ficha de una mascota: fotos, datos y, si está perdida, a quién avisar. */
+export default function PetPage({ params }: PageProps<"/mascotas/[id]">) {
+  if (!site.modules.pets) notFound();
+  return (
+    <Container width="3xl" className="space-y-4 py-6 lg:py-10">
+      <BackLink href={PETS_HREF} to={site.labels.pets} />
+      <Suspense fallback={<PetSkeleton />}>
+        <PetContent params={params} />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params">) {
+  const [{ id }, session, now, modules] = await Promise.all([params, getSession(), getNow(), getVisibleModules()]);
+  if (!modules.pets) notFound();
+  const [pet, units] = await Promise.all([getPet(id), getUnits()]);
+  if (!pet) notFound();
+  const access = petAccess(petViewer(session), pet);
+  if (!access.view) notFound();
+  const livesThere = session.units.some((unit) => unit.id === pet.unitId);
+
+  const actions: MenuAction[] = [];
+  if (access.manage && pet.active)
+    actions.push({ id: "editar", label: "Editar datos y fotos", href: petEditHref(pet.id) });
+  if (access.report)
+    actions.push({
+      // * Otro id al cambiar de estado: con el éxito, el panel abierto se cierra.
+      id: pet.lostAt ? "actualizar-aviso" : "perdida",
+      label: pet.lostAt ? "Actualizar aviso de perdida" : "Reportar perdida",
+      panel: (
+        <LostPetForm
+          petId={pet.id}
+          name={pet.name}
+          note={pet.lostAt ? (pet.lostNote ?? "") : undefined}
+          sharesContact={livesThere}
+          action={reportLostPetAction}
+        />
+      ),
+    });
+  if (access.manage && pet.active)
+    actions.push({
+      id: "baja",
+      label: "Dar de baja",
+      destructive: true,
+      panel: (
+        <ConfirmForm
+          action={deactivatePetAction}
+          fields={{ petId: pet.id }}
+          title={`¿Dar de baja a ${pet.name}?`}
+          text="Sale del censo (ej: murió o ya no vive aquí). Su ficha y sus fotos se borran pasado el plazo de conservación."
+          button="Dar de baja"
+        />
+      ),
+    });
+
+  return (
+    <article aria-labelledby="mascota" className="relative space-y-5">
+      <header className="space-y-1 pr-12">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 id="mascota" className="text-2xl font-bold tracking-tight lg:text-3xl">
+            {pet.name}
+          </h1>
+          {pet.lostAt && (
+            <span className="rounded-full bg-danger px-2.5 py-0.5 text-sm font-semibold text-danger-foreground">
+              Perdida
+            </span>
+          )}
+        </div>
+        <p className="text-muted">
+          {petSummary(pet, now)} · {unitLabelOf(units, pet.unitId)}
+        </p>
+      </header>
+      <ActionMenu label={`Opciones de ${pet.name}`} actions={actions} className="absolute top-0 right-0" />
+
+      {!pet.active && (
+        <Alert severity="info" role="status">
+          {pet.name} fue dada de baja: ya no está en el censo.
+        </Alert>
+      )}
+
+      {pet.lostAt && (
+        <div className="space-y-3">
+          <LostPetNotice pet={lostPetItem(pet, units, now)} />
+          {access.report && (
+            <ActionForm action={markPetFoundAction}>
+              <input type="hidden" name="petId" value={pet.id} />
+              <button type="submit" className={`${buttonClass("primary")} w-full sm:w-auto`}>
+                Marcar como encontrada
+              </button>
+            </ActionForm>
+          )}
+        </div>
+      )}
+
+      {pet.photos.length > 0 && <ImageGallery images={petImages(pet)} label={`Fotos de ${pet.name}`} />}
+
+      <dl className="grid gap-x-6 gap-y-3 rounded-2xl border border-border p-4 sm:grid-cols-2">
+        {petDetails(pet, now).map((item) => (
+          <div key={item.label}>
+            <dt className="text-sm text-muted">{item.label}</dt>
+            <dd className={item.label === "Chip" ? "font-mono" : "font-semibold"}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </article>
+  );
+}
+
+function PetSkeleton() {
+  return (
+    <SkeletonPage>
+      <Skeleton className="h-9 w-48" />
+      <Skeleton className="aspect-video w-full rounded-2xl" />
+      <Skeleton className="h-32 w-full rounded-2xl" />
+    </SkeletonPage>
+  );
+}

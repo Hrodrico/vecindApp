@@ -1,4 +1,5 @@
 import { statusLabels } from "@/lib/maintenance";
+import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
 import { shortName } from "@/lib/wall";
 import type { AppNotification, NotificationData } from "@/types/content";
@@ -18,6 +19,7 @@ export type NotificationContext = {
   hrefs: {
     maintenance: (requestId: string) => string;
     wallPost: (postId: string) => string;
+    pet: (petId: string) => string;
     frequentReview: string;
     frequentVisitors: string;
     parking: string;
@@ -141,6 +143,15 @@ export function notificationView(notification: NotificationData, context: Notifi
         body: "Se registró en la caseta y ya está trabajando. Apruébalo o recházalo.",
         href: hrefs.concierges,
       };
+    case "pet-lost":
+      return {
+        title: `Se perdió ${notification.name}`,
+        body: join(
+          [petSpeciesLabels[notification.species], notification.unitLabel].filter(Boolean).join(" de la "),
+          "Toca para ver su foto y a quién avisar",
+        ),
+        href: hrefs.pet(notification.petId),
+      };
   }
 }
 
@@ -213,4 +224,5 @@ const knownKinds = new Set<string>([
   "wall-post",
   "cloud-usage",
   "concierge-pending",
+  "pet-lost",
 ] satisfies NotificationData["kind"][]);

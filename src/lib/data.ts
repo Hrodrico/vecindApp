@@ -56,6 +56,7 @@ import type {
   AuditQuery,
   ChangeResult,
   ConciergeShiftResult,
+  DataStore,
   FrequentVisitorActor,
   FrequentVisitorQuery,
   MaintenanceQuery,
@@ -82,6 +83,7 @@ export type {
   AuditQuery,
   ChangeResult,
   ConciergeShiftResult,
+  DataStore,
   FrequentVisitorActor,
   FrequentVisitorQuery,
   MaintenanceQuery,
@@ -757,3 +759,23 @@ export function getUnidentifiedConciergeActions(days: number): Promise<number> {
 
 export { demoDefaultResident, demoResidentByUnit, demoStaffMember } from "./store/memory";
 export { resetMemoryStore as resetStoreForTests } from "./store/memory";
+
+/**
+ * * Censo de mascotas: la vivienda ve y mantiene las suyas; el personal, el censo completo; y todo el condominio,
+ * * las perdidas. Con Supabase lo decide RLS; las páginas igual filtran con `canViewPet()`.
+ */
+export const getPets: DataStore["getPets"] = (query) => store.getPets(query);
+export const getPet: DataStore["getPet"] = (id) => store.getPet(id);
+export const getLostPets: DataStore["getLostPets"] = () => store.getLostPets();
+export const createPet: DataStore["createPet"] = (unitId, input) => store.createPet(unitId, input);
+export const updatePet: DataStore["updatePet"] = (id, input) => store.updatePet(id, input);
+export const addPetPhoto: DataStore["addPetPhoto"] = (petId, photo) => store.addPetPhoto(petId, photo);
+export const deletePetPhoto: DataStore["deletePetPhoto"] = (petId, photoId) => store.deletePetPhoto(petId, photoId);
+export const getPetPhoto: DataStore["getPetPhoto"] = (photoId, thumb) => store.getPetPhoto(photoId, thumb);
+export const setPetActive: DataStore["setPetActive"] = (id, active) => store.setPetActive(id, active);
+export const reportLostPet: DataStore["reportLostPet"] = (id, note, reporter) =>
+  store.reportLostPet(id, note, reporter);
+export const markPetFound: DataStore["markPetFound"] = (id) => store.markPetFound(id);
+export const getPetNotifications: DataStore["getPetNotifications"] = (personId) => store.getPetNotifications(personId);
+export const setPetNotifications: DataStore["setPetNotifications"] = (personId, enabled) =>
+  store.setPetNotifications(personId, enabled);

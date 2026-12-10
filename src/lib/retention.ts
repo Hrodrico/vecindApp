@@ -18,12 +18,15 @@ export const DEFAULT_AUDIT_MONTHS = 24;
 export const DEFAULT_INACTIVE_PEOPLE_MONTHS = 24;
 /** Las fotos son lo que más espacio ocupa (Storage del plan gratis: 1 GB). */
 export const DEFAULT_MAINTENANCE_PHOTOS_MONTHS = 12;
+/** Mascotas dadas de baja (murió o se fue): con sus fotos. */
+export const DEFAULT_PETS_MONTHS = 12;
 
 export const retentionKeys: RetentionKey[] = [
   "visitors",
   "frequentVisitors",
   "reservations",
   "maintenancePhotos",
+  "pets",
   "inactivePeople",
   "audit",
   "notifications",
@@ -48,6 +51,10 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
     label: "Fotos de solicitudes cerradas",
     description:
       "Fotos de las solicitudes de mantención resueltas o descartadas. La solicitud y su historial se conservan; las fotos del muro no se borran.",
+  },
+  pets: {
+    label: "Mascotas dadas de baja",
+    description: "Pasado el plazo se borran la ficha y las fotos de la mascota que murió o se fue del condominio.",
   },
   inactivePeople: {
     label: "Personas dadas de baja",
@@ -77,6 +84,7 @@ export const defaultRetention = (): RetentionSettings => ({
   inactivePeople: DEFAULT_INACTIVE_PEOPLE_MONTHS,
   maintenancePhotos: DEFAULT_MAINTENANCE_PHOTOS_MONTHS,
   notifications: DEFAULT_NOTIFICATION_MONTHS,
+  pets: DEFAULT_PETS_MONTHS,
 });
 
 export const isRetentionOption = (key: RetentionKey, months: number): boolean => retentionOptions(key).includes(months);

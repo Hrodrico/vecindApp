@@ -13,6 +13,7 @@ import {
   FREQUENT_REVIEW_HREF,
   FREQUENT_VISITORS_HREF,
   moduleHrefs,
+  petHref,
   PROFILE_HREF,
 } from "@/lib/navigation";
 import { can } from "@/lib/roles";
@@ -32,6 +33,7 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
     hrefs: {
       maintenance: maintenanceHref,
       wallPost: wallPostHref,
+      pet: petHref,
       frequentReview: FREQUENT_REVIEW_HREF,
       frequentVisitors: FREQUENT_VISITORS_HREF,
       parking: moduleHrefs.parking,

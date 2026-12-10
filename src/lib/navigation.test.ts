@@ -4,13 +4,14 @@ import { buildNavigation, isActiveHref, splitNavigation, type NavItem } from "./
 describe("buildNavigation", () => {
   it("incluye el inicio y los módulos activos con su etiqueta", () => {
     const items = buildNavigation({
-      modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true },
+      modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true },
       labels: {
         parking: "Parking visitas",
         wall: "Muro",
         visitors: "Visitas",
         community: "Vecinos",
         maintenance: "Mantención",
+        pets: "Mascotas",
       },
     });
     expect(items.map((item) => item.label)).toEqual([
@@ -20,18 +21,20 @@ describe("buildNavigation", () => {
       "Muro",
       "Mantención",
       "Vecinos",
+      "Mascotas",
     ]);
   });
 
   it("omite los módulos desactivados", () => {
     const items = buildNavigation({
-      modules: { parking: false, wall: false, visitors: false, community: false, maintenance: false },
+      modules: { parking: false, wall: false, visitors: false, community: false, maintenance: false, pets: false },
       labels: {
         parking: "Parking",
         wall: "Muro",
         visitors: "Visitas",
         community: "Comunidad",
         maintenance: "Mantención",
+        pets: "Mascotas",
       },
     });
     expect(items.map((item) => item.href)).toEqual(["/"]);
@@ -39,13 +42,14 @@ describe("buildNavigation", () => {
 
   it("agrega la administración solo cuando se pide", () => {
     const config = {
-      modules: { parking: true, wall: false, visitors: false, community: false, maintenance: false },
+      modules: { parking: true, wall: false, visitors: false, community: false, maintenance: false, pets: false },
       labels: {
         parking: "Parking",
         wall: "Muro",
         visitors: "Visitas",
         community: "Comunidad",
         maintenance: "Mantención",
+        pets: "Mascotas",
       },
     };
     expect(buildNavigation(config).map((item) => item.href)).not.toContain("/administracion");
@@ -56,13 +60,14 @@ describe("buildNavigation", () => {
 describe("buildNavigation con destinos por perfil", () => {
   it("lleva un módulo a otro destino sin cambiar su nombre", () => {
     const config = {
-      modules: { parking: true, wall: false, visitors: false, community: false, maintenance: false },
+      modules: { parking: true, wall: false, visitors: false, community: false, maintenance: false, pets: false },
       labels: {
         parking: "Parking",
         wall: "Muro",
         visitors: "Visitas",
         community: "Comunidad",
         maintenance: "Mantención",
+        pets: "Mascotas",
       },
     };
     const items = buildNavigation(config, { hrefs: { parking: "/estacionamientos/ocupacion" } });
@@ -101,13 +106,14 @@ describe("splitNavigation", () => {
 describe("nombres cortos", () => {
   it("estacionamientos tiene un nombre corto para la pestaña del celular", () => {
     const items = buildNavigation({
-      modules: { parking: true, wall: true, visitors: false, community: false, maintenance: false },
+      modules: { parking: true, wall: true, visitors: false, community: false, maintenance: false, pets: false },
       labels: {
         parking: "Estacionamientos",
         wall: "Muro",
         visitors: "Visitas",
         community: "Comunidad",
         maintenance: "Solicitudes",
+        pets: "Mascotas",
       },
     });
     expect(items.find((item) => item.icon === "parking")).toMatchObject({
