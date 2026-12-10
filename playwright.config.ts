@@ -42,6 +42,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  /**
+   * * En CI, Playwright usa por defecto la mitad de los núcleos (1 en el runner de 2 núcleos). Los tests
+   * * esperan sobre todo al servidor y al navegador, así que 3 aprovechan mejor la máquina.
+   */
+  workers: process.env.CI ? 3 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   // * Contra Supabase, solo los flujos críticos: equilibrio entre cobertura y duración del CI.
   grep: supabase ? new RegExp(CRITICAL) : undefined,

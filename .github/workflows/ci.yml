@@ -31,7 +31,7 @@ jobs:
       - run: npm test
 
   e2e:
-    name: Build y E2E (${{ matrix.site }})
+    name: Build y E2E (${{ matrix.site }}, ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -39,6 +39,8 @@ jobs:
       matrix:
         # Un condominio por carpeta de src/sites.
         site: [santa-herminia-iv]
+        # * Los E2E demo en 2 partes paralelas (shard): cada una con su build y su servidor, con su propia memoria.
+        shard: [1, 2]
     env:
       SITE_ID: ${{ matrix.site }}
       # Set completo en modo demo (datos en memoria); los flujos críticos además corren contra Supabase (e2e-supabase).
@@ -50,13 +52,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # * Caché de compilación de Next.js: el build reutiliza lo que no cambió.
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ matrix.site }}-demo-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', '*.ts', '*.mjs') }}
+          restore-keys: nextjs-${{ runner.os }}-${{ matrix.site }}-demo-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
+      # ! Sin caché de los navegadores: con ella, instalar las dependencias del sistema (apt) tarda lo mismo.
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.site }}
+          name: playwright-report-${{ matrix.site }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 
@@ -93,6 +102,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # ! Sin caché de los navegadores: con ella, instalar las dependencias del sistema (apt) tarda lo mismo.
       - run: npx playwright install --with-deps chromium
       - name: Esperar a Supabase y exponer su URL y key
         # ! No basta con que `supabase status` responda: con Postgres arriba responde aunque la API y Auth
@@ -106,6 +116,12 @@ jobs:
           supabase status -o env > supabase.env
           grep -q '^API_URL=' supabase.env || { echo "Supabase no quedó listo (ver el log de arriba)."; exit 1; }
           grep -E '^(API_URL|PUBLISHABLE_KEY)=' supabase.env | sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/' | tr -d '"' >> "$GITHUB_ENV"
+      # * Caché de compilación de Next.js: el build reutiliza lo que no cambió.
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ matrix.site }}-supabase-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', '*.ts', '*.mjs') }}
+          restore-keys: nextjs-${{ runner.os }}-${{ matrix.site }}-supabase-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
