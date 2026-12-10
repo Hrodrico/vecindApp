@@ -24,7 +24,7 @@ export default function CommunityPage() {
   if (!site.modules.community) notFound();
 
   return (
-    <Container width="4xl" className="space-y-8 py-6 lg:py-10">
+    <Container className="space-y-8 py-6 lg:py-10">
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.community}</h1>
         <p className="mt-1 text-muted">Contactos, cuenta para pagos, documentos e información útil.</p>
