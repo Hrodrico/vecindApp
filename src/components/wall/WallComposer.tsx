@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { appendPhoto, compressPhoto } from "@/lib/image-compress";
 import type { WallRules } from "@/types/site";
-import { FormatHint } from "./FormatHint";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -139,20 +139,17 @@ export function WallComposer({
           </Select>
         </div>
       </div>
-      <div>
-        <label htmlFor="post-body" className={labelClass}>
-          Texto <span className="font-normal text-muted">(opcional)</span>
-        </label>
-        <textarea
-          id="post-body"
-          name="body"
-          rows={4}
-          maxLength={maxBody}
-          aria-describedby="post-body-hint"
-          className={`${fieldClass} py-3`}
-        />
-        <FormatHint id="post-body-hint" />
-      </div>
+      <RichTextEditor
+        id="post-body"
+        name="body"
+        rows={4}
+        maxLength={maxBody}
+        label={
+          <>
+            Texto <span className="font-normal text-muted">(opcional)</span>
+          </>
+        }
+      />
       <fieldset className="space-y-2">
         <legend className={labelClass}>
           Fotos{" "}

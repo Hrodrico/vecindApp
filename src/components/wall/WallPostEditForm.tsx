@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { FormatHint } from "./FormatHint";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import type { FormState } from "./types";
 import { TextField } from "@/components/ui/FormField";
 import { Select } from "@/components/ui/Select";
@@ -30,43 +30,43 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="id" value={post.id} />
-      <TextField
-        id="edit-title"
-        label="Título"
-        clearLabel="Borrar el título"
-        name="title"
-        required
-        maxLength={maxTitle}
-        defaultValue={post.title}
-      />
-      <div>
-        <label htmlFor="edit-body" className={labelClass}>
-          Texto <span className="font-normal text-muted">(opcional)</span>
-        </label>
-        <textarea
-          id="edit-body"
-          name="body"
-          rows={12}
-          maxLength={maxBody}
-          defaultValue={post.body}
-          aria-describedby="edit-body-hint"
-          className={`${fieldClass} py-3`}
+      {/* * Igual que la publicación nueva: título y etiqueta en una fila en computador. */}
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <TextField
+          id="edit-title"
+          label="Título"
+          clearLabel="Borrar el título"
+          name="title"
+          required
+          maxLength={maxTitle}
+          defaultValue={post.title}
         />
-        <FormatHint id="edit-body-hint" />
+        <div>
+          <label htmlFor="edit-tag" className={labelClass}>
+            Etiqueta <span className="font-normal text-muted">(opcional)</span>
+          </label>
+          <Select id="edit-tag" name="tagId" defaultValue={post.tagId ?? ""} className={`${fieldClass} h-12`}>
+            <option value="">Sin etiqueta</option>
+            {tags.map((tag) => (
+              <option key={tag.value} value={tag.value}>
+                {tag.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
-      <div>
-        <label htmlFor="edit-tag" className={labelClass}>
-          Etiqueta <span className="font-normal text-muted">(opcional)</span>
-        </label>
-        <Select id="edit-tag" name="tagId" defaultValue={post.tagId ?? ""} className={`${fieldClass} h-12`}>
-          <option value="">Sin etiqueta</option>
-          {tags.map((tag) => (
-            <option key={tag.value} value={tag.value}>
-              {tag.label}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <RichTextEditor
+        id="edit-body"
+        name="body"
+        rows={12}
+        maxLength={maxBody}
+        defaultValue={post.body}
+        label={
+          <>
+            Texto <span className="font-normal text-muted">(opcional)</span>
+          </>
+        }
+      />
 
       <div aria-live="polite">
         {state.status === "error" && (
