@@ -1,6 +1,7 @@
 import { CalendarIcon } from "@/components/ui/icons";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export type UpcomingEventItem = {
   id: string;
@@ -55,7 +56,7 @@ export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props)
               <button
                 type="submit"
                 aria-label={`Ocultar el aviso de ${event.title}`}
-                className="min-h-11 px-3 text-sm font-semibold text-muted underline"
+                className={buttonClass("secondary", "sm")}
               >
                 Ocultar
               </button>
@@ -67,7 +68,7 @@ export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props)
               <button
                 type="submit"
                 aria-label={`Quitar el aviso de ${event.title} para todos`}
-                className="min-h-11 px-3 text-sm font-semibold text-muted underline"
+                className={buttonClass("secondary", "sm")}
               >
                 Quitar para todos
               </button>
