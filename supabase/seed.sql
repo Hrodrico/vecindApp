@@ -210,6 +210,19 @@ from (values
 left join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code
 join public.people p on p.community_id = 'santa-herminia-iv' and p.email = m.email;
 
+insert into public.pets (community_id, unit_id, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, lost_at, lost_note, lost_contact_name)
+select 'santa-herminia-iv', u.id, m.name, m.species, m.species_other, m.sex, m.size, m.color, m.breed, m.birth_month, m.national_registry, m.chip, m.lost_at, m.lost_note, m.lost_contact_name
+from (values
+  ('casa-4', 'Rocco', 'dog', null, 'male', 'large', 'Negro', 'Labrador', '2021-03-01'::date, true, '900000000000001', null::timestamptz, null, null),
+  ('casa-4', 'Kira', 'dog', null, 'female', 'small', 'Café con blanco', null, '2023-08-01'::date, null, null, null::timestamptz, null, null),
+  ('casa-6', 'Michi', 'cat', null, 'female', null, 'Gris atigrado', null, '2020-01-01'::date, null, null, null::timestamptz, null, null),
+  ('casa-6', 'Tom', 'cat', null, 'male', null, 'Naranjo', null, null::date, null, null, null::timestamptz, null, null),
+  ('casa-6', 'Nieve', 'cat', null, 'female', null, 'Blanca', null, '2024-05-01'::date, null, null, null::timestamptz, null, null),
+  ('casa-9', 'Canela', 'dog', null, 'female', 'medium', 'Canela, collar rojo', 'Mestiza', '2022-11-01'::date, true, '900000000000002', now(), 'Se escapó por el portón de visitas en la mañana.', 'Vecino demo 9'),
+  ('casa-12', 'Bugs', 'rabbit', null, null, null, 'Blanco con orejas grises', null, null::date, null, null, null::timestamptz, null, null)
+) as m (unit_code, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, lost_at, lost_note, lost_contact_name)
+join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code;
+
 insert into public.parking_spots (community_id, id, label, accessible, sort_order) values
   ('santa-herminia-iv', '1', 'Estacionamiento 1', true, 0),
   ('santa-herminia-iv', '2', 'Estacionamiento 2', true, 1),

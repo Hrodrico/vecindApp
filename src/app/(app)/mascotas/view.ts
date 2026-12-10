@@ -1,0 +1,141 @@
+import { moduleHrefs, petHref } from "@/lib/navigation";
+import {
+  canManageOwnPets,
+  petAge,
+  petSexLabels,
+  petSizeLabels,
+  petSpeciesLabel,
+  petSearchText,
+  petSummary,
+  type PetFormFields,
+  type PetViewer,
+} from "@/lib/pets";
+import type { Session } from "@/lib/session";
+import type { ImageAsset, Pet, Unit } from "@/types/content";
+import type { PetCardItem } from "@/components/pets/PetCard";
+import type { LostPetItem } from "@/components/pets/LostPetNotice";
+import { formatMoment } from "@/lib/datetime";
+import { site } from "@/lib/site";
+
+export const PETS_HREF = moduleHrefs.pets;
+export const petEditHref = (id: string) => `${petHref(id)}/editar`;
+
+/** Fotos: las sirve src/app/(app)/mascotas/fotos/[id] con la sesión de quien las pide. */
+export const petPhotoSrc = (id: string) => `${PETS_HREF}/fotos/${id}`;
+export const petThumbSrc = (id: string) => `${petPhotoSrc(id)}/miniatura`;
+
+/**
+ * Quién mira, con su relación en cada vivienda. La sesión trae la relación de la vivienda activa; con Supabase,
+ * cada vivienda trae además la suya.
+ */
+export function petViewer({ resident, units }: Session): PetViewer {
+  return {
+    role: resident.role,
+    units: units.map((unit) => ({
+      id: unit.id,
+      relation:
+        (unit as Unit & { relation?: PetViewer["units"][number]["relation"] }).relation ??
+        (unit.id === resident.unitId ? resident.relation : undefined),
+    })),
+  };
+}
+
+export const unitLabelOf = (units: Unit[], unitId: string) => units.find((unit) => unit.id === unitId)?.label ?? unitId;
+
+/** Fotos de la ficha, la principal primero. */
+export function petImages(pet: Pet): (ImageAsset & { id: string; thumbSrc: string })[] {
+  return pet.photos.map((photo, index) => ({
+    id: photo.id,
+    src: petPhotoSrc(photo.id),
+    thumbSrc: petThumbSrc(photo.id),
+    alt: pet.photos.length > 1 ? `Foto ${index + 1} de ${pet.photos.length}: ${pet.name}` : `Foto de ${pet.name}`,
+    width: photo.width,
+    height: photo.height,
+    unoptimized: true as const,
+  }));
+}
+
+/** Mascota → tarjeta del listado. `withUnit`: en el censo de todo el condominio. */
+export function petCardItem(pet: Pet, units: Unit[], now: Date, withUnit = false): PetCardItem {
+  const cover = pet.photos[0];
+  return {
+    id: pet.id,
+    href: petHref(pet.id),
+    name: pet.name,
+    summary: petSummary(pet, now),
+    unitLabel: withUnit ? unitLabelOf(units, pet.unitId) : undefined,
+    photo: cover ? { src: petThumbSrc(cover.id), alt: `Foto de ${pet.name}` } : undefined,
+    lost: Boolean(pet.lostAt),
+  };
+}
+
+/** Datos de la ficha, en el orden en que se leen; solo los que tiene. */
+export function petDetails(pet: Pet, now: Date): { label: string; value: string }[] {
+  const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const birth = pet.birthMonth?.match(/^(\d{4})-(\d{2})$/);
+  const age = petAge(pet.birthMonth, now);
+  const vaccine = pet.lastVaccineOn?.split("-");
+  return [
+    { label: "Tipo", value: petSpeciesLabel(pet) },
+    pet.breed && { label: "Raza", value: pet.breed },
+    pet.sex && { label: "Sexo", value: petSexLabels[pet.sex] },
+    pet.size && { label: "Tamaño", value: petSizeLabels[pet.size] },
+    pet.color && { label: "Color y señas", value: pet.color },
+    birth && {
+      label: "Nacimiento",
+      value: `${months[Number(birth[2]) - 1]} ${birth[1]}${age ? ` (${age})` : ""}`,
+    },
+    pet.nationalRegistry !== undefined && {
+      label: "Registro Nacional",
+      value: pet.nationalRegistry ? "Inscrita" : "No inscrita",
+    },
+    pet.chip && { label: "Chip", value: pet.chip },
+    vaccine && { label: "Última vacuna", value: `${vaccine[2]}/${vaccine[1]}/${vaccine[0]}` },
+  ].filter((item): item is { label: string; value: string } => Boolean(item));
+}
+
+/** Ficha → campos del formulario de edición. */
+export function petFormFields(pet: Pet): PetFormFields {
+  return {
+    unitId: pet.unitId,
+    name: pet.name,
+    species: pet.species,
+    speciesOther: pet.speciesOther ?? "",
+    sex: pet.sex ?? "",
+    size: pet.size ?? "",
+    color: pet.color ?? "",
+    breed: pet.breed ?? "",
+    birthMonth: pet.birthMonth ?? "",
+    nationalRegistry: pet.nationalRegistry === undefined ? "" : pet.nationalRegistry ? "yes" : "no",
+    chip: pet.chip ?? "",
+    lastVaccineOn: pet.lastVaccineOn ?? "",
+  };
+}
+
+/** Viviendas en las que puede registrar mascotas: la administración, todas; el titular, las suyas. */
+export function registrableUnits(viewer: PetViewer, allUnits: Unit[], manageAny: boolean): Unit[] {
+  if (manageAny) return allUnits;
+  return allUnits.filter((unit) => viewer.units.some((own) => own.id === unit.id && canManageOwnPets(own.relation)));
+}
+
+/** Mascota perdida → aviso (inicio y ficha), con a quién avisar si quien la reportó vive ahí. */
+export function lostPetItem(pet: Pet, units: Unit[], now: Date): LostPetItem {
+  const cover = pet.photos[0];
+  return {
+    id: pet.id,
+    href: petHref(pet.id),
+    name: pet.name,
+    summary: petSummary(pet, now),
+    unitLabel: unitLabelOf(units, pet.unitId),
+    photo: cover ? { src: petThumbSrc(cover.id), alt: `Foto de ${pet.name}` } : undefined,
+    note: pet.lostNote,
+    since: pet.lostAt ? formatMoment(new Date(pet.lostAt), now, site.locale, site.timeZone) : "",
+    contact: pet.lostContactName ? { name: pet.lostContactName, phone: pet.lostContactPhone } : undefined,
+  };
+}
+
+/** Texto en el que busca el censo. */
+export const petCensusItem = (pet: Pet, units: Unit[], now: Date) => ({
+  ...petCardItem(pet, units, now, true),
+  searchText: petSearchText(pet, unitLabelOf(units, pet.unitId)),
+});

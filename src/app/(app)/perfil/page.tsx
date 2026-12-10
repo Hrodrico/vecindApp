@@ -3,7 +3,14 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
-import { getEnabledFeatures, getOwnPhone, getVehicles, getWallNotifications, getBoothTerm } from "@/lib/data";
+import {
+  getEnabledFeatures,
+  getOwnPhone,
+  getPetNotifications,
+  getVehicles,
+  getWallNotifications,
+  getBoothTerm,
+} from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { demoMode } from "@/lib/demo-mode";
 import { FREQUENT_VISITORS_HREF } from "@/lib/navigation";
@@ -20,7 +27,7 @@ import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
 import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { addOwnPlateAction, deleteOwnPlateAction, setWallNotificationsAction, updateOwnPhoneAction } from "./actions";
+import { addOwnPlateAction, deleteOwnPlateAction, setNoticeSettingAction, updateOwnPhoneAction } from "./actions";
 import {
   confirmTotpAction,
   deletePasskeyAction,
@@ -69,10 +76,11 @@ async function ProfileContent() {
     getBoothTerm(),
   ]);
   const t = (text: string) => boothText(text, term);
-  const [phone, vehicles, wallNotices] = await Promise.all([
+  const [phone, vehicles, wallNotices, petNotices] = await Promise.all([
     getOwnPhone(resident.id),
     unit ? getVehicles() : [],
     modules.wall ? getWallNotifications(resident.id) : false,
+    modules.pets ? getPetNotifications(resident.id) : false,
   ]);
   const holder = isUnitHolder(resident.relation);
   // * Ingreso seguro: la cuenta compartida de la caseta no usa ninguno de los dos (ver canUsePasskey).
@@ -175,7 +183,7 @@ async function ProfileContent() {
         </Link>
       )}
 
-      {modules.wall && (
+      {(modules.wall || modules.pets) && (
         <section aria-labelledby="notificaciones" className={sectionClass}>
           <h2 id="notificaciones" className="text-lg font-semibold">
             Notificaciones
@@ -185,14 +193,28 @@ async function ProfileContent() {
           </p>
           <ModuleToggleList
             items={[
-              {
-                key: "wall-notices",
-                label: "Publicaciones nuevas del muro",
-                description: "Te avisamos en la campana cuando se publica algo nuevo en el muro.",
-                enabled: wallNotices,
-              },
+              ...(modules.wall
+                ? [
+                    {
+                      key: "wall-notices",
+                      label: "Publicaciones nuevas del muro",
+                      description: "Te avisamos en la campana cuando se publica algo nuevo en el muro.",
+                      enabled: wallNotices,
+                    },
+                  ]
+                : []),
+              ...(modules.pets
+                ? [
+                    {
+                      key: "pet-notices",
+                      label: "Mascotas perdidas",
+                      description: "Te avisamos en la campana cuando se pierde una mascota del condominio.",
+                      enabled: petNotices,
+                    },
+                  ]
+                : []),
             ]}
-            toggleAction={setWallNotificationsAction}
+            toggleAction={setNoticeSettingAction}
           />
         </section>
       )}

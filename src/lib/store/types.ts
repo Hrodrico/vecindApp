@@ -12,6 +12,8 @@ import type {
   MaintenanceScope,
   MaintenanceStatus,
   MaintenanceStatusChange,
+  Pet,
+  PetInput,
   AuditAction,
   AuditEntry,
   BusySlot,
@@ -375,6 +377,37 @@ export type DataStore = {
   markNotificationRead(id: string, personId: string): Promise<AppNotification | null>;
   /** Devuelve cuántas marcó. */
   markAllNotificationsRead(personId: string): Promise<number>;
+  /**
+   * * Censo de mascotas. Con Supabase, RLS decide qué ve cada uno: la vivienda las suyas, el personal todas y el
+   * * resto del condominio solo las perdidas. En el modo demo, las páginas filtran con `canViewPet()`.
+   */
+  /** Mascotas activas de una vivienda o, sin `unitId`, de todas las que puede ver quien pide. */
+  getPets(query: { unitId?: string }): Promise<Pet[]>;
+  /** Una mascota (también dada de baja), o null si no existe o no la puede ver. */
+  getPet(id: string): Promise<Pet | null>;
+  /** Las que siguen perdidas (las ve todo el condominio). */
+  getLostPets(): Promise<Pet[]>;
+  createPet(unitId: string, input: PetInput): Promise<ChangeResult & { id?: string }>;
+  updatePet(id: string, input: PetInput): Promise<ChangeResult>;
+  addPetPhoto(petId: string, photo: NewPhoto): Promise<ChangeResult>;
+  /** Quita la foto (registro y archivo). */
+  deletePetPhoto(petId: string, photoId: string): Promise<ChangeResult>;
+  getPetPhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Dar de baja (murió o se fue) o reactivar. */
+  setPetActive(id: string, active: boolean): Promise<ChangeResult>;
+  /**
+   * Perdida: la base copia el contacto de quien la reporta si vive ahí (en el modo demo, `reporter`) y avisa a
+   * todo el condominio.
+   */
+  reportLostPet(
+    id: string,
+    note: string | undefined,
+    reporter: { personId: string; name: string; phone?: string; livesThere: boolean },
+  ): Promise<ChangeResult>;
+  markPetFound(id: string): Promise<ChangeResult>;
+  /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
+  getPetNotifications(personId: string): Promise<boolean>;
+  setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
   /** Si recibe los avisos del muro (lo elige en Mi Perfil). */
   getWallNotifications(personId: string): Promise<boolean>;
   setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;

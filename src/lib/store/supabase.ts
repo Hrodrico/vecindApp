@@ -12,6 +12,11 @@ import type {
   ParkingReservation,
   Person,
   PersonInput,
+  Pet,
+  PetInput,
+  PetSex,
+  PetSize,
+  PetSpecies,
   Resident,
   Unit,
   Vehicle,
@@ -188,6 +193,7 @@ function frequentError(what: string, error: { code?: string; message: string }):
 
 const WALL_BUCKET = "wall";
 const MAINTENANCE_BUCKET = "maintenance";
+const PETS_BUCKET = "pets";
 const extensions = { "image/webp": "webp", "image/jpeg": "jpg" } as const;
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseClient>>;
@@ -334,6 +340,72 @@ async function downloadPhoto(
   if (!file) return null;
   return { bytes: new Uint8Array(await file.arrayBuffer()), type: path.endsWith(".jpg") ? "image/jpeg" : "image/webp" };
 }
+
+const PET_COLUMNS =
+  "id, unit_id, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, last_vaccine_on, active, lost_at, lost_note, lost_contact_name, lost_contact_phone, created_at, pet_photos(id, width, height, sort_order)";
+
+type PetRow = Pick<
+  Database["public"]["Tables"]["pets"]["Row"],
+  | "id"
+  | "unit_id"
+  | "name"
+  | "species"
+  | "species_other"
+  | "sex"
+  | "size"
+  | "color"
+  | "breed"
+  | "birth_month"
+  | "national_registry"
+  | "chip"
+  | "last_vaccine_on"
+  | "active"
+  | "lost_at"
+  | "lost_note"
+  | "lost_contact_name"
+  | "lost_contact_phone"
+  | "created_at"
+> & { pet_photos: { id: string; width: number; height: number; sort_order: number }[] };
+
+const toPet = (row: PetRow): Pet => ({
+  id: row.id,
+  unitId: row.unit_id,
+  name: row.name,
+  species: row.species as PetSpecies,
+  speciesOther: row.species_other ?? undefined,
+  sex: (row.sex as PetSex | null) ?? undefined,
+  size: (row.size as PetSize | null) ?? undefined,
+  color: row.color ?? undefined,
+  breed: row.breed ?? undefined,
+  // * La base guarda el primer día del mes ("2023-05-01"); la app, "2023-05".
+  birthMonth: row.birth_month?.slice(0, 7),
+  nationalRegistry: row.national_registry ?? undefined,
+  chip: row.chip ?? undefined,
+  lastVaccineOn: row.last_vaccine_on ?? undefined,
+  active: row.active,
+  lostAt: row.lost_at ?? undefined,
+  lostNote: row.lost_note ?? undefined,
+  lostContactName: row.lost_contact_name ?? undefined,
+  lostContactPhone: row.lost_contact_phone ?? undefined,
+  createdAt: row.created_at,
+  photos: row.pet_photos
+    .map((photo) => ({ id: photo.id, width: photo.width, height: photo.height, sortOrder: photo.sort_order }))
+    .toSorted((a, b) => a.sortOrder - b.sortOrder),
+});
+
+const petRow = (input: PetInput) => ({
+  name: input.name,
+  species: input.species,
+  species_other: input.speciesOther ?? null,
+  sex: input.sex ?? null,
+  size: input.size ?? null,
+  color: input.color ?? null,
+  breed: input.breed ?? null,
+  birth_month: input.birthMonth ? `${input.birthMonth}-01` : null,
+  national_registry: input.nationalRegistry ?? null,
+  chip: input.chip ?? null,
+  last_vaccine_on: input.lastVaccineOn ?? null,
+});
 
 type AuthorRow = {
   author_id: string | null;
@@ -1151,7 +1223,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("community_settings")
       .select(
-        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months, notification_retention_months",
+        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months, notification_retention_months, pet_retention_months",
       )
       .eq("community_id", communityId)
       .maybeSingle();
@@ -1165,6 +1237,7 @@ export const supabaseStore: DataStore = {
       inactivePeople: data?.inactive_person_retention_months ?? fallback.inactivePeople,
       maintenancePhotos: data?.maintenance_photo_retention_months ?? fallback.maintenancePhotos,
       notifications: data?.notification_retention_months ?? fallback.notifications,
+      pets: data?.pet_retention_months ?? fallback.pets,
     };
   },
 
@@ -1180,6 +1253,7 @@ export const supabaseStore: DataStore = {
         inactive_person_retention_months: settings.inactivePeople,
         maintenance_photo_retention_months: settings.maintenancePhotos,
         notification_retention_months: settings.notifications,
+        pet_retention_months: settings.pets,
       })
       .eq("community_id", communityId)
       .select("community_id");
@@ -1193,7 +1267,12 @@ export const supabaseStore: DataStore = {
     if (error) fail("leer el espacio usado", error);
     const [row] = data ?? [];
     return row
-      ? { databaseBytes: row.database_bytes, wallBytes: row.wall_bytes, maintenanceBytes: row.maintenance_bytes }
+      ? {
+          databaseBytes: row.database_bytes,
+          wallBytes: row.wall_bytes,
+          maintenanceBytes: row.maintenance_bytes,
+          petsBytes: row.pets_bytes,
+        }
       : null;
   },
 
@@ -1771,6 +1850,128 @@ export const supabaseStore: DataStore = {
       .select("id");
     if (error) fail("marcar las notificaciones como leídas", error);
     return data.length;
+  },
+
+  async getPets({ unitId }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase.from("pets").select(PET_COLUMNS).eq("community_id", communityId).eq("active", true);
+    if (unitId) query = query.eq("unit_id", unitId);
+    const { data, error } = await query.order("name");
+    if (error) fail("leer las mascotas", error);
+    return data.map(toPet);
+  },
+
+  async getPet(id) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("pets").select(PET_COLUMNS).eq("id", id).maybeSingle();
+    if (error && error.code !== "22P02") fail("leer la mascota", error);
+    return data ? toPet(data) : null;
+  },
+
+  async getLostPets() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("pets")
+      .select(PET_COLUMNS)
+      .eq("community_id", communityId)
+      .eq("active", true)
+      .not("lost_at", "is", null)
+      .order("lost_at", { ascending: false });
+    if (error) fail("leer las mascotas perdidas", error);
+    return data.map(toPet);
+  },
+
+  async createPet(unitId, input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("pets")
+      .insert({ community_id: communityId, unit_id: unitId, ...petRow(input) })
+      .select("id")
+      .single();
+    return error ? changeError("registrar la mascota", error) : { ok: true, id: data.id };
+  },
+
+  async updatePet(id, input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("pets").update(petRow(input)).eq("id", id).select("id");
+    if (error) return changeError("editar la mascota", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async addPetPhoto(petId, photo) {
+    const supabase = await createSupabaseClient();
+    try {
+      await storePhoto(supabase, PETS_BUCKET, petId, photo, ({ path, thumbPath }) =>
+        supabase.from("pet_photos").insert({
+          community_id: communityId,
+          pet_id: petId,
+          storage_path: path,
+          thumb_path: thumbPath,
+          width: photo.width,
+          height: photo.height,
+          sort_order: photo.sortOrder,
+        }),
+      );
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : "No se pudo subir la foto." };
+    }
+  },
+
+  async deletePetPhoto(petId, photoId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("pet_photos")
+      .delete()
+      .eq("id", photoId)
+      .eq("pet_id", petId)
+      .select("storage_path, thumb_path");
+    if (error) return changeError("quitar la foto", error);
+    if (!data.length) return notAllowed;
+    await removePhotoFiles(supabase, PETS_BUCKET, photoFiles(data));
+    return { ok: true };
+  },
+
+  async getPetPhoto(photoId, thumb) {
+    const supabase = await createSupabaseClient();
+    const { data: photo } = await supabase
+      .from("pet_photos")
+      .select("storage_path, thumb_path")
+      .eq("id", photoId)
+      .maybeSingle();
+    return photo ? downloadPhoto(supabase, PETS_BUCKET, photo, thumb) : null;
+  },
+
+  async setPetActive(id, active) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("pets").update({ active }).eq("id", id).select("id");
+    if (error) return changeError(active ? "reactivar la mascota" : "dar de baja la mascota", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async reportLostPet(id, note) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("report_lost_pet", { p_id: id, p_note: note ?? "" });
+    return error ? changeError("reportar la mascota perdida", error) : { ok: true };
+  },
+
+  async markPetFound(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("mark_pet_found", { p_id: id });
+    return error ? changeError("marcar la mascota encontrada", error) : { ok: true };
+  },
+
+  async getPetNotifications() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("notification_settings").select("pets").maybeSingle();
+    if (error) fail("leer tus avisos", error);
+    return data?.pets ?? true;
+  },
+
+  async setPetNotifications(_personId, enabled) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_own_pet_notifications", { p_enabled: enabled });
+    return error ? changeError("guardar tus avisos", error) : { ok: true };
   },
 
   async getWallNotifications() {

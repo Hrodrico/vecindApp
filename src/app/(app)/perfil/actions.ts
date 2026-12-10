@@ -11,6 +11,7 @@ import {
   getEnabledFeatures,
   getOwnPhone,
   getVehicles,
+  setPetNotifications,
   setWallNotifications,
   updateOwnPhone,
 } from "@/lib/data";
@@ -123,16 +124,21 @@ export async function deleteOwnPlateAction(_prev: ResidentFormState, formData: F
   return { status: "success", message: `Patente ${label} quitada` };
 }
 
-/** Cada persona silencia o vuelve a recibir los avisos de publicaciones nuevas del muro (solo los suyos). */
-export async function setWallNotificationsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+/** Avisos de la campana que cada persona puede silenciar (solo los suyos). */
+const noticeSettings = {
+  "wall-notices": { label: "Publicaciones nuevas del muro", set: setWallNotifications },
+  "pet-notices": { label: "Mascotas perdidas", set: setPetNotifications },
+} as const;
+
+/** Cada persona silencia o vuelve a recibir los avisos del muro o de mascotas perdidas. */
+export async function setNoticeSettingAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const { resident } = await getSession();
+  const setting = noticeSettings[field(formData, "key") as keyof typeof noticeSettings];
+  if (!setting) return { status: "error", message: "Ese aviso no existe." };
   const enabled = formData.get("enabled") === "true";
-  const result = await setWallNotifications(resident.id, enabled);
+  const result = await setting.set(resident.id, enabled);
   if (!result.ok) return { status: "error", message: result.message };
   revalidatePath(PROFILE_HREF);
   refresh();
-  return {
-    status: "success",
-    message: enabled ? "Publicaciones nuevas del muro encendidas" : "Publicaciones nuevas del muro apagadas",
-  };
+  return { status: "success", message: `${setting.label} ${enabled ? "encendidas" : "apagadas"}` };
 }

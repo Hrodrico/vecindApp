@@ -12,6 +12,7 @@ import type {
   CommunityDirectory,
   DirectoryFile,
   ParkingReservation,
+  Pet,
   Person,
   PersonInput,
   Resident,
@@ -124,6 +125,12 @@ type Store = {
   boothTerm: BoothTerm;
   /** Personas bloqueadas por el super administrador (en la base, blocked_people). */
   blocked: string[];
+  /** Censo de mascotas, sus fotos y quienes silenciaron los avisos de perdidas. */
+  pets: {
+    pets: Pet[];
+    photos: Map<string, StoredPhoto & { petId: string }>;
+    muted: string[];
+  };
 };
 
 type StoredConcierge = Omit<Concierge, "hasPin"> & { pin?: string; failedAttempts: number };
@@ -254,6 +261,26 @@ function demoNotifications(): StoredNotification[] {
 }
 
 /** Solicitudes de demo.ts, con quien reportó buscado por su correo. */
+/** Mascotas de demo.ts; la perdida la reportó el primer vecino de la casa (como el seed). */
+const demoPets = (): Store["pets"] => ({
+  pets: (demo.pets ?? []).map(({ lostNote, ...pet }, i) => {
+    const owner = demo.residents.find((resident) => resident.unitId === pet.unitId);
+    const lost = lostNote !== undefined;
+    return {
+      ...pet,
+      id: `mascota-${i + 1}`,
+      photos: [],
+      active: true,
+      lostAt: lost ? new Date().toISOString() : undefined,
+      lostNote: lost ? lostNote : undefined,
+      lostContactName: lost && owner ? shortName(owner.name) : undefined,
+      createdAt: new Date(Date.now() - (i + 1) * 86_400_000).toISOString(),
+    };
+  }),
+  photos: new Map(),
+  muted: [],
+});
+
 const emptyMaintenance = (): Store["maintenance"] => ({
   requests: (demo.maintenance ?? []).map(({ reporterEmail, ...request }, i) => {
     const reporter = demo.residents.find((resident) => resident.email === reporterEmail);
@@ -343,6 +370,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
   boothTerm: DEFAULT_BOOTH_TERM,
   blocked: [],
+  pets: demoPets(),
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -362,6 +390,7 @@ store.conciergeShifts ??= [];
 store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
 store.boothTerm ??= DEFAULT_BOOTH_TERM;
 store.blocked ??= [];
+store.pets ??= demoPets();
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -424,6 +453,8 @@ async function demoActor(): Promise<Person | null> {
     return null;
   }
 }
+
+const lostCleared = { lostAt: undefined, lostNote: undefined, lostContactName: undefined, lostContactPhone: undefined };
 
 /** Como notify_people(): a cada persona una vez, nunca a quien hizo el cambio. */
 function notifyPeople(personIds: readonly (string | undefined)[], data: NotificationData, actorId?: string) {
@@ -1157,6 +1188,7 @@ export const memoryStore: DataStore = {
       databaseBytes: 42_000_000,
       wallBytes: size(store.wall.photos),
       maintenanceBytes: size(store.maintenance.photos),
+      petsBytes: size(store.pets.photos),
     };
   },
 
@@ -1548,6 +1580,118 @@ export const memoryStore: DataStore = {
     const unread = store.notifications.filter((n) => n.personId === personId && !n.readAt);
     for (const notification of unread) notification.readAt = now;
     return unread.length;
+  },
+
+  async getPets({ unitId }) {
+    return store.pets.pets.filter((pet) => pet.active && (unitId === undefined || pet.unitId === unitId));
+  },
+
+  async getPet(id) {
+    return store.pets.pets.find((pet) => pet.id === id) ?? null;
+  },
+
+  async getLostPets() {
+    return store.pets.pets
+      .filter((pet) => pet.active && pet.lostAt)
+      .toSorted((a, b) => (b.lostAt ?? "").localeCompare(a.lostAt ?? ""));
+  },
+
+  async createPet(unitId, input) {
+    const id = crypto.randomUUID();
+    store.pets.pets.push({ ...input, id, unitId, photos: [], active: true, createdAt: new Date().toISOString() });
+    return { ok: true, id };
+  },
+
+  async updatePet(id, input) {
+    const pet = store.pets.pets.find((p) => p.id === id);
+    if (!pet) return { ok: false, message: "La mascota ya no existe." };
+    // * Lo opcional que se borró del formulario queda vacío (en la base, null).
+    Object.assign(pet, {
+      speciesOther: undefined,
+      sex: undefined,
+      size: undefined,
+      color: undefined,
+      breed: undefined,
+      birthMonth: undefined,
+      nationalRegistry: undefined,
+      chip: undefined,
+      lastVaccineOn: undefined,
+      ...input,
+    });
+    return { ok: true };
+  },
+
+  async addPetPhoto(petId, photo) {
+    const pet = store.pets.pets.find((p) => p.id === petId);
+    if (!pet) return { ok: false, message: "La mascota ya no existe." };
+    if (pet.photos.some((p) => p.sortOrder === photo.sortOrder))
+      return { ok: false, message: "La foto no llegó bien." };
+    const id = crypto.randomUUID();
+    store.pets.photos.set(id, { petId, ...storedPhoto(photo) });
+    pet.photos = [...pet.photos, { id, width: photo.width, height: photo.height, sortOrder: photo.sortOrder }].toSorted(
+      (a, b) => a.sortOrder - b.sortOrder,
+    );
+    return { ok: true };
+  },
+
+  async deletePetPhoto(petId, photoId) {
+    const pet = store.pets.pets.find((p) => p.id === petId);
+    if (!pet || !pet.photos.some((photo) => photo.id === photoId))
+      return { ok: false, message: "La foto ya no existe." };
+    pet.photos = pet.photos.filter((photo) => photo.id !== photoId);
+    store.pets.photos.delete(photoId);
+    return { ok: true };
+  },
+
+  async getPetPhoto(photoId, thumb) {
+    const photo = store.pets.photos.get(photoId);
+    return photo ? photoVersion(photo, thumb) : null;
+  },
+
+  // * Como el trigger track_pet_deactivation: dada de baja, deja de estar perdida.
+  async setPetActive(id, active) {
+    const pet = store.pets.pets.find((p) => p.id === id);
+    if (!pet) return { ok: false, message: "La mascota ya no existe." };
+    pet.active = active;
+    if (!active) Object.assign(pet, lostCleared);
+    return { ok: true };
+  },
+
+  // * Como report_lost_pet() y notify_pet_lost(): el contacto es quien la reporta si vive ahí; avisa a todos.
+  async reportLostPet(id, note, reporter) {
+    const pet = store.pets.pets.find((p) => p.id === id);
+    if (!pet || !pet.active) return { ok: false, message: "La mascota no existe o fue dada de baja." };
+    const wasLost = Boolean(pet.lostAt);
+    Object.assign(pet, {
+      lostAt: pet.lostAt ?? new Date().toISOString(),
+      lostNote: note,
+      lostContactName: reporter.livesThere ? shortName(reporter.name) : undefined,
+      lostContactPhone: reporter.livesThere ? reporter.phone : undefined,
+    });
+    if (!wasLost)
+      notifyPeople(
+        store.people.filter((p) => p.active && !store.pets.muted.includes(p.id)).map((p) => p.id),
+        { kind: "pet-lost", petId: pet.id, name: pet.name, species: pet.species, unitLabel: unitLabelOf(pet.unitId) },
+        reporter.personId,
+      );
+    return { ok: true };
+  },
+
+  async markPetFound(id) {
+    const pet = store.pets.pets.find((p) => p.id === id);
+    if (!pet) return { ok: false, message: "La mascota ya no existe." };
+    Object.assign(pet, lostCleared);
+    return { ok: true };
+  },
+
+  async getPetNotifications(personId) {
+    return !store.pets.muted.includes(personId);
+  },
+
+  async setPetNotifications(personId, enabled) {
+    store.pets.muted = store.pets.muted.filter((id) => id !== personId);
+    if (!enabled) store.pets.muted.push(personId);
+    return { ok: true };
   },
 
   async getWallNotifications(personId) {

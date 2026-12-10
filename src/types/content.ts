@@ -478,13 +478,20 @@ export type MaintenanceStatusChange = {
 
 /** Datos personales que se borran solos pasado un plazo (en la base, `community_settings.*_retention_months`). */
 export type RetentionKey =
-  "reservations" | "visitors" | "frequentVisitors" | "audit" | "inactivePeople" | "maintenancePhotos" | "notifications";
+  | "reservations"
+  | "visitors"
+  | "frequentVisitors"
+  | "audit"
+  | "inactivePeople"
+  | "maintenancePhotos"
+  | "notifications"
+  | "pets";
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
 
 /** Espacio usado en la nube: tamaño de la base y peso de las fotos de cada bucket, en bytes. */
-export type CloudUsage = { databaseBytes: number; wallBytes: number; maintenanceBytes: number };
+export type CloudUsage = { databaseBytes: number; wallBytes: number; maintenanceBytes: number; petsBytes: number };
 
 /**
  * Aviso de la campana del header. La base guarda el tipo y sus datos (`notifications.kind` y `data`);
@@ -510,7 +517,8 @@ export type NotificationData =
     }
   | { kind: "wall-post"; postId: string; title: string; authorName: string | null }
   | { kind: "cloud-usage"; databasePercent: number; photosPercent: number }
-  | { kind: "concierge-pending"; name: string };
+  | { kind: "concierge-pending"; name: string }
+  | { kind: "pet-lost"; petId: string; name: string; species: PetSpecies; unitLabel: string | null };
 
 export type NotificationKind = NotificationData["kind"];
 
@@ -568,3 +576,49 @@ export type ConciergeShift = {
 
 /** Largo del PIN y horarios de cambio de turno ("08:00"), en la zona horaria del condominio. */
 export type ConciergeSettings = { pinLength: 4 | 6; shiftTimes: string[] };
+
+/** Especies del censo de mascotas (mismos valores que `pets.species`). */
+export type PetSpecies = "dog" | "cat" | "hamster" | "rabbit" | "turtle" | "ferret" | "other";
+export type PetSex = "male" | "female";
+/** Solo los perros. */
+export type PetSize = "small" | "medium" | "large";
+
+/** Lo que se escribe en la ficha de una mascota. La vivienda se elige aparte. */
+export type PetInput = {
+  name: string;
+  species: PetSpecies;
+  /** Solo con `species: "other"` (ej: "Loro"). */
+  speciesOther?: string;
+  sex?: PetSex;
+  size?: PetSize;
+  /** Color o señas. */
+  color?: string;
+  breed?: string;
+  /** Mes de nacimiento aproximado, "AAAA-MM". */
+  birthMonth?: string;
+  /** Inscrita en el Registro Nacional de Mascotas; sin responder, undefined. */
+  nationalRegistry?: boolean;
+  /** 15 dígitos; solo si está inscrita. */
+  chip?: string;
+  /** "AAAA-MM-DD". */
+  lastVaccineOn?: string;
+};
+
+export type PetPhoto = { id: string; width: number; height: number; sortOrder: number };
+
+/** Una mascota del censo. */
+export type Pet = PetInput & {
+  id: string;
+  unitId: string;
+  /** En orden: la primera es la principal. La carga inicial puede no traer fotos. */
+  photos: PetPhoto[];
+  active: boolean;
+  /** ISO UTC: desde cuándo está perdida; undefined si no lo está. */
+  lostAt?: string;
+  lostNote?: string;
+  /** Quien la reportó perdida, si vive ahí (nombre corto); si fue el personal, undefined. */
+  lostContactName?: string;
+  lostContactPhone?: string;
+  /** ISO UTC; para ordenar. */
+  createdAt: string;
+};

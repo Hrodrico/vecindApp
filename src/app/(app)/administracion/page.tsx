@@ -55,6 +55,7 @@ const moduleDescriptions: Record<ModuleKey, string> = {
     "Contactos del comité, la administración y conserjería, y datos para pagos. Apagado, también se apagan sus secciones.",
   maintenance:
     "Solicitudes: vecinos y personal reportan problemas de mantención (luminarias, portones, aseo…) que el comité y la administración siguen, y piden certificados. Apagado, se conservan.",
+  pets: "Censo de mascotas: cada vivienda registra las suyas con foto y avisa a todos si una se pierde. Lo ven conserjería, el comité y la administración. Apagado, se conserva el censo.",
 };
 
 export default function AdminPage() {

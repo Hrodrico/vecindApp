@@ -3,6 +3,7 @@ import type {
   DirectoryFile,
   MaintenanceInput,
   MaintenanceStatus,
+  PetInput,
   Resident,
   Unit,
 } from "@/types/content";
@@ -24,6 +25,8 @@ export type Site = {
     maintenance?: (MaintenanceInput & { reporterEmail: string; status: MaintenanceStatus; assignee?: string })[];
     /** Conserjes ficticios de la caseta (conserje de turno). */
     concierges?: ConciergeInput[];
+    /** Mascotas ficticias por vivienda; con `lostNote`, perdida (la reportó el primer vecino de la casa). */
+    pets?: (PetInput & { unitId: string; lostNote?: string })[];
   };
 };
 

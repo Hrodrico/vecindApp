@@ -102,6 +102,20 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(config.maintenance.thumbMaxBytes).toBeLessThan(config.maintenance.maxPhotoBytes);
     });
 
+    it("limita las fotos de cada mascota a entre 1 y 3, livianas", () => {
+      const { maxPhotosPerPet, maxPhotoDimension, maxPhotoBytes, photoQuality, thumbDimension, thumbMaxBytes } =
+        config.pets;
+      // * La base guarda hasta 3 (sort_order entre 0 y 2).
+      expect(Number.isInteger(maxPhotosPerPet)).toBe(true);
+      expect(maxPhotosPerPet).toBeGreaterThanOrEqual(1);
+      expect(maxPhotosPerPet).toBeLessThanOrEqual(3);
+      expect(maxPhotoBytes).toBeLessThanOrEqual(2_097_152);
+      expect(photoQuality).toBeGreaterThan(0);
+      expect(photoQuality).toBeLessThanOrEqual(1);
+      expect(thumbDimension).toBeLessThan(maxPhotoDimension);
+      expect(thumbMaxBytes).toBeLessThan(maxPhotoBytes);
+    });
+
     it("define el aviso y las extensiones del plazo de las visitas", () => {
       const { warningMinutes, extendHourOptions } = config.visitors;
       expect(Number.isInteger(warningMinutes)).toBe(true);

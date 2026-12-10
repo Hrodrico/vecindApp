@@ -26,7 +26,7 @@ export type ThemeColors = {
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
-export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "maintenance";
+export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
@@ -132,6 +132,12 @@ export type ResidenceCertificateRules = {
   purposes: string[];
 };
 
+/** Censo de mascotas: fotos de cada una. */
+export type PetRules = PhotoRules & {
+  /** Fotos por mascota, de 1 a 3 (la primera es la principal). */
+  maxPhotosPerPet: number;
+};
+
 export type WallRules = PhotoRules & {
   /** Fotos por publicación. */
   maxPhotosPerPost: number;
@@ -215,5 +221,6 @@ export type SiteConfig = {
   wall: WallRules;
   visitors: VisitorRules;
   maintenance: MaintenanceRules;
+  pets: PetRules;
   residenceCertificate: ResidenceCertificateRules;
 };

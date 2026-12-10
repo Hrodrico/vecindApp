@@ -56,6 +56,7 @@ export const config: SiteConfig = {
     visitors: true,
     community: true,
     maintenance: true,
+    pets: true,
   },
   features: {
     communityDocuments: true,
@@ -94,6 +95,7 @@ export const config: SiteConfig = {
     community: "Comunidad",
     // * El módulo de mantención agrupa las solicitudes: Mantención y Certificado de residencia.
     maintenance: "Solicitudes",
+    pets: "Mascotas",
   },
   parking: {
     spots,
@@ -169,6 +171,15 @@ export const config: SiteConfig = {
     thumbDimension: 480,
     thumbMaxBytes: 60_000,
     requestsPerPage: 10,
+  },
+  // * Censo de mascotas: de 1 a 3 fotos por mascota (la primera es la principal), livianas como las del muro.
+  pets: {
+    maxPhotosPerPet: 3,
+    maxPhotoDimension: 1280,
+    maxPhotoBytes: 300_000,
+    photoQuality: 0.7,
+    thumbDimension: 480,
+    thumbMaxBytes: 60_000,
   },
   residenceCertificate: {
     template: [
