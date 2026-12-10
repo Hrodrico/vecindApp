@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { buttonClass } from "@/components/ui/button-styles";
 import type { FormState } from "./types";
 import { TextField } from "@/components/ui/FormField";
 import { Select } from "@/components/ui/Select";
@@ -77,17 +78,10 @@ export function WallPostEditForm({ post, tags, maxTitle, maxBody, action, cancel
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
-        >
+        <button type="submit" disabled={pending} className={buttonClass("primary")}>
           {pending ? "Guardando…" : "Guardar cambios"}
         </button>
-        <Link
-          href={cancelHref}
-          className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-muted underline"
-        >
+        <Link href={cancelHref} className={buttonClass("secondary")}>
           Cancelar
         </Link>
       </div>

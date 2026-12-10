@@ -5,6 +5,7 @@ import { useState } from "react";
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import type { ResultAction } from "@/components/ui/action-result";
 import { FieldError } from "@/components/ui/FormField";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export type TotpSetup = { ok: true; factorId: string; qrCode: string; secret: string } | { ok: false; message: string };
 
@@ -103,11 +104,7 @@ export function TotpManager({ active, startAction, confirmAction, disableAction 
           <input type="hidden" name="factorId" value={setup.factorId} />
         </TotpCodeForm>
         {/* * Vuelve atrás sin activarla: la clave a medias la descarta Supabase al empezar de nuevo. */}
-        <button
-          type="button"
-          onClick={() => setSetup(undefined)}
-          className="min-h-11 text-sm font-semibold text-primary underline"
-        >
+        <button type="button" onClick={() => setSetup(undefined)} className={buttonClass("secondary")}>
           Cancelar
         </button>
       </div>

@@ -260,7 +260,7 @@ test.describe("visitas: mejoras", () => {
     await expect(page.getByRole("combobox", { name: "Vivienda a la que va" })).toHaveValue(unit.label);
     await expect(page.getByText(/Visita conocida/)).toContainText(unit.label);
 
-    await page.getByRole("link", { name: "Ver el historial y buscar visitas anteriores" }).click();
+    await page.getByRole("link", { name: "Historial de visitas" }).click();
     await expect(page).toHaveURL(/\/visitas\/historial$/);
     await page.getByRole("searchbox", { name: "Buscar", exact: true }).fill(`${visitor.toLowerCase()}frecuente`);
     await page.getByRole("button", { name: "Buscar", exact: true }).click();

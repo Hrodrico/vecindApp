@@ -33,7 +33,8 @@ import { Container } from "@/components/layout/Container";
 import { VisitorEntryForm } from "@/components/visitors/VisitorEntryForm";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, ClockIcon, FileTextIcon } from "@/components/ui/icons";
+import { PageTools } from "@/components/ui/PageTools";
 import {
   extendVisitorStayAction,
   findVisitorAction,
@@ -161,6 +162,15 @@ async function StaffView({ now }: { now: Date }) {
 
   return (
     <>
+      <PageTools
+        label="Herramientas de visitas"
+        items={[
+          ...(features.visitorsFrequent
+            ? [{ href: FREQUENT_VISITORS_HREF, label: "Libro de visitas frecuentes", icon: <FileTextIcon /> }]
+            : []),
+          { href: VISITOR_HISTORY_HREF, label: "Historial de visitas", icon: <ClockIcon /> },
+        ]}
+      />
       {/* * La tarea diaria de la caseta: parte abierta y se puede minimizar para ver quién está dentro. */}
       <CollapsiblePanel id={panelIds.visitorEntry} title="Registrar ingreso" size="section">
         <VisitorEntryForm
@@ -194,14 +204,6 @@ async function StaffView({ now }: { now: Date }) {
               .join(" · "),
           }))}
         />
-        {features.visitorsFrequent && (
-          <Link
-            href={FREQUENT_VISITORS_HREF}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
-          >
-            Ver el libro de visitas frecuentes
-          </Link>
-        )}
       </CollapsiblePanel>
 
       <section aria-labelledby="dentro" className="space-y-3">
@@ -234,12 +236,6 @@ async function StaffView({ now }: { now: Date }) {
           items={visitorEntryItems(left, units, now, { withRut: true, conciergeNames })}
           emptyText="Nadie ha salido hoy."
         />
-        <Link
-          href={VISITOR_HISTORY_HREF}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
-        >
-          Ver el historial y buscar visitas anteriores
-        </Link>
       </section>
     </>
   );

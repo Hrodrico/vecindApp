@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ActionForm } from "@/components/ui/ActionForm";
+import { buttonClass } from "@/components/ui/button-styles";
 import type { ResultAction } from "@/components/ui/action-result";
 import type { ModuleToggleItem } from "./ModuleToggleList";
 import { ToggleSwitch, ToggleText } from "./ToggleSwitch";
@@ -43,18 +44,11 @@ export function ConfirmOffRow({ item, toggleAction }: Props) {
             <ActionForm action={toggleAction}>
               <input type="hidden" name="key" value={item.key} />
               <input type="hidden" name="enabled" value="false" />
-              <button
-                type="submit"
-                className="min-h-11 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
-              >
+              <button type="submit" className={buttonClass("primary")}>
                 Apagar
               </button>
             </ActionForm>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="min-h-11 rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
-            >
+            <button type="button" onClick={() => setOpen(false)} className={buttonClass("secondary")}>
               Cancelar
             </button>
           </div>
