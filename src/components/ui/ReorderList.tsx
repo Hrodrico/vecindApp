@@ -28,8 +28,9 @@ type Props = {
 
 type Move = { key: string; offset: -1 | 1 };
 
+// * Borde del botón secundario (`muted/70`): con el de los campos, las flechas se veían más tenues que el lápiz.
 const iconButton =
-  "inline-flex h-11 w-11 items-center justify-center rounded-full border border-border transition hover:border-primary disabled:opacity-40 aria-disabled:cursor-wait";
+  "inline-flex h-11 w-11 items-center justify-center rounded-full border border-muted/70 transition hover:border-primary disabled:opacity-40 aria-disabled:cursor-wait";
 
 /** El orden con `key` movido una posición (si no se sale de la lista). */
 function moved(keys: string[], { key, offset }: Move): string[] {
