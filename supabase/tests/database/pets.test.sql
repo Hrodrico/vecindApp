@@ -1,7 +1,7 @@
 -- * Tests del censo de mascotas (pgTAP): quién registra y edita, qué ve cada perfil, mascota perdida con su aviso
 -- * (y quien lo silenció), fotos, baja y borrado por plazo.
 begin;
-select plan(27);
+select plan(28);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -153,6 +153,14 @@ select is(public.purge_old_pets(), 1, 'pasados 12 meses se borra');
 select is(
   (select count(*) from public.pet_photos where pet_id = '00000000-0000-0000-0000-0000000000d1')::int, 0,
   'con el registro de sus fotos (los archivos los barre el cron)'
+);
+
+-- * La carga inicial (npm run db:pets) entra con la clave secreta.
+select ok(
+  has_table_privilege('service_role', 'public.units', 'select')
+    and has_table_privilege('service_role', 'public.pets', 'insert')
+    and has_table_privilege('service_role', 'public.pet_photos', 'insert'),
+  'la clave secreta puede hacer la carga inicial del censo'
 );
 
 select * from finish();

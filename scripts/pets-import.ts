@@ -30,17 +30,35 @@ if (!siteId || !/^[a-z0-9-]+$/.test(siteId) || !url || !secretKey) {
   process.exit(1);
 }
 
+// ! La clave pública (publishable o anon) no tiene permisos sobre pets: respondería 403 sin explicar por qué.
+if (secretKey.startsWith("sb_publishable_") || jwtRole(secretKey) === "anon") {
+  console.error("Esa es la clave pública: usa la secreta (sb_secret_…, Project Settings → API Keys → Secret keys).");
+  process.exit(1);
+}
+
+function jwtRole(key: string): string | undefined {
+  const payload = key.split(".")[1];
+  if (!payload) return undefined;
+  try {
+    return (JSON.parse(Buffer.from(payload, "base64url").toString()) as { role?: string }).role;
+  } catch {
+    return undefined;
+  }
+}
+
 const privateDir = join(process.cwd(), "private");
 const data = JSON.parse(await readFile(join(privateDir, siteId, "pets.json"), "utf8")) as PetsImport;
 const { config } = (await import(`../src/sites/${siteId}/config.ts`)) as { config: SiteConfig };
 const rules = config.pets;
 const supabase = createClient(url, secretKey, { auth: { persistSession: false } });
 
-const { count, error: countError } = await supabase
-  .from("pets")
-  .select("id", { count: "exact", head: true })
-  .eq("community_id", siteId);
-if (countError) throw new Error(`No se pudo leer el censo: ${countError.message}`);
+const {
+  count,
+  status,
+  error: countError,
+} = await supabase.from("pets").select("id", { count: "exact", head: true }).eq("community_id", siteId);
+// ! Con head: true no llega el cuerpo: sin el código HTTP el error sale vacío (401 = clave, 404 = URL o tabla).
+if (countError) throw new Error(`No se pudo leer el censo (HTTP ${status}): ${countError.message || "sin detalle"}`);
 if (count) {
   console.error(`El condominio ya tiene ${count} mascotas: la carga inicial no sincroniza cambios.`);
   process.exit(1);
