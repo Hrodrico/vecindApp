@@ -51,7 +51,7 @@ test.describe("mi perfil", () => {
     await expect(data).toContainText(phone);
 
     const plates = page.getByRole("region", { name: `Patentes de ${unit.label}` });
-    await plates.getByLabel("Agregar patente").fill(plate);
+    await plates.getByLabel("Patente nueva").fill(plate);
     await plates.getByRole("button", { name: "Agregar patente" }).click();
     await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).toContainText(plate);
 

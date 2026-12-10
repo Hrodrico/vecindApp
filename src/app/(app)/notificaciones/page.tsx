@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 /** Notificaciones de la campana: lo que le avisaron a esta persona, con filtro por leídas y no leídas. */
 export default function NotificationsPage({ searchParams }: PageProps<"/notificaciones">) {
   return (
-    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-6 py-6 lg:py-10">
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Notificaciones</h1>
         <p className="mt-1 text-muted">Tus avisos de la app, del más nuevo al más antiguo.</p>

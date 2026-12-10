@@ -34,7 +34,7 @@ export default function FrequentReviewPage() {
   if (!site.modules.visitors || !site.features.visitorsFrequent) notFound();
 
   return (
-    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-6 py-6 lg:py-10">
       <BackLink href={ADMIN_HREF} to="Administración" />
       <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
       <Suspense fallback={<ReviewSkeleton />}>

@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 /** Equipo: cuentas de conserjería y administración, y si el personal y el comité ya ingresan. Solo el super administrador. */
 export default function StaffPage() {
   return (
-    <Container className="max-w-4xl space-y-6 py-6 lg:py-10">
+    <Container width="4xl" className="space-y-6 py-6 lg:py-10">
       <header>
         <BackLink href={ADMIN_HREF} to="Administración" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Equipo del condominio</h1>

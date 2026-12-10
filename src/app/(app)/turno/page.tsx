@@ -39,7 +39,7 @@ export const metadata: Metadata = {
  */
 export default function ShiftPage() {
   return (
-    <Container className="max-w-xl space-y-6 py-6 lg:py-12">
+    <Container width="xl" className="space-y-6 py-6 lg:py-12">
       <header className="text-center">
         <span
           aria-hidden

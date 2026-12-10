@@ -34,7 +34,7 @@ test("el comité agrega y quita patentes cuando la administración lo habilita",
   await expect(page.getByRole("heading", { level: 1, name: "Patentes" })).toBeVisible();
   await page.getByRole("searchbox", { name: "Buscar por casa, nombre o patente" }).fill(unit.label);
   const card = page.getByRole("listitem", { name: unit.label, exact: true });
-  await card.getByLabel("Agregar patente").fill(plate);
+  await card.getByLabel("Patente nueva").fill(plate);
   await card.getByRole("button", { name: "Agregar patente" }).click();
   await expect(notification(page, `Patente ${dashed} agregada a ${unit.label}.`)).toBeVisible();
 

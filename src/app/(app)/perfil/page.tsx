@@ -41,7 +41,7 @@ const sectionClass = "space-y-4 rounded-3xl bg-surface p-4 sm:p-6";
 /** Mi Perfil: datos de contacto, patentes de la vivienda, visitas frecuentes, seguridad del ingreso y preferencias. */
 export default function ProfilePage() {
   return (
-    <Container className="max-w-3xl space-y-6 py-6 lg:py-10">
+    <Container width="3xl" className="space-y-6 py-6 lg:py-10">
       <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Mi perfil</h1>
       <Suspense fallback={<ProfileSkeleton />}>
         <ProfileContent />
@@ -114,13 +114,10 @@ async function ProfileContent() {
             </div>
           )}
         </dl>
-        <PhoneForm
-          phone={phone ?? ""}
-          action={updateOwnPhoneAction}
-          hint={t(
-            notice ? `Conserjería lo usa para avisarte. Al guardarlo, ${notice}.` : "Conserjería lo usa para avisarte.",
-          )}
-        />
+        {/* * La caseta no tiene celular propio: su teléfono es el de Conserjería en el directorio. */}
+        {resident.role !== "concierge" && (
+          <PhoneForm phone={phone ?? ""} action={updateOwnPhoneAction} hint={t(phoneHint(unit !== null, notice))} />
+        )}
         <p className="text-sm text-muted">Para cambiar tu nombre o tu correo, escríbele a la administración.</p>
       </section>
 
@@ -317,4 +314,10 @@ function ProfileSkeleton() {
       </SkeletonSection>
     </SkeletonPage>
   );
+}
+
+/** Para qué sirve el celular: al vecino lo avisa la conserjería; al equipo lo ubican la conserjería y el comité. */
+function phoneHint(hasUnit: boolean, notice: string): string {
+  const use = hasUnit ? "Conserjería lo usa para avisarte." : "La conserjería y el comité lo usan para ubicarte.";
+  return notice ? `${use} Al guardarlo, ${notice}.` : use;
 }

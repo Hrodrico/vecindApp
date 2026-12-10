@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default function ResidenceCertificatePage() {
   if (!site.modules.maintenance || !site.features.residenceCertificate) notFound();
   return (
-    <Container className="max-w-2xl space-y-6 py-6 lg:py-10">
+    <Container width="2xl" className="space-y-6 py-6 lg:py-10">
       <header>
         <BackLink href={REQUESTS_HREF} to={site.labels.maintenance} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">{CERTIFICATE_TITLE}</h1>
