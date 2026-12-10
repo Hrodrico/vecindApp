@@ -2,8 +2,11 @@ import { site } from "@/lib/site";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import { boothText, type BoothTerm } from "@/lib/booth-terms";
 
-/** Nombre y efecto de cada sección; se muestran bajo su módulo. */
-export const features: Record<FeatureKey, { label: string; description: string }> = {
+/**
+ * Nombre y efecto de cada sección; se muestran bajo su módulo. `subtitle`: el nombre técnico, más chico bajo
+ * el nombre (igual que en Mi Perfil, ej: "Passkey"); no va en los mensajes ni en la auditoría.
+ */
+export const features: Record<FeatureKey, { label: string; subtitle?: string; description: string }> = {
   communityDocuments: {
     label: "Documentos y formularios",
     description: "Enlaces al reglamento, censos y formularios.",
@@ -48,12 +51,14 @@ export const features: Record<FeatureKey, { label: string; description: string }
       "Cuando un vecino cambia su celular o una patente en Mi Perfil, también le llega el correo a conserjería (a su cuenta, el correo compartido de la caseta), que usa el celular para avisar y la patente para dar acceso. A la administración siempre le llega. Parte apagado.",
   },
   loginPasskey: {
-    label: "Ingreso con huella o Face ID (passkey)",
+    label: "Ingreso con huella o Face ID",
+    subtitle: "Passkey",
     description:
       "Cada persona puede registrar una passkey en Mi Perfil y entrar con un toque, sin esperar el código del correo, que sigue sirviendo de respaldo. Antes de encenderlo, actívalo en el panel de Supabase con el dominio real: una passkey sirve solo en ese dominio. Parte apagado.",
   },
   loginTotp: {
-    label: "App de códigos (segundo factor)",
+    label: "App de códigos",
+    subtitle: "Segundo factor",
     description:
       "Cada persona puede activar en Mi Perfil una app como Google Authenticator: después del código del correo se le pide el de la app. Conserjería no la usa (su cuenta es compartida). Si alguien pierde el celular, la administración o el super administrador restablecen su ingreso. Parte apagado.",
   },
@@ -97,9 +102,9 @@ export function toggleLabel(key: ToggleKey): string {
 /** Los nombres y efectos con el nombre que usa el condominio para el personal de la caseta (conserje o guardia). */
 export function boothFeatures(term: BoothTerm): typeof features {
   return Object.fromEntries(
-    Object.entries(features).map(([key, { label, description }]) => [
+    Object.entries(features).map(([key, { label, subtitle, description }]) => [
       key,
-      { label: boothText(label, term), description: boothText(description, term) },
+      { label: boothText(label, term), subtitle, description: boothText(description, term) },
     ]),
   ) as typeof features;
 }

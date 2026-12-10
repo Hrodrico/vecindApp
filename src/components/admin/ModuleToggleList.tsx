@@ -8,6 +8,10 @@ import { ToggleSwitch, ToggleText } from "./ToggleSwitch";
 export type ModuleToggleItem = {
   key: string;
   label: string;
+  /** Nombre técnico, más chico bajo el nombre (ej: "Passkey"). */
+  subtitle?: string;
+  /** Ícono en un círculo junto al nombre (ej: la huella), como en Mi Perfil. */
+  icon?: ReactNode;
   description: string;
   enabled: boolean;
   /** Si es una sección de un módulo: nombre del módulo, para explicar por qué está bloqueada. */

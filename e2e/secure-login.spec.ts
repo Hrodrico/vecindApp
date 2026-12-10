@@ -81,7 +81,7 @@ test.describe("ingreso seguro", () => {
     { tag: CRITICAL },
     async ({ page }) => {
       const unit = demo.units[41];
-      await enableLoginOption(page, "Ingreso con huella o Face ID (passkey)");
+      await enableLoginOption(page, "Ingreso con huella o Face ID");
 
       await addVirtualAuthenticator(page);
 
@@ -108,7 +108,7 @@ test.describe("ingreso seguro", () => {
       const unit = demo.units[42];
       const person = demo.residents.find((resident) => resident.unitId === unit.id && resident.role === "resident");
       if (!person?.email) throw new Error(`demo.ts no tiene un vecino con correo en ${unit.label}.`);
-      await enableLoginOption(page, "App de códigos (segundo factor)");
+      await enableLoginOption(page, "App de códigos");
 
       // * La activa en Mi Perfil: la clave del QR y el primer código.
       await actAs(page, { unitId: unit.id });
@@ -161,8 +161,8 @@ test.describe("ingreso seguro: passkey y app de códigos juntas", () => {
     async ({ page }) => {
       test.setTimeout(60_000);
       const unit = demo.units[43];
-      await enableLoginOption(page, "Ingreso con huella o Face ID (passkey)");
-      await enableLoginOption(page, "App de códigos (segundo factor)");
+      await enableLoginOption(page, "Ingreso con huella o Face ID");
+      await enableLoginOption(page, "App de códigos");
       await addVirtualAuthenticator(page);
 
       await actAs(page, { unitId: unit.id });
@@ -208,16 +208,16 @@ test.describe("ingreso seguro en Administración", () => {
     await actAs(page, { role: "superadmin" });
     await page.goto("/administracion");
     await expect(
-      page.getByRole("region", { name: "Ingreso" }).getByRole("switch", { name: "App de códigos (segundo factor)" }),
+      page.getByRole("region", { name: "Ingreso" }).getByRole("switch", { name: "App de códigos" }),
     ).toBeVisible();
   });
 
   test("apagar la app de códigos pide confirmar con cuántos la usan", async ({ page }, testInfo) => {
     // * Con Supabase, los otros tests la necesitan encendida; en demo, ambos proyectos comparten la memoria.
     test.skip(backend !== "demo" || testInfo.project.name !== "desktop", "Solo en demo y en un proyecto.");
-    await enableLoginOption(page, "App de códigos (segundo factor)");
+    await enableLoginOption(page, "App de códigos");
     const region = page.getByRole("region", { name: "Ingreso" });
-    const toggle = region.getByRole("switch", { name: "App de códigos (segundo factor)" });
+    const toggle = region.getByRole("switch", { name: "App de códigos" });
 
     await toggle.click();
     await expect(region.getByText("Nadie usa la app de códigos todavía. ¿Apagarla?")).toBeFocused();
@@ -226,7 +226,7 @@ test.describe("ingreso seguro en Administración", () => {
 
     await toggle.click();
     await region.getByRole("button", { name: "Apagar" }).click();
-    await expect(notification(page, "App de códigos (segundo factor): apagado")).toBeVisible();
+    await expect(notification(page, "App de códigos: apagado")).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-checked", "false");
   });
 });

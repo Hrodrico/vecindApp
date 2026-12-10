@@ -28,7 +28,7 @@ import { CloudUsageMeters } from "@/components/admin/CloudUsageMeters";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
 import { setCommitteeEmailAction } from "./actions";
@@ -109,6 +109,7 @@ async function AdminContent() {
   const securityToggles = securityKeys.map((key) => ({
     key,
     ...features[key],
+    icon: key === "loginPasskey" ? <FingerprintIcon className="h-7 w-7" /> : <ClockIcon className="h-6 w-6" />,
     enabled: enabledFeatures[key],
     confirmOff: usage ? secureLoginOffNotice(key, usage) : undefined,
   }));

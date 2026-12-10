@@ -27,6 +27,25 @@ const community = (overrides: Partial<ModuleToggleGroup> = {}): ModuleToggleGrou
 });
 
 describe("ModuleToggleList", () => {
+  it("con subtítulo, el interruptor se nombra solo con el título", () => {
+    render(
+      <ModuleToggleList
+        items={[
+          {
+            key: "loginTotp",
+            label: "App de códigos",
+            subtitle: "Segundo factor",
+            description: "Más seguridad.",
+            enabled: false,
+          },
+        ]}
+        toggleAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("switch", { name: "App de códigos" })).toBeInTheDocument();
+    expect(screen.getByText("Segundo factor")).toBeInTheDocument();
+  });
+
   it("muestra un interruptor por módulo con su estado", () => {
     render(<ModuleToggleList items={items} toggleAction={vi.fn()} />);
     expect(screen.getByRole("switch", { name: "Estacionamientos" })).toHaveAttribute("aria-checked", "true");
