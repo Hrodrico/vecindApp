@@ -13,6 +13,7 @@ import { notify } from "@/components/ui/notify";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import type { Option } from "./types";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 
 type StartResult =
   | { status: "success"; message: string; id: string }
@@ -195,21 +196,20 @@ export function MaintenanceReportForm({
         onBlur={() => validate("title")}
       />
 
-      <div>
-        <label htmlFor="maintenance-description" className="mb-1 block text-sm font-semibold">
-          Detalle <span className="font-normal text-muted">(opcional)</span>
-        </label>
-        <textarea
-          id="maintenance-description"
-          name="description"
-          rows={3}
-          value={values.description}
-          onChange={(e) => change("description", e.target.value)}
-          onBlur={() => validate("description")}
-          aria-invalid={errors.description ? true : undefined}
-          className="w-full rounded-xl border border-border bg-background p-3 text-base"
-        />
-      </div>
+      <RichTextEditor
+        id="maintenance-description"
+        name="description"
+        rows={3}
+        label={
+          <>
+            Detalle <span className="font-normal text-muted">(opcional)</span>
+          </>
+        }
+        value={values.description}
+        onChange={(value) => change("description", value)}
+        onBlur={() => validate("description")}
+        invalid={Boolean(errors.description)}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField

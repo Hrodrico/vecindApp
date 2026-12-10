@@ -28,9 +28,7 @@ import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CalendarIcon, TagIcon, WallIcon } from "@/components/ui/icons";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
-
-const toolClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 hover:shadow-lg active:translate-y-0 active:scale-[0.97] active:shadow-none motion-reduce:transform-none";
+import { PageTools } from "@/components/ui/PageTools";
 
 export const metadata: Metadata = {
   title: site.labels.wall,
@@ -113,16 +111,13 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
       {publisher && (
         <>
           {/* * Lo que maneja quien publica, aparte del formulario: se usa de vez en cuando. */}
-          <nav aria-label="Herramientas del muro" className="flex flex-wrap gap-2">
-            <Link href={WALL_TAGS_HREF} className={toolClass}>
-              <TagIcon className="h-4 w-4 text-primary" />
-              Etiquetas
-            </Link>
-            <Link href={UPCOMING_EVENT_HREF} className={toolClass}>
-              <CalendarIcon className="h-4 w-4 text-primary" />
-              Próximo evento
-            </Link>
-          </nav>
+          <PageTools
+            label="Herramientas del muro"
+            items={[
+              { href: WALL_TAGS_HREF, label: "Etiquetas", icon: <TagIcon /> },
+              { href: UPCOMING_EVENT_HREF, label: "Próximo evento", icon: <CalendarIcon /> },
+            ]}
+          />
           <AddDisclosure id="nueva-publicacion" label="Nueva publicación">
             <WallComposer
               tags={tags.filter((t) => t.active).map((t) => ({ value: t.id, label: t.name }))}

@@ -13,6 +13,12 @@ type Props = {
   rows?: number;
   maxLength?: number;
   defaultValue?: string;
+  /** Controlado: el formulario guarda el valor (ej: para validarlo al salir del campo). */
+  value?: string;
+  onChange?: (value: string) => void;
+  onBlur?: () => void;
+  /** Marca el campo con error (borde rojo, como los demás). */
+  invalid?: boolean;
 };
 
 const buttons: { kind: MarkKind; label: string; keys: string; glyph: ReactNode }[] = [
@@ -40,12 +46,28 @@ const toolClass =
   "flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-base transition-colors hover:bg-accent/15 aria-pressed:bg-primary/12 aria-pressed:text-primary disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
- * * Texto con formato (publicaciones del muro): una barra con negrita, cursiva y tachado, y "Vista previa".
+ * * Texto con formato (publicaciones del muro y detalle de las solicitudes): una barra con negrita, cursiva y tachado, y "Vista previa".
  * * Se sigue escribiendo y guardando con las marcas de WhatsApp (`*negrita*`): la barra solo las pone o las
  * * quita (`toggleMark()`), así lo publicado y lo que se escribe a mano funcionan igual, sin guardar HTML.
  */
-export function RichTextEditor({ id, name, label, rows = 4, maxLength, defaultValue = "" }: Props) {
-  const [value, setValue] = useState(defaultValue);
+export function RichTextEditor({
+  id,
+  name,
+  label,
+  rows = 4,
+  maxLength,
+  defaultValue = "",
+  value: controlled,
+  onChange,
+  onBlur,
+  invalid,
+}: Props) {
+  const [own, setOwn] = useState(defaultValue);
+  const value = controlled ?? own;
+  const setValue = (next: string) => {
+    if (controlled === undefined) setOwn(next);
+    onChange?.(next);
+  };
   const [preview, setPreview] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -127,6 +149,8 @@ export function RichTextEditor({ id, name, label, rows = 4, maxLength, defaultVa
         maxLength={maxLength}
         value={value}
         aria-describedby={`${id}-hint`}
+        aria-invalid={invalid || undefined}
+        onBlur={onBlur}
         hidden={preview}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
@@ -135,7 +159,7 @@ export function RichTextEditor({ id, name, label, rows = 4, maxLength, defaultVa
           event.preventDefault();
           apply(kind);
         }}
-        className="block w-full rounded-xl border border-border bg-background px-3 py-3 text-base"
+        className={`block w-full rounded-xl border bg-background px-3 py-3 text-base ${invalid ? "border-danger" : "border-border"}`}
       />
       {preview && (
         <div aria-live="polite" className="min-h-28 rounded-xl border border-dashed border-border px-3 py-3">

@@ -8,6 +8,7 @@ import { notify } from "@/components/ui/notify";
 import type { RegistrationChallengeResult } from "@/lib/webauthn";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { buttonClass } from "@/components/ui/button-styles";
 import { rememberDevicePasskey, useDevicePasskeys } from "./device-passkeys";
 
 export type PasskeyRow = {
@@ -81,7 +82,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
                   <button
                     type="submit"
                     aria-label={`Quitar passkey ${index + 1}`}
-                    className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-danger underline"
+                    className={`${buttonClass("danger", "sm")} shrink-0`}
                   >
                     <TrashIcon className="h-4 w-4" />
                     Quitar

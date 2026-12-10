@@ -7,6 +7,7 @@ import { demoMode } from "@/lib/demo-mode";
 import { LOGIN_PATH } from "@/lib/session";
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import { cancelSecondFactorAction, secondFactorAction } from "../actions";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export const metadata: Metadata = {
   title: "Código de la app",
@@ -51,7 +52,7 @@ async function SecondFactor() {
         correo.
       </p>
       <form action={cancelSecondFactorAction}>
-        <button type="submit" className="min-h-11 px-2 text-sm font-semibold text-primary underline">
+        <button type="submit" className={buttonClass("secondary", "sm")}>
           Usar otro correo
         </button>
       </form>

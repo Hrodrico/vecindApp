@@ -5,6 +5,7 @@ import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 import type { Option } from "./types";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 
 type Props = {
   requestId: string;
@@ -24,18 +25,17 @@ export function MaintenanceEditForm({ requestId, categories, current, action }: 
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="id" value={requestId} />
       <TextField id={id("title")} name="title" label="¿Qué pasa?" required defaultValue={current.title} />
-      <div>
-        <label htmlFor={id("description")} className="mb-1 block text-sm font-semibold">
-          Detalle <span className="font-normal text-muted">(opcional)</span>
-        </label>
-        <textarea
-          id={id("description")}
-          name="description"
-          rows={3}
-          defaultValue={current.description}
-          className="w-full rounded-xl border border-border bg-background p-3 text-base"
-        />
-      </div>
+      <RichTextEditor
+        id={id("description")}
+        name="description"
+        rows={3}
+        defaultValue={current.description}
+        label={
+          <>
+            Detalle <span className="font-normal text-muted">(opcional)</span>
+          </>
+        }
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField id={id("category")} name="category" label="Categoría" defaultValue={current.category}>
           {categories.map((option) => (

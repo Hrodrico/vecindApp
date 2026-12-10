@@ -2,6 +2,8 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { FieldError } from "@/components/ui/FormField";
+import { buttonClass } from "@/components/ui/button-styles";
+import { ClipboardIcon } from "@/components/ui/icons";
 import { REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import styles from "./CodeInput.module.css";
 
@@ -137,7 +139,8 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
       {pasteAvailable && (
         <div className="mt-2 text-center">
           {/* * type="button": pegar no envía el formulario. */}
-          <button type="button" onClick={paste} className="min-h-11 px-2 text-sm font-semibold text-primary underline">
+          <button type="button" onClick={paste} className={buttonClass("secondary", "sm")}>
+            <ClipboardIcon aria-hidden className="h-4 w-4 text-primary" />
             Pegar código
           </button>
           {pasteError && (

@@ -1,6 +1,5 @@
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
@@ -23,7 +22,8 @@ import { frequentRelationOptions, frequentVisitorItem } from "../../visitas/frec
 import { BackLink } from "@/components/ui/BackLink";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CheckCircleIcon } from "@/components/ui/icons";
+import { CheckCircleIcon, FileTextIcon } from "@/components/ui/icons";
+import { PageTools } from "@/components/ui/PageTools";
 
 export const metadata: Metadata = {
   title: "Visitas frecuentes por aprobar",
@@ -68,6 +68,10 @@ async function ReviewContent() {
 
   return (
     <>
+      <PageTools
+        label="Herramientas de visitas frecuentes"
+        items={[{ href: FREQUENT_VISITORS_HREF, label: "Libro de visitas frecuentes", icon: <FileTextIcon /> }]}
+      />
       <section aria-labelledby="por-aprobar" className="space-y-3">
         <h2 id="por-aprobar" className="text-lg font-semibold">
           Por aprobar <span className="font-normal text-muted">({toReview.length})</span>
@@ -91,12 +95,6 @@ async function ReviewContent() {
             description="Cuando una vivienda pida una visita frecuente, aparecerá aquí para aprobarla."
           />
         )}
-        <Link
-          href={FREQUENT_VISITORS_HREF}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
-        >
-          Ver el libro de visitas frecuentes
-        </Link>
       </section>
 
       <AddDisclosure id="cargar-frecuente" label="Agregar al libro">
