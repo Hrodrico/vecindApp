@@ -4,6 +4,7 @@ import type { ResultAction } from "@/components/ui/action-result";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { ConfirmOffRow } from "./ConfirmOffRow";
 import { ToggleSwitch, ToggleText } from "./ToggleSwitch";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export type ModuleToggleItem = {
   key: string;
@@ -51,7 +52,7 @@ export function ModuleToggleList({ items, toggleAction }: Props) {
             <details open={item.open} className="group/sections px-4 pb-4">
               <summary
                 aria-label={`Secciones de ${item.label} (${item.sections.length})`}
-                className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none [&::-webkit-details-marker]:hidden"
+                className={`${buttonClass("secondary", "sm")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
               >
                 Secciones ({item.sections.length})
                 <ChevronDownIcon

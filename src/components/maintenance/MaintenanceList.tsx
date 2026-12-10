@@ -54,18 +54,18 @@ export function MaintenanceList({ items, emptyText, emptyHint }: Props) {
               <span className="text-xs text-muted">{item.categoryLabel}</span>
             </span>
             <span className="block font-semibold">{item.title}</span>
+            {/* * Dónde, cuándo, fotos, plazo y apoyos en una línea (salta sola si no cabe). */}
             <span className="block text-sm text-muted">
               {item.placeLabel} · {item.createdLabel}
               {item.photoCount > 0 && ` · ${item.photoCount === 1 ? "1 foto" : `${item.photoCount} fotos`}`}
+              {item.dueLabel && (
+                <>
+                  {" · "}
+                  <span className={item.overdue ? "font-semibold text-danger" : undefined}>{item.dueLabel}</span>
+                </>
+              )}
+              {item.supportLabel && ` · ${item.supportLabel}`}
             </span>
-            {(item.dueLabel || item.supportLabel) && (
-              <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                {item.dueLabel && (
-                  <span className={item.overdue ? "font-semibold text-danger" : "text-muted"}>{item.dueLabel}</span>
-                )}
-                {item.supportLabel && <span className="text-muted">{item.supportLabel}</span>}
-              </span>
-            )}
           </Link>
         </li>
       ))}

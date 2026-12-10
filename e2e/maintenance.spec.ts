@@ -36,7 +36,7 @@ test.describe("mantención", () => {
       await page.getByLabel("Categoría").selectOption({ label: category });
       // * Una foto real: el navegador la comprime y el servidor la guarda en el bucket de mantención.
       await page.getByLabel("Agregar fotos").setInputFiles("public/logos/santa-herminia-mark.png");
-      await page.getByRole("button", { name: "Enviar" }).click();
+      await page.getByRole("button", { name: "Enviar reporte" }).click();
       await expect(notification(page, `Solicitud enviada: ${common}.`)).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: common })).toBeVisible();
       const photo = page.getByRole("img", { name: `Foto 1 de 1: ${common}` }).first();
@@ -49,7 +49,7 @@ test.describe("mantención", () => {
       await page.getByLabel(/En una vivienda/).check();
       await page.getByLabel("¿Qué pasa?").fill(privateTitle);
       await page.getByLabel("Categoría").selectOption({ label: category });
-      await page.getByRole("button", { name: "Enviar" }).click();
+      await page.getByRole("button", { name: "Enviar reporte" }).click();
       await expect(page.getByRole("heading", { level: 1, name: privateTitle })).toBeVisible();
 
       // * Otro vecino ve la común, pero no la de esa vivienda.
@@ -116,7 +116,7 @@ test.describe("mantención", () => {
     await page.goto("/solicitudes/mantencion/reportar");
     await page.getByLabel("¿Qué pasa?").fill(title);
     await page.getByLabel("Categoría").selectOption({ label: config.maintenance.categories[0].label });
-    await page.getByRole("button", { name: "Enviar" }).click();
+    await page.getByRole("button", { name: "Enviar reporte" }).click();
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     const url = page.url();
 

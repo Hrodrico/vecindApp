@@ -6,6 +6,7 @@ import { formatRut } from "@/lib/rut";
 import { AlertCircleIcon, CameraIcon, CloseIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/Spinner";
 import { createMrzReader, GUIDE, guideBox, looksLikeMrz, type MrzReader } from "./mrz-reader";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
   onScan: (card: IdCardData) => void;
@@ -351,7 +352,7 @@ export function IdScanner({ onScan, knownName }: Props) {
           <button
             type="button"
             onClick={() => complete(qrCard)}
-            className="mt-3 min-h-11 w-full rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
+            className={`${buttonClass("secondary", "sm")} mt-3 w-full`}
           >
             Usar solo el RUT
           </button>

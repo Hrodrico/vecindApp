@@ -20,6 +20,7 @@ import { committeeItems, staffItem, staffRoleOptions } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
 import { boothText } from "@/lib/booth-terms";
 import { BoothText } from "../../booth-text";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export const metadata: Metadata = {
   title: "Equipo",
@@ -131,7 +132,7 @@ async function StaffContent() {
                   <button
                     type="submit"
                     aria-label={`Reactivar a ${person.name}`}
-                    className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
+                    className={buttonClass("secondary", "sm")}
                   >
                     Reactivar
                   </button>

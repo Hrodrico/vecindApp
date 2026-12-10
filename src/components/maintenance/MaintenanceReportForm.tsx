@@ -128,14 +128,14 @@ export function MaintenanceReportForm({
     <form onSubmit={submit} noValidate className="space-y-5">
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-semibold">¿Dónde es el problema?</legend>
-        <label className="flex min-h-11 items-center gap-3">
+        <label className="flex min-h-11 items-start gap-3">
           <input
             type="radio"
             name="scope"
             value="common"
             checked={values.scope === "common"}
             onChange={() => change("scope", "common")}
-            className="h-5 w-5 accent-primary"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
           />
           <span>
             <span className="font-semibold">En un espacio común</span>
@@ -144,7 +144,7 @@ export function MaintenanceReportForm({
             </span>
           </span>
         </label>
-        <label className="flex min-h-11 items-center gap-3">
+        <label className="flex min-h-11 items-start gap-3">
           <input
             type="radio"
             name="scope"
@@ -152,7 +152,7 @@ export function MaintenanceReportForm({
             disabled={!units.length}
             checked={values.scope === "unit"}
             onChange={() => change("scope", "unit")}
-            className="h-5 w-5 accent-primary"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
           />
           <span>
             <span className="font-semibold">En una vivienda</span>
@@ -288,7 +288,7 @@ export function MaintenanceReportForm({
         disabled={working}
         className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
       >
-        {working ? "Enviando…" : "Enviar"}
+        {working ? "Enviando…" : "Enviar reporte"}
       </button>
     </form>
   );

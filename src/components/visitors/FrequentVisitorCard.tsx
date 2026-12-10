@@ -9,6 +9,7 @@ import { PlateField } from "@/components/ui/PlateField";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
+import { buttonClass } from "@/components/ui/button-styles";
 
 /** Visita frecuente ya formateada para mostrarla. */
 export type FrequentVisitorItem = {
@@ -210,7 +211,7 @@ function ReviewForm({
           name="decision"
           value="reject"
           disabled={pending}
-          className="min-h-11 rounded-full border border-border px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
+          className={buttonClass("secondary", "md")}
         >
           {isPending ? "Rechazar" : "Rechazar patentes"}
         </button>

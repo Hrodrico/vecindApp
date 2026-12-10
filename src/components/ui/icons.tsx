@@ -381,8 +381,8 @@ export const SearchIcon = (props: IconProps) => (
 /** Llave (mantención). */
 export const WrenchIcon = (props: IconProps) => (
   <svg {...base} {...props}>
-    <path d="M14.7 6.3a4 4 0 0 0 5 5l-8.9 8.9a2.1 2.1 0 0 1-3-3l8.9-8.9a4 4 0 0 0-2-2Z" />
-    <path d="M14.7 6.3 17 4l3 3-2.3 2.3" />
+    {/* * La llave clásica (cabeza abierta y mango): el dibujo anterior se leía como un pincel. */}
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
   </svg>
 );
 
