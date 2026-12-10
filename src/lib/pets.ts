@@ -280,7 +280,7 @@ export type PetAccess = {
   view: boolean;
   /** Editarla, sus fotos y darla de baja: los titulares de su vivienda y la administración. */
   manage: boolean;
-  /** Reportarla perdida o encontrada: quien la maneja y la conserjería (ej: la vecina llama a la caseta). */
+  /** Reportarla perdida o encontrada: quien la maneja, la conserjería y el comité (ej: un vecino les avisa). */
   report: boolean;
 };
 

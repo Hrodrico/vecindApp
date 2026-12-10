@@ -1,7 +1,7 @@
 -- * Tests del censo de mascotas (pgTAP): quién registra y edita, qué ve cada perfil, mascota perdida con su aviso
 -- * (y quien lo silenció), fotos, baja y borrado por plazo.
 begin;
-select plan(25);
+select plan(27);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -135,6 +135,11 @@ select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000
 select lives_ok($$select public.mark_pet_found('00000000-0000-0000-0000-0000000000d1')$$, 'conserjería la marca encontrada');
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c3", "role": "authenticated"}', true);
 select is((select count(*) from public.pets)::int, 0, 'encontrada, el resto ya no la ve');
+
+-- * El comité también la reporta y la marca encontrada (a veces le avisan los vecinos).
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c6", "role": "authenticated"}', true);
+select lives_ok($$select public.report_lost_pet('00000000-0000-0000-0000-0000000000d1')$$, 'el comité la reporta perdida');
+select lives_ok($$select public.mark_pet_found('00000000-0000-0000-0000-0000000000d1')$$, 'y la marca encontrada');
 
 -- * Dar de baja marca la fecha; pasado el plazo se borra con sus fotos.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);

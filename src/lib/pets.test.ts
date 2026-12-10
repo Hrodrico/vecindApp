@@ -112,6 +112,7 @@ describe("petAccess", () => {
     expect(petAccess(neighbor, { ...pet, lostAt: "2026-12-10T10:00:00Z" }).view).toBe(true);
     expect(petAccess({ role: "concierge", units: [] }, pet)).toEqual({ view: true, manage: false, report: true });
     expect(petAccess({ role: "admin", units: [] }, pet)).toEqual({ view: true, manage: true, report: true });
+    expect(petAccess({ role: "committee", units: [] }, pet)).toEqual({ view: true, manage: false, report: true });
   });
 
   it("una dada de baja no se reporta", () => {

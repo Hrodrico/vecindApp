@@ -197,7 +197,7 @@ begin
   if not found or not pet.active then
     raise exception 'La mascota no existe o fue dada de baja.' using errcode = 'P0002';
   end if;
-  if not (public.is_unit_holder(pet.unit_id) or public.has_any_role('{concierge,admin,superadmin}')) then
+  if not (public.is_unit_holder(pet.unit_id) or public.has_any_role('{concierge,committee,admin,superadmin}')) then
     raise exception 'Solo los titulares de la vivienda o la conserjería reportan una mascota perdida.' using errcode = '42501';
   end if;
   select * into actor from public.people where id = public.current_person_id();
@@ -223,7 +223,7 @@ begin
   if not found then
     raise exception 'La mascota no existe.' using errcode = 'P0002';
   end if;
-  if not (public.is_unit_holder(pet.unit_id) or public.has_any_role('{concierge,admin,superadmin}')) then
+  if not (public.is_unit_holder(pet.unit_id) or public.has_any_role('{concierge,committee,admin,superadmin}')) then
     raise exception 'Solo los titulares de la vivienda o la conserjería marcan una mascota encontrada.' using errcode = '42501';
   end if;
   update public.pets
