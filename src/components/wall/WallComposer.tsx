@@ -24,7 +24,7 @@ type Props = {
     body: string;
     tagId: string;
     photoCount: number;
-    /** "Avisar a todos": al publicarla, llega una notificación a todo el condominio. */
+    /** Al publicarla, llega una notificación a todo el condominio, salvo que se marque "No avisar a todos". */
     notify: boolean;
   }) => Promise<FormState & { postId?: string }>;
   /** Paso 2: recibe `postId`, `sortOrder` y `photo` (ya comprimida). */
@@ -67,7 +67,8 @@ export function WallComposer({
       body: String(data.get("body") ?? ""),
       tagId: String(data.get("tagId") ?? ""),
       photoCount: files.length,
-      notify: data.get("notify") === "on",
+      // * Por defecto avisa a todos; la casilla es para no avisar (algo menor, como fotos de un evento).
+      notify: data.get("silent") !== "on",
     };
 
     let postId: string | undefined;
@@ -114,14 +115,30 @@ export function WallComposer({
 
   return (
     <form key={formKey} onSubmit={submit} className="space-y-4">
-      <TextField
-        id="post-title"
-        name="title"
-        label="Título"
-        required
-        maxLength={maxTitle}
-        clearLabel="Borrar el título"
-      />
+      {/* * Título y etiqueta en una fila en computador: la etiqueta es corta y opcional. */}
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <TextField
+          id="post-title"
+          name="title"
+          label="Título"
+          required
+          maxLength={maxTitle}
+          clearLabel="Borrar el título"
+        />
+        <div>
+          <label htmlFor="post-tag" className={labelClass}>
+            Etiqueta <span className="font-normal text-muted">(opcional)</span>
+          </label>
+          <Select id="post-tag" name="tagId" defaultValue="" className={`${fieldClass} h-12`}>
+            <option value="">Sin etiqueta</option>
+            {tags.map((tag) => (
+              <option key={tag.value} value={tag.value}>
+                {tag.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
       <div>
         <label htmlFor="post-body" className={labelClass}>
           Texto <span className="font-normal text-muted">(opcional)</span>
@@ -136,20 +153,6 @@ export function WallComposer({
         />
         <FormatHint id="post-body-hint" />
       </div>
-      <div>
-        <label htmlFor="post-tag" className={labelClass}>
-          Etiqueta <span className="font-normal text-muted">(opcional)</span>
-        </label>
-        <Select id="post-tag" name="tagId" defaultValue="" className={`${fieldClass} h-12`}>
-          <option value="">Sin etiqueta</option>
-          {tags.map((tag) => (
-            <option key={tag.value} value={tag.value}>
-              {tag.label}
-            </option>
-          ))}
-        </Select>
-      </div>
-
       <fieldset className="space-y-2">
         <legend className={labelClass}>
           Fotos{" "}
@@ -172,11 +175,11 @@ export function WallComposer({
       </fieldset>
 
       <label className="flex min-h-11 w-fit cursor-pointer items-start gap-2 text-sm">
-        <input type="checkbox" name="notify" defaultChecked className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+        <input type="checkbox" name="silent" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
         <span>
-          <span className="font-semibold">Avisar a todos</span>
+          <span className="font-semibold">No avisar a todos</span>
           <span className="block text-muted">
-            Llega una notificación a todo el condominio. Desmárcala para algo menor, como fotos de un evento.
+            Al publicar, llega una notificación a todo el condominio. Márcala para algo menor, como fotos de un evento.
           </span>
         </span>
       </label>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, type ChangeEvent } from "react";
+import { WallIcon } from "@/components/ui/icons";
 
 type Props = {
   files: File[];
@@ -50,7 +51,9 @@ export function PhotoPicker({ files, onChange, max, onOverflow, disabled = false
         </ul>
       )}
       {files.length < max && (
-        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none has-focus-visible:outline-2 has-focus-visible:outline-primary motion-reduce:transform-none">
+        // * Recuadro punteado con el ícono, como "+ Agregar…": un botón chico pasaba inadvertido.
+        <label className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-semibold transition-colors duration-200 hover:border-accent hover:bg-accent/15 has-focus-visible:outline-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-50">
+          <WallIcon className="h-5 w-5 shrink-0 text-primary" />
           {label}
           <input type="file" accept="image/*" multiple onChange={pick} disabled={disabled} className="sr-only" />
         </label>

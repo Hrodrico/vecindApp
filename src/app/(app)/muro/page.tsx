@@ -26,7 +26,11 @@ import { wallPostTileItems } from "./view";
 import { Skeleton, SkeletonGrid, SkeletonPage } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WallIcon } from "@/components/ui/icons";
+import { CalendarIcon, TagIcon, WallIcon } from "@/components/ui/icons";
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
+
+const toolClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 hover:shadow-lg active:translate-y-0 active:scale-[0.97] active:shadow-none motion-reduce:transform-none";
 
 export const metadata: Metadata = {
   title: site.labels.wall,
@@ -107,9 +111,19 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
   return (
     <>
       {publisher && (
-        <details className="rounded-3xl bg-surface p-4 sm:p-6">
-          <summary className="cursor-pointer text-lg font-semibold">Nueva publicación</summary>
-          <div className="mt-4 space-y-4">
+        <>
+          {/* * Lo que maneja quien publica, aparte del formulario: se usa de vez en cuando. */}
+          <nav aria-label="Herramientas del muro" className="flex flex-wrap gap-2">
+            <Link href={WALL_TAGS_HREF} className={toolClass}>
+              <TagIcon className="h-4 w-4 text-primary" />
+              Etiquetas
+            </Link>
+            <Link href={UPCOMING_EVENT_HREF} className={toolClass}>
+              <CalendarIcon className="h-4 w-4 text-primary" />
+              Próximo evento
+            </Link>
+          </nav>
+          <AddDisclosure id="nueva-publicacion" label="Nueva publicación">
             <WallComposer
               tags={tags.filter((t) => t.active).map((t) => ({ value: t.id, label: t.name }))}
               rules={site.wall}
@@ -120,22 +134,8 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
               publishAction={publishWallPostAction}
               discardAction={discardWallDraftAction}
             />
-            <p className="flex flex-wrap gap-x-4">
-              <Link
-                href={WALL_TAGS_HREF}
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
-              >
-                Etiquetas
-              </Link>
-              <Link
-                href={UPCOMING_EVENT_HREF}
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
-              >
-                Próximo evento
-              </Link>
-            </p>
-          </div>
-        </details>
+          </AddDisclosure>
+        </>
       )}
 
       {/* * Al cambiar de etiqueta o de página, la grilla muestra su esqueleto mientras carga (PendingNavigation). */}

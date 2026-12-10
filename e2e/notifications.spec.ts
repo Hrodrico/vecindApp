@@ -22,9 +22,10 @@ async function publish(page: Page, title: string, notify: boolean) {
   await page.getByText("Nueva publicación").click();
   await page.getByLabel("Título").fill(title);
   await page.getByLabel(/^Texto/).fill("Aviso de prueba.");
-  const checkbox = page.getByRole("checkbox", { name: /Avisar a todos/ });
-  await expect(checkbox).toBeChecked();
-  if (!notify) await checkbox.uncheck();
+  // * Por defecto avisa a todos: la casilla es para no avisar.
+  const checkbox = page.getByRole("checkbox", { name: /No avisar a todos/ });
+  await expect(checkbox).not.toBeChecked();
+  if (!notify) await checkbox.check();
   await page.getByRole("button", { name: "Publicar" }).click();
   await expect(notification(page, "Publicado en el muro.")).toBeVisible();
 }
@@ -63,7 +64,7 @@ test.describe("notificaciones", () => {
     const preview = panel.getByRole("list", { name: "Últimas sin leer" });
     const item = preview.getByRole("button", { name: new RegExp(`No leída: Nuevo en el muro: ${loud}`) });
     await expect(item).toBeVisible();
-    // * Sin "Avisar a todos", la publicación no avisa.
+    // * Con "No avisar a todos", la publicación no avisa.
     await expect(preview.getByText(`Nuevo en el muro: ${quiet}`)).toHaveCount(0);
 
     // * Tocarla lleva a la publicación, la marca como leída y cierra la ventana.
