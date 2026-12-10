@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import {
   getPendingMaintenance,
@@ -98,13 +98,45 @@ async function HomeContent() {
       )
     : [];
   const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
+  /**
+   * * La cuenta de la caseta es compartida: no se le dice "Hola, Conserjería". Saluda al conserje de turno, si lo hay,
+   * * y si no el título es el nombre del perfil. Para la caseta, Visitas es lo diario: va primero y destacada.
+   */
+  const booth = resident.role === "concierge";
+  const shift = booth && features.conciergeShift ? await getConciergeShift() : null;
+  const greeting = booth
+    ? shift
+      ? `Hola, ${shift.name.split(" ")[0]}`
+      : roleLabel(resident.role, term)
+    : `Hola, ${resident.name.split(" ")[0]}`;
+  const eyebrow = unit?.label ?? (booth && !shift ? undefined : roleLabel(resident.role, term));
+
+  const parkingCard = modules.parking && (
+    <AccessCard
+      key="parking"
+      href={!unit && can(resident.role, "parking:view-all") ? PARKING_OCCUPANCY_HREF : moduleHrefs.parking}
+      icon={<ParkingIcon />}
+      title={site.labels.parking}
+      detail={`${freeNow} de ${site.parking.spots.length} libres ahora${unit ? " · Reservar" : " · Ver ocupación"}`}
+      tone={booth ? "default" : "primary"}
+    />
+  );
+  const visitorsCard = inside !== undefined && (
+    <AccessCard
+      key="visitors"
+      href={moduleHrefs.visitors}
+      icon={<BadgeIcon />}
+      title={site.labels.visitors}
+      detail={`${inside === 1 ? "1 visita dentro" : `${inside} visitas dentro`} · Registrar ingreso o salida`}
+      tone={booth ? "primary" : "default"}
+    />
+  );
 
   return (
     <>
       <header>
-        <p className="text-sm font-semibold text-accent-text">{unit?.label ?? roleLabel(resident.role, term)}</p>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Hola, {resident.name.split(" ")[0]}</h1>
-        <p className="mt-1 text-muted">{site.tagline}</p>
+        {eyebrow && <p className="text-sm font-semibold text-accent-text">{eyebrow}</p>}
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{greeting}</h1>
       </header>
 
       {/* * Que no crea que la app falla: sabe por qué no ve los botones de comentar o gestionar. */}
@@ -123,86 +155,84 @@ async function HomeContent() {
         />
       ))}
 
-      {modules.parking && (
-        <section aria-labelledby="estacionamientos" className="space-y-3">
-          <Link
-            href={!unit && can(resident.role, "parking:view-all") ? PARKING_OCCUPANCY_HREF : moduleHrefs.parking}
-            className="flex items-center gap-4 rounded-3xl bg-primary p-5 text-primary-foreground transition hover:opacity-90 active:scale-[0.98] motion-reduce:active:scale-100"
-          >
-            <ParkingIcon className="h-10 w-10 shrink-0" />
-            <span className="flex-1">
-              <span id="estacionamientos" className="block text-lg font-semibold">
-                {site.labels.parking}
-              </span>
-              <span className="block text-sm opacity-90">
-                {freeNow} de {site.parking.spots.length} libres ahora
-                {unit ? " · Reservar" : " · Ver ocupación"}
-              </span>
-            </span>
-            <ChevronRightIcon className="h-6 w-6 shrink-0" />
-          </Link>
-
-          {unit && (
-            <>
-              <h2 className="pt-2 font-semibold">Tus reservas</h2>
-              <ReservationList
-                items={reservationListItems(mine, now)}
-                emptyText="Tu vivienda no tiene reservas vigentes."
-                emptyHint="Cuando reserves un estacionamiento de visitas, aparecerá aquí."
-              />
-            </>
-          )}
-        </section>
-      )}
-
       {alerts && <StayAlert {...alerts} hint="Revísalas en Visitas." />}
 
-      {inside !== undefined && (
-        <Link
-          href={moduleHrefs.visitors}
-          className="flex items-center gap-4 rounded-3xl border border-border bg-surface p-5 transition active:scale-[0.98] motion-reduce:active:scale-100"
-        >
-          <BadgeIcon className="h-10 w-10 shrink-0 text-primary" />
-          <span className="flex-1">
-            <span className="block text-lg font-semibold">{site.labels.visitors}</span>
-            <span className="block text-sm text-muted">
-              {inside === 1 ? "1 visita dentro" : `${inside} visitas dentro`} · Registrar ingreso o salida
-            </span>
-          </span>
-          <ChevronRightIcon className="h-6 w-6 shrink-0" />
-        </Link>
-      )}
+      {/* * En computador, dos columnas: a lo ancho cada tarjeta medía ~1000 px y el chevron quedaba lejos. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {booth ? [visitorsCard, parkingCard] : [parkingCard, visitorsCard]}
 
-      {(maintenance.urgent > 0 || maintenance.overdue > 0) && (
-        <Link
-          href={MAINTENANCE_HREF}
-          className="flex items-center gap-4 rounded-3xl border border-danger bg-background p-5 transition active:scale-[0.98] motion-reduce:active:scale-100"
-        >
-          <WrenchIcon className="h-10 w-10 shrink-0 text-danger" />
-          <span className="flex-1">
-            <span className="block text-lg font-semibold">{MAINTENANCE_TITLE}</span>
-            <span className="block text-sm font-semibold text-danger">{maintenanceAlertLabel(maintenance)}</span>
-          </span>
-          <ChevronRightIcon className="h-6 w-6 shrink-0" />
-        </Link>
-      )}
+        {(maintenance.urgent > 0 || maintenance.overdue > 0) && (
+          <AccessCard
+            href={MAINTENANCE_HREF}
+            icon={<WrenchIcon />}
+            title={MAINTENANCE_TITLE}
+            detail={maintenanceAlertLabel(maintenance)}
+            tone="danger"
+          />
+        )}
 
-      {frequentToReview > 0 && (
-        <Link
-          href={FREQUENT_REVIEW_HREF}
-          className="flex items-center gap-4 rounded-3xl border border-primary bg-background p-5 transition active:scale-[0.98] motion-reduce:active:scale-100"
-        >
-          <BadgeIcon className="h-10 w-10 shrink-0 text-primary" />
-          <span className="flex-1">
-            <span className="block text-lg font-semibold">Visitas frecuentes</span>
-            <span className="block text-sm text-muted">
-              {frequentToReview === 1 ? "1 solicitud por aprobar" : `${frequentToReview} solicitudes por aprobar`}
-            </span>
-          </span>
-          <ChevronRightIcon className="h-6 w-6 shrink-0" />
-        </Link>
+        {frequentToReview > 0 && (
+          <AccessCard
+            href={FREQUENT_REVIEW_HREF}
+            icon={<BadgeIcon />}
+            title="Visitas frecuentes"
+            detail={frequentToReview === 1 ? "1 solicitud por aprobar" : `${frequentToReview} solicitudes por aprobar`}
+            tone="notice"
+          />
+        )}
+      </div>
+
+      {modules.parking && unit && (
+        <section aria-labelledby="tus-reservas" className="space-y-3">
+          <h2 id="tus-reservas" className="font-semibold">
+            Tus reservas
+          </h2>
+          <ReservationList
+            items={reservationListItems(mine, now)}
+            emptyText="Tu vivienda no tiene reservas vigentes."
+          />
+        </section>
       )}
     </>
+  );
+}
+
+const cardTones = {
+  primary: { card: "bg-primary text-primary-foreground", icon: "", detail: "opacity-90" },
+  default: { card: "border border-border bg-surface", icon: "text-primary", detail: "text-muted" },
+  danger: { card: "border border-danger bg-background", icon: "text-danger", detail: "font-semibold text-danger" },
+  notice: { card: "border border-primary bg-background", icon: "text-primary", detail: "text-muted" },
+} as const;
+
+/** Acceso a un módulo desde el inicio: ícono, nombre, un dato del momento y el chevron; se mueve como los botones. */
+function AccessCard({
+  href,
+  icon,
+  title,
+  detail,
+  tone,
+}: {
+  href: string;
+  icon: ReactNode;
+  title: string;
+  detail: string;
+  tone: keyof typeof cardTones;
+}) {
+  const style = cardTones[tone];
+  return (
+    <Link
+      href={href}
+      className={`flex items-center gap-4 rounded-3xl p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] active:shadow-none motion-reduce:transform-none ${style.card}`}
+    >
+      <span aria-hidden className={`shrink-0 [&>svg]:h-10 [&>svg]:w-10 ${style.icon}`}>
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-semibold">{title}</span>
+        <span className={`block text-sm ${style.detail}`}>{detail}</span>
+      </span>
+      <ChevronRightIcon className="h-6 w-6 shrink-0" />
+    </Link>
   );
 }
 
