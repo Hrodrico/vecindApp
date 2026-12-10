@@ -72,8 +72,9 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
       }}
       className="space-y-5"
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div>
+      {/* * En celular, el día a lo ancho y "Desde" y "Duración" en una fila. */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="col-span-2 sm:col-span-1">
           <label htmlFor="reservation-date" className="mb-1 block text-sm font-semibold">
             Día
           </label>

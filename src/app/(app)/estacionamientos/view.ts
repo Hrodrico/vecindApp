@@ -25,11 +25,11 @@ export function spotGridItems(
             `Hasta ${localTime(new Date(status.current.endsAt), site.timeZone)}`,
             unitLabel(status.current.unitId),
             residentName(status.current.residentId),
-          ]
-            .filter(Boolean)
-            .join(" · ")
+          ].filter((line): line is string => Boolean(line))
         : status.next
-          ? `Próxima: ${formatRange(new Date(status.next.startsAt), new Date(status.next.endsAt), now, site.locale, site.timeZone)}`
+          ? [
+              `Próxima: ${formatRange(new Date(status.next.startsAt), new Date(status.next.endsAt), now, site.locale, site.timeZone)}`,
+            ]
           : undefined;
     return {
       id: spot.id,
