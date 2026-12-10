@@ -29,6 +29,14 @@ const items: VisitorEntryItem[] = [
 ];
 
 describe("VisitorEntryList", () => {
+  it("al vecino no le repite su vivienda y marca las que siguen dentro", () => {
+    render(<VisitorEntryList items={items} emptyText="" ownUnit />);
+    const [inside, left] = screen.getAllByRole("listitem");
+    expect(inside).toHaveTextContent("Juan PérezDentro");
+    expect(inside).not.toHaveTextContent("Casa 2");
+    expect(left).not.toHaveTextContent("Dentro");
+  });
+
   it("muestra quién vino, a qué vivienda, el vehículo y los horarios", () => {
     render(<VisitorEntryList items={items} emptyText="" />);
     expect(screen.getByText("Juan Pérez · Casa 2")).toBeInTheDocument();

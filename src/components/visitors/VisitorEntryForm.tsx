@@ -111,6 +111,9 @@ const empty = (kind: string, parking: string): VisitorFormFields => ({
 const optionCard =
   "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border bg-background p-3 transition has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-primary";
 
+/** Los tipos en 2 × 2: con la descripción en varias líneas, el círculo va arriba, junto al nombre. */
+const kindCard = optionCard.replace("items-center", "items-start");
+
 /**
  * Registro de ingreso de una visita, para conserjería. Valida cada campo al salir de él (y de nuevo
  * al corregirlo) con el mismo esquema que el servidor; completa los datos de visitas frecuentes y,
@@ -314,9 +317,10 @@ export function VisitorEntryForm({
 
       <fieldset>
         <legend className="mb-1 block text-sm font-semibold">Tipo</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        {/* * En 2 × 2 también en el celular: uno bajo otro ocupaban media pantalla. */}
+        <div className="grid grid-cols-2 gap-2">
           {kinds.map((kind) => (
-            <label key={kind.value} className={optionCard}>
+            <label key={kind.value} className={kindCard}>
               <input
                 type="radio"
                 name="kind"
@@ -325,7 +329,7 @@ export function VisitorEntryForm({
                 onChange={() => change("kind", kind.value)}
                 aria-label={kind.label}
                 aria-describedby={`visitor-kind-${kind.value}`}
-                className="h-5 w-5 shrink-0 accent-primary"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
               />
               <span aria-hidden>
                 <span className="block font-semibold">{kind.label}</span>
@@ -384,6 +388,12 @@ export function VisitorEntryForm({
           />
         ) : (
           <>
+            {/* * El escáner va antes de los campos que llena (nombre, apellido y RUT): es lo más rápido. */}
+            {idScan && !foreign && (
+              <div className="sm:col-span-2">
+                <IdScanner onScan={onScan} knownName={knownName} />
+              </div>
+            )}
             <TextField
               id="visitor-first-name"
               name="firstName"
@@ -456,11 +466,6 @@ export function VisitorEntryForm({
                 />
                 Es extranjero (sin RUT chileno)
               </label>
-              {idScan && !foreign && (
-                <div className="mt-2">
-                  <IdScanner onScan={onScan} knownName={knownName} />
-                </div>
-              )}
             </div>
           </>
         )}

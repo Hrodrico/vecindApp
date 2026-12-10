@@ -77,10 +77,11 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
 
   return (
     <>
-      <form className="grid gap-3 rounded-3xl bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end sm:p-6">
-        <div>
+      {/* * En el celular, las fechas lado a lado (caben) y el buscador y el botón a lo ancho. */}
+      <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end sm:p-6">
+        <div className="col-span-2 sm:col-span-1">
           <label htmlFor="history-search" className="mb-1 block text-sm font-semibold">
-            Buscar
+            Qué buscas
           </label>
           <ClearableInput
             id="history-search"
@@ -120,7 +121,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
         </div>
         <button
           type="submit"
-          className="h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
+          className="col-span-2 h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none sm:col-span-1"
         >
           Buscar
         </button>
