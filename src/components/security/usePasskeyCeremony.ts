@@ -11,8 +11,16 @@ import {
   type SignInChallengeResult,
 } from "@/lib/webauthn";
 
-/** Respuesta del segundo paso: error para mostrar, o nada si salió bien (o si la acción redirigió). */
-export type FinishPasskey = (challengeId: string, credential: unknown) => Promise<{ error?: string } | void>;
+/**
+ * Respuesta del segundo paso: error para mostrar, o nada si salió bien (o si la acción redirigió). Al
+ * registrar, el id de la passkey nueva.
+ */
+export type FinishPasskey = (
+  challengeId: string,
+  credential: unknown,
+) => Promise<{ error?: string; id?: string } | void>;
+
+export type CeremonyResult = { ok: true; id?: string } | { ok: false; error: string };
 
 const noop = () => () => {};
 
@@ -33,15 +41,16 @@ export function usePasskeyCeremony(
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
-  async function run(): Promise<boolean> {
+  async function run(): Promise<CeremonyResult> {
     setPending(true);
     setError(undefined);
+    const fail = (message: string): CeremonyResult => {
+      setError(message);
+      return { ok: false, error: message };
+    };
     try {
       const started = await start();
-      if (!started.ok) {
-        setError(started.message);
-        return false;
-      }
+      if (!started.ok) return fail(started.message);
       const { challengeId, options } = started.challenge;
       let credential: Credential | null;
       try {
@@ -54,19 +63,12 @@ export function usePasskeyCeremony(
                 publicKey: requestOptionsFromJSON(options as PublicKeyCredentialRequestOptionsJSON),
               });
       } catch (ceremonyError) {
-        setError(passkeyErrorMessage(ceremonyError, kind));
-        return false;
+        return fail(passkeyErrorMessage(ceremonyError, kind));
       }
-      if (!credential) {
-        setError(passkeyErrorMessage(undefined, kind));
-        return false;
-      }
+      if (!credential) return fail(passkeyErrorMessage(undefined, kind));
       const result = await finish(challengeId, credentialToJSON(credential as PublicKeyCredential));
-      if (result?.error) {
-        setError(result.error);
-        return false;
-      }
-      return true;
+      if (result?.error) return fail(result.error);
+      return { ok: true, id: result?.id };
     } finally {
       setPending(false);
     }

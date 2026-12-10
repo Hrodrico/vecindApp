@@ -14,7 +14,7 @@ import {
 import { getEnabledFeatures } from "@/lib/data";
 import { demoMode } from "@/lib/demo-mode";
 import { PROFILE_HREF } from "@/lib/navigation";
-import { canUseTotp } from "@/lib/roles";
+import { canUsePasskey, canUseTotp } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { isCredentialJSON, type RegistrationChallengeResult } from "@/lib/webauthn";
 import type { ActionResult } from "@/components/ui/action-result";
@@ -31,7 +31,9 @@ const unavailable = "Esta opción no está disponible.";
 async function allowed(option: "passkey" | "totp"): Promise<boolean> {
   if (demoMode) return false;
   const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
-  return option === "passkey" ? features.loginPasskey : features.loginTotp && canUseTotp(resident.role);
+  return option === "passkey"
+    ? features.loginPasskey && canUsePasskey(resident.role)
+    : features.loginTotp && canUseTotp(resident.role);
 }
 
 function changed() {
@@ -47,14 +49,14 @@ export async function startPasskeyRegistrationAction(): Promise<RegistrationChal
 export async function finishPasskeyRegistrationAction(
   challengeId: string,
   credential: unknown,
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; id?: string }> {
   if (!(await allowed("passkey"))) return { error: unavailable };
   if (typeof challengeId !== "string" || !isCredentialJSON(credential))
     return { error: "No pudimos leer la passkey. Inténtalo de nuevo." };
   const result = await finishPasskeyRegistration(challengeId, credential);
   if (!result.ok) return { error: result.message };
   changed();
-  return {};
+  return { id: result.id };
 }
 
 export async function deletePasskeyAction(_state: ActionResult, formData: FormData): Promise<ActionResult> {

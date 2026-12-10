@@ -102,6 +102,14 @@ export function TotpManager({ active, startAction, confirmAction, disableAction 
         >
           <input type="hidden" name="factorId" value={setup.factorId} />
         </TotpCodeForm>
+        {/* * Vuelve atrás sin activarla: la clave a medias la descarta Supabase al empezar de nuevo. */}
+        <button
+          type="button"
+          onClick={() => setSetup(undefined)}
+          className="min-h-11 text-sm font-semibold text-primary underline"
+        >
+          Cancelar
+        </button>
       </div>
     );
   }

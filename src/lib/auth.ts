@@ -118,13 +118,19 @@ export async function startPasskeyRegistration(): Promise<RegistrationChallengeR
   };
 }
 
-export async function finishPasskeyRegistration(challengeId: string, credential: CredentialJSON): Promise<AuthResult> {
+/** Devuelve el id de la passkey nueva: el navegador lo recuerda para saber cuál es la de este dispositivo. */
+export async function finishPasskeyRegistration(
+  challengeId: string,
+  credential: CredentialJSON,
+): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
   const supabase = await createSupabaseClient();
-  const { error } = await supabase.auth.passkey.verifyRegistration({
+  const { data, error } = await supabase.auth.passkey.verifyRegistration({
     challengeId,
     credential: asCredential(credential),
   });
-  return error ? { ok: false, message: passkeyMessage(error, "No pudimos registrar la passkey.") } : { ok: true };
+  return error
+    ? { ok: false, message: passkeyMessage(error, "No pudimos registrar la passkey.") }
+    : { ok: true, id: data.id };
 }
 
 export async function listPasskeys(): Promise<PasskeyItem[]> {

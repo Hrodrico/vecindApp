@@ -502,7 +502,7 @@ export function getWallPost(postId: string, viewerId: string): Promise<WallPost 
   return store.getWallPost(postId, viewerId);
 }
 
-/** `notify`: "Avisar a todos" (al publicarla, llega una notificación a todo el condominio). */
+/** `notify`: al publicarla llega una notificación a todo el condominio (salvo "No avisar a todos"). */
 export function createWallPost(input: PostInput, writer: WallWriter, notify = true): Promise<string> {
   return store.createWallPost(input, writer, notify);
 }

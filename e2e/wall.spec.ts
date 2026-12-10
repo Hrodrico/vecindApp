@@ -29,7 +29,15 @@ test.describe("muro", () => {
 
       await page.getByText("Nueva publicación").click();
       await page.getByLabel("Título").fill(title);
-      await page.getByLabel(/^Texto/).fill("La conserjería ya está con *adornos*.");
+      // * La barra de formato pone las marcas de WhatsApp alrededor de lo seleccionado.
+      const body = page.getByLabel(/^Texto/);
+      await body.fill("La conserjería ya está con adornos.");
+      await body.evaluate((area: HTMLTextAreaElement) => {
+        const start = area.value.indexOf("adornos");
+        area.setSelectionRange(start, start + "adornos".length);
+      });
+      await page.getByRole("button", { name: "Negrita" }).click();
+      await expect(body).toHaveValue("La conserjería ya está con *adornos*.");
       // * Un PNG real: el navegador lo comprime (WebP) antes de subirlo y el servidor lo valida.
       await page.getByLabel("Agregar fotos").setInputFiles("public/logos/santa-herminia-mark.png");
       await expect(page.getByRole("img", { name: "Foto 1", exact: true })).toBeVisible();

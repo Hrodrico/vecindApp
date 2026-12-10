@@ -313,7 +313,7 @@ export type DataStore = {
   /** Una publicación publicada, o null si no existe. */
   getWallPost(postId: string, viewerId: string): Promise<WallPost | null>;
   /** Crea la publicación en borrador (mientras se suben las fotos) y devuelve su id. */
-  /** `notify`: "Avisar a todos" al publicar (la base crea las notificaciones al publicarla). */
+  /** `notify`: avisar a todos al publicar, salvo "No avisar a todos" (la base crea las notificaciones al publicarla). */
   createWallPost(input: PostInput, writer: WallWriter, notify?: boolean): Promise<string>;
   addWallPhoto(postId: string, photo: NewWallPhoto): Promise<void>;
   publishWallPost(postId: string): Promise<void>;

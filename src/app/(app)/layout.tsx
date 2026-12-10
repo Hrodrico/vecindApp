@@ -29,7 +29,10 @@ type Variant = "side" | "bottom";
 
 const SIDEBAR_ID = "navegacion-lateral";
 
-/** Pantallas enfocadas, sin menú, campana ni indicador del turno: el turno de la caseta. */
+/**
+ * * Pantallas enfocadas, sin menú, campana ni botón de la cuenta: el turno de la caseta. Ahí el botón diría
+ * * "Sin identificar" justo mientras se identifica; al empezar el turno vuelve con su nombre y su menú.
+ */
 const FOCUS_PATHS = [CONCIERGE_SHIFT_HREF];
 
 /**
@@ -79,7 +82,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
                 <Bell />
               </Suspense>
             </WithoutFocus>
-            <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
+            <WithoutFocus>
+              <Suspense fallback={<span className="h-9 w-24" />}>{demoMode ? <DemoSwitcher /> : <Account />}</Suspense>
+            </WithoutFocus>
           </>
         }
       />

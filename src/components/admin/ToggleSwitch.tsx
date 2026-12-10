@@ -3,11 +3,29 @@ import type { ModuleToggleItem } from "./ModuleToggleList";
 
 /** Nombre, descripción y estado de un interruptor; el nombre es el nombre accesible del interruptor. */
 export function ToggleText({ item }: { item: ModuleToggleItem }) {
+  const name = (
+    <p id={`modulo-${item.key}`} className="leading-tight font-semibold">
+      {item.label}
+    </p>
+  );
   return (
     <div className="min-w-0">
-      <p id={`modulo-${item.key}`} className="font-semibold">
-        {item.label}
-      </p>
+      {item.icon || item.subtitle ? (
+        // * Título y subtítulo con su ícono, igual que en Mi Perfil (Seguridad del ingreso).
+        <div className="mb-1 flex items-center gap-3">
+          {item.icon && (
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
+              {item.icon}
+            </span>
+          )}
+          <div className="min-w-0">
+            {name}
+            {item.subtitle && <p className="text-xs text-muted">{item.subtitle}</p>}
+          </div>
+        </div>
+      ) : (
+        name
+      )}
       <p className="text-sm text-muted">{item.description}</p>
       <p className="text-sm font-medium" data-state={item.enabled ? "on" : "off"}>
         {item.locked ? `Apagada porque ${item.parentLabel} está apagado` : item.enabled ? "Encendido" : "Apagado"}

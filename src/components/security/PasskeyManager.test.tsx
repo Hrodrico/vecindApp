@@ -7,6 +7,7 @@ const props = { start: vi.fn(), finish: vi.fn(), deleteAction: ok };
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe("PasskeyManager", () => {
@@ -17,6 +18,32 @@ describe("PasskeyManager", () => {
     expect(list).toHaveTextContent("Passkey 1");
     expect(list).toHaveTextContent("Aún sin usar");
     expect(screen.getByRole("button", { name: "Quitar passkey 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Agregar passkey" })).toBeInTheDocument();
+  });
+
+  it("marca la passkey de este dispositivo y no ofrece agregar otra", () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    localStorage.setItem("device-passkeys", JSON.stringify(["p2"]));
+    render(
+      <PasskeyManager
+        {...props}
+        passkeys={[
+          { id: "p1", detail: "Aún sin usar" },
+          { id: "p2", detail: "Aún sin usar" },
+        ]}
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]).not.toHaveTextContent("Este dispositivo");
+    expect(items[1]).toHaveTextContent("Este dispositivo");
+    expect(screen.queryByRole("button", { name: /Agregar passkey/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Este dispositivo ya tiene su passkey/)).toBeInTheDocument();
+  });
+
+  it("si la passkey de este dispositivo ya no existe, vuelve a ofrecer agregar", () => {
+    vi.stubGlobal("PublicKeyCredential", function PublicKeyCredential() {});
+    localStorage.setItem("device-passkeys", JSON.stringify(["borrada"]));
+    render(<PasskeyManager {...props} passkeys={[{ id: "p1", detail: "Aún sin usar" }]} />);
     expect(screen.getByRole("button", { name: "Agregar passkey" })).toBeInTheDocument();
   });
 
