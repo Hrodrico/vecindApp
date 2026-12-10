@@ -23,12 +23,18 @@ test.describe("censo de mascotas", () => {
     "la vivienda registra su mascota, la reporta perdida, un vecino ve el aviso y la conserjería la marca encontrada",
     { tag: CRITICAL },
     async ({ page }, testInfo) => {
-      const { unit, neighbor, name } = fixtureFor(testInfo.project.name);
+      const { unit, neighbor, name: baseName } = fixtureFor(testInfo.project.name);
+      // * Un reintento deja la mascota del intento anterior en la base: otro nombre, para que la búsqueda dé una.
+      const name = testInfo.retry ? `${baseName} ${testInfo.retry + 1}` : baseName;
 
       // * El titular la registra con su foto.
       await actAs(page, { unitId: unit.id });
       await page.goto("/mascotas");
-      await page.getByLabel("Nombre").fill(name);
+      // * Con mascotas ya registradas (un reintento), el formulario parte cerrado.
+      const nameField = page.getByLabel("Nombre");
+      await expect(page.getByRole("region", { name: `De ${unit.label}` })).toBeVisible();
+      if (!(await nameField.isVisible())) await page.getByText("Agregar mascota").click();
+      await nameField.fill(name);
       await page.getByLabel("Tipo").selectOption("dog");
       await page.getByLabel(/^Agregar fotos?$/).setInputFiles("public/logos/santa-herminia-mark.png");
       await expect(page.getByRole("button", { name: "Quitar la foto 1" })).toBeVisible();
@@ -43,7 +49,7 @@ test.describe("censo de mascotas", () => {
       await page.getByLabel(/¿Dónde y cuándo\?/).fill("Salió por el portón");
       await page.getByRole("button", { name: "Avisar a todos" }).click();
       await expect(notification(page, `Avisamos a todo el condominio que se perdió ${name}`)).toBeVisible();
-      await expect(page.getByText("Perdida", { exact: true })).toBeVisible();
+      await expect(page.getByText("Perdida", { exact: true }).filter({ visible: true })).toBeVisible();
 
       // * Un vecino ve el aviso en su inicio y lo oculta con la X.
       await actAs(page, { unitId: neighbor.id });
@@ -64,7 +70,9 @@ test.describe("censo de mascotas", () => {
       await page.getByRole("link", { name: new RegExp(name) }).click();
       await page.getByRole("button", { name: "Marcar como encontrada" }).click();
       await expect(notification(page, `${name} quedó como encontrada`)).toBeVisible();
-      await expect(page.getByText("Perdida", { exact: true })).toBeHidden();
+      // * Solo lo visible: Next deja ocultas en la página las rutas ya visitadas (el censo, con otra perdida).
+      await expect(page.getByRole("button", { name: "Marcar como encontrada" })).toBeHidden();
+      await expect(page.getByText("Perdida", { exact: true }).filter({ visible: true })).toHaveCount(0);
     },
   );
 });
