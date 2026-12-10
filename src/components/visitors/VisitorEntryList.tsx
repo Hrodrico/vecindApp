@@ -9,7 +9,8 @@ import type { ActionResult } from "@/components/ui/action-result";
 import { ClearableInput } from "@/components/ui/ClearableInput";
 import { Select } from "@/components/ui/Select";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { BadgeIcon, SearchIcon } from "@/components/ui/icons";
+import { BadgeIcon, ClockIcon, SearchIcon } from "@/components/ui/icons";
+import { buttonClass } from "@/components/ui/button-styles";
 
 export type VisitorEntryItem = {
   id: string;
@@ -56,6 +57,11 @@ type Props = {
   extendOptions?: { value: string; label: string }[];
   /** Largo máximo de la nota al extender. */
   maxNoteLength?: number;
+  /**
+   * Vista del vecino: todas son de su vivienda (no se repite en cada fila) y las que siguen dentro lo dicen con
+   * una etiqueta, porque no tiene la sección "Dentro del condominio" de conserjería.
+   */
+  ownUnit?: boolean;
 };
 
 const stayStyles: Record<StayStatus, string> = {
@@ -76,6 +82,7 @@ export function VisitorEntryList({
   extendAction,
   extendOptions = [],
   maxNoteLength = 200,
+  ownUnit = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(exitAction ?? noAction, { status: "idle" });
   const [query, setQuery] = useState("");
@@ -107,7 +114,12 @@ export function VisitorEntryList({
             <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
               <div className="min-w-0">
                 <p className="font-semibold">
-                  {item.name} · {item.unitLabel}
+                  {ownUnit ? item.name : `${item.name} · ${item.unitLabel}`}
+                  {ownUnit && !item.exitedLabel && (
+                    <span className="ml-2 rounded-full bg-primary/12 px-2 py-0.5 text-xs font-semibold text-primary">
+                      Dentro
+                    </span>
+                  )}
                 </p>
                 <p className="text-sm">
                   {item.kindLabel}
@@ -160,7 +172,7 @@ export function VisitorEntryList({
                     type="submit"
                     disabled={pending}
                     aria-label={`Registrar salida de ${item.name}`}
-                    className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none"
+                    className={buttonClass("secondary", "sm")}
                   >
                     Registrar salida
                   </button>
@@ -189,7 +201,10 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
 
   return (
     <details className="mt-2">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary underline">
+      <summary
+        className={`${buttonClass("secondary", "sm")} w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+      >
+        <ClockIcon aria-hidden className="h-4 w-4 text-primary" />
         Extender plazo
       </summary>
       <form action={formAction} className="mt-2 space-y-3" aria-label={`Extender el plazo de ${name}`}>

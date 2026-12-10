@@ -262,7 +262,7 @@ test.describe("visitas: mejoras", () => {
 
     await page.getByRole("link", { name: "Historial de visitas" }).click();
     await expect(page).toHaveURL(/\/visitas\/historial$/);
-    await page.getByRole("searchbox", { name: "Buscar", exact: true }).fill(`${visitor.toLowerCase()}frecuente`);
+    await page.getByRole("searchbox", { name: "Qué buscas", exact: true }).fill(`${visitor.toLowerCase()}frecuente`);
     await page.getByRole("button", { name: "Buscar", exact: true }).click();
     await expect(page.getByRole("region", { name: /visita/ })).toContainText(
       `${visitor}Frecuente Soto · ${unit.label}`,

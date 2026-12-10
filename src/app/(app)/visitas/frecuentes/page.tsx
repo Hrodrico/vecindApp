@@ -86,7 +86,8 @@ async function BookView({ session }: { session: Session }) {
 
   return (
     <section aria-labelledby="libro" className="space-y-3">
-      <h2 id="libro" className="text-lg font-semibold">
+      {/* * Solo para el lector de pantalla: a la vista repetía el título de la página. */}
+      <h2 id="libro" className="sr-only">
         Libro de visitas frecuentes
       </h2>
       <p className="text-sm text-muted">

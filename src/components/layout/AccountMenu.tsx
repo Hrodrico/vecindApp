@@ -106,7 +106,7 @@ export function AccountMenu({
           aria-label={`Cuenta de ${name}, ${subtitle}`}
           className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm hover:border-primary [&::-webkit-details-marker]:hidden"
         >
-          <span className="max-w-24 truncate">{firstName}</span>
+          <span className="max-w-32 truncate">{firstName}</span>
         </summary>
       )}
       <div className="absolute top-full right-0 z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-3 rounded-2xl border border-border bg-background p-4 shadow-lg">
@@ -259,10 +259,10 @@ function BoothSummary({
         <BadgeIcon className="h-6 w-6 shrink-0 text-primary" />
       )}
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="max-w-28 truncate text-sm font-semibold">
+        <span className="max-w-32 truncate text-sm font-semibold">
           {shift.name ? shift.name.split(" ")[0] : "Sin identificar"}
         </span>
-        <span className="max-w-28 truncate text-[0.6875rem] text-muted">
+        <span className="max-w-32 truncate text-[0.6875rem] text-muted">
           {shift.name && ending ? `hasta ${shift.endsLabel}` : subtitle}
         </span>
       </span>

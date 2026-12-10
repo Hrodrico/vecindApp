@@ -33,7 +33,7 @@ import { Container } from "@/components/layout/Container";
 import { VisitorEntryForm } from "@/components/visitors/VisitorEntryForm";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
-import { ChevronRightIcon, ClockIcon, FileTextIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronRightIcon, ClockIcon, FileTextIcon } from "@/components/ui/icons";
 import { PageTools } from "@/components/ui/PageTools";
 import {
   extendVisitorStayAction,
@@ -133,6 +133,7 @@ async function VisitorsContent() {
         </p>
         <VisitorEntryList
           items={visitorEntryItems(entries, units, now, { withRut: false, reservations, audience: "resident", term })}
+          ownUnit
           emptyText="Sin visitas en los últimos días."
           emptyHint={t("Cuando la conserjería registre una visita a tu vivienda, la verás aquí.")}
         />
@@ -169,6 +170,8 @@ async function StaffView({ now }: { now: Date }) {
             ? [{ href: FREQUENT_VISITORS_HREF, label: "Libro de visitas frecuentes", icon: <FileTextIcon /> }]
             : []),
           { href: VISITOR_HISTORY_HREF, label: "Historial de visitas", icon: <ClockIcon /> },
+          // * Registrar salidas es la mitad del trabajo de la caseta: en el celular la lista queda bajo todo el formulario.
+          { href: "#dentro", label: `Dentro del condominio (${inside.length})`, icon: <ChevronDownIcon /> },
         ]}
       />
       {/* * La tarea diaria de la caseta: parte abierta y se puede minimizar para ver quién está dentro. */}
@@ -206,7 +209,7 @@ async function StaffView({ now }: { now: Date }) {
         />
       </CollapsiblePanel>
 
-      <section aria-labelledby="dentro" className="space-y-3">
+      <section aria-labelledby="dentro" className="scroll-mt-24 space-y-3">
         <h2 id="dentro" className="text-lg font-semibold">
           Dentro del condominio <span className="font-normal text-muted">({inside.length})</span>
         </h2>

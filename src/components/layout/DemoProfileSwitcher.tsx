@@ -66,7 +66,7 @@ export function DemoProfileSwitcher({
         <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground max-sm:hidden">
           Demo
         </span>
-        <span className="max-w-16 truncate">{summaryLabel}</span>
+        <span className="max-w-32 truncate">{summaryLabel}</span>
       </summary>
       <form
         action={action}
