@@ -5,17 +5,16 @@ import { site } from "@/lib/site";
 import { getCommunityDirectory, getEnabledFeatures } from "@/lib/data";
 import { directoryAccess } from "@/lib/directory";
 import { getSession, getVisibleModules } from "@/lib/session";
-import Link from "next/link";
 import { DIRECTORY_HREF } from "../administracion/directorio/view";
 import { Container } from "@/components/layout/Container";
 import { BankAccountCard } from "@/components/community/BankAccountCard";
 import { ContactGroupList } from "@/components/community/ContactGroupList";
 import { LinkList } from "@/components/community/LinkList";
 import { NoticeList } from "@/components/ui/NoticeList";
-import { InfoIcon } from "@/components/ui/icons";
+import { InfoIcon, PencilIcon } from "@/components/ui/icons";
+import { PageTools } from "@/components/ui/PageTools";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
-import { buttonClass } from "@/components/ui/button-styles";
 
 export const metadata: Metadata = {
   title: site.labels.community,
@@ -28,7 +27,7 @@ export default function CommunityPage() {
     <Container className="space-y-8 py-6 lg:py-10">
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.community}</h1>
-        <p className="mt-1 text-muted">Contactos y datos para pagos de {site.shortName}.</p>
+        <p className="mt-1 text-muted">Contactos, cuenta para pagos, documentos e información útil.</p>
       </header>
       <Suspense fallback={<CommunitySkeleton />}>
         <CommunityContent />
@@ -57,22 +56,21 @@ async function CommunityContent() {
 
   return (
     <>
+      {canEdit && (
+        <PageTools
+          label="Herramientas de comunidad"
+          items={[{ href: DIRECTORY_HREF, label: "Editar directorio", icon: <PencilIcon /> }]}
+        />
+      )}
       <section aria-labelledby="contactos" className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="contactos" className="text-lg font-semibold">
-            Contactos
-          </h2>
-          {canEdit && (
-            <Link href={DIRECTORY_HREF} className={buttonClass("secondary", "sm")}>
-              Editar directorio
-            </Link>
-          )}
-        </div>
+        <h2 id="contactos" className="text-lg font-semibold">
+          Contactos
+        </h2>
         <ContactGroupList groups={directory.groups} />
       </section>
 
       {directory.bankAccount && (
-        <section aria-labelledby="pagos" className="space-y-3">
+        <section aria-labelledby="pagos" className="max-w-2xl space-y-3">
           <h2 id="pagos" className="text-lg font-semibold">
             Cuenta del condominio
           </h2>
@@ -81,7 +79,7 @@ async function CommunityContent() {
       )}
 
       {features.communityDocuments && directory.links.length > 0 && (
-        <section aria-labelledby="documentos" className="space-y-3">
+        <section aria-labelledby="documentos" className="max-w-2xl space-y-3">
           <h2 id="documentos" className="text-lg font-semibold">
             Documentos y formularios
           </h2>

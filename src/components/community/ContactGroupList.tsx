@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import type { ContactGroup } from "@/types/content";
 import { telHref, whatsappHref } from "@/lib/contact";
-import { MailIcon, PhoneIcon } from "@/components/ui/icons";
+import { CommentIcon, MailIcon, PhoneIcon } from "@/components/ui/icons";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
   groups: ContactGroup[];
@@ -10,12 +11,13 @@ type Props = {
 /** Directorio de contactos por grupo, con accesos para llamar, escribir por WhatsApp o por correo. */
 export function ContactGroupList({ groups }: Props) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    // * Columnas tipo mosaico: cada grupo mide lo que trae (en una grilla, uno de un contacto quedaba con un hueco al lado de uno de cuatro).
+    <div className="-mb-3 gap-3 sm:columns-2">
       {groups.map((group) => (
         <section
           key={group.id}
           aria-labelledby={`grupo-${group.id}`}
-          className="rounded-2xl border border-border bg-background p-4"
+          className="mb-3 break-inside-avoid rounded-2xl border border-border bg-background p-4"
         >
           <h3 id={`grupo-${group.id}`} className="font-semibold">
             {group.title}
@@ -58,7 +60,12 @@ function ContactActions({ name, phone, email }: { name: string; phone?: string; 
             >
               {phone}
             </ActionLink>
-            <ActionLink href={whatsappHref(phone)} label={`WhatsApp a ${name}`} external>
+            <ActionLink
+              href={whatsappHref(phone)}
+              label={`WhatsApp a ${name}`}
+              icon={<CommentIcon className="h-4 w-4" />}
+              external
+            >
               WhatsApp
             </ActionLink>
           </>
@@ -95,9 +102,13 @@ function ActionLink({
       href={href}
       aria-label={label}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-medium transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
+      className={`${buttonClass("secondary", "sm")} min-w-0`}
     >
-      {icon && <span aria-hidden>{icon}</span>}
+      {icon && (
+        <span aria-hidden className="text-primary">
+          {icon}
+        </span>
+      )}
       {children}
     </a>
   );
