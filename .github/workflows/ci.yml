@@ -50,8 +50,25 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # * Caché de compilación de Next.js: el build reutiliza lo que no cambió.
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ matrix.site }}-demo-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', '*.ts', '*.mjs') }}
+          restore-keys: nextjs-${{ runner.os }}-${{ matrix.site }}-demo-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
+      # * Navegadores de Playwright en caché (la clave cambia con su versión): solo faltan las dependencias del sistema.
+      - name: Versión de Playwright
+        run: echo "PLAYWRIGHT_VERSION=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}-chromium-webkit
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -93,7 +110,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # * Navegadores de Playwright en caché (la clave cambia con su versión): solo faltan las dependencias del sistema.
+      - name: Versión de Playwright
+        run: echo "PLAYWRIGHT_VERSION=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}-chromium
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Esperar a Supabase y exponer su URL y key
         # ! No basta con que `supabase status` responda: con Postgres arriba responde aunque la API y Auth
         # ! sigan partiendo, y sin la API no trae API_URL. Se espera a que `supabase start` termine.
@@ -106,6 +134,12 @@ jobs:
           supabase status -o env > supabase.env
           grep -q '^API_URL=' supabase.env || { echo "Supabase no quedó listo (ver el log de arriba)."; exit 1; }
           grep -E '^(API_URL|PUBLISHABLE_KEY)=' supabase.env | sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/' | tr -d '"' >> "$GITHUB_ENV"
+      # * Caché de compilación de Next.js: el build reutiliza lo que no cambió.
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ matrix.site }}-supabase-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', '*.ts', '*.mjs') }}
+          restore-keys: nextjs-${{ runner.os }}-${{ matrix.site }}-supabase-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
