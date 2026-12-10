@@ -25,6 +25,11 @@ describe("TotpManager", () => {
     expect(screen.getByText("ABCD EFGH")).toBeInTheDocument();
     expect(screen.getByLabelText("Código de la app")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Activar" })).toBeInTheDocument();
+
+    // * "Cancelar" vuelve al botón de activar.
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("img", { name: "Código QR para la app de códigos" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activar app de códigos" })).toBeInTheDocument();
   });
 
   it("si no se puede preparar, lo dice", async () => {

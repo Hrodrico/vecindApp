@@ -92,6 +92,14 @@ export function canUseTotp(role: ResidentRole): boolean {
   return role !== "concierge";
 }
 
+/**
+ * Lo mismo con la passkey: en el equipo de la caseta entraría cualquiera con la huella de un solo conserje.
+ * TODO Fase 2 del conserje de turno: la huella de cada conserje en vez del PIN.
+ */
+export function canUsePasskey(role: ResidentRole): boolean {
+  return role !== "concierge";
+}
+
 export function can(role: ResidentRole, permission: Permission): boolean {
   return role === "superadmin" || grants[permission].includes(role);
 }

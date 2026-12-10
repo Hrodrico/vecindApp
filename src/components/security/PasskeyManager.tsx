@@ -3,12 +3,12 @@
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
-import { FingerprintIcon, TrashIcon } from "@/components/ui/icons";
+import { FingerprintIcon, FingerprintPlainIcon, TrashIcon } from "@/components/ui/icons";
 import { notify } from "@/components/ui/notify";
 import type { RegistrationChallengeResult } from "@/lib/webauthn";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
-import { FieldError } from "@/components/ui/FormField";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { rememberDevicePasskey, useDevicePasskeys } from "./device-passkeys";
 
 export type PasskeyRow = {
   id: string;
@@ -34,10 +34,22 @@ type Props = {
 /** Passkeys de la persona: cada dispositivo con la suya (celular, computador); entra con huella o Face ID. */
 export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmAction }: Props) {
   const supported = usePasskeySupport();
-  const { run, pending, error } = usePasskeyCeremony("register", start, finish);
+  const { run, pending } = usePasskeyCeremony("register", start, finish);
+  const deviceIds = useDevicePasskeys();
+  const onDevice = passkeys.some((passkey) => deviceIds.includes(passkey.id));
 
+  /**
+   * * Un botón suelto: el resultado sale como notificación, como en `ActionForm`. Si quedara junto al
+   * * botón, no se iría nunca (ni al quitar una passkey).
+   */
   async function register() {
-    if (await run()) notify.success("Passkey agregada: la próxima vez entra con un toque");
+    const result = await run();
+    if (!result.ok) {
+      notify.error(result.error);
+      return;
+    }
+    if (result.id) rememberDevicePasskey(result.id);
+    notify.success("Passkey agregada: la próxima vez entra con un toque");
   }
 
   return (
@@ -50,9 +62,16 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
               className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3"
             >
               <span className="flex min-w-0 items-center gap-3">
-                <FingerprintIcon className="h-6 w-6 shrink-0 text-primary" />
+                <FingerprintPlainIcon className="h-6 w-6 shrink-0 text-primary" />
                 <span className="min-w-0">
-                  <span className="block font-semibold">Passkey {index + 1}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 font-semibold">
+                    Passkey {index + 1}
+                    {deviceIds.includes(passkey.id) && (
+                      <span className="rounded-full bg-primary/12 px-2 py-0.5 text-xs font-semibold text-primary">
+                        Este dispositivo
+                      </span>
+                    )}
+                  </span>
                   <span className="block text-sm text-muted">{passkey.detail}</span>
                 </span>
               </span>
@@ -84,7 +103,14 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           submitLabel="Confirmar"
           pendingLabel="Confirmando…"
         />
-      ) : supported ? (
+      ) : !supported ? (
+        <p className="text-sm">Este navegador no permite passkeys.</p>
+      ) : onDevice ? (
+        <p className="text-sm text-muted">
+          Este dispositivo ya tiene su passkey. Para entrar desde otro (celular o computador), agrégala desde ese
+          dispositivo.
+        </p>
+      ) : (
         <button
           type="button"
           onClick={register}
@@ -94,13 +120,6 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           <FingerprintIcon className="h-7 w-7" />
           {pending ? "Esperando la huella…" : "Agregar passkey"}
         </button>
-      ) : (
-        <p className="text-sm">Este navegador no permite passkeys.</p>
-      )}
-      {error && (
-        <div role="alert">
-          <FieldError>{error}</FieldError>
-        </div>
       )}
     </div>
   );

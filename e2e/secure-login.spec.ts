@@ -184,7 +184,7 @@ test.describe("ingreso seguro: passkey y app de códigos juntas", () => {
 
       // * Para quitarla pide antes el código de la app (Supabase lo exige con la app activa).
       await page.goto("/perfil");
-      const passkeys = page.getByRole("region", { name: "Entrar con huella o Face ID (passkey)" });
+      const passkeys = page.getByRole("region", { name: "Entrar con huella o Face ID" });
       await expect(passkeys.getByRole("button", { name: "Quitar passkey 1" })).toHaveCount(0);
       await passkeys.getByLabel("Código de la app").fill(await freshCode(secret, first));
       await passkeys.getByRole("button", { name: "Confirmar" }).click();

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
 import { getEnabledFeatures, getOwnPhone, getVehicles, getWallNotifications, getBoothTerm } from "@/lib/data";
@@ -9,7 +9,7 @@ import { demoMode } from "@/lib/demo-mode";
 import { FREQUENT_VISITORS_HREF } from "@/lib/navigation";
 import { formatPlate } from "@/lib/plate";
 import { isUnitHolder, relationLabels } from "@/lib/residents";
-import { can, canUseTotp } from "@/lib/roles";
+import { can, canUsePasskey, canUseTotp } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { NavSideToggle } from "@/components/layout/NavSideToggle";
@@ -75,6 +75,9 @@ async function ProfileContent() {
     modules.wall ? getWallNotifications(resident.id) : false,
   ]);
   const holder = isUnitHolder(resident.relation);
+  // * Ingreso seguro: la cuenta compartida de la caseta no usa ninguno de los dos (ver canUsePasskey).
+  const passkey = features.loginPasskey && canUsePasskey(resident.role);
+  const totp = features.loginTotp && canUseTotp(resident.role);
   const plates = vehicles
     .filter((vehicle) => vehicle.unitId === unit?.id)
     .toSorted((a, b) => a.plate.localeCompare(b.plate))
@@ -197,22 +200,21 @@ async function ProfileContent() {
         </section>
       )}
 
-      {(features.loginPasskey || (features.loginTotp && canUseTotp(resident.role))) && (
+      {(passkey || totp) && (
         <section aria-labelledby="seguridad" className={sectionClass}>
           <h2 id="seguridad" className="text-lg font-semibold">
             Seguridad del ingreso
           </h2>
           <p className="text-sm text-muted">
             El código al correo siempre sirve. Estas opciones son tuyas: las activas en cada dispositivo.
-            {features.loginPasskey &&
-              features.loginTotp &&
-              canUseTotp(resident.role) &&
+            {passkey &&
+              totp &&
               " Puedes usar ambas: la huella para entrar rápido y la app de códigos para proteger el ingreso con el correo."}
           </p>
           {demoMode ? (
             <p className="text-sm">En el modo demo no hay cuentas: se prueban con la base real.</p>
           ) : (
-            <SecurityOptions passkey={features.loginPasskey} totp={features.loginTotp && canUseTotp(resident.role)} />
+            <SecurityOptions passkey={passkey} totp={totp} />
           )}
         </section>
       )}
@@ -236,10 +238,9 @@ async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: bool
     <>
       {passkey && (
         <section aria-labelledby="seguridad-passkey" className={card}>
-          <h3 id="seguridad-passkey" className="flex items-center gap-2 font-semibold">
-            <FingerprintIcon className="h-6 w-6 shrink-0 text-primary" />
-            Entrar con huella o Face ID (passkey)
-          </h3>
+          <OptionTitle id="seguridad-passkey" icon={<FingerprintIcon className="h-7 w-7" />} subtitle="Passkey">
+            Entrar con huella o Face ID
+          </OptionTitle>
           <p className="text-sm text-muted">
             En la pantalla de ingreso, &quot;Entrar con huella o Face ID&quot; y listo: sin esperar el correo.
           </p>
@@ -260,10 +261,9 @@ async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: bool
       )}
       {totp && (
         <section aria-labelledby="seguridad-totp" className={card}>
-          <h3 id="seguridad-totp" className="flex items-center gap-2 font-semibold">
-            <ClockIcon className="h-5 w-5 shrink-0 text-primary" />
-            App de códigos (segundo factor)
-          </h3>
+          <OptionTitle id="seguridad-totp" icon={<ClockIcon className="h-6 w-6" />} subtitle="Segundo factor">
+            App de códigos
+          </OptionTitle>
           <TotpManager
             active={Boolean(totpFactorId)}
             startAction={startTotpAction}
@@ -273,6 +273,36 @@ async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: bool
         </section>
       )}
     </>
+  );
+}
+
+/**
+ * * Título de una opción de seguridad: lo que hace, grande, y su nombre técnico debajo, más chico (como el
+ * * botón de la caseta: el nombre del conserje y "Conserjería"). La región se nombra solo con el título.
+ */
+function OptionTitle({
+  id,
+  icon,
+  subtitle,
+  children,
+}: {
+  id: string;
+  icon: ReactNode;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  return (
+    <h3 className="flex items-center gap-3">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <span id={id} className="block leading-tight font-semibold">
+          {children}
+        </span>
+        <span className="block text-xs text-muted">{subtitle}</span>
+      </span>
+    </h3>
   );
 }
 
