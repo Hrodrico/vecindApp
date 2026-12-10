@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { telHref, whatsappHref } from "@/lib/contact";
 import { buttonClass } from "@/components/ui/button-styles";
-import { CloseIcon, CommentIcon, PawIcon, PhoneIcon } from "@/components/ui/icons";
+import { CloseIcon, CommentIcon, PawIcon, PhoneIcon, WarningTriangleIcon } from "@/components/ui/icons";
 
 export type LostPetItem = {
   id: string;
@@ -25,16 +25,17 @@ type Props = {
 };
 
 /**
- * Aviso de una mascota perdida en el inicio: foto, señas y a quién avisar. Cada persona lo cierra con la X si no le
- * interesa; la campana sigue llevando a la ficha mientras siga perdida.
+ * Aviso de una mascota perdida en el inicio, con el amarillo de las advertencias (`Alert` warning): foto, señas y a
+ * quién avisar. Cada persona lo cierra con la X si no le interesa; la campana sigue llevando a la ficha mientras siga
+ * perdida.
  */
 export function LostPetNotice({ pet, dismissAction }: Props) {
   return (
     <article
       aria-labelledby={`perdida-${pet.id}`}
-      className="relative flex gap-4 rounded-2xl border border-danger bg-background p-4"
+      className="relative flex gap-4 rounded-2xl border border-accent-text/60 bg-accent/30 p-4"
     >
-      <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface sm:h-28 sm:w-28">
+      <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-background sm:h-28 sm:w-28">
         {pet.photo ? (
           <Image src={pet.photo.src} alt={pet.photo.alt} fill sizes="112px" unoptimized className="object-cover" />
         ) : (
@@ -42,12 +43,13 @@ export function LostPetNotice({ pet, dismissAction }: Props) {
         )}
       </span>
       <div className="min-w-0 flex-1 space-y-1 pr-8">
-        <h2 id={`perdida-${pet.id}`} className="font-semibold">
+        <h2 id={`perdida-${pet.id}`} className="flex items-start gap-2 font-semibold">
+          <WarningTriangleIcon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
           <Link href={pet.href} className="underline-offset-2 hover:underline">
             Se perdió {pet.name}
           </Link>
         </h2>
-        <p className="text-sm text-muted">
+        <p className="text-sm">
           {pet.summary} · {pet.unitLabel} · desde {pet.since}
         </p>
         {pet.note && <p className="text-sm">{pet.note}</p>}
@@ -80,7 +82,7 @@ export function LostPetNotice({ pet, dismissAction }: Props) {
           <button
             type="submit"
             aria-label={`Ocultar el aviso de ${pet.name}`}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-foreground"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-background hover:text-foreground"
           >
             <CloseIcon aria-hidden="true" className="h-5 w-5" />
           </button>
