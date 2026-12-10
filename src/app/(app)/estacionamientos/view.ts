@@ -1,5 +1,5 @@
 import { site } from "@/lib/site";
-import { formatRange, localTime } from "@/lib/datetime";
+import { dayLabel, formatRange, localDate, localTime } from "@/lib/datetime";
 import { spotStatus } from "@/lib/parking";
 import type { ParkingReservation, Resident, Unit } from "@/types/content";
 import type { AllReservationsItem } from "@/components/parking/AllReservationsList";
@@ -25,11 +25,9 @@ export function spotGridItems(
             `Hasta ${localTime(new Date(status.current.endsAt), site.timeZone)}`,
             unitLabel(status.current.unitId),
             residentName(status.current.residentId),
-          ]
-            .filter(Boolean)
-            .join(" · ")
+          ].filter((line): line is string => Boolean(line))
         : status.next
-          ? `Próxima: ${formatRange(new Date(status.next.startsAt), new Date(status.next.endsAt), now, site.locale, site.timeZone)}`
+          ? [`Próxima: ${nextStart(new Date(status.next.startsAt), now)}`]
           : undefined;
     return {
       id: spot.id,
@@ -40,6 +38,14 @@ export function spotGridItems(
       detail,
     };
   });
+}
+
+/** Inicio de la próxima reserva, corto para la tarjeta: "10:00" hoy o "Mañana, 10:00". */
+function nextStart(startsAt: Date, now: Date): string {
+  const day = localDate(startsAt, site.timeZone);
+  const today = localDate(now, site.timeZone);
+  const time = localTime(startsAt, site.timeZone);
+  return day === today ? time : `${dayLabel(day, today, site.locale)}, ${time}`;
 }
 
 export function reservationListItems(reservations: ParkingReservation[], now: Date): ReservationListItem[] {

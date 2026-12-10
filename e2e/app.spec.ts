@@ -165,7 +165,7 @@ test.describe("ocupación de estacionamientos", () => {
     await actAs(page, { role: "superadmin", unitId: unit.id });
     await page.goto("/estacionamientos");
     await expect(page.getByRole("heading", { name: "Reservar" })).toBeVisible();
-    await page.getByRole("link", { name: "Ir a Ocupación de estacionamientos" }).click();
+    await page.getByRole("link", { name: "Ocupación de estacionamientos" }).click();
     await expect(page).toHaveURL(/\/estacionamientos\/ocupacion$/);
   });
 
@@ -174,7 +174,7 @@ test.describe("ocupación de estacionamientos", () => {
       await actAs(page, { role });
       await page.goto("/estacionamientos");
       await expect(page.getByRole("heading", { name: "Reservar" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Ir a Ocupación de estacionamientos" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Ocupación de estacionamientos" })).toHaveCount(0);
       await page.goto("/estacionamientos/ocupacion");
       await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
     });

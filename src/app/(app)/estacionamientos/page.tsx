@@ -14,7 +14,9 @@ import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { NoticeList } from "@/components/ui/NoticeList";
-import { CarIcon, CardIcon, InfoIcon, MoneyIcon } from "@/components/ui/icons";
+import { CarIcon, CardIcon, InfoIcon, MoneyIcon, ParkingIcon } from "@/components/ui/icons";
+import { PageTools } from "@/components/ui/PageTools";
+import { panelIds } from "@/lib/collapsible-panels";
 import type { ParkingNoticeIcon } from "@/types/site";
 import { cancelReservationAction, reserveParkingAction } from "../actions";
 import { reservationListItems } from "./view";
@@ -34,9 +36,8 @@ export default function ParkingPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.parking}</h1>
         <p className="mt-1 text-muted">
-          Para visitas. Máximo {formatDuration(rules.maxHours * 60)} por reserva, {rules.maxActivePerUnit} reservas
-          vigentes por vivienda y hasta {rules.bookingWindowDays} {rules.bookingWindowDays === 1 ? "día" : "días"} de
-          anticipación.
+          Máximo {formatDuration(rules.maxHours * 60)} por reserva, {rules.maxActivePerUnit} reservas vigentes por
+          vivienda y hasta {rules.bookingWindowDays} {rules.bookingWindowDays === 1 ? "día" : "días"} de anticipación.
         </p>
       </header>
       <Suspense fallback={<ParkingSkeleton />}>
@@ -85,12 +86,10 @@ async function ParkingContent() {
     <>
       {/* * Solo el super administrador con vivienda llega aquí y además ve la ocupación (QA). */}
       {can(resident.role, "parking:view-all") && (
-        <Link
-          href={PARKING_OCCUPANCY_HREF}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none"
-        >
-          Ir a Ocupación de estacionamientos
-        </Link>
+        <PageTools
+          label="Herramientas de estacionamientos"
+          items={[{ href: PARKING_OCCUPANCY_HREF, label: "Ocupación de estacionamientos", icon: <ParkingIcon /> }]}
+        />
       )}
 
       {unit ? (
@@ -101,6 +100,7 @@ async function ParkingContent() {
             </h2>
             <NoticeList
               title="Antes de reservar"
+              panelId={panelIds.parkingNotices}
               items={notices
                 .filter((notice) => notice.enabled)
                 .map(({ id, title, message, icon }) => {
