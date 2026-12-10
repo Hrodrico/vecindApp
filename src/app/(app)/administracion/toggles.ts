@@ -54,7 +54,7 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
     label: "Ingreso con huella o Face ID",
     subtitle: "Passkey",
     description:
-      "Cada persona puede registrar una passkey en Mi Perfil y entrar con un toque, sin esperar el código del correo, que sigue sirviendo de respaldo. Antes de encenderlo, actívalo en el panel de Supabase con el dominio real: una passkey sirve solo en ese dominio. Parte apagado.",
+      "Cada persona puede registrar una passkey en Mi Perfil y entrar con un toque, sin esperar el código del correo, que sigue sirviendo de respaldo. Conserjería no la usa (su cuenta es compartida). Antes de encenderlo, actívalo en el panel de Supabase con el dominio real: una passkey sirve solo en ese dominio. Parte apagado.",
   },
   loginTotp: {
     label: "App de códigos",
