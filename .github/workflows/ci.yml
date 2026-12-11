@@ -60,7 +60,13 @@ jobs:
           restore-keys: nextjs-${{ runner.os }}-${{ matrix.site }}-demo-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
       # ! Sin caché de los navegadores: con ella, instalar las dependencias del sistema (apt) tarda lo mismo.
-      - run: npx playwright install --with-deps chromium webkit
+      # ! El servidor de paquetes de Ubuntu a veces se queda pegado (una vez tardó 12 minutos y el job se cortó):
+      # ! cada intento se corta a los 4 minutos y se reintenta una vez. Corre como root para que timeout detenga apt.
+      - name: Dependencias del sistema para los navegadores
+        run: |
+          deps() { sudo env "PATH=$PATH" timeout 240 npx playwright install-deps chromium webkit; }
+          deps || { sudo dpkg --configure -a; deps; }
+      - run: npx playwright install chromium webkit
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -103,7 +109,12 @@ jobs:
           cache: npm
       - run: npm ci
       # ! Sin caché de los navegadores: con ella, instalar las dependencias del sistema (apt) tarda lo mismo.
-      - run: npx playwright install --with-deps chromium
+      # ! Con límite de 4 minutos y un reintento, como en los E2E demo (el servidor de paquetes a veces se queda pegado).
+      - name: Dependencias del sistema para el navegador
+        run: |
+          deps() { sudo env "PATH=$PATH" timeout 240 npx playwright install-deps chromium; }
+          deps || { sudo dpkg --configure -a; deps; }
+      - run: npx playwright install chromium
       - name: Esperar a Supabase y exponer su URL y key
         # ! No basta con que `supabase status` responda: con Postgres arriba responde aunque la API y Auth
         # ! sigan partiendo, y sin la API no trae API_URL. Se espera a que `supabase start` termine.
