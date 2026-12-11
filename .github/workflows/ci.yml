@@ -87,7 +87,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v1
         with:
-          version: 3.4.0
+          version: 3.6.0
       # ! Los puertos de Supabase local (54320-54329) caen en el rango que Linux reparte a las conexiones
       # ! salientes: npm ci o la descarga del navegador, en paralelo, a veces tomaban uno (ej: 54324, Mailpit)
       # ! y Supabase no partía. Se reservan antes de empezar.
@@ -140,7 +140,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v1
         with:
-          version: 3.4.0
+          version: 3.6.0
       # Solo Postgres: aplica supabase/migrations sin levantar Auth, API ni Studio.
       - run: supabase db start
       - run: supabase test db

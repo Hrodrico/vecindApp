@@ -16,7 +16,6 @@ test-results/
 # * Locales (no se versionan) o de herramientas externas. Lo propio de cada clon va en .prettierignore.local
 # * (opcional y sin versionar), que los scripts format y format:check también leen.
 private/
-graphify-out/
 supabase/.temp/
 supabase/.branches/
 .vscode/
