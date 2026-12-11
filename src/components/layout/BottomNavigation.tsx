@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import type { NavItem } from "@/lib/navigation";
-import { isActiveHref, splitNavigation } from "@/lib/navigation";
+import { bottomNavigation, isActiveHref } from "@/lib/navigation";
 import { MoreHorizontalIcon } from "@/components/ui/icons";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { navIcons } from "./navIcons";
@@ -17,12 +17,12 @@ const tabClass =
   "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight font-medium transition active:bg-accent/15";
 
 /**
- * Barra inferior del celular, al alcance del pulgar: las secciones más usadas y "Más" con el resto, en
- * un panel que sube sobre la barra. Se cierra con Esc, al tocar fuera o al elegir.
+ * Barra inferior del celular, al alcance del pulgar: las secciones más usadas (sin el inicio, que es el
+ * logo del header) y "Más" con el resto, en un panel que sube sobre la barra. Se cierra con Esc, al tocar fuera o al elegir.
  */
 export function BottomNavigation({ items }: Props) {
   const pathname = usePathname();
-  const { tabs, more } = splitNavigation(items);
+  const { tabs, more } = bottomNavigation(items);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);

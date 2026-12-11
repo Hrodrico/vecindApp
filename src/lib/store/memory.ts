@@ -471,6 +471,15 @@ function notifyPeople(personIds: readonly (string | undefined)[], data: Notifica
   }
 }
 
+/** Como notify_pet_found(): los avisos de "se perdió" dejan de enlazar a la ficha. */
+function resolveLostPetNotices(petId: string, resolved: "found" | "inactive") {
+  for (const notification of store.notifications) {
+    if (notification.kind === "pet-lost" && notification.petId === petId && !notification.resolved) {
+      notification.resolved = resolved;
+    }
+  }
+}
+
 const peopleWithRole = (role: ResidentRole) =>
   store.people.filter((person) => person.role === role && person.active).map((person) => person.id);
 
@@ -1666,7 +1675,10 @@ export const memoryStore: DataStore = {
     const pet = store.pets.pets.find((p) => p.id === id);
     if (!pet) return { ok: false, message: "La mascota ya no existe." };
     pet.active = active;
-    if (!active) Object.assign(pet, lostCleared);
+    if (!active && pet.lostAt) {
+      Object.assign(pet, lostCleared);
+      resolveLostPetNotices(pet.id, "inactive");
+    }
     return { ok: true };
   },
 
@@ -1690,10 +1702,18 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
-  async markPetFound(id) {
+  // * Como mark_pet_found() y notify_pet_found(): cierra los avisos de perdida y avisa a todos que apareció.
+  async markPetFound(id, finderId) {
     const pet = store.pets.pets.find((p) => p.id === id);
     if (!pet) return { ok: false, message: "La mascota ya no existe." };
+    if (!pet.lostAt) return { ok: true };
     Object.assign(pet, lostCleared);
+    resolveLostPetNotices(pet.id, "found");
+    notifyPeople(
+      store.people.filter((p) => p.active && !store.pets.muted.includes(p.id)).map((p) => p.id),
+      { kind: "pet-found", petId: pet.id, name: pet.name, species: pet.species, unitLabel: unitLabelOf(pet.unitId) },
+      finderId,
+    );
     return { ok: true };
   },
 

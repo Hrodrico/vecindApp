@@ -11,6 +11,9 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { buttonClass } from "./button-styles";
+import { controlClass } from "./FormField";
+import { Select } from "./Select";
 
 /**
  * Filtros y paginadores que cambian solo la URL de la misma página (ej: /muro?etiqueta=…): Next deja
@@ -72,4 +75,69 @@ export function PendingLink({ href, onClick, ...props }: Omit<ComponentProps<typ
 /** El contenido que cambia con la navegación: mientras carga, muestra `fallback` (su esqueleto). */
 export function PendingContent({ fallback, children }: { fallback: ReactNode; children: ReactNode }) {
   return useContext(NavigationContext)?.pending ? fallback : children;
+}
+
+type SelectOption = { value: string; label: string; href: string };
+
+/**
+ * * Filtro con más de 4 opciones (ej: Área de la auditoría): una lista desplegable que, al elegir, navega
+ * * como `PendingLink`. Sin JavaScript es un formulario GET con su botón "Filtrar".
+ */
+export function PendingSelect({
+  id,
+  label,
+  name,
+  value,
+  options,
+  hidden = {},
+  labelClassName,
+}: {
+  id: string;
+  label: string;
+  /** Parámetro de la URL (ej: "area"); `hidden`, los demás filtros que se conservan. */
+  name: string;
+  value: string;
+  options: SelectOption[];
+  hidden?: Record<string, string>;
+  labelClassName?: string;
+}) {
+  const navigation = useContext(NavigationContext);
+  const router = useRouter();
+  const target = navigation?.target;
+  const selected = options.find((option) => option.href === target)?.value ?? value;
+
+  return (
+    <form method="get" className="flex min-w-0 flex-1 items-center gap-2">
+      <label htmlFor={id} className={labelClassName}>
+        {label}
+      </label>
+      {Object.entries(hidden).map(([key, hiddenValue]) => (
+        <input key={key} type="hidden" name={key} value={hiddenValue} />
+      ))}
+      <Select
+        id={id}
+        name={name}
+        value={selected}
+        className={controlClass()}
+        wrapperClassName="block w-full sm:w-72"
+        onChange={(event) => {
+          const href = options.find((option) => option.value === event.target.value)?.href;
+          if (!href) return;
+          if (navigation) navigation.navigate(href);
+          else router.push(href);
+        }}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+      <noscript>
+        <button type="submit" className={buttonClass("secondary", "sm")}>
+          Filtrar
+        </button>
+      </noscript>
+    </form>
+  );
 }

@@ -119,6 +119,17 @@ export function splitNavigation(items: NavItem[], tabs = BOTTOM_TABS): { tabs: N
   return { tabs: items.slice(0, tabs - 1), more: items.slice(tabs - 1) };
 }
 
+/**
+ * * Pestañas del celular: sin el inicio, al que se llega tocando el logo del header; así su lugar queda
+ * * para un módulo (ej: Mascotas o Solicitudes) y los demás se corren a la izquierda.
+ */
+export function bottomNavigation(items: NavItem[], tabs = BOTTOM_TABS): { tabs: NavItem[]; more: NavItem[] } {
+  return splitNavigation(
+    items.filter((item) => item.href !== "/"),
+    tabs,
+  );
+}
+
 /** Lado de la barra lateral en computador; cada persona lo elige en Mi Perfil y queda en su navegador. */
 export type NavSide = "left" | "right";
 

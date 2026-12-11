@@ -7,6 +7,7 @@ import {
   currentForUnit,
   durationOptions,
   overlaps,
+  spotLight,
   spotStatus,
   startTimeOptions,
   validateReservation,
@@ -179,6 +180,25 @@ describe("spotStatus", () => {
 
   it("marca libre sin próxima si no hay reservas", () => {
     expect(spotStatus("2", [], now)).toEqual({ state: "free", next: undefined });
+  });
+});
+
+describe("spotLight", () => {
+  const at15 = at("2026-12-01T15:00:00Z");
+  it("en amarillo si está libre y una reserva empieza dentro de una hora", () => {
+    const next = reservation("2", "casa-1", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
+    expect(spotLight({ state: "free", next }, at15)).toBe("soon");
+  });
+
+  it("en verde si la próxima reserva empieza en más de una hora", () => {
+    const next = reservation("2", "casa-1", "2026-12-01T16:30:00Z", "2026-12-01T17:00:00Z");
+    expect(spotLight({ state: "free", next }, at15)).toBe("free");
+    expect(spotLight({ state: "free" }, at15)).toBe("free");
+  });
+
+  it("en rojo si está ocupado", () => {
+    const current = reservation("2", "casa-1", "2026-12-01T14:00:00Z", "2026-12-01T16:00:00Z");
+    expect(spotLight({ state: "occupied", current }, at15)).toBe("occupied");
   });
 });
 

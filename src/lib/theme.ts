@@ -14,6 +14,10 @@ const roles = {
   border: "border",
   danger: "danger",
   dangerForeground: "danger-foreground",
+  success: "success",
+  successForeground: "success-foreground",
+  warning: "warning",
+  warningForeground: "warning-foreground",
 } as const satisfies Record<keyof ThemeColors, string>;
 
 /**

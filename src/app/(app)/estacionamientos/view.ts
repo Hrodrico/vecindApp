@@ -1,6 +1,6 @@
 import { site } from "@/lib/site";
 import { dayLabel, formatRange, localDate, localTime } from "@/lib/datetime";
-import { spotStatus } from "@/lib/parking";
+import { spotLight, spotStatus } from "@/lib/parking";
 import type { ParkingReservation, Resident, Unit } from "@/types/content";
 import type { AllReservationsItem } from "@/components/parking/AllReservationsList";
 import type { ReservationListItem } from "@/components/parking/ReservationList";
@@ -34,7 +34,7 @@ export function spotGridItems(
       shortLabel: spot.id,
       label: spot.label,
       accessible: spot.accessible,
-      occupied: status.state === "occupied",
+      state: spotLight(status, now),
       detail,
     };
   });

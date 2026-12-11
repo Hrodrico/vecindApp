@@ -79,13 +79,15 @@ test.describe("app de vecinos", () => {
     await page.goto("/");
     const navigation = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
     await expect(navigation).toHaveCount(1);
-    await expect(navigation.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
     const more = navigation.getByRole("button", { name: "Más", exact: true });
     if (testInfo.project.name === "mobile") {
       // * La barra queda abajo, dentro de la pantalla.
       const box = await navigation.boundingBox();
       const viewport = page.viewportSize();
       expect(box && viewport && box.y + box.height).toBeGreaterThan((viewport?.height ?? 0) - 2);
+      // * Sin la pestaña Inicio: se llega con el logo del header.
+      await expect(navigation.getByRole("link", { name: "Inicio" })).toHaveCount(0);
+      await expect(page.getByRole("banner").locator('a[href="/"]')).toBeVisible();
       if (await more.count()) {
         await openNavigation(page);
         await expect(more).toHaveAttribute("aria-expanded", "true");
@@ -93,6 +95,7 @@ test.describe("app de vecinos", () => {
       }
     } else {
       await expect(more).toHaveCount(0);
+      await expect(navigation.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
       await expect(page.getByRole("complementary").getByRole("navigation", { name: "Principal" })).toBeVisible();
     }
   });
@@ -203,7 +206,7 @@ test.describe("perfiles", () => {
     await actAs(page, { role: "resident" });
     await page.goto("/");
     await openNavigation(page);
-    await expect(page.getByRole("link", { name: "Inicio" }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Principal" }).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Administración" })).toHaveCount(0);
 
     await page.goto("/administracion");

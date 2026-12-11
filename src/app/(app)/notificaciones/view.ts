@@ -73,5 +73,14 @@ export function notificationItems(
   });
 }
 
-export const notificationsHref = (param: string | null) =>
-  param ? `${NOTIFICATIONS_HREF}?estado=${param}` : NOTIFICATIONS_HREF;
+/** Notificaciones por página: las de una semana normal caben en la primera. */
+export const NOTIFICATIONS_PER_PAGE = 20;
+
+/** La página con su filtro (?estado=…) y su página (?pagina=…), solo si no son los de por defecto. */
+export function notificationsHref(param: string | null, page = 1): string {
+  const params = new URLSearchParams();
+  if (param) params.set("estado", param);
+  if (page > 1) params.set("pagina", String(page));
+  const query = params.toString();
+  return query ? `${NOTIFICATIONS_HREF}?${query}` : NOTIFICATIONS_HREF;
+}

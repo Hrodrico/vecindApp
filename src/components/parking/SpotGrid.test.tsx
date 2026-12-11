@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { SpotGrid, type SpotGridItem } from "./SpotGrid";
 
 const items: SpotGridItem[] = [
-  { id: "1", shortLabel: "1", label: "Estacionamiento 1", accessible: true, occupied: false },
-  { id: "2", shortLabel: "2", label: "Estacionamiento 2", occupied: true, detail: ["Hasta 18:00", "Casa 5"] },
+  { id: "1", shortLabel: "1", label: "Estacionamiento 1", accessible: true, state: "free" },
+  { id: "2", shortLabel: "2", label: "Estacionamiento 2", state: "occupied", detail: ["Hasta 18:00", "Casa 5"] },
 ];
 
 describe("SpotGrid", () => {
@@ -16,6 +16,18 @@ describe("SpotGrid", () => {
     expect(occupied).toHaveAttribute("data-state", "occupied");
     expect(within(occupied).getByText("Hasta 18:00")).toBeInTheDocument();
     expect(occupied).toHaveTextContent("Casa 5");
+  });
+
+  it("marca con su texto el libre que se ocupa pronto (el color nunca va solo)", () => {
+    render(
+      <SpotGrid
+        items={[{ id: "3", shortLabel: "3", label: "Estacionamiento 3", state: "soon", detail: ["Próxima: 10:30"] }]}
+      />,
+    );
+    const [soon] = screen.getAllByRole("listitem");
+    expect(soon).toHaveAttribute("data-state", "soon");
+    expect(within(soon).getByText("Se ocupa pronto")).toBeInTheDocument();
+    expect(screen.getByText(/libre ·/)).toHaveTextContent("1 libre · 0 ocupados");
   });
 
   it("resume cuántos están libres y ocupados", () => {

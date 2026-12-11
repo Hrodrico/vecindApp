@@ -129,9 +129,13 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
 
       {pet.photos.length > 0 && <ImageGallery images={petImages(pet)} label={`Fotos de ${pet.name}`} />}
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-2xl border border-border p-4 sm:grid-cols-2">
+      {/* * Dos columnas en el celular y cuatro en computador: se ven todos los datos sin bajar. */}
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl border border-border p-4 sm:grid-cols-4">
         {petDetails(pet, now).map((item) => (
-          <div key={item.label}>
+          <div
+            key={item.label}
+            className={`min-w-0 break-words ${item.wide === "always" ? "col-span-2" : item.wide === "mobile" ? "col-span-2 sm:col-span-1" : ""}`}
+          >
             <dt className="text-sm font-semibold">{item.label}</dt>
             <dd className={item.label === "Chip" ? "font-mono" : undefined}>{item.value}</dd>
           </div>

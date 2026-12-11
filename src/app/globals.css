@@ -21,6 +21,10 @@
   --brand-border: #e5e7eb;
   --brand-danger: #b42318;
   --brand-danger-foreground: #ffffff;
+  --brand-success: #15803d;
+  --brand-success-foreground: #ffffff;
+  --brand-warning: #f2b01e;
+  --brand-warning-foreground: #111111;
 }
 
 /*
@@ -40,6 +44,10 @@
   --palette-border: var(--brand-border);
   --palette-danger: var(--brand-danger);
   --palette-danger-foreground: var(--brand-danger-foreground);
+  --palette-success: var(--brand-success);
+  --palette-success-foreground: var(--brand-success-foreground);
+  --palette-warning: var(--brand-warning);
+  --palette-warning-foreground: var(--brand-warning-foreground);
 }
 
 :root.dark {
@@ -55,6 +63,10 @@
   --palette-border: var(--brand-dark-border, var(--brand-border));
   --palette-danger: var(--brand-dark-danger, var(--brand-danger));
   --palette-danger-foreground: var(--brand-dark-danger-foreground, var(--brand-danger-foreground));
+  --palette-success: var(--brand-dark-success, var(--brand-success));
+  --palette-success-foreground: var(--brand-dark-success-foreground, var(--brand-success-foreground));
+  --palette-warning: var(--brand-dark-warning, var(--brand-warning));
+  --palette-warning-foreground: var(--brand-dark-warning-foreground, var(--brand-warning-foreground));
 }
 
 /* "Aumentar contraste" del sistema: texto secundario como el principal y bordes marcados. */
@@ -80,6 +92,10 @@
   --color-border: var(--palette-border);
   --color-danger: var(--palette-danger);
   --color-danger-foreground: var(--palette-danger-foreground);
+  --color-success: var(--palette-success);
+  --color-success-foreground: var(--palette-success-foreground);
+  --color-warning: var(--palette-warning);
+  --color-warning-foreground: var(--palette-warning-foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-mono--font-feature-settings: "zero";

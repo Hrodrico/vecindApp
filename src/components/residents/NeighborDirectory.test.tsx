@@ -17,6 +17,7 @@ const items: NeighborUnitItem[] = [
     label: "Casa 8",
     href: "/administracion/vecinos/u8",
     rented: false,
+    exterior: true,
     people: [{ id: "b", name: "Beto Soto", relationLabel: "Propietario", roleLabel: "Comité" }],
     plates: [],
     searchText: "casa 8 beto soto",
@@ -33,6 +34,7 @@ describe("NeighborDirectory", () => {
         .map((h) => h.textContent),
     ).toEqual(["Casa 7", "Casa 8"]);
     expect(within(list).getByText("Arrendada")).toBeInTheDocument();
+    expect(within(list).getAllByText("Exterior")).toHaveLength(1);
     expect(screen.getByRole("list", { name: "Patentes de Casa 7" })).toHaveTextContent("BBCC-12");
     expect(screen.getByText("Comité")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Editar Casa 7" })).toHaveAttribute("href", "/administracion/vecinos/u7");

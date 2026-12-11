@@ -108,7 +108,7 @@ export function AllReservationsList({ items, emptyText, emptyHint, action }: Pro
                     onClick={() => setConfirming(item.id)}
                     className={buttonClass("secondary", "sm")}
                   >
-                    Cancelar…
+                    Cancelar reserva
                   </button>
                 </div>
               )}

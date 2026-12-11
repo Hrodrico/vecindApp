@@ -182,7 +182,7 @@ export async function markPetFoundAction(_prev: ActionResult, formData: FormData
   if (!found) return missing;
   if (!found.access.report) return forbidden;
   const { name } = found.pet;
-  const result = await markPetFound(found.pet.id);
+  const result = await markPetFound(found.pet.id, session.resident.id);
   if (!result.ok) return { status: "error", message: result.message };
   changed(found.pet.id);
   return { status: "success", message: `¡Qué bueno! ${name} quedó como encontrada` };

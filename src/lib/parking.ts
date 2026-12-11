@@ -93,6 +93,20 @@ export function spotStatus<T extends Slot>(spotId: string, reservations: T[], no
   return { state: "free", next: upcoming[0] };
 }
 
+/** Antes de una reserva, un estacionamiento libre se marca "Se ocupa pronto" (amarillo en el semáforo). */
+export const SPOT_SOON_MINUTES = 60;
+
+/** Semáforo de la ocupación: libre, libre con una reserva que empieza dentro de una hora, u ocupado. */
+export type SpotLight = "free" | "soon" | "occupied";
+
+export function spotLight(status: SpotStatus<Slot>, now: Date): SpotLight {
+  if (status.state === "occupied") return "occupied";
+  if (status.next && new Date(status.next.startsAt).getTime() - now.getTime() <= SPOT_SOON_MINUTES * MINUTE) {
+    return "soon";
+  }
+  return "free";
+}
+
 /** Valida una reserva contra las reglas del condominio. Devuelve el primer error o null. */
 export function validateReservation(request: ReservationRequest, context: Context): ReservationError | null {
   const { now, spots, rules, reservations } = context;

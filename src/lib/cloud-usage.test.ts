@@ -4,8 +4,8 @@ import { cloudMeters, formatCloudBytes } from "./cloud-usage";
 const limits = { databaseBytes: 500_000_000, storageBytes: 1_000_000_000 };
 
 describe("cloudMeters", () => {
-  it("compara la base y las fotos con su límite", () => {
-    const [database, photos] = cloudMeters(
+  it("compara las fotos y la base con su límite, las fotos primero", () => {
+    const [photos, database] = cloudMeters(
       { databaseBytes: 50_000_000, wallBytes: 600_000_000, maintenanceBytes: 150_000_000, petsBytes: 50_000_000 },
       limits,
     );
@@ -15,7 +15,7 @@ describe("cloudMeters", () => {
   });
 
   it("avisa desde el 80 %", () => {
-    const [database] = cloudMeters(
+    const [, database] = cloudMeters(
       { databaseBytes: 399_000_000, wallBytes: 0, maintenanceBytes: 0, petsBytes: 0 },
       limits,
     );

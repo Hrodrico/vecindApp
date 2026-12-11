@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 import { FieldError } from "@/components/ui/FormField";
+import { buttonClass } from "@/components/ui/button-styles";
 import { CodeInput } from "./CodeInput";
 
 type Props = {
@@ -18,10 +19,22 @@ type Props = {
   children?: ReactNode;
   /** Botón de menos peso (ej: desactivar). */
   secondary?: boolean;
+  /** Botón para volver sin enviar (ej: "Cancelar" al activarla), junto al principal como en los demás formularios. */
+  cancel?: ReactNode;
 };
 
 /** Código de 6 dígitos de la app de códigos: al ingresar, para activarla y para desactivarla. */
-export function TotpCodeForm({ action, id, label, help, submitLabel, pendingLabel, children, secondary }: Props) {
+export function TotpCodeForm({
+  action,
+  id,
+  label,
+  help,
+  submitLabel,
+  pendingLabel,
+  children,
+  secondary,
+  cancel,
+}: Props) {
   // * Al activarla o desactivarla el formulario desaparece: se notifica al responder.
   const [state, formAction, pending] = useResultAction(action, idle);
   const error = state.status === "error" ? state.message : undefined;
@@ -45,17 +58,16 @@ export function TotpCodeForm({ action, id, label, help, submitLabel, pendingLabe
           </div>
         )}
       </div>
-      <button
-        type="submit"
-        disabled={pending}
-        className={`min-h-11 w-full rounded-full px-6 font-semibold transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none ${
-          secondary
-            ? "border border-border not-disabled:hover:border-accent not-disabled:hover:bg-accent/15"
-            : "bg-primary text-primary-foreground not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground"
-        }`}
-      >
-        {pending ? pendingLabel : submitLabel}
-      </button>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="submit"
+          disabled={pending}
+          className={`${buttonClass(secondary ? "secondary" : "primary")} w-full ${cancel ? "sm:w-auto" : ""}`}
+        >
+          {pending ? pendingLabel : submitLabel}
+        </button>
+        {cancel}
+      </div>
     </form>
   );
 }

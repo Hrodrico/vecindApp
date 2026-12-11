@@ -549,7 +549,16 @@ export type NotificationData =
   | { kind: "wall-post"; postId: string; title: string; authorName: string | null }
   | { kind: "cloud-usage"; databasePercent: number; photosPercent: number }
   | { kind: "concierge-pending"; name: string }
-  | { kind: "pet-lost"; petId: string; name: string; species: PetSpecies; unitLabel: string | null };
+  | {
+      kind: "pet-lost";
+      petId: string;
+      name: string;
+      species: PetSpecies;
+      unitLabel: string | null;
+      /** Ya no está perdida: encontrada o dada de baja (la ficha ya no se ve para todos). */
+      resolved?: "found" | "inactive";
+    }
+  | { kind: "pet-found"; petId: string; name: string; species: PetSpecies; unitLabel: string | null };
 
 export type NotificationKind = NotificationData["kind"];
 

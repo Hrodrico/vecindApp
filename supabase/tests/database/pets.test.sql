@@ -1,7 +1,7 @@
 -- * Tests del censo de mascotas (pgTAP): quién registra y edita, qué ve cada perfil, mascota perdida con su aviso
 -- * (y quien lo silenció), fotos, baja y borrado por plazo.
 begin;
-select plan(28);
+select plan(30);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -133,6 +133,22 @@ select is((select count(*) from public.pet_photos)::int, 1, 'y su foto');
 -- * La conserjería la marca encontrada: deja de verse para el resto.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c4", "role": "authenticated"}', true);
 select lives_ok($$select public.mark_pet_found('00000000-0000-0000-0000-0000000000d1')$$, 'conserjería la marca encontrada');
+reset role;
+select results_eq(
+  $$select person_id from public.notifications where kind = 'pet-found' order by person_id$$,
+  $$values
+    ('00000000-0000-0000-0000-0000000000b1'::uuid),
+    ('00000000-0000-0000-0000-0000000000b2'::uuid),
+    ('00000000-0000-0000-0000-0000000000b5'::uuid),
+    ('00000000-0000-0000-0000-0000000000b6'::uuid)$$,
+  'el aviso de que apareció llega a todos menos a quien la marcó y a quien lo silenció'
+);
+select is(
+  (select count(*) from public.notifications where kind = 'pet-lost' and data ->> 'resolved' is distinct from 'found')::int,
+  0,
+  'y los avisos de perdida quedan como encontrada (ya no enlazan a la ficha)'
+);
+set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c3", "role": "authenticated"}', true);
 select is((select count(*) from public.pets)::int, 0, 'encontrada, el resto ya no la ve');
 

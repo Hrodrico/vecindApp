@@ -208,7 +208,8 @@ async function ProfileContent() {
                     {
                       key: "pet-notices",
                       label: "Mascotas perdidas",
-                      description: "Te avisamos en la campana cuando se pierde una mascota del condominio.",
+                      description:
+                        "Te avisamos en la campana cuando se pierde una mascota del condominio y cuando aparece.",
                       enabled: petNotices,
                     },
                   ]

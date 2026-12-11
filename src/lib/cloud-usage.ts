@@ -41,10 +41,9 @@ function meter(label: string, usedBytes: number, limitBytes: number, detail?: st
   };
 }
 
-/** La base y las fotos, cada una contra su límite. */
+/** Las fotos (lo que se llena primero) y la base, cada una contra su límite. */
 export function cloudMeters(usage: CloudUsage, limits = CLOUD_LIMITS): CloudMeter[] {
   return [
-    meter("Base de datos", usage.databaseBytes, limits.databaseBytes),
     meter(
       "Fotos",
       usage.wallBytes + usage.maintenanceBytes + usage.petsBytes,
@@ -57,5 +56,6 @@ export function cloudMeters(usage: CloudUsage, limits = CLOUD_LIMITS): CloudMete
         .filter(Boolean)
         .join(" · "),
     ),
+    meter("Base de datos", usage.databaseBytes, limits.databaseBytes),
   ];
 }
