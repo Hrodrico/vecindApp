@@ -173,7 +173,10 @@ async function HomeContent() {
 
       {alerts && <StayAlert {...alerts} hint="Revísalas en Visitas." />}
 
-      {/* * En computador, dos columnas: a lo ancho cada tarjeta medía ~1000 px y el chevron quedaba lejos. */}
+      {/**
+       * * En computador, dos columnas: a lo ancho cada tarjeta medía ~1000 px y el chevron quedaba lejos. La que
+       * * queda sola en su fila (la última, si son impares; ej: el vecino solo ve Estacionamientos) usa ambas.
+       */}
       <div className="grid gap-4 lg:grid-cols-2">
         {booth ? [visitorsCard, parkingCard] : [parkingCard, visitorsCard]}
 
@@ -238,7 +241,7 @@ function AccessCard({
   return (
     <Link
       href={href}
-      className={`flex items-center gap-4 rounded-3xl p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] active:shadow-none motion-reduce:transform-none ${style.card}`}
+      className={`flex items-center gap-4 rounded-3xl p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] active:shadow-none motion-reduce:transform-none lg:odd:last:col-span-2 ${style.card}`}
     >
       <span aria-hidden className={`shrink-0 [&>svg]:h-10 [&>svg]:w-10 ${style.icon}`}>
         {icon}

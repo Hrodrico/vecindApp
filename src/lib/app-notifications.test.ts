@@ -122,6 +122,25 @@ describe("notificationView", () => {
     expect(view.href).toBe("/mascotas/m1");
   });
 
+  it("cuando la mascota aparece, el aviso de perdida ya no enlaza a la ficha (el vecino ya no la ve)", () => {
+    const view = notificationView(
+      { kind: "pet-lost", petId: "m1", name: "Luna", species: "dog", unitLabel: "Casa 3", resolved: "found" },
+      context,
+    );
+    expect(view.body).toBe("Perro de la Casa 3. Ya apareció.");
+    expect(view.href).toBeNull();
+  });
+
+  it("avisa que la mascota apareció, sin enlace", () => {
+    const view = notificationView(
+      { kind: "pet-found", petId: "m1", name: "Luna", species: "dog", unitLabel: "Casa 3" },
+      context,
+    );
+    expect(view.title).toBe("Apareció Luna");
+    expect(view.body).toBe("Perro de la Casa 3. Ya está de vuelta.");
+    expect(view.href).toBeNull();
+  });
+
   it("un cambio de contacto no enlaza si el perfil no tiene dónde verlo", () => {
     const view = notificationView(
       { kind: "contact-change", personName: "Ana Soto", unitLabel: "Casa 7", change: "plate-added", value: "BBCC-12" },

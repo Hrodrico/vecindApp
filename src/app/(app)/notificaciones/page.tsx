@@ -8,10 +8,13 @@ import { MarkAllReadButton } from "@/components/notifications/MarkAllReadButton"
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BellIcon } from "@/components/ui/icons";
+import { filterChipClass } from "@/components/ui/filter-styles";
+import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/PendingNavigation";
+import { pageCount, parsePage } from "@/lib/pagination";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import { markAllNotificationsReadAction, openNotificationAction } from "./actions";
-import { notificationContext, notificationItems, notificationsHref } from "./view";
+import { NOTIFICATIONS_PER_PAGE, notificationContext, notificationItems, notificationsHref } from "./view";
 
 export const metadata: Metadata = {
   title: "Notificaciones",
@@ -32,11 +35,6 @@ export default function NotificationsPage({ searchParams }: PageProps<"/notifica
   );
 }
 
-const chip = (active: boolean) =>
-  `inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition ${
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-surface"
-  }`;
-
 /** Qué dice la página vacía según el filtro. */
 const emptyTexts: Record<NotificationFilter, { title: string; description: string }> = {
   all: {
@@ -52,19 +50,24 @@ async function NotificationsContent({ searchParams }: Pick<PageProps<"/notificac
   const [{ resident }, params, now] = await Promise.all([getSession(), searchParams, getNow()]);
   const filter = parseNotificationFilter(params.estado);
   const notifications = await getNotifications(resident.id);
-  const items = notificationItems(notifications, filter, notificationContext(resident.role, now), await getBoothTerm());
+  const all = notificationItems(notifications, filter, notificationContext(resident.role, now), await getBoothTerm());
+  // * La campana ya las carga (una consulta por petición): se pagina sobre la misma lista.
+  const pages = pageCount(all.length, NOTIFICATIONS_PER_PAGE);
+  const page = parsePage(params.pagina, pages);
+  const items = all.slice((page - 1) * NOTIFICATIONS_PER_PAGE, page * NOTIFICATIONS_PER_PAGE);
+  const param = notificationFilters.find(({ value }) => value === filter)?.param ?? null;
   const hasUnread = notifications.some((notification) => !notification.readAt);
 
   return (
     <PendingNavigation>
       <div className="flex items-center justify-between gap-3">
-        <nav aria-label="Filtrar notificaciones" className="flex min-w-0 gap-2 overflow-x-auto pb-1">
+        <nav aria-label="Filtrar notificaciones" className="flex min-w-0 flex-wrap gap-2">
           {notificationFilters.map(({ value, label, param }) => (
             <PendingLink
               key={value}
               href={notificationsHref(param)}
               aria-current={value === filter ? "page" : undefined}
-              className={chip(value === filter)}
+              className={filterChipClass(value === filter)}
             >
               {label}
             </PendingLink>
@@ -86,6 +89,8 @@ async function NotificationsContent({ searchParams }: Pick<PageProps<"/notificac
           empty={<EmptyState icon={<BellIcon />} {...emptyTexts[filter]} />}
         />
       </PendingContent>
+
+      <Pagination page={page} pageCount={pages} hrefFor={(target) => notificationsHref(param, target)} />
     </PendingNavigation>
   );
 }

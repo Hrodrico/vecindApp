@@ -1,12 +1,15 @@
 import { AccessibleIcon } from "@/components/ui/icons";
 
+/** Semáforo: libre (verde), libre con una reserva que empieza pronto (amarillo) u ocupado (rojo). */
+export type SpotGridState = "free" | "soon" | "occupied";
+
 export type SpotGridItem = {
   id: string;
   /** Texto corto dentro del recuadro, ej: "1". */
   shortLabel: string;
   label: string;
   accessible?: boolean;
-  occupied: boolean;
+  state: SpotGridState;
   /** Datos bajo el estado, ej: ["Hasta 18:00", "Casa 5", "Ana Pérez"] o ["Próxima: Mañana, 10:00"]. */
   detail?: string[];
 };
@@ -16,12 +19,26 @@ type Props = {
 };
 
 /**
- * Estado actual de cada estacionamiento, en su orden físico y en tarjetas del mismo tamaño. Lo que conserjería busca
- * son los ocupados (de qué vivienda y hasta qué hora): van destacados por color, con el número relleno; los libres,
- * discretos, con el número en borde.
+ * * Cada estado con su color y su texto: el color se lee de un vistazo y el texto dice lo mismo (el color nunca va solo).
+ * * La tarjeta lleva un tono suave y el número, el color pleno.
+ */
+const states = {
+  free: { text: "Libre", card: "border-success/40 bg-success/8", badge: "bg-success text-success-foreground" },
+  soon: {
+    text: "Se ocupa pronto",
+    card: "border-warning/60 bg-warning/12",
+    badge: "bg-warning text-warning-foreground",
+  },
+  occupied: { text: "Ocupado", card: "border-danger/40 bg-danger/8", badge: "bg-danger text-danger-foreground" },
+} as const satisfies Record<SpotGridState, { text: string; card: string; badge: string }>;
+
+/**
+ * Estado actual de cada estacionamiento, en su orden físico y en tarjetas del mismo tamaño, como un semáforo:
+ * verde libre, amarillo libre con una reserva que empieza dentro de una hora y rojo ocupado (con la vivienda y
+ * hasta qué hora).
  */
 export function SpotGrid({ items }: Props) {
-  const occupied = items.filter((item) => item.occupied).length;
+  const occupied = items.filter((item) => item.state === "occupied").length;
   const free = items.length - occupied;
 
   return (
@@ -34,18 +51,14 @@ export function SpotGrid({ items }: Props) {
         {items.map((item) => (
           <li
             key={item.id}
-            data-state={item.occupied ? "occupied" : "free"}
+            data-state={item.state}
             // * Alto fijo: la grilla representa los lugares físicos y debe leerse en filas parejas.
-            className={`flex h-30 min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border p-2.5 sm:h-34 sm:p-3 ${
-              item.occupied ? "border-primary/50 bg-primary/12" : "border-border bg-background"
-            }`}
+            className={`flex h-30 min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border p-2.5 sm:h-34 sm:p-3 ${states[item.state].card}`}
           >
             <span className="flex items-center justify-between gap-2">
               <span
                 aria-hidden
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-bold sm:h-9 sm:w-9 ${
-                  item.occupied ? "bg-primary text-primary-foreground" : "border border-primary/40 text-primary"
-                }`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-bold sm:h-9 sm:w-9 ${states[item.state].badge}`}
               >
                 {item.shortLabel}
               </span>
@@ -53,9 +66,7 @@ export function SpotGrid({ items }: Props) {
             </span>
             <span className="text-sm leading-5">
               <span className="sr-only">{item.label}: </span>
-              <span className={item.occupied ? "font-semibold" : "text-muted"}>
-                {item.occupied ? "Ocupado" : "Libre"}
-              </span>
+              <span className="font-semibold">{states[item.state].text}</span>
               {item.accessible && <span className="sr-only"> (para personas con discapacidad)</span>}
             </span>
             {item.detail && item.detail.length > 0 && (
@@ -63,7 +74,7 @@ export function SpotGrid({ items }: Props) {
                * * Dos líneas, cada una cortada con "…": la primera (la hora) sola y el resto juntos. El detalle
                * * completo está en la lista de abajo y lo lee el lector de pantalla (el corte es solo visual).
                */
-              <span className={`text-xs leading-4 sm:text-sm sm:leading-5 ${item.occupied ? "" : "text-muted"}`}>
+              <span className="text-xs leading-4 sm:text-sm sm:leading-5">
                 <span className="sr-only">, </span>
                 <span className="block truncate">{item.detail[0]}</span>
                 {item.detail.length > 1 && (

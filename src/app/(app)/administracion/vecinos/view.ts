@@ -36,6 +36,7 @@ export function neighborUnitItems(neighbors: NeighborUnit[], blocked: readonly s
     label: neighbor.unit.label,
     href: neighborUnitHref(neighbor.unit.id),
     rented: neighbor.rented,
+    exterior: neighbor.unit.exterior,
     blocked: unitFullyBlocked(neighbor.people, blocked),
     people: neighbor.people.map((person) => ({
       id: person.id,

@@ -12,6 +12,7 @@ const items: NavItem[] = [
   { href: "/estacionamientos", label: "Estacionamientos", shortLabel: "Estacionar", icon: "parking" },
   { href: "/muro", label: "Muro", icon: "wall" },
   { href: "/solicitudes", label: "Solicitudes", icon: "maintenance" },
+  { href: "/mascotas", label: "Mascotas", icon: "pets" },
   { href: "/comunidad", label: "Comunidad", icon: "community" },
 ];
 
@@ -57,7 +58,7 @@ describe("AppNavigation (bottom)", () => {
     expect(more).toHaveAttribute("aria-expanded", "true");
     const panel = screen.getByRole("list", { name: "Más secciones" });
     expect(within(panel).getByRole("link", { name: "Comunidad" })).toHaveAttribute("aria-current", "page");
-    expect(within(panel).getByRole("link", { name: "Solicitudes" })).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "Mascotas" })).toBeInTheDocument();
   });
 
   it("se cierra con Esc y devuelve el foco a Más", async () => {
@@ -76,8 +77,13 @@ describe("AppNavigation (bottom)", () => {
   });
 
   it("sin destinos de sobra no muestra Más", () => {
-    render(<AppNavigation items={items.slice(0, 5)} variant="bottom" />);
+    render(<AppNavigation items={items.slice(0, 6)} variant="bottom" />);
     expect(screen.queryByRole("button", { name: "Más" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(5);
+  });
+
+  it("no muestra el inicio: se llega con el logo del header", () => {
+    render(<AppNavigation items={items} variant="bottom" />);
+    expect(screen.queryByRole("link", { name: "Inicio" })).not.toBeInTheDocument();
   });
 });

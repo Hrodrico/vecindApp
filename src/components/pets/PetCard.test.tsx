@@ -25,6 +25,13 @@ describe("PetCard", () => {
     expect(screen.getByText("Casa 4")).toBeInTheDocument();
   });
 
+  it("en el censo marca las casas exteriores (dan a la calle)", () => {
+    const { rerender } = render(<PetCard pet={{ ...pet, unitLabel: "Casa 16", exterior: true }} />);
+    expect(screen.getByText("Exterior")).toBeInTheDocument();
+    rerender(<PetCard pet={{ ...pet, unitLabel: "Casa 16", exterior: false }} />);
+    expect(screen.queryByText("Exterior")).not.toBeInTheDocument();
+  });
+
   it("muestra la foto con su texto alternativo", () => {
     render(<PetCard pet={{ ...pet, photo: { src: "/mascotas/fotos/f1/miniatura", alt: "Foto de Rocco" } }} />);
     expect(screen.getByRole("img", { name: "Foto de Rocco" })).toBeInTheDocument();

@@ -69,8 +69,15 @@ export function petCardItem(pet: Pet, units: Unit[], now: Date, withUnit = false
   };
 }
 
-/** Datos de la ficha, en el orden en que se leen; solo los que tiene. */
-export function petDetails(pet: Pet, now: Date): { label: string; value: string }[] {
+/** `wide`: ocupa dos columnas siempre (`always`) o solo en el celular (`mobile`). */
+export type PetDetail = { label: string; value: string; wide?: "always" | "mobile" };
+
+/**
+ * * Datos de la ficha, en el orden en que se leen; solo los que tiene. Nacimiento va a lo ancho, para que
+ * * "nov 2022 (4 años y 1 mes)" no baje de línea, y el chip, solo en el celular (sus 15 dígitos no caben en
+ * * media fila). Nacimiento va siempre al final; en computador: Color, Registro, Chip y vacuna, y abajo Nacimiento.
+ */
+export function petDetails(pet: Pet, now: Date): PetDetail[] {
   const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   const birth = pet.birthMonth?.match(/^(\d{4})-(\d{2})$/);
   const age = petAge(pet.birthMonth, now);
@@ -81,17 +88,18 @@ export function petDetails(pet: Pet, now: Date): { label: string; value: string 
     pet.sex && { label: "Sexo", value: petSexLabels[pet.sex] },
     pet.size && { label: "Tamaño", value: petSizeLabels[pet.size] },
     pet.color && { label: "Color y señas", value: pet.color },
-    birth && {
-      label: "Nacimiento",
-      value: `${months[Number(birth[2]) - 1]} ${birth[1]}${age ? ` (${age})` : ""}`,
-    },
     pet.nationalRegistry !== undefined && {
       label: "Registro Nacional",
       value: pet.nationalRegistry ? "Inscrita" : "No inscrita",
     },
-    pet.chip && { label: "Chip", value: pet.chip },
+    pet.chip && { label: "Chip", value: pet.chip, wide: "mobile" },
     vaccine && { label: "Última vacuna", value: `${vaccine[2]}/${vaccine[1]}/${vaccine[0]}` },
-  ].filter((item): item is { label: string; value: string } => Boolean(item));
+    birth && {
+      label: "Nacimiento",
+      value: `${months[Number(birth[2]) - 1]} ${birth[1]}${age ? ` (${age})` : ""}`,
+      wide: "always",
+    },
+  ].filter((item): item is PetDetail => Boolean(item));
 }
 
 /** Ficha → campos del formulario de edición. */

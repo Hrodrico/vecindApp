@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildNavigation, isActiveHref, splitNavigation, type NavItem } from "./navigation";
+import { bottomNavigation, buildNavigation, isActiveHref, splitNavigation, type NavItem } from "./navigation";
 
 describe("buildNavigation", () => {
   it("incluye el inicio y los módulos activos con su etiqueta", () => {
@@ -100,6 +100,17 @@ describe("splitNavigation", () => {
     const { tabs, more } = splitNavigation(items(7), 5);
     expect(tabs.map((item) => item.href)).toEqual(["/0", "/1", "/2", "/3"]);
     expect(more.map((item) => item.href)).toEqual(["/4", "/5", "/6"]);
+  });
+});
+
+describe("bottomNavigation", () => {
+  it("deja fuera el inicio (es el logo del header) y corre los módulos a la izquierda", () => {
+    const items: NavItem[] = [
+      { href: "/", label: "Inicio", icon: "home" },
+      { href: "/visitas", label: "Visitas", icon: "visitors" },
+      { href: "/muro", label: "Muro", icon: "wall" },
+    ];
+    expect(bottomNavigation(items, 5)).toEqual({ tabs: items.slice(1), more: [] });
   });
 });
 

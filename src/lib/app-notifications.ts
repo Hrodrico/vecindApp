@@ -2,7 +2,7 @@ import { statusLabels } from "@/lib/maintenance";
 import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
 import { shortName } from "@/lib/wall";
-import type { AppNotification, NotificationData } from "@/types/content";
+import type { AppNotification, NotificationData, PetSpecies } from "@/types/content";
 
 /**
  * * Notificaciones de la campana: la base guarda el tipo y sus datos, y aquí se arma lo que se lee. Son los
@@ -144,16 +144,31 @@ export function notificationView(notification: NotificationData, context: Notifi
         href: hrefs.concierges,
       };
     case "pet-lost":
+      // * Ya no está perdida: el vecino ya no ve la ficha, así que el aviso no enlaza a ella.
       return {
         title: `Se perdió ${notification.name}`,
         body: join(
-          [petSpeciesLabels[notification.species], notification.unitLabel].filter(Boolean).join(" de la "),
-          "Toca para ver su foto y a quién avisar",
+          petOf(notification),
+          notification.resolved === "found"
+            ? "Ya apareció"
+            : notification.resolved === "inactive"
+              ? "Ya no está perdida"
+              : "Toca para ver su foto y a quién avisar",
         ),
-        href: hrefs.pet(notification.petId),
+        href: notification.resolved ? null : hrefs.pet(notification.petId),
+      };
+    case "pet-found":
+      return {
+        title: `Apareció ${notification.name}`,
+        body: join(petOf(notification), "Ya está de vuelta"),
+        href: null,
       };
   }
 }
+
+/** "Perro de la Casa 4". */
+const petOf = (pet: { species: PetSpecies; unitLabel: string | null }) =>
+  [petSpeciesLabels[pet.species], pet.unitLabel].filter(Boolean).join(" de la ");
 
 const formatPercent = (value: number) => `${value.toLocaleString("es-CL", { maximumFractionDigits: 1 })} %`;
 
@@ -225,4 +240,5 @@ const knownKinds = new Set<string>([
   "cloud-usage",
   "concierge-pending",
   "pet-lost",
+  "pet-found",
 ] satisfies NotificationData["kind"][]);

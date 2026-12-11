@@ -12,7 +12,7 @@ import { pageCount, parsePage } from "@/lib/pagination";
 import { Container } from "@/components/layout/Container";
 import { AuditList } from "@/components/audit/AuditList";
 import { Pagination } from "@/components/ui/Pagination";
-import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/PendingNavigation";
+import { PendingContent, PendingLink, PendingNavigation, PendingSelect } from "@/components/ui/PendingNavigation";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import { ADMIN_HREF } from "@/lib/navigation";
 import { AUDIT_PER_PAGE, auditContext, auditHref, auditItems } from "./view";
@@ -85,30 +85,23 @@ async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/au
             ))}
           </div>
         </nav>
-        <nav aria-label="Filtrar por área" className="flex items-start gap-2">
-          <span aria-hidden className={filterLabel}>
-            Área
-          </span>
-          <div className="flex flex-wrap gap-2">
-            <PendingLink
-              href={auditHref(filter, undefined)}
-              aria-current={!area ? "page" : undefined}
-              className={chip(!area)}
-            >
-              Todas
-            </PendingLink>
-            {areas.map((key) => (
-              <PendingLink
-                key={key}
-                href={auditHref(filter, key)}
-                aria-current={key === area ? "page" : undefined}
-                className={chip(key === area)}
-              >
-                {boothText(auditAreas[key].label, term)}
-              </PendingLink>
-            ))}
-          </div>
-        </nav>
+        {/* * Muchas áreas: lista desplegable (las filas de pastillas son para 4 opciones o menos). */}
+        <PendingSelect
+          id="audit-area"
+          label="Área"
+          labelClassName={filterLabel}
+          name="area"
+          value={area ? auditAreas[area].slug : ""}
+          hidden={filter !== "changes" ? { accion: auditFilters[filter].slug } : {}}
+          options={[
+            { value: "", label: "Todas", href: auditHref(filter, undefined) },
+            ...areas.map((key) => ({
+              value: auditAreas[key].slug,
+              label: boothText(auditAreas[key].label, term),
+              href: auditHref(filter, key),
+            })),
+          ]}
+        />
       </div>
 
       <PendingContent

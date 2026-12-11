@@ -35,6 +35,10 @@ export const config: SiteConfig = {
     border: "#DDD5C6",
     danger: "#B42318",
     dangerForeground: "#FFFFFF",
+    success: "#1E7A3E",
+    successForeground: "#FFFFFF",
+    warning: "#E9B23A",
+    warningForeground: "#13262B",
   },
   themeDark: {
     primary: "#6FB6C2",
@@ -49,6 +53,10 @@ export const config: SiteConfig = {
     border: "#263B41",
     danger: "#F97066",
     dangerForeground: "#1A1A1A",
+    success: "#5CC98A",
+    successForeground: "#062228",
+    warning: "#F2C55C",
+    warningForeground: "#1A1A1A",
   },
   modules: {
     parking: true,

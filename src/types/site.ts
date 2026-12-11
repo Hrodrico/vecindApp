@@ -23,6 +23,14 @@ export type ThemeColors = {
   danger: string;
   /** Texto sobre un fondo danger (ej: la marca "Bloqueada" de una vivienda); 4.5:1 sobre danger. */
   dangerForeground: string;
+  /** Verde del semáforo (ej: estacionamiento libre); siempre con su texto, nunca el color solo. */
+  success: string;
+  /** Texto sobre un fondo success; 4.5:1 sobre success. */
+  successForeground: string;
+  /** Amarillo del semáforo (ej: libre, pero una reserva empieza pronto); siempre con su texto. */
+  warning: string;
+  /** Texto sobre un fondo warning; 4.5:1 sobre warning. */
+  warningForeground: string;
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */

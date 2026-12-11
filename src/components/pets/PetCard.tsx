@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRightIcon, PawIcon } from "@/components/ui/icons";
+import { ExteriorChip } from "@/components/residents/ExteriorChip";
 
 export type PetCardItem = {
   id: string;
@@ -10,6 +11,8 @@ export type PetCardItem = {
   summary: string;
   /** Solo en el censo de todo el condominio. */
   unitLabel?: string;
+  /** Su casa da a la calle: en el censo, para saber si anda dentro del condominio o afuera. */
+  exterior?: boolean;
   /** Miniatura de la foto principal. */
   photo?: { src: string; alt: string };
   lost: boolean;
@@ -44,7 +47,12 @@ export function PetCard({ pet }: Props) {
           )}
         </span>
         <span className="block truncate text-sm text-muted">{pet.summary}</span>
-        {pet.unitLabel && <span className="block truncate text-sm text-muted">{pet.unitLabel}</span>}
+        {pet.unitLabel && (
+          <span className="flex min-w-0 items-center gap-2 text-sm text-muted">
+            <span className="truncate">{pet.unitLabel}</span>
+            {pet.exterior && <ExteriorChip size="xs" />}
+          </span>
+        )}
       </span>
       <ChevronRightIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-muted" />
     </Link>

@@ -53,6 +53,8 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       ["primaryForeground", "primary"],
       ["accentForeground", "accent"],
       ["dangerForeground", "danger"],
+      ["successForeground", "success"],
+      ["warningForeground", "warning"],
       ["accentText", "background"],
       ["accentText", "surface"],
       ["danger", "background"],

@@ -1,3 +1,4 @@
+import { ExteriorChip } from "@/components/residents/ExteriorChip";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -84,9 +85,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
             Arrendada
           </span>
         )}
-        {unit.exterior && (
-          <span className="rounded-full border border-border px-3 py-1 text-sm font-semibold">Exterior</span>
-        )}
+        {unit.exterior && <ExteriorChip />}
       </header>
 
       <section aria-labelledby="personas" className="space-y-3">

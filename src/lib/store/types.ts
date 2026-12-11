@@ -406,7 +406,8 @@ export type DataStore = {
     note: string | undefined,
     reporter: { personId: string; name: string; phone?: string; livesThere: boolean },
   ): Promise<ChangeResult>;
-  markPetFound(id: string): Promise<ChangeResult>;
+  /** `finderId`: quien la marca, que no recibe el aviso (en la base lo sabe la sesión). */
+  markPetFound(id: string, finderId?: string): Promise<ChangeResult>;
   /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
   getPetNotifications(personId: string): Promise<boolean>;
   setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;

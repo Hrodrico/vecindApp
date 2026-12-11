@@ -100,13 +100,19 @@ export function TotpManager({ active, startAction, confirmAction, disableAction 
           label="Código de la app"
           submitLabel="Activar"
           pendingLabel="Activando…"
+          cancel={
+            // * Vuelve atrás sin activarla: la clave a medias la descarta Supabase al empezar de nuevo.
+            <button
+              type="button"
+              onClick={() => setSetup(undefined)}
+              className={`${buttonClass("secondary")} w-full sm:w-auto`}
+            >
+              Cancelar
+            </button>
+          }
         >
           <input type="hidden" name="factorId" value={setup.factorId} />
         </TotpCodeForm>
-        {/* * Vuelve atrás sin activarla: la clave a medias la descarta Supabase al empezar de nuevo. */}
-        <button type="button" onClick={() => setSetup(undefined)} className={buttonClass("secondary")}>
-          Cancelar
-        </button>
       </div>
     );
   }

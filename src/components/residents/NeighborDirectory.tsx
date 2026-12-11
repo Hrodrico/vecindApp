@@ -6,6 +6,7 @@ import { useState } from "react";
 import { matchesSearch, searchWords } from "@/lib/search";
 import { SearchField } from "@/components/ui/SearchField";
 import { BlockedChip } from "./BlockedChip";
+import { ExteriorChip } from "./ExteriorChip";
 
 export type NeighborPersonItem = {
   id: string;
@@ -26,6 +27,8 @@ export type NeighborUnitItem = {
   /** Página de la vivienda (editar personas y patentes). */
   href: string;
   rented: boolean;
+  /** Da a la calle (no al pasaje del condominio). */
+  exterior?: boolean;
   /** Todas sus personas activas están bloqueadas (el bloqueo es de cada persona, no de la casa). */
   blocked?: boolean;
   people: NeighborPersonItem[];
@@ -97,6 +100,7 @@ export function NeighborDirectory({ items }: Props) {
                       Arrendada
                     </span>
                   )}
+                  {item.exterior && <ExteriorChip size="xs" />}
                   {item.blocked && <BlockedChip variant="unit" />}
                 </div>
                 <ChevronRightIcon aria-hidden className="mt-1 h-5 w-5 shrink-0 text-muted" />
