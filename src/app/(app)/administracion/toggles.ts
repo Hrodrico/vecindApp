@@ -21,9 +21,9 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
       "Encendido, el comité cambia teléfonos, cargos y viviendas de los contactos, su orden y el texto de la información útil. Nunca la cuenta bancaria, correos, enlaces ni quién está en cada grupo. Parte apagado.",
   },
   visitorsIdScan: {
-    label: "Escanear cédula",
+    label: "Escanear documento",
     description:
-      "Al registrar una visita, conserjería escanea el QR de la cédula con la cámara y el RUT se llena solo.",
+      "Al registrar una visita, conserjería escanea con la cámara la cédula o la licencia de conducir y el RUT se llena solo (con la cédula, también el nombre).",
   },
   visitorsFrequent: {
     label: "Visitas frecuentes",
@@ -94,7 +94,7 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
   },
 };
 
-/** Nombre de un módulo o sección para los mensajes, ej: "Escanear cédula". */
+/** Nombre de un módulo o sección para los mensajes, ej: "Escanear documento". */
 export function toggleLabel(key: ToggleKey): string {
   return key in site.labels ? site.labels[key as ModuleKey] : features[key as FeatureKey].label;
 }

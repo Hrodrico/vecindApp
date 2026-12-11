@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { idCardFromMrz, idCardFromQr, sameIdCard, type IdCardData } from "@/lib/id-card";
+import { idCardFromCode, idCardFromMrz, sameIdCard, type IdCardData } from "@/lib/id-card";
 import { formatRut } from "@/lib/rut";
 import { AlertCircleIcon, CameraIcon, CloseIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/Spinner";
@@ -12,7 +12,8 @@ type Props = {
   onScan: (card: IdCardData) => void;
   /**
    * Nombre de una visita que ya vino con ese RUT, o null. Con la cédula antigua (su QR no trae el nombre)
-   * evita esperar la MRZ: se busca mientras se lee. Debe ser estable (useCallback): reinicia la cámara.
+   * evita esperar la MRZ: se busca mientras se lee; con la licencia, que no trae el nombre, es la única fuente.
+   * Debe ser estable (useCallback): reinicia la cámara.
    */
   knownName?: (rut: string) => Promise<{ firstName: string; lastName: string } | null>;
 };
@@ -26,7 +27,7 @@ type DetectorLike = { detect: (source: CanvasImageSource) => Promise<{ rawValue:
 const NAME_WAIT_MS = 10_000;
 
 /**
- * Cuánto se muestra "Cédula leída" antes de completar el formulario: aunque la lectura sea instantánea,
+ * Cuánto se muestra "Cédula leída" (o "Licencia leída") antes de completar el formulario: aunque la lectura sea instantánea,
  * conserjería alcanza a ver que se leyó, sin que la espera se note (menos de un segundo).
  */
 const DONE_MS = 400;
@@ -38,12 +39,16 @@ const QR_FRAME_WIDTH = 960;
 const RUT_ONLY_MS = 1_500;
 
 const START_MESSAGE =
-  "Muestra a la cámara el reverso de la cédula dentro del recuadro, con las 3 líneas de abajo en la franja marcada. Mantenla quieta y con buena luz.";
+  "Muestra a la cámara el reverso de la cédula dentro del recuadro, con las 3 líneas de abajo en la franja marcada, o el QR del frente de la licencia de conducir. Mantenla quieta y con buena luz.";
+
+const documentNames = { "id-card": "Cédula", license: "Licencia" } as const;
 
 /**
- * Escanea el reverso de la cédula con la cámara trasera, en el mismo celular y sin servicios externos:
+ * Escanea el reverso de la cédula o el frente de la licencia de conducir con la cámara trasera, en el mismo
+ * celular y sin servicios externos:
  * - el QR, con el lector del navegador si existe (Chrome en Android) o con jsqr (Safari). El de la cédula
- *   nueva trae RUT y nombre, y basta; el de la antigua, solo el RUT;
+ *   nueva trae RUT y nombre, y basta; el de la antigua, solo el RUT. El de la licencia trae solo el RUN y no
+ *   hay MRZ: el nombre sale del historial si la visita ya vino, o se escribe;
  * - la MRZ (RUT y nombre), con OCR. Un nombre se acepta tras dos lecturas iguales: no tiene dígito de control.
  * Si el QR se lee primero sin el nombre, sigue buscándolo en la MRZ unos segundos o hasta "Usar solo el RUT";
  * si ese RUT ya vino (`knownName`), toma el nombre de su último ingreso y termina sin esperar.
@@ -66,21 +71,28 @@ export function IdScanner({ onScan, knownName }: Props) {
   const [done, setDone] = useState<false | "name" | "rut-only">(false);
   const doneTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  /** Muestra "Cédula leída" un momento y luego completa el formulario y cierra. */
+  /** Muestra "Cédula leída" (o "Licencia leída") un momento y luego completa el formulario y cierra. */
   const complete = useCallback(
     (card: IdCardData) => {
       const withName = Boolean(card.firstName);
       setDone(withName ? "name" : "rut-only");
       setMessage(
         withName
-          ? "Cédula leída. Completando los datos…"
-          : `Solo leímos el RUT ${formatRut(card.rut)}: no se pudo leer el nombre. Escribe el nombre y los apellidos.`,
+          ? `${documentNames[card.document]} leída. Completando los datos…`
+          : card.document === "license"
+            ? `La licencia trae solo el RUT ${formatRut(card.rut)}. Escribe el nombre y los apellidos.`
+            : `Solo leímos el RUT ${formatRut(card.rut)}: no se pudo leer el nombre. Escribe el nombre y los apellidos.`,
       );
       clearTimeout(doneTimer.current);
       doneTimer.current = setTimeout(
         () => {
-          onScan(card);
+          /**
+           * * Se cierra antes de completar: al cerrarse, el diálogo devuelve el foco al botón que lo abrió, y el
+           * * formulario lo deja en el nombre cuando falta escribirlo.
+           */
+          dialogRef.current?.close();
           setOpen(false);
+          onScan(card);
         },
         withName ? DONE_MS : RUT_ONLY_MS,
       );
@@ -119,12 +131,28 @@ export function IdScanner({ onScan, knownName }: Props) {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d", { willReadFrequently: true });
 
+    // * Se cerró el escáner (o terminó): una búsqueda que responde después ya no completa nada.
+    let cancelled = false;
+
     const finish = (card: IdCardData) => {
       if (stopped) return;
       stopped = true;
       // * La cámara se apaga de inmediato; el formulario se completa después de mostrar que se leyó.
       stream?.getTracks().forEach((track) => track.stop());
       complete(card);
+    };
+
+    /** La licencia no trae el nombre ni tiene MRZ: se busca en el historial y, si no vino antes, solo el RUT. */
+    const finishLicense = async (card: IdCardData) => {
+      if (stopped) return;
+      stopped = true;
+      stream?.getTracks().forEach((track) => track.stop());
+      setProgress("preparing");
+      setMessage(`RUT ${formatRut(card.rut)} leído de la licencia. Buscando si la visita ya vino…`);
+      const name = await knownName?.(card.rut).catch(() => null);
+      if (cancelled) return;
+      setProgress(null);
+      complete(name ? { ...card, ...name, source: "history" } : card);
     };
 
     const readingName = (card: IdCardData) =>
@@ -209,9 +237,13 @@ export function IdScanner({ onScan, knownName }: Props) {
             )?.data;
           }
           if (text) {
-            const card = idCardFromQr(text);
+            const card = idCardFromCode(text);
             if (!card) {
-              setMessage("Ese código no es el de una cédula. Busca el QR del reverso.");
+              setMessage(
+                "Ese código no es de una cédula ni de una licencia. Busca el QR del reverso de la cédula o del frente de la licencia.",
+              );
+            } else if (card.document === "license") {
+              return finishLicense(card);
             } else if (card.firstName || reader === null) {
               // * Cédula nueva (el QR trae el nombre) o sin lector de nombres: basta con el QR.
               return finish(card);
@@ -252,6 +284,7 @@ export function IdScanner({ onScan, knownName }: Props) {
     start();
     return () => {
       stopped = true;
+      cancelled = true;
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
     };
@@ -272,7 +305,7 @@ export function IdScanner({ onScan, knownName }: Props) {
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none sm:w-auto"
       >
         <CameraIcon aria-hidden className="h-5 w-5" />
-        Escanear cédula
+        Escanear documento
       </button>
       <dialog
         ref={dialogRef}
@@ -285,7 +318,7 @@ export function IdScanner({ onScan, knownName }: Props) {
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id="id-scanner-title" className="font-semibold">
-            Escanear cédula de identidad
+            Escanear cédula o licencia
           </h2>
           <button
             type="button"

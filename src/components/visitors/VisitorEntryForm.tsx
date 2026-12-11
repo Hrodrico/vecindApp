@@ -220,7 +220,7 @@ export function VisitorEntryForm({
 
   // * Estable (useCallback): el escáner reinicia la cámara si cambia.
   const onScan = useCallback(
-    ({ rut, firstName, lastName, source }: IdCardData) => {
+    ({ rut, firstName, lastName, source, document: scanned }: IdCardData) => {
       // * Si el nombre viene de la MRZ (cédula antigua), no trae tildes ni ñ: por eso se pide revisarlo.
       setValues((current) => ({
         ...current,
@@ -234,12 +234,15 @@ export function VisitorEntryForm({
         ...(firstName && { firstName: undefined }),
         ...(lastName && { lastName: undefined }),
       }));
+      const from = scanned === "license" ? "la licencia" : "la cédula";
       setKnown(
         firstName
           ? source === "history"
-            ? "Leímos el RUT de la cédula y el nombre de su último ingreso."
+            ? `Leímos el RUT de ${from} y el nombre de su último ingreso.`
             : `Leímos el RUT y el nombre de la cédula.${source === "mrz" ? " Revisa tildes y ñ." : ""}`
-          : "De la cédula solo leímos el RUT: escribe el nombre y los apellidos.",
+          : scanned === "license"
+            ? "La licencia trae solo el RUT: escribe el nombre y los apellidos."
+            : "De la cédula solo leímos el RUT: escribe el nombre y los apellidos.",
       );
       // * Sin nombre, el cursor queda donde hay que escribirlo (una visita conocida lo completa igual).
       if (!firstName) requestAnimationFrame(() => document.getElementById("visitor-first-name")?.focus());

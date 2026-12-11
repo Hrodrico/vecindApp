@@ -156,7 +156,7 @@ describe("módulos", () => {
   it.runIf(modules.community)("apagar Comunidad apaga sus secciones y al encenderla vuelven", async () => {
     await setToggleEnabled("community", false);
     const features = await getEnabledFeatures();
-    // * Solo las secciones de Comunidad (ej: "Escanear cédula" es de Visitas).
+    // * Solo las secciones de Comunidad (ej: "Escanear documento" es de Visitas).
     const communityFeatures = (Object.keys(featureParents) as FeatureKey[]).filter(
       (key) => featureParents[key] === "community",
     );
