@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { findMrzLines, idCardFromMrz, idCardFromQr, sameIdCard, type OcrLine } from "./id-card";
+import {
+  findMrzLines,
+  idCardFromCode,
+  idCardFromLicenseQr,
+  idCardFromMrz,
+  idCardFromQr,
+  sameIdCard,
+  type OcrLine,
+} from "./id-card";
 
 /** Dígito de control de la MRZ (pesos 7, 3, 1; letras A=10…; "<" = 0). */
 function checkDigit(value: string): string {
@@ -33,7 +41,7 @@ describe("idCardFromQr", () => {
   it("lee el RUT del enlace del Registro Civil", () => {
     expect(
       idCardFromQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&type=CEDULA&serial=123&mrz=456"),
-    ).toEqual({ rut: "12345678-5", source: "qr" });
+    ).toEqual({ rut: "12345678-5", source: "qr", document: "id-card" });
   });
 
   it("lee el nombre del QR de la cédula nueva, con tildes (codificado en Latin-1)", () => {
@@ -41,19 +49,19 @@ describe("idCardFromQr", () => {
       idCardFromQr(
         "https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&type=CEDULA&serial=A12345678&mrz=123&name=ANA%20MAR%CDA%20%20P%C9REZ%20SOTO ",
       ),
-    ).toEqual({ rut: "12345678-5", firstName: "Ana María", lastName: "Pérez Soto", source: "qr" });
+    ).toEqual({ rut: "12345678-5", firstName: "Ana María", lastName: "Pérez Soto", source: "qr", document: "id-card" });
   });
 
   it("lee el nombre codificado en UTF-8 y con +", () => {
     expect(
       idCardFromQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&name=JOS%C3%89++MU%C3%91OZ"),
-    ).toEqual({ rut: "12345678-5", firstName: "José", lastName: "Muñoz", source: "qr" });
+    ).toEqual({ rut: "12345678-5", firstName: "José", lastName: "Muñoz", source: "qr", document: "id-card" });
   });
 
   it("ignora un nombre sin la separación entre nombres y apellidos", () => {
     expect(
       idCardFromQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5&name=ANA%20PEREZ%20SOTO"),
-    ).toEqual({ rut: "12345678-5", source: "qr" });
+    ).toEqual({ rut: "12345678-5", source: "qr", document: "id-card" });
   });
 
   it("ignora un QR que no es de una cédula o con un RUT inválido", () => {
@@ -63,9 +71,44 @@ describe("idCardFromQr", () => {
   });
 });
 
+// * QR ficticio con el formato de la licencia de conducir: RUN, serie, código de verificación y una marca.
+const licenseQr = (run = "12345678-5", serial = "CA12345678") => `${run};  ${serial};${"0a1b2c3d".repeat(8)};false`;
+
+describe("idCardFromLicenseQr", () => {
+  it("lee solo el RUN del QR de la licencia", () => {
+    expect(idCardFromLicenseQr(licenseQr())).toEqual({ rut: "12345678-5", source: "qr", document: "license" });
+  });
+
+  it("acepta un RUN con dígito verificador K", () => {
+    expect(idCardFromLicenseQr(licenseQr("11111112-k"))?.rut).toBe("11111112-K");
+  });
+
+  it("ignora un RUN inválido o un texto que no es de una licencia", () => {
+    expect(idCardFromLicenseQr(licenseQr("12345678-9"))).toBeNull();
+    expect(idCardFromLicenseQr(licenseQr("12345678-5", "12345678"))).toBeNull();
+    expect(idCardFromLicenseQr("12345678-5;CA12345678")).toBeNull();
+    expect(idCardFromLicenseQr("hola;mundo;x")).toBeNull();
+    expect(idCardFromLicenseQr("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5")).toBeNull();
+  });
+});
+
+describe("idCardFromCode", () => {
+  it("reconoce la cédula y la licencia", () => {
+    expect(idCardFromCode("https://portal.sidiv.registrocivil.cl/docstatus?RUN=12345678-5")?.document).toBe("id-card");
+    expect(idCardFromCode(licenseQr())?.document).toBe("license");
+    expect(idCardFromCode("https://example.com/otro")).toBeNull();
+  });
+});
+
 describe("idCardFromMrz", () => {
   const [line1, line2, line3] = fakeMrz();
-  const expected = { rut: "12345678-5", firstName: "Ana Maria", lastName: "Perez Soto", source: "mrz" };
+  const expected = {
+    rut: "12345678-5",
+    firstName: "Ana Maria",
+    lastName: "Perez Soto",
+    source: "mrz",
+    document: "id-card",
+  };
 
   it("lee RUT y nombre de una MRZ limpia", () => {
     expect(idCardFromMrz([ocr(line1), ocr(line2), ocr(line3)])).toEqual(expected);
@@ -105,7 +148,13 @@ describe("idCardFromMrz", () => {
 });
 
 describe("sameIdCard", () => {
-  const card = { rut: "12345678-5", firstName: "Ana", lastName: "Perez", source: "mrz" as const };
+  const card = {
+    rut: "12345678-5",
+    firstName: "Ana",
+    lastName: "Perez",
+    source: "mrz" as const,
+    document: "id-card" as const,
+  };
 
   it("acepta dos lecturas iguales y rechaza una distinta o vacía", () => {
     expect(sameIdCard(card, { ...card })).toBe(true);

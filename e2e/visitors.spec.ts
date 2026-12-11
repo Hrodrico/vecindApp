@@ -269,16 +269,16 @@ test.describe("visitas: mejoras", () => {
     );
   });
 
-  test("escanear cédula se ofrece si está encendido en Administración", async ({ page }) => {
+  test("escanear documento se ofrece si está encendido en Administración", async ({ page }) => {
     test.skip(!config.features.visitorsIdScan, "El condominio no tiene el escaneo de cédula.");
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
-    await expect(page.getByRole("button", { name: "Escanear cédula" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Escanear documento" })).toBeVisible();
 
     await actAs(page, { role: "admin" });
     await page.goto("/administracion");
     await openSections(page, config.labels.visitors);
-    await expect(page.getByRole("switch", { name: "Escanear cédula" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("switch", { name: "Escanear documento" })).toHaveAttribute("aria-checked", "true");
   });
 
   test("un vecino no entra al historial", async ({ page }) => {

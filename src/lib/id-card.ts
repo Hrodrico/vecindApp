@@ -2,21 +2,29 @@ import { parse } from "mrz";
 import { normalizeRut } from "@/lib/rut";
 
 /**
- * Lectura de la cédula de identidad chilena en el celular de conserjería, sin servicios externos:
- * el QR del reverso (RUT y, en la cédula nueva, el nombre) y la zona de lectura mecánica (MRZ: las 3 líneas
- * con "<<<", con RUT y nombre). Funciones puras: la cámara y el OCR viven en `IdScanner`.
+ * Lectura de documentos chilenos en el celular de conserjería, sin servicios externos:
+ * - la cédula de identidad: el QR del reverso (RUT y, en la cédula nueva, el nombre) y la zona de lectura
+ *   mecánica (MRZ: las 3 líneas con "<<<", con RUT y nombre);
+ * - la licencia de conducir: el QR del frente, que trae solo el RUN (el nombre impreso queda bajo el sello
+ *   de Carabineros y el OCR no lo lee bien).
+ * Funciones puras: la cámara y el OCR viven en `IdScanner`.
  */
 
+/** Documento que se leyó: cédula de identidad o licencia de conducir. */
+export type IdDocument = "id-card" | "license";
+
 /**
- * Lo que se lee de una cédula. El nombre viene en la MRZ y en el QR de la cédula nueva.
+ * Lo que se lee de un documento. El nombre viene en la MRZ y en el QR de la cédula nueva.
  * * `source`: de dónde salió el nombre. La MRZ no lleva tildes ni ñ (hay que revisarlo); el QR sí.
- * * "history": la cédula antigua de una visita que ya vino; el nombre es el de su último ingreso.
+ * * "history": un documento sin nombre (cédula antigua, licencia) de una visita que ya vino; el nombre es el
+ * * de su último ingreso.
  */
 export type IdCardData = {
   rut: string;
   firstName?: string;
   lastName?: string;
   source: "qr" | "mrz" | "history";
+  document: IdDocument;
 };
 
 /** Un carácter reconocido por el OCR y su borde izquierdo en la imagen. */
@@ -64,7 +72,28 @@ export function idCardFromQr(text: string): IdCardData | null {
   }
   const run = queryParam(url, "RUN");
   const rut = run ? normalizeRut(run) : null;
-  return rut ? { rut, ...nameFromQr(queryParam(url, "name")), source: "qr" } : null;
+  return rut ? { rut, ...nameFromQr(queryParam(url, "name")), source: "qr", document: "id-card" } : null;
+}
+
+/** Número de serie de la licencia ("CA26800476"): letras de la serie y el folio. */
+const LICENSE_SERIAL = /^[A-Z]{1,3}\d{6,}$/;
+
+/**
+ * RUN desde el QR del frente de la licencia de conducir: campos separados por ";"
+ * ("12345678-5;  CA12345678;<código de verificación>;false"). Solo se usa el RUN: el número de serie y
+ * el código de verificación no se guardan.
+ * ! Sin dígito de control en el resto: se exige el formato de la serie para no confundirlo con otro QR.
+ */
+export function idCardFromLicenseQr(text: string): IdCardData | null {
+  const [run, serial, ...rest] = text.trim().split(";");
+  if (!serial || rest.length === 0 || !LICENSE_SERIAL.test(serial.trim())) return null;
+  const rut = normalizeRut(run.trim());
+  return rut ? { rut, source: "qr", document: "license" } : null;
+}
+
+/** Datos desde el QR de un documento: la cédula (enlace del Registro Civil) o la licencia de conducir. */
+export function idCardFromCode(text: string): IdCardData | null {
+  return idCardFromQr(text) ?? idCardFromLicenseQr(text);
 }
 
 const MRZ_LENGTH = 30;
@@ -177,7 +206,7 @@ export function idCardFromMrz(lines: OcrLine[]): IdCardData | null {
   const rut = run ? normalizeRut(`${run[1]}-${run[2]}`) : null;
   const { firstName, lastName } = result.fields;
   if (!rut || !firstName || !lastName) return null;
-  return { rut, firstName: titleCase(firstName), lastName: titleCase(lastName), source: "mrz" };
+  return { rut, firstName: titleCase(firstName), lastName: titleCase(lastName), source: "mrz", document: "id-card" };
 }
 
 /** Dos lecturas de la misma cédula con los mismos datos (para aceptar un nombre, que no tiene dígito de control). */
