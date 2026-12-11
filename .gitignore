@@ -53,12 +53,6 @@ next-env.d.ts
 # env de ejemplo (sí se versiona)
 !.env.example
 
-# graphify: archivos locales de cada máquina (rutas absolutas, caché, costos)
-/graphify-out/cache/
-/graphify-out/.graphify_python
-/graphify-out/.graphify_root
-/graphify-out/cost.json
-
 # datos reales de cada condominio (personas, teléfonos, cuentas): nunca se versionan (el repo se clona para cada comunidad)
 /private/
 
