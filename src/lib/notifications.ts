@@ -277,3 +277,58 @@ export function secureLoginResetEmail(data: {
     ]),
   };
 }
+
+/** Avisos de una encomienda a su destinatario (o a los titulares, si el nombre no es de la casa). */
+export type ParcelEmailNotice =
+  | { kind: "arrived"; refrigerated: boolean }
+  | { kind: "picked-up"; pickedUpBy: string }
+  | { kind: "closed"; reason: string };
+
+/** ! Uno por persona, nunca con copia a la casa: puede ser un regalo para otro de la misma vivienda. */
+export function parcelEmail(
+  data: ParcelEmailNotice & {
+    communityName: string;
+    residentName: string;
+    /** Solo si el nombre no es de la casa. */
+    recipientName?: string;
+    /** "2 bultos de Falabella". */
+    packages: string;
+    url: string;
+    term?: BoothTerm;
+  },
+): EmailContent {
+  const of = (own: string, others: string) => (data.recipientName ? `${others} de ${data.recipientName}` : own);
+  let subject: string;
+  let detail: string;
+  switch (data.kind) {
+    case "arrived":
+      subject = data.recipientName
+        ? `Llegó una encomienda a nombre de ${data.recipientName}`
+        : "Llegó una encomienda para ti";
+      detail = data.refrigerated
+        ? "Es refrigerada: retírala pronto en la conserjería."
+        : "Puedes pasar a retirarla a la conserjería.";
+      break;
+    case "picked-up":
+      subject = `${data.pickedUpBy} retiró ${of("tu encomienda", "la encomienda")}`;
+      detail = "Si no lo esperabas, avisa a la conserjería.";
+      break;
+    case "closed":
+      subject = `${of("Tu encomienda", "La encomienda")} se cerró sin entregar`;
+      detail = data.reason;
+      break;
+  }
+  detail = boothText(detail, data.term ?? DEFAULT_BOOTH_TERM);
+  const firstName = data.residentName.split(" ")[0];
+  return {
+    subject,
+    text: [`Hola ${firstName}:`, `${subject}: ${data.packages}.`, detail, `Ver tus encomiendas: ${data.url}`].join(
+      "\n\n",
+    ),
+    html: layout(data.communityName, escapeHtml(subject), [
+      `Hola ${escapeHtml(firstName)}:`,
+      `<strong>${escapeHtml(data.packages)}</strong>. ${escapeHtml(detail)}`,
+      `<a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">Ver tus encomiendas</a>`,
+    ]),
+  };
+}

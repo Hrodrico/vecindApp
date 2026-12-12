@@ -56,6 +56,8 @@ const moduleDescriptions: Record<ModuleKey, string> = {
   maintenance:
     "Solicitudes: vecinos y personal reportan problemas de mantención (luminarias, portones, aseo…) que el comité y la administración siguen, y piden certificados. Apagado, se conservan.",
   pets: "Censo de mascotas: cada vivienda registra las suyas con foto y avisa a todos si una se pierde. Lo ven conserjería, el comité y la administración. Apagado, se conserva el censo.",
+  parcels:
+    "Reemplaza el libro de la caseta: conserjería registra las encomiendas y solo el destinatario recibe el aviso. Apagado, no hay avisos ni recordatorios y se conserva lo registrado.",
 };
 
 export default function AdminPage() {

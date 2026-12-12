@@ -8,6 +8,8 @@ export type Permission =
   | "frequent-visitors:review"
   | "maintenance:manage"
   | "modules:manage"
+  | "parcels:manage"
+  | "parcels:settings"
   | "parking:view-all"
   | "people:block"
   | "pets:manage-any"
@@ -49,6 +51,10 @@ const grants: Record<Permission, ResidentRole[]> = {
   // * Mantención: tomar, resolver o descartar solicitudes, anotar responsable, proveedor y costo.
   "maintenance:manage": ["committee", "admin"],
   "modules:manage": ["committee", "admin"],
+  // * Encomiendas: registrar las que llegan, entregarlas, corregirlas y verlas todas. El comité no: ve solo las suyas.
+  "parcels:manage": ["concierge", "admin"],
+  // * Días sin retirar antes del recordatorio.
+  "parcels:settings": ["admin"],
   // * Ocupación de estacionamientos: quién reservó cada uno (nombres y viviendas). Solo personal del condominio.
   "parking:view-all": ["concierge", "admin"],
   // * Bloquear a un vecino conflictivo (ej: alguien del comité): solo el super administrador, porque el conflicto

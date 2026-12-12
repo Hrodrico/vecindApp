@@ -783,3 +783,28 @@ export const markPetFound: DataStore["markPetFound"] = (id, finderId) => store.m
 export const getPetNotifications: DataStore["getPetNotifications"] = (personId) => store.getPetNotifications(personId);
 export const setPetNotifications: DataStore["setPetNotifications"] = (personId, enabled) =>
   store.setPetNotifications(personId, enabled);
+
+/**
+ * * Encomiendas: el personal ve todas; cada vecino, solo las suyas (nunca las del resto de la casa). Con Supabase lo
+ * * decide RLS y en el modo demo, `canViewParcel()` en el almacenamiento.
+ */
+export const getParcels: DataStore["getParcels"] = (query) => store.getParcels(query);
+export const getParcel: DataStore["getParcel"] = (id, viewer) => store.getParcel(id, viewer);
+export const registerParcel: DataStore["registerParcel"] = (input, expectedId) =>
+  store.registerParcel(input, expectedId);
+export const setParcelPhoto: DataStore["setParcelPhoto"] = (id, photo) => store.setParcelPhoto(id, photo);
+export const getParcelPhoto: DataStore["getParcelPhoto"] = (id, viewer, thumb) =>
+  store.getParcelPhoto(id, viewer, thumb);
+export const correctParcel: DataStore["correctParcel"] = (id, recipient) => store.correctParcel(id, recipient);
+export const rejectParcel: DataStore["rejectParcel"] = (id) => store.rejectParcel(id);
+export const authorizeParcel: DataStore["authorizeParcel"] = (id, authorized) => store.authorizeParcel(id, authorized);
+export const deliverParcel: DataStore["deliverParcel"] = (id, personId) => store.deliverParcel(id, personId);
+export const noteParcelDelivery: DataStore["noteParcelDelivery"] = (id, note) => store.noteParcelDelivery(id, note);
+export const closeParcel: DataStore["closeParcel"] = (id, reason, note) => store.closeParcel(id, reason, note);
+export const getExpectedParcels: DataStore["getExpectedParcels"] = (query) => store.getExpectedParcels(query);
+export const addExpectedParcel: DataStore["addExpectedParcel"] = (input, personId) =>
+  store.addExpectedParcel(input, personId);
+export const deleteExpectedParcel: DataStore["deleteExpectedParcel"] = (id, personId) =>
+  store.deleteExpectedParcel(id, personId);
+export const getParcelReminderDays: DataStore["getParcelReminderDays"] = () => store.getParcelReminderDays();
+export const setParcelReminderDays: DataStore["setParcelReminderDays"] = (days) => store.setParcelReminderDays(days);

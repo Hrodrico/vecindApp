@@ -1,6 +1,7 @@
 import { conciergeStatusLabels } from "@/lib/concierges";
 import { formatMoment } from "@/lib/datetime";
 import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
+import { closeReasons, parcelStatusLabels } from "@/lib/parcels";
 import { formatPlate } from "@/lib/plate";
 import { relationLabels } from "@/lib/residents";
 import { isRole, roleLabels } from "@/lib/roles";
@@ -13,6 +14,8 @@ import type {
   ConciergeStatus,
   FrequentVisitorRelation,
   FrequentVisitorStatus,
+  ParcelCloseReason,
+  ParcelStatus,
   UnitRelation,
   VisitorKind,
   VisitorParking,
@@ -26,7 +29,7 @@ import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
  */
 
 export type AuditArea =
-  "residents" | "parking" | "visitors" | "wall" | "pets" | "community" | "concierges" | "settings";
+  "residents" | "parking" | "visitors" | "wall" | "pets" | "parcels" | "community" | "concierges" | "settings";
 
 /** `slug`: cómo va en la URL (?area=vecinos), en español como las rutas. */
 export const auditAreas: Record<AuditArea, { slug: string; label: string; tables: string[] }> = {
@@ -47,6 +50,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
     tables: ["wall_posts", "wall_photos", "wall_comments", "wall_tags", "upcoming_events"],
   },
   pets: { slug: "mascotas", label: "Mascotas", tables: ["pets", "pet_photos"] },
+  parcels: { slug: "encomiendas", label: "Encomiendas", tables: ["parcels", "expected_parcels"] },
   community: {
     slug: "comunidad",
     label: "Comunidad",
@@ -112,6 +116,8 @@ const nouns: Record<string, string> = {
   upcoming_events: "el próximo evento",
   pets: "la mascota",
   pet_photos: "una foto de mascota",
+  parcels: "la encomienda de",
+  expected_parcels: "el anuncio de una encomienda de",
   directory_groups: "un grupo del directorio",
   directory_contacts: "el contacto",
   directory_bank_accounts: "la cuenta bancaria",
@@ -160,6 +166,14 @@ function verbFor(entry: AuditEntry): string {
       if (after.status === "rejected") return "rechazó";
       if (after.status === "removed") return "dio de baja";
     }
+    if (entry.table === "parcels" && before.status !== after.status)
+      return after.status === "delivered" ? "entregó" : "cerró sin entregar";
+    if (entry.table === "parcels" && !before.not_mine_at && after.not_mine_at) return 'marcó "No es mío" en';
+    if (
+      entry.table === "parcels" &&
+      (before.unit_id !== after.unit_id || before.recipient_name !== after.recipient_name)
+    )
+      return "corrigió";
     if (entry.table === "frequent_visitor_plates" && !before.approved && after.approved) return "aprobó";
     if (entry.table === "concierges" && before.status !== after.status) {
       if (before.status === "pending" && after.status === "approved") return "aprobó";
@@ -168,7 +182,7 @@ function verbFor(entry: AuditEntry): string {
       if (after.status === "inactive") return "dio de baja";
     }
   }
-  if (entry.table === "visitor_entries" && entry.action === "INSERT") return "registró";
+  if ((entry.table === "visitor_entries" || entry.table === "parcels") && entry.action === "INSERT") return "registró";
   if (entry.table === "secure_login") return "restableció";
   if (entry.table === "blocked_people") return entry.action === "DELETE" ? "desbloqueó" : "bloqueó";
   const toggles = toggleChanges(entry);
@@ -213,6 +227,10 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
       );
     case "frequent_visitors":
       return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
+    case "parcels":
+      return join(text(data.recipient_name), unit);
+    case "expected_parcels":
+      return join(context.people.get(text(data.person_id)), unit);
     case "concierges":
       return `${text(data.first_name)} ${text(data.last_name)}`.trim();
     case "frequent_visitor_plates":
@@ -238,6 +256,10 @@ const hidden = new Set([
   "updated_by",
   "auth_user_id",
   "storage_path",
+  "photo_path",
+  "photo_thumb_path",
+  "photo_width",
+  "photo_height",
   "sort_order",
 ]);
 
@@ -300,6 +322,32 @@ const fieldLabels: Record<string, string> = {
   inactive_person_retention_months: "Plazo de las personas dadas de baja (meses)",
   maintenance_photo_retention_months: "Plazo de las fotos de solicitudes cerradas (meses)",
   notification_retention_months: "Plazo de las notificaciones (meses)",
+  parcel_retention_months: "Plazo de las encomiendas entregadas o cerradas (meses)",
+  parcel_reminder_days: "Recordatorio de encomiendas (días)",
+  recipient_id: "Destinatario",
+  recipient_name: "Nombre del destinatario",
+  for_holders: "El nombre no es de la casa",
+  packages: "Bultos",
+  courier: "Empresa",
+  courier_other: "Otra empresa",
+  fragile: "Frágil",
+  refrigerated: "Refrigerada",
+  received_at: "Recibida",
+  received_concierge_id: "Conserje que la recibió",
+  delivered_at: "Entregada",
+  delivered_to_id: "La retiró",
+  delivered_to_name: "Nombre de quien la retiró",
+  delivered_concierge_id: "Conserje que la entregó",
+  delivery_note: "Nota de la entrega",
+  not_mine_at: 'Marcada "No es mío"',
+  reminded_at: "Recordada",
+  authorized_name: "Autorizado a retirarla",
+  authorized_rut: "RUT del autorizado",
+  authorized_foreign_id: "Documento del autorizado",
+  closed_at: "Cerrada",
+  close_reason: "Motivo del cierre",
+  close_note: "Observación del cierre",
+  expected_on: "Fecha en que se espera",
   deactivated_at: "Dada de baja el",
   entry_concierge_id: "Conserje del ingreso",
   exit_concierge_id: "Conserje de la salida",
@@ -331,14 +379,28 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
     return frequentRelationLabels[raw as FrequentVisitorRelation];
   if (table === "concierges" && field === "status" && raw in conciergeStatusLabels)
     return conciergeStatusLabels[raw as ConciergeStatus];
+  if (table === "parcels" && field === "status" && raw in parcelStatusLabels)
+    return parcelStatusLabels[raw as ParcelStatus];
+  if (field === "close_reason" && raw in closeReasons) return closeReasons[raw as ParcelCloseReason].label;
   if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
   if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
   if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
   if (field === "plate") return formatPlate(raw);
-  if (field === "rut") return formatRut(raw);
+  if (field === "rut" || field === "authorized_rut") return formatRut(raw);
   if (field === "unit_id") return context.units.get(raw) ?? raw;
   if (field === "spot_id") return context.spots.get(raw) ?? raw;
-  if (["person_id", "author_id", "cancelled_by", "requested_by", "reviewed_by", "removed_by"].includes(field))
+  if (
+    [
+      "person_id",
+      "author_id",
+      "cancelled_by",
+      "requested_by",
+      "reviewed_by",
+      "removed_by",
+      "recipient_id",
+      "delivered_to_id",
+    ].includes(field)
+  )
     return context.people.get(raw) ?? raw;
   if (field.endsWith("_at")) return moment(raw, context);
   return raw;

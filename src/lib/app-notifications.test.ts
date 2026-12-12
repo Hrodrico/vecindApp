@@ -13,10 +13,13 @@ import {
 const context: NotificationContext = {
   spotLabel: (spotId) => `Estacionamiento ${spotId}`,
   rangeLabel: () => "mañana, 10:00 – 12:00",
+  courierLabel: (courier, other) => other ?? courier,
+  dateLabel: () => "10/12/2026",
   hrefs: {
     maintenance: (id) => `/solicitudes/mantencion/${id}`,
     wallPost: (id) => `/muro/${id}`,
     pet: (id) => `/mascotas/${id}`,
+    parcel: (id) => `/encomiendas#encomienda-${id}`,
     frequentReview: "/administracion/visitas-frecuentes",
     frequentVisitors: "/visitas/frecuentes",
     parking: "/estacionamientos",
@@ -30,6 +33,39 @@ const context: NotificationContext = {
 const base = { createdAt: "2026-12-01T12:00:00.000Z", readAt: null };
 
 describe("notificationView", () => {
+  it("avisa la encomienda al destinatario y deja de enlazar si no era para él", () => {
+    const data = {
+      parcelId: "e1",
+      packages: 2,
+      courier: "Tienda",
+      courierOther: null,
+      refrigerated: false,
+      recipientName: null,
+    };
+    const arrived = notificationView({ kind: "parcel-arrived", ...data }, context);
+    expect(arrived).toEqual({
+      title: "Llegó una encomienda para ti",
+      body: "2 bultos de Tienda. Retírala en la conserjería.",
+      href: "/encomiendas#encomienda-e1",
+    });
+    expect(notificationView({ kind: "parcel-arrived", ...data, recipientName: "Rosa Díaz" }, context).title).toBe(
+      "Llegó una encomienda a nombre de Rosa Díaz",
+    );
+    expect(notificationView({ kind: "parcel-arrived", ...data, resolved: "not-yours" }, context)).toMatchObject({
+      title: "Esta encomienda no era para ti",
+      href: null,
+    });
+    expect(notificationView({ kind: "parcel-picked-up", ...data, pickedUpBy: "Karla Soto" }, context).title).toBe(
+      "Karla Soto retiró tu encomienda",
+    );
+    expect(notificationView({ kind: "parcel-closed", ...data, reason: "returned", note: null }, context).body).toBe(
+      "2 bultos de Tienda. Se devolvió al repartidor.",
+    );
+    expect(
+      notificationView({ kind: "parcel-reminder", ...data, receivedAt: "2026-12-10T12:00:00Z" }, context).body,
+    ).toContain("Llegó el 10/12/2026.");
+  });
+
   it("arma el cambio de estado de una solicitud con su nota", () => {
     const view = notificationView(
       {

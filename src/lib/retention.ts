@@ -21,12 +21,16 @@ export const DEFAULT_MAINTENANCE_PHOTOS_MONTHS = 12;
 /** Mascotas dadas de baja (murió o se fue): con sus fotos. */
 export const DEFAULT_PETS_MONTHS = 12;
 
+/** Encomiendas entregadas o cerradas: alcanza para un reclamo a la empresa de despacho. */
+export const DEFAULT_PARCELS_MONTHS = 12;
+
 export const retentionKeys: RetentionKey[] = [
   "visitors",
   "frequentVisitors",
   "reservations",
   "maintenancePhotos",
   "pets",
+  "parcels",
   "inactivePeople",
   "audit",
   "notifications",
@@ -55,6 +59,11 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
   pets: {
     label: "Mascotas dadas de baja",
     description: "Pasado el plazo se borran la ficha y las fotos de la mascota que murió o se fue del condominio.",
+  },
+  parcels: {
+    label: "Encomiendas entregadas o cerradas",
+    description:
+      "Destinatario, quién la retiró y la foto del paquete. Las que siguen por entregar no se borran; las notas y los autorizados se borran con cada una.",
   },
   inactivePeople: {
     label: "Personas dadas de baja",
@@ -85,6 +94,7 @@ export const defaultRetention = (): RetentionSettings => ({
   maintenancePhotos: DEFAULT_MAINTENANCE_PHOTOS_MONTHS,
   notifications: DEFAULT_NOTIFICATION_MONTHS,
   pets: DEFAULT_PETS_MONTHS,
+  parcels: DEFAULT_PARCELS_MONTHS,
 });
 
 export const isRetentionOption = (key: RetentionKey, months: number): boolean => retentionOptions(key).includes(months);

@@ -13,9 +13,11 @@ import {
   FREQUENT_REVIEW_HREF,
   FREQUENT_VISITORS_HREF,
   moduleHrefs,
+  parcelHref,
   petHref,
   PROFILE_HREF,
 } from "@/lib/navigation";
+import { courierLabel } from "@/lib/parcels";
 import { can } from "@/lib/roles";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import type { AppNotification, ResidentRole } from "@/types/content";
@@ -30,10 +32,13 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
     spotLabel: (spotId) => site.parking.spots.find((spot) => spot.id === spotId)?.label ?? spotId,
     rangeLabel: (startsAt, endsAt) =>
       formatRange(new Date(startsAt), new Date(endsAt), now, site.locale, site.timeZone),
+    courierLabel: (courier, other) => courierLabel(site.parcels.couriers, courier, other),
+    dateLabel: notificationDate,
     hrefs: {
       maintenance: maintenanceHref,
       wallPost: wallPostHref,
       pet: petHref,
+      parcel: parcelHref,
       frequentReview: FREQUENT_REVIEW_HREF,
       frequentVisitors: FREQUENT_VISITORS_HREF,
       parking: moduleHrefs.parking,

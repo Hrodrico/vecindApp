@@ -3,6 +3,7 @@ import {
   escapeHtml,
   contactChangeEmail,
   frequentVisitorEmail,
+  parcelEmail,
   maintenanceEmail,
   reservationCancelledByStaffEmail,
   residenceCertificateEmail,
@@ -161,5 +162,33 @@ describe("secureLoginResetEmail", () => {
     expect(email.text).toContain("código que te llega al correo");
     expect(email.text).toContain("https://demo.invalid/perfil");
     expect(email.html).toContain("Ana &lt;Pérez&gt;");
+  });
+});
+
+describe("parcelEmail", () => {
+  const base = {
+    communityName: "Condominio",
+    residentName: "Ana Soto",
+    packages: "2 bultos de Tienda",
+    url: "https://app.example.com/encomiendas",
+  };
+
+  it("avisa la llegada con los bultos y el enlace", () => {
+    const email = parcelEmail({ ...base, kind: "arrived", refrigerated: true });
+    expect(email.subject).toBe("Llegó una encomienda para ti");
+    expect(email.text).toContain("2 bultos de Tienda");
+    expect(email.text).toContain("refrigerada");
+    expect(email.text).toContain(base.url);
+  });
+
+  it("dice quién la retiró y escapa lo escrito por personas", () => {
+    const email = parcelEmail({ ...base, kind: "picked-up", pickedUpBy: "Karla", recipientName: "<b>Rosa</b>" });
+    expect(email.subject).toBe("Karla retiró la encomienda de <b>Rosa</b>");
+    expect(email.html).not.toContain("<b>Rosa</b>");
+  });
+
+  it("explica por qué se cerró, con el nombre que usa el condominio para la caseta", () => {
+    expect(parcelEmail({ ...base, kind: "closed", reason: "Se devolvió." }).text).toContain("Se devolvió.");
+    expect(parcelEmail({ ...base, kind: "arrived", refrigerated: false, term: "guard" }).text).toContain("la guardia");
   });
 });

@@ -516,13 +516,20 @@ export type RetentionKey =
   | "inactivePeople"
   | "maintenancePhotos"
   | "notifications"
-  | "pets";
+  | "pets"
+  | "parcels";
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
 
 /** Espacio usado en la nube: tamaño de la base y peso de las fotos de cada bucket, en bytes. */
-export type CloudUsage = { databaseBytes: number; wallBytes: number; maintenanceBytes: number; petsBytes: number };
+export type CloudUsage = {
+  databaseBytes: number;
+  wallBytes: number;
+  maintenanceBytes: number;
+  petsBytes: number;
+  parcelsBytes: number;
+};
 
 /**
  * Aviso de la campana del header. La base guarda el tipo y sus datos (`notifications.kind` y `data`);
@@ -558,7 +565,27 @@ export type NotificationData =
       /** Ya no está perdida: encontrada o dada de baja (la ficha ya no se ve para todos). */
       resolved?: "found" | "inactive";
     }
-  | { kind: "pet-found"; petId: string; name: string; species: PetSpecies; unitLabel: string | null };
+  | { kind: "pet-found"; petId: string; name: string; species: PetSpecies; unitLabel: string | null }
+  | ({
+      kind: "parcel-arrived";
+      /** Se corrigió: no era para quien recibió este aviso (ya no ve la encomienda). */
+      resolved?: "not-yours";
+    } & ParcelNoticeData)
+  | ({ kind: "parcel-reminder"; receivedAt: string; resolved?: "not-yours" } & ParcelNoticeData)
+  | ({ kind: "parcel-picked-up"; pickedUpBy: string } & ParcelNoticeData)
+  | ({ kind: "parcel-closed"; reason: ParcelCloseReason; note: string | null } & ParcelNoticeData)
+  | { kind: "parcel-not-mine"; parcelId: string; recipientName: string; unitLabel: string };
+
+/** Lo que llevan los avisos de una encomienda a su destinatario. */
+export type ParcelNoticeData = {
+  parcelId: string;
+  packages: number;
+  courier: string;
+  courierOther: string | null;
+  refrigerated: boolean;
+  /** Solo si el nombre no es de nadie de la casa (el aviso va a los titulares). */
+  recipientName: string | null;
+};
 
 export type NotificationKind = NotificationData["kind"];
 
@@ -662,3 +689,68 @@ export type Pet = PetInput & {
   /** ISO UTC; para ordenar. */
   createdAt: string;
 };
+
+/** `pending`: por entregar; `closed`: cerrada sin entregar, con su motivo. */
+export type ParcelStatus = "pending" | "delivered" | "closed";
+/** Por qué se cerró sin entregar (mismos valores que `parcels.close_reason`). */
+export type ParcelCloseReason = "returned" | "moved" | "unclaimed" | "administration";
+
+/** Para quién es: una persona de la casa o, si el nombre no es de nadie de ahí, el nombre de la etiqueta. */
+export type ParcelRecipient = { unitId: string } & (
+  { recipientId: string; recipientName?: undefined } | { recipientId?: undefined; recipientName: string }
+);
+
+/** Lo que conserjería anota al registrar una encomienda (un registro por destinatario). */
+export type ParcelInput = ParcelRecipient & {
+  /** Bultos. */
+  packages: number;
+  /** Id de `config.parcels.couriers`, u "other" con `courierOther`. */
+  courier: string;
+  courierOther?: string;
+  description?: string;
+  fragile: boolean;
+  refrigerated: boolean;
+};
+
+/** Persona de fuera de la casa autorizada a retirar una encomienda: nombre y un documento. */
+export type ParcelAuthorization = { name: string; rut?: string; foreignId?: string };
+
+/**
+ * Encomienda recibida en la caseta. La ven el personal y su destinatario, nunca el resto de la casa (un regalo
+ * dejaría de ser sorpresa); con `forHolders`, los titulares.
+ */
+export type Parcel = Omit<ParcelInput, "recipientId" | "recipientName"> & {
+  id: string;
+  recipientId?: string;
+  recipientName: string;
+  /** El nombre no es de nadie de la casa. */
+  forHolders: boolean;
+  photo?: { width: number; height: number };
+  status: ParcelStatus;
+  /** ISO UTC. */
+  receivedAt: string;
+  receivedConciergeId?: string;
+  /** El vecino dijo "No es mío": hay que revisar el destinatario antes de entregarla. */
+  notMineAt?: string;
+  authorized?: ParcelAuthorization;
+  deliveredAt?: string;
+  /** Quien la retiró, si es de la casa. */
+  deliveredToId?: string;
+  deliveredToName?: string;
+  deliveredConciergeId?: string;
+  /** Aclaración posterior a la entrega (ej: se entregó a la casa equivocada y se recuperó). */
+  deliveryNote?: string;
+  closedAt?: string;
+  closeReason?: ParcelCloseReason;
+  closeNote?: string;
+};
+
+/** Encomienda que alguien espera: la ven solo quien la anuncia y la caseta. */
+export type ExpectedParcelInput = {
+  unitId: string;
+  courier: string;
+  courierOther?: string;
+  /** "AAAA-MM-DD". */
+  expectedOn: string;
+};
+export type ExpectedParcel = ExpectedParcelInput & { id: string; personId: string };

@@ -12,6 +12,8 @@ import {
   getFrequentVisitors,
   getParkingReservations,
   getLostPets,
+  getParcelReminderDays,
+  getParcels,
   getUnits,
   getUpcomingEvents,
   getVisitorEntries,
@@ -25,7 +27,7 @@ import { roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
-import { BadgeIcon, ChevronRightIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
+import { BadgeIcon, ChevronRightIcon, PackageIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { Alert } from "@/components/ui/Alert";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
@@ -33,6 +35,7 @@ import { LostPetNotice } from "@/components/pets/LostPetNotice";
 import { DISMISSED_LOST_PETS_COOKIE } from "@/lib/pets";
 import { dismissLostPetAction } from "./mascotas/actions";
 import { lostPetItem } from "./mascotas/view";
+import { parcelViewer, pendingSummary } from "./encomiendas/view";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
@@ -53,13 +56,14 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const [{ resident, unit }, now, modules, features, term] = await Promise.all([
+  const [session, now, modules, features, term] = await Promise.all([
     getSession(),
     getNow(),
     getVisibleModules(),
     getEnabledFeatures(),
     getBoothTerm(),
   ]);
+  const { resident, unit } = session;
   /**
    * * La caseta sin nadie de turno abre la app en el turno: identificarse es lo primero de cada turno. No obliga:
    * * "Seguir sin identificarme" la deja en el inicio hasta el próximo cambio de turno.
@@ -97,6 +101,14 @@ async function HomeContent() {
     features.visitorsFrequent && can(resident.role, "frequent-visitors:review")
       ? (await getFrequentVisitors({ statuses: ["pending", "approved"] })).filter(awaitsReview).length
       : 0;
+  // * Encomiendas: la caseta ve cuántas hay por entregar; el vecino, solo las suyas y si tiene alguna por retirar.
+  const handlesParcels = can(resident.role, "parcels:manage");
+  const [parcels, reminderDays] = modules.parcels
+    ? await Promise.all([
+        getParcels({ viewer: parcelViewer(session), status: "pending", own: !handlesParcels }),
+        getParcelReminderDays(),
+      ])
+    : [[], 0];
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
     ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
@@ -144,6 +156,23 @@ async function HomeContent() {
     />
   );
 
+  const parcelsCard = modules.parcels && (handlesParcels || parcels.length > 0) && (
+    <AccessCard
+      key="parcels"
+      href={moduleHrefs.parcels}
+      icon={<PackageIcon />}
+      title={site.labels.parcels}
+      detail={
+        handlesParcels
+          ? pendingSummary(parcels, now, reminderDays)
+          : parcels.length === 1
+            ? "Tienes 1 por retirar"
+            : `Tienes ${parcels.length} por retirar`
+      }
+      tone={handlesParcels ? "default" : "notice"}
+    />
+  );
+
   return (
     <>
       <header>
@@ -178,7 +207,7 @@ async function HomeContent() {
        * * queda sola en su fila (la última, si son impares; ej: el vecino solo ve Estacionamientos) usa ambas.
        */}
       <div className="grid gap-4 lg:grid-cols-2">
-        {booth ? [visitorsCard, parkingCard] : [parkingCard, visitorsCard]}
+        {booth ? [visitorsCard, parcelsCard, parkingCard] : [parkingCard, visitorsCard, parcelsCard]}
 
         {(maintenance.urgent > 0 || maintenance.overdue > 0) && (
           <AccessCard

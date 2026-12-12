@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isContractedToggle, isOptInToggle, resolveToggles, togglePermission, visibleModules } from "./features";
 
 const contracted = {
-  modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true },
+  modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true, parcels: true },
   features: {
     communityDocuments: true,
     communityInfo: false,
@@ -27,7 +27,15 @@ const contracted = {
 describe("resolveToggles", () => {
   it("enciende lo contratado que nadie apagó", () => {
     expect(resolveToggles(contracted, [])).toEqual({
-      modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true },
+      modules: {
+        parking: true,
+        wall: true,
+        visitors: true,
+        community: true,
+        maintenance: true,
+        pets: true,
+        parcels: true,
+      },
       features: {
         communityDocuments: true,
         communityInfo: false,
@@ -165,7 +173,15 @@ describe("isContractedToggle", () => {
       isContractedToggle(
         {
           ...contracted,
-          modules: { parking: true, wall: true, visitors: true, community: false, maintenance: false, pets: false },
+          modules: {
+            parking: true,
+            wall: true,
+            visitors: true,
+            community: false,
+            maintenance: false,
+            pets: false,
+            parcels: false,
+          },
         },
         "communityDocuments",
       ),
@@ -189,9 +205,10 @@ describe("visibleModules", () => {
       maintenance: false,
       // * El censo de mascotas sí le sirve a la caseta (ej: una mascota perdida o que se escapó).
       pets: true,
+      parcels: true,
     });
     const on = resolveToggles(contracted, [], ["conciergeWall", "conciergeMaintenance"]);
-    expect(visibleModules("concierge", on)).toMatchObject({ wall: true, maintenance: true, pets: true });
+    expect(visibleModules("concierge", on)).toMatchObject({ wall: true, maintenance: true, pets: true, parcels: true });
   });
 
   it("al resto le muestra los módulos encendidos", () => {

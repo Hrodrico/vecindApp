@@ -198,3 +198,65 @@ export const concierges: Site["demo"]["concierges"] = [
   { rut: "15000001-7", firstName: "Conserje", lastName: "Demo Uno" },
   { rut: "16000002-3", firstName: "Conserje", lastName: "Demo Dos" },
 ];
+
+/**
+ * * Encomiendas de ejemplo en casas que los E2E no usan: una atrasada, una para la cónyuge (el resto de la casa no
+ * * la ve), una a nombre de alguien que no vive ahí y una ya retirada.
+ */
+export const parcels: Site["demo"]["parcels"] = [
+  {
+    unitId: "casa-44",
+    recipientEmail: "conyuge44@demo.invalid",
+    packages: 2,
+    courier: "falabella",
+    description: "Cajas medianas",
+    fragile: true,
+    refrigerated: false,
+    daysAgo: 0,
+  },
+  {
+    unitId: "casa-45",
+    recipientEmail: "vecino45@demo.invalid",
+    packages: 1,
+    courier: "mercado-libre",
+    description: "Bolsa gris",
+    fragile: false,
+    refrigerated: false,
+    daysAgo: 6,
+  },
+  {
+    unitId: "casa-46",
+    recipientName: "Visita demo",
+    packages: 1,
+    courier: "other",
+    courierOther: "Despacho demo",
+    fragile: false,
+    refrigerated: true,
+    daysAgo: 0,
+  },
+  {
+    unitId: "casa-1",
+    recipientEmail: "vecino1@demo.invalid",
+    packages: 1,
+    courier: "blue-express",
+    description: "Caja chica",
+    fragile: false,
+    refrigerated: false,
+    daysAgo: 1,
+  },
+  {
+    unitId: "casa-1",
+    recipientEmail: "vecino1@demo.invalid",
+    packages: 1,
+    courier: "starken",
+    description: "Sobre acolchado",
+    fragile: false,
+    refrigerated: false,
+    daysAgo: 9,
+    delivered: true,
+  },
+];
+
+export const expectedParcels: Site["demo"]["expectedParcels"] = [
+  { personEmail: "vecino45@demo.invalid", unitId: "casa-45", courier: "paris", daysAhead: 1 },
+];

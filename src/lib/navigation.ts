@@ -1,7 +1,8 @@
 import type { ModuleKey, SiteConfig } from "@/types/site";
 
 /** Ícono de cada destino; el componente de navegación lo traduce a un SVG. */
-export type NavIcon = "home" | "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "settings";
+export type NavIcon =
+  "home" | "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels" | "settings";
 
 export type NavItem = {
   href: string;
@@ -19,6 +20,7 @@ export const moduleHrefs: Record<ModuleKey, string> = {
   community: "/comunidad",
   maintenance: "/solicitudes",
   pets: "/mascotas",
+  parcels: "/encomiendas",
 };
 
 const moduleIcons: Record<ModuleKey, NavIcon> = {
@@ -28,6 +30,7 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   community: "community",
   maintenance: "maintenance",
   pets: "pets",
+  parcels: "parcels",
 };
 
 /**
@@ -38,8 +41,8 @@ const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
   parking: "Estacionar",
 };
 
-// * Orden del menú: lo más usado primero (visitas, estacionamientos, muro, solicitudes, comunidad y mascotas).
-const moduleOrder: ModuleKey[] = ["visitors", "parking", "wall", "maintenance", "pets", "community"];
+// * Orden del menú: lo más usado primero (visitas, encomiendas, estacionamientos, muro…).
+const moduleOrder: ModuleKey[] = ["visitors", "parcels", "parking", "wall", "maintenance", "pets", "community"];
 
 export const ADMIN_HREF = "/administracion";
 
@@ -48,6 +51,12 @@ export const PROFILE_HREF = "/perfil";
 
 /** Historial de visitas con búsqueda, para conserjería y administración. */
 export const VISITOR_HISTORY_HREF = "/visitas/historial";
+
+/** Encomiendas recibidas, con búsqueda. Para conserjería y administración. */
+export const PARCEL_HISTORY_HREF = "/encomiendas/historial";
+
+/** Una encomienda en la lista (la suya, o la de la caseta). */
+export const parcelHref = (id: string) => `${moduleHrefs.parcels}#encomienda-${id}`;
 
 /** Visitas frecuentes: la vivienda pide las suyas; conserjería y administración ven el libro. */
 export const FREQUENT_VISITORS_HREF = "/visitas/frecuentes";

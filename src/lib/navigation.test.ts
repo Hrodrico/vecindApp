@@ -4,7 +4,15 @@ import { bottomNavigation, buildNavigation, isActiveHref, splitNavigation, type 
 describe("buildNavigation", () => {
   it("incluye el inicio y los módulos activos con su etiqueta", () => {
     const items = buildNavigation({
-      modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true },
+      modules: {
+        parking: true,
+        wall: true,
+        visitors: true,
+        community: true,
+        maintenance: true,
+        pets: true,
+        parcels: true,
+      },
       labels: {
         parking: "Parking visitas",
         wall: "Muro",
@@ -12,11 +20,13 @@ describe("buildNavigation", () => {
         community: "Vecinos",
         maintenance: "Mantención",
         pets: "Mascotas",
+        parcels: "Encomiendas",
       },
     });
     expect(items.map((item) => item.label)).toEqual([
       "Inicio",
       "Visitas",
+      "Encomiendas",
       "Parking visitas",
       "Muro",
       "Mantención",
@@ -27,7 +37,15 @@ describe("buildNavigation", () => {
 
   it("omite los módulos desactivados", () => {
     const items = buildNavigation({
-      modules: { parking: false, wall: false, visitors: false, community: false, maintenance: false, pets: false },
+      modules: {
+        parking: false,
+        wall: false,
+        visitors: false,
+        community: false,
+        maintenance: false,
+        pets: false,
+        parcels: false,
+      },
       labels: {
         parking: "Parking",
         wall: "Muro",
@@ -35,6 +53,7 @@ describe("buildNavigation", () => {
         community: "Comunidad",
         maintenance: "Mantención",
         pets: "Mascotas",
+        parcels: "Encomiendas",
       },
     });
     expect(items.map((item) => item.href)).toEqual(["/"]);
@@ -42,7 +61,15 @@ describe("buildNavigation", () => {
 
   it("agrega la administración solo cuando se pide", () => {
     const config = {
-      modules: { parking: true, wall: false, visitors: false, community: false, maintenance: false, pets: false },
+      modules: {
+        parking: true,
+        wall: false,
+        visitors: false,
+        community: false,
+        maintenance: false,
+        pets: false,
+        parcels: false,
+      },
       labels: {
         parking: "Parking",
         wall: "Muro",
@@ -50,6 +77,7 @@ describe("buildNavigation", () => {
         community: "Comunidad",
         maintenance: "Mantención",
         pets: "Mascotas",
+        parcels: "Encomiendas",
       },
     };
     expect(buildNavigation(config).map((item) => item.href)).not.toContain("/administracion");
@@ -60,7 +88,15 @@ describe("buildNavigation", () => {
 describe("buildNavigation con destinos por perfil", () => {
   it("lleva un módulo a otro destino sin cambiar su nombre", () => {
     const config = {
-      modules: { parking: true, wall: false, visitors: false, community: false, maintenance: false, pets: false },
+      modules: {
+        parking: true,
+        wall: false,
+        visitors: false,
+        community: false,
+        maintenance: false,
+        pets: false,
+        parcels: false,
+      },
       labels: {
         parking: "Parking",
         wall: "Muro",
@@ -68,6 +104,7 @@ describe("buildNavigation con destinos por perfil", () => {
         community: "Comunidad",
         maintenance: "Mantención",
         pets: "Mascotas",
+        parcels: "Encomiendas",
       },
     };
     const items = buildNavigation(config, { hrefs: { parking: "/estacionamientos/ocupacion" } });
@@ -117,7 +154,15 @@ describe("bottomNavigation", () => {
 describe("nombres cortos", () => {
   it("estacionamientos tiene un nombre corto para la pestaña del celular", () => {
     const items = buildNavigation({
-      modules: { parking: true, wall: true, visitors: false, community: false, maintenance: false, pets: false },
+      modules: {
+        parking: true,
+        wall: true,
+        visitors: false,
+        community: false,
+        maintenance: false,
+        pets: false,
+        parcels: false,
+      },
       labels: {
         parking: "Estacionamientos",
         wall: "Muro",
@@ -125,6 +170,7 @@ describe("nombres cortos", () => {
         community: "Comunidad",
         maintenance: "Solicitudes",
         pets: "Mascotas",
+        parcels: "Encomiendas",
       },
     });
     expect(items.find((item) => item.icon === "parking")).toMatchObject({
