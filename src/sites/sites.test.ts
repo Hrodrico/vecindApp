@@ -104,6 +104,24 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(config.maintenance.thumbMaxBytes).toBeLessThan(config.maintenance.maxPhotoBytes);
     });
 
+    it("tiene empresas de despacho sin repetir, fotos livianas y encomiendas demo coherentes", () => {
+      const { couriers, maxPhotoDimension, maxPhotoBytes, thumbDimension, thumbMaxBytes } = config.parcels;
+      const ids = couriers.map((courier) => courier.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      // * "other" es la opción "Otra" de la app.
+      for (const id of ids) expect(id).toMatch(/^(?!other$)[a-z][a-z0-9-]{1,39}$/);
+      expect(maxPhotoBytes).toBeLessThanOrEqual(2_097_152);
+      expect(thumbDimension).toBeLessThan(maxPhotoDimension);
+      expect(thumbMaxBytes).toBeLessThan(maxPhotoBytes);
+      for (const parcel of demo.parcels ?? []) {
+        expect([...ids, "other"]).toContain(parcel.courier);
+        expect(Boolean(parcel.courierOther)).toBe(parcel.courier === "other");
+        const recipient = demo.residents.find((resident) => resident.email === parcel.recipientEmail);
+        if (parcel.recipientEmail) expect(recipient?.unitId).toBe(parcel.unitId);
+        else expect(parcel.recipientName).toBeTruthy();
+      }
+    });
+
     it("limita las fotos de cada mascota a entre 1 y 3, livianas", () => {
       const { maxPhotosPerPet, maxPhotoDimension, maxPhotoBytes, photoQuality, thumbDimension, thumbMaxBytes } =
         config.pets;

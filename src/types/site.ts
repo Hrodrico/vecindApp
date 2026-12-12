@@ -34,7 +34,7 @@ export type ThemeColors = {
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
-export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets";
+export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
@@ -146,6 +146,12 @@ export type PetRules = PhotoRules & {
   maxPhotosPerPet: number;
 };
 
+/** Empresa que despacha encomiendas. `id` se guarda en la base: no cambiarlo. "Otra" siempre está y no va aquí. */
+export type ParcelCourier = { id: string; label: string };
+
+/** Encomiendas: empresas de la lista y la foto de cada paquete. */
+export type ParcelRules = PhotoRules & { couriers: ParcelCourier[] };
+
 export type WallRules = PhotoRules & {
   /** Fotos por publicación. */
   maxPhotosPerPost: number;
@@ -230,5 +236,6 @@ export type SiteConfig = {
   visitors: VisitorRules;
   maintenance: MaintenanceRules;
   pets: PetRules;
+  parcels: ParcelRules;
   residenceCertificate: ResidenceCertificateRules;
 };

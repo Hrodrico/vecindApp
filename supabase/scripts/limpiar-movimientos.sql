@@ -3,12 +3,12 @@
 --
 -- * Borra: reservas y su historial mensual, visitas, muro (publicaciones, fotos, me gusta, comentarios),
 -- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos),
--- * notificaciones, turnos de conserjería y la auditoría.
+-- * encomiendas y sus anuncios, notificaciones, turnos de conserjería y la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
 -- * estacionamientos, directorio, etiquetas del muro, visitas frecuentes (el libro de conserjería) y los
 -- * conserjes de la caseta con su PIN y el censo de mascotas.
--- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall` y
--- * `maintenance` en el panel de Supabase (Storage → bucket → Empty bucket).
+-- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall`,
+-- * `maintenance` y `parcels` en el panel de Supabase (Storage → bucket → Empty bucket).
 -- * Uso: tras pruebas con datos de ejemplo, o al partir de cero con los mismos vecinos.
 
 begin;
@@ -40,6 +40,8 @@ truncate table
   public.maintenance_photos,
   public.maintenance_updates,
   public.maintenance_requests,
+  public.expected_parcels,
+  public.parcels,
   public.notifications,
   public.concierge_shifts,
   public.audit_log;
@@ -51,5 +53,6 @@ select 'reservas' as tabla, count(*) from public.parking_reservations
 union all select 'visitas', count(*) from public.visitor_entries
 union all select 'muro', count(*) from public.wall_posts
 union all select 'mantención', count(*) from public.maintenance_requests
+union all select 'encomiendas', count(*) from public.parcels
 union all select 'notificaciones', count(*) from public.notifications
 union all select 'auditoría', count(*) from public.audit_log;

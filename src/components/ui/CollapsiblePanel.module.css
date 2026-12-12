@@ -5,6 +5,7 @@
 :global(html[data-closed-panels~="dia-a-dia"]) .panel[data-panel="dia-a-dia"] .body,
 :global(html[data-closed-panels~="configuracion"]) .panel[data-panel="configuracion"] .body,
 :global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .body,
+:global(html[data-closed-panels~="registrar-encomienda"]) .panel[data-panel="registrar-encomienda"] .body,
 :global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .body {
   display: none;
 }
@@ -12,6 +13,7 @@
 :global(html[data-closed-panels~="dia-a-dia"]) .panel[data-panel="dia-a-dia"] .chevron,
 :global(html[data-closed-panels~="configuracion"]) .panel[data-panel="configuracion"] .chevron,
 :global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .chevron,
+:global(html[data-closed-panels~="registrar-encomienda"]) .panel[data-panel="registrar-encomienda"] .chevron,
 :global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .chevron {
   rotate: none;
 }

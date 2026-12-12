@@ -1,6 +1,6 @@
 /**
  * * Paneles que se contraen con un chevron y que este navegador recuerda cerrados (grupos de Administración,
- * * "Registrar ingreso" en Visitas, "Antes de reservar" en Estacionamientos): viven en `data-closed-panels` de <html> (ids separados por espacio, lo
+ * * "Registrar ingreso" en Visitas, "Registrar encomienda", "Antes de reservar" en Estacionamientos): viven en `data-closed-panels` de <html> (ids separados por espacio, lo
  * * pone el script inicial antes de pintar) y en localStorage.
  */
 export const PANEL_CLOSED_ATTRIBUTE = "data-closed-panels";
@@ -11,6 +11,7 @@ export const panelIds = {
   adminDaily: "dia-a-dia",
   adminSettings: "configuracion",
   visitorEntry: "registrar-ingreso",
+  parcelEntry: "registrar-encomienda",
   parkingNotices: "antes-de-reservar",
 } as const;
 

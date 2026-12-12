@@ -44,6 +44,21 @@ export function buildSeedSql(sites: Record<string, Site>): string {
         `${lost && owner ? quote(owner.name) : "null"})`
       );
     });
+    // * Con el nombre de la persona de la casa, como lo copia register_parcel().
+    const parcels = (demo.parcels ?? []).map((parcel) => {
+      const recipient = demo.residents.find((resident) => resident.email === parcel.recipientEmail);
+      const pickup = recipient ?? demo.residents.find((resident) => resident.unitId === parcel.unitId);
+      return (
+        `  (${quote(parcel.unitId)}, ${sqlOrNull(parcel.recipientEmail)}, ` +
+        `${quote(recipient?.name ?? parcel.recipientName ?? "")}, ${parcel.packages}, ${quote(parcel.courier)}, ` +
+        `${sqlOrNull(parcel.courierOther)}, ${sqlOrNull(parcel.description)}, ${parcel.fragile}, ` +
+        `${parcel.refrigerated}, ${parcel.daysAgo}, ${parcel.delivered ? quote(pickup?.email ?? "") : "null"})`
+      );
+    });
+    const expected = (demo.expectedParcels ?? []).map(
+      (item) =>
+        `  (${quote(item.unitId)}, ${quote(item.personEmail)}, ${quote(item.courier)}, ${String(item.daysAhead)})`,
+    );
     const spots = config.parking.spots.map(
       (spot, index) => `  (${c}, ${quote(spot.id)}, ${quote(spot.label)}, ${spot.accessible ?? false}, ${index})`,
     );
@@ -98,6 +113,31 @@ export function buildSeedSql(sites: Record<string, Site>): string {
             `${pets.join(",\n")}`,
             ") as m (unit_code, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, lost_at, lost_note, lost_contact_name)",
             `join public.units u on u.community_id = ${c} and u.code = m.unit_code;`,
+            "",
+          ]
+        : []),
+      ...(parcels.length
+        ? [
+            "insert into public.parcels (community_id, unit_id, recipient_id, recipient_name, for_holders, packages, courier, courier_other, description, fragile, refrigerated, received_at, status, delivered_at, delivered_to_id, delivered_to_name)",
+            `select ${c}, u.id, p.id, m.recipient_name, p.id is null, m.packages, m.courier, m.courier_other, m.description, m.fragile, m.refrigerated, now() - make_interval(days => m.days_ago, hours => 1), case when d.id is null then 'pending' else 'delivered' end, case when d.id is not null then now() - make_interval(days => greatest(m.days_ago - 1, 0)) end, d.id, d.full_name`,
+            "from (values",
+            `${parcels.join(",\n")}`,
+            ") as m (unit_code, email, recipient_name, packages, courier, courier_other, description, fragile, refrigerated, days_ago, delivered_email)",
+            `join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
+            `left join public.people p on p.community_id = ${c} and p.email = m.email`,
+            `left join public.people d on d.community_id = ${c} and d.email = m.delivered_email;`,
+            "",
+          ]
+        : []),
+      ...(expected.length
+        ? [
+            "insert into public.expected_parcels (community_id, unit_id, person_id, courier, expected_on)",
+            `select ${c}, u.id, p.id, m.courier, current_date + m.days_ahead`,
+            "from (values",
+            `${expected.join(",\n")}`,
+            ") as m (unit_code, email, courier, days_ahead)",
+            `join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
+            `join public.people p on p.community_id = ${c} and p.email = m.email;`,
             "",
           ]
         : []),

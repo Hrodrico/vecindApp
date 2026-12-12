@@ -2,6 +2,15 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
+import {
+  canViewParcel,
+  DEFAULT_REMINDER_DAYS,
+  isParcelOwner,
+  parcelPickups,
+  parcelRecipients,
+  pickupName,
+} from "@/lib/parcels";
+import { addDays, localDate } from "@/lib/datetime";
 import { overstaySlots } from "@/lib/visitors";
 import { BLOCKED_MESSAGE, canBeBlocked } from "@/lib/residents";
 import type {
@@ -12,6 +21,9 @@ import type {
   CommunityDirectory,
   DirectoryFile,
   ParkingReservation,
+  ExpectedParcel,
+  Parcel,
+  ParcelRecipient,
   Pet,
   Person,
   PersonInput,
@@ -132,6 +144,13 @@ type Store = {
     pets: Pet[];
     photos: Map<string, StoredPhoto & { petId: string }>;
     muted: string[];
+  };
+  /** Encomiendas, la foto de cada una (por el id de la encomienda) y las que alguien espera. */
+  parcels: {
+    parcels: Parcel[];
+    photos: Map<string, StoredPhoto>;
+    expected: ExpectedParcel[];
+    reminderDays: number;
   };
 };
 
@@ -262,7 +281,6 @@ function demoNotifications(): StoredNotification[] {
   return list;
 }
 
-/** Solicitudes de demo.ts, con quien reportó buscado por su correo. */
 /** Mascotas de demo.ts; la perdida la reportó el primer vecino de la casa (como el seed). */
 const demoPets = (): Store["pets"] => ({
   pets: (demo.pets ?? []).map(({ lostNote, ...pet }, i) => {
@@ -283,6 +301,41 @@ const demoPets = (): Store["pets"] => ({
   muted: [],
 });
 
+/** Encomiendas de demo.ts, con el destinatario buscado por su correo. */
+const demoParcels = (): Store["parcels"] => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000 - 3_600_000).toISOString();
+  const byEmail = (email?: string) => demo.residents.find((resident) => resident.email === email);
+  return {
+    parcels: (demo.parcels ?? []).map(({ recipientEmail, recipientName, daysAgo: days, delivered, ...parcel }, i) => {
+      const recipient = byEmail(recipientEmail);
+      const pickup = recipient ?? demo.residents.find((resident) => resident.unitId === parcel.unitId);
+      return {
+        ...parcel,
+        id: `encomienda-${i + 1}`,
+        recipientId: recipient?.id,
+        recipientName: recipient?.name ?? recipientName ?? "",
+        forHolders: !recipient,
+        receivedAt: daysAgo(days),
+        status: delivered ? "delivered" : "pending",
+        ...(delivered && {
+          deliveredAt: daysAgo(Math.max(days - 1, 0)),
+          deliveredToId: pickup?.id,
+          deliveredToName: pickup?.name,
+        }),
+      };
+    }),
+    photos: new Map(),
+    expected: (demo.expectedParcels ?? []).map(({ personEmail, daysAhead, ...expected }, i) => ({
+      ...expected,
+      id: `esperada-${i + 1}`,
+      personId: byEmail(personEmail)?.id ?? "",
+      expectedOn: addDays(localDate(new Date(), config.timeZone), daysAhead),
+    })),
+    reminderDays: DEFAULT_REMINDER_DAYS,
+  };
+};
+
+/** Solicitudes de demo.ts, con quien reportó buscado por su correo. */
 const emptyMaintenance = (): Store["maintenance"] => ({
   requests: (demo.maintenance ?? []).map(({ reporterEmail, ...request }, i) => {
     const reporter = demo.residents.find((resident) => resident.email === reporterEmail);
@@ -376,6 +429,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   blocked: [],
   units: demoUnits(),
   pets: demoPets(),
+  parcels: demoParcels(),
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -397,6 +451,7 @@ store.boothTerm ??= DEFAULT_BOOTH_TERM;
 store.blocked ??= [];
 store.units ??= demoUnits();
 store.pets ??= demoPets();
+store.parcels ??= demoParcels();
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -471,6 +526,13 @@ function notifyPeople(personIds: readonly (string | undefined)[], data: Notifica
   }
 }
 
+/** Como drop_parcel_reminders(): entregada o cerrada, el recordatorio sobra. */
+function dropParcelReminders(parcelId: string) {
+  store.notifications = store.notifications.filter(
+    (notification) => !(notification.kind === "parcel-reminder" && notification.parcelId === parcelId),
+  );
+}
+
 /** Como notify_pet_found(): los avisos de "se perdió" dejan de enlazar a la ficha. */
 function resolveLostPetNotices(petId: string, resolved: "found" | "inactive") {
   for (const notification of store.notifications) {
@@ -505,6 +567,40 @@ function notifyContactChange(
         .filter(Boolean)
         .join(", ") || null;
   notifyPeople(recipients, { kind: "contact-change", personName: actor.name, unitLabel, change, value }, actor.id);
+}
+
+const findParcel = (id: string) => store.parcels.parcels.find((parcel) => parcel.id === id);
+const parcelGone: ChangeResult = { ok: false, message: "La encomienda no existe." };
+const parcelDone: ChangeResult = { ok: false, message: "La encomienda ya no está por entregar." };
+const parcelRecipientIds = (parcel: Parcel) => parcelRecipients(parcel, store.people).map((person) => person.id);
+
+/** Como pending_parcel() en la base. */
+function pendingParcel(
+  id: string,
+): { parcel: Parcel; error?: undefined } | { parcel?: undefined; error: ChangeResult } {
+  const parcel = findParcel(id);
+  if (!parcel) return { error: parcelGone };
+  return parcel.status === "pending" ? { parcel } : { error: parcelDone };
+}
+
+/** Como parcel_notice(): el nombre, solo si no es de la casa. */
+const parcelNotice = (parcel: Parcel) => ({
+  parcelId: parcel.id,
+  packages: parcel.packages,
+  courier: parcel.courier,
+  courierOther: parcel.courierOther ?? null,
+  refrigerated: parcel.refrigerated,
+  recipientName: parcel.forHolders ? parcel.recipientName : null,
+});
+
+/** Como parcel_recipient_name(): el de la persona, que debe vivir en la casa, o el escrito. */
+function recipientFields(recipient: ParcelRecipient) {
+  if (recipient.recipientId === undefined)
+    return { recipientId: undefined, recipientName: recipient.recipientName, forHolders: true };
+  const person = store.people.find(
+    (p) => p.id === recipient.recipientId && p.active && p.memberships.some((m) => m.unitId === recipient.unitId),
+  );
+  return person ? { recipientId: person.id, recipientName: person.name, forHolders: false } : null;
 }
 
 /** Como concierge_shift_enabled(): contratado y encendido en Administración. */
@@ -1211,6 +1307,7 @@ export const memoryStore: DataStore = {
       wallBytes: size(store.wall.photos),
       maintenanceBytes: size(store.maintenance.photos),
       petsBytes: size(store.pets.photos),
+      parcelsBytes: size(store.parcels.photos),
     };
   },
 
@@ -1727,6 +1824,180 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getParcels({ viewer, own, status, from, to }) {
+    return structuredClone(
+      store.parcels.parcels
+        .filter(
+          (parcel) =>
+            (own ? isParcelOwner(parcel, viewer) : canViewParcel(parcel, viewer)) &&
+            (!status || parcel.status === status) &&
+            (!from || new Date(parcel.receivedAt) >= from) &&
+            (!to || new Date(parcel.receivedAt) < to),
+        )
+        .toSorted((a, b) => b.receivedAt.localeCompare(a.receivedAt)),
+    );
+  },
+
+  async getParcel(id, viewer) {
+    const parcel = findParcel(id);
+    return parcel && canViewParcel(parcel, viewer) ? structuredClone(parcel) : null;
+  },
+
+  async registerParcel(input, expectedId) {
+    const recipient = recipientFields(input);
+    if (!recipient) return { ok: false, message: "El destinatario no vive en esa casa." };
+    const [actor, shift] = [await demoActor(), await demoShift()];
+    const parcel: Parcel = {
+      ...input,
+      ...recipient,
+      id: crypto.randomUUID(),
+      status: "pending",
+      receivedAt: new Date().toISOString(),
+      receivedConciergeId: shift?.conciergeId,
+    };
+    store.parcels.parcels.push(parcel);
+    store.parcels.expected = store.parcels.expected.filter(
+      (item) => !(item.id === expectedId && item.unitId === parcel.unitId && item.personId === parcel.recipientId),
+    );
+    notifyPeople(parcelRecipientIds(parcel), { kind: "parcel-arrived", ...parcelNotice(parcel) }, actor?.id);
+    return { ok: true, id: parcel.id };
+  },
+
+  async setParcelPhoto(id, photo) {
+    const { parcel, error } = pendingParcel(id);
+    if (error) return error;
+    store.parcels.photos.set(id, storedPhoto(photo));
+    parcel.photo = { width: photo.width, height: photo.height };
+    return { ok: true };
+  },
+
+  async getParcelPhoto(id, viewer, thumb) {
+    const parcel = findParcel(id);
+    const photo = store.parcels.photos.get(id);
+    return parcel && photo && canViewParcel(parcel, viewer) ? photoVersion(photo, thumb) : null;
+  },
+
+  // * Como correct_parcel(): quien ya no es destinatario deja de ver el enlace y al correcto le llega su aviso.
+  async correctParcel(id, recipient) {
+    const { parcel, error } = pendingParcel(id);
+    if (error) return error;
+    const fields = recipientFields(recipient);
+    if (!fields) return { ok: false, message: "El destinatario no vive en esa casa." };
+    const before = parcelRecipientIds(parcel);
+    Object.assign(parcel, { ...fields, unitId: recipient.unitId, notMineAt: undefined });
+    const after = parcelRecipientIds(parcel);
+    if (before.length !== after.length || before.some((personId) => !after.includes(personId)))
+      parcel.authorized = undefined;
+    for (const notification of store.notifications)
+      if (
+        (notification.kind === "parcel-arrived" || notification.kind === "parcel-reminder") &&
+        notification.parcelId === id &&
+        !after.includes(notification.personId)
+      )
+        notification.resolved = "not-yours";
+    notifyPeople(
+      after.filter((personId) => !before.includes(personId)),
+      { kind: "parcel-arrived", ...parcelNotice(parcel) },
+      (await demoActor())?.id,
+    );
+    return { ok: true };
+  },
+
+  async rejectParcel(id) {
+    const { parcel, error } = pendingParcel(id);
+    if (error) return error;
+    if (parcel.notMineAt) return { ok: true };
+    Object.assign(parcel, { notMineAt: new Date().toISOString(), authorized: undefined });
+    notifyPeople(peopleWithRole("concierge"), {
+      kind: "parcel-not-mine",
+      parcelId: id,
+      recipientName: parcel.recipientName,
+      unitLabel: unitLabelOf(parcel.unitId) ?? "",
+    });
+    return { ok: true };
+  },
+
+  async authorizeParcel(id, authorized) {
+    const { parcel, error } = pendingParcel(id);
+    if (error) return error;
+    if (parcel.notMineAt) return { ok: false, message: "La conserjería está revisando para quién es esta encomienda." };
+    parcel.authorized = authorized ?? undefined;
+    return { ok: true };
+  },
+
+  async deliverParcel(id, personId) {
+    const { parcel, error } = pendingParcel(id);
+    if (error) return error;
+    if (parcel.notMineAt) return { ok: false, message: "Revisa el destinatario antes de entregarla." };
+    const person = parcelPickups(parcel, store.people).find((p) => p.id === personId);
+    const name = personId ? person?.name : parcel.authorized?.name;
+    if (!name) return { ok: false, message: "Esa persona no puede retirarla." };
+    const [actor, shift] = [await demoActor(), await demoShift()];
+    Object.assign(parcel, {
+      status: "delivered",
+      deliveredAt: new Date().toISOString(),
+      deliveredToId: person?.id,
+      deliveredToName: name,
+      deliveredConciergeId: shift?.conciergeId,
+    });
+    dropParcelReminders(id);
+    notifyPeople(
+      parcelRecipientIds(parcel).filter((recipientId) => recipientId !== personId),
+      { kind: "parcel-picked-up", ...parcelNotice(parcel), pickedUpBy: pickupName({ name }) },
+      actor?.id,
+    );
+    return { ok: true };
+  },
+
+  async noteParcelDelivery(id, note) {
+    const parcel = findParcel(id);
+    if (parcel?.status !== "delivered") return parcelGone;
+    parcel.deliveryNote = note;
+    return { ok: true };
+  },
+
+  async closeParcel(id, reason, note) {
+    const { parcel, error } = pendingParcel(id);
+    if (error) return error;
+    Object.assign(parcel, {
+      status: "closed",
+      closedAt: new Date().toISOString(),
+      closeReason: reason,
+      closeNote: note,
+    });
+    dropParcelReminders(id);
+    if (!parcel.notMineAt)
+      notifyPeople(
+        parcelRecipientIds(parcel),
+        { kind: "parcel-closed", ...parcelNotice(parcel), reason, note: note ?? null },
+        (await demoActor())?.id,
+      );
+    return { ok: true };
+  },
+
+  async getExpectedParcels({ personId }) {
+    return structuredClone(store.parcels.expected.filter((item) => !personId || item.personId === personId));
+  },
+
+  async addExpectedParcel(input, personId) {
+    store.parcels.expected.push({ ...input, id: crypto.randomUUID(), personId });
+    return { ok: true };
+  },
+
+  async deleteExpectedParcel(id, personId) {
+    store.parcels.expected = store.parcels.expected.filter((item) => item.id !== id || item.personId !== personId);
+    return { ok: true };
+  },
+
+  async getParcelReminderDays() {
+    return store.parcels.reminderDays;
+  },
+
+  async setParcelReminderDays(days) {
+    store.parcels.reminderDays = days;
+    return { ok: true };
+  },
+
   async getWallNotifications(personId) {
     return !store.wallMuted.includes(personId);
   },
@@ -1975,6 +2246,7 @@ export function resetMemoryStore() {
   store.people = demoPeople();
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();
+  store.parcels = demoParcels();
   store.notifications = demoNotifications();
   store.wallMuted = [];
   store.concierges = demoConcierges();

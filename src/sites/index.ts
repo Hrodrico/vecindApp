@@ -3,6 +3,7 @@ import type {
   DirectoryFile,
   MaintenanceInput,
   MaintenanceStatus,
+  ParcelInput,
   PetInput,
   Resident,
   Unit,
@@ -10,6 +11,17 @@ import type {
 import type { SiteConfig } from "@/types/site";
 import * as santaHerminiaIv from "./santa-herminia-iv/config";
 import * as santaHerminiaIvDemo from "./santa-herminia-iv/demo";
+
+/**
+ * Encomienda ficticia: el destinatario, por su correo en `residents`, o un nombre que no es de la casa; recibida
+ * hace `daysAgo` días. Con `delivered`, la retiró el mismo destinatario (o el primer vecino de la casa).
+ */
+export type DemoParcel = Omit<ParcelInput, "recipientId" | "recipientName"> & {
+  recipientEmail?: string;
+  recipientName?: string;
+  daysAgo: number;
+  delivered?: boolean;
+};
 
 export type Site = {
   config: SiteConfig;
@@ -27,6 +39,9 @@ export type Site = {
     concierges?: ConciergeInput[];
     /** Mascotas ficticias por vivienda; con `lostNote`, perdida (la reportó el primer vecino de la casa). */
     pets?: (PetInput & { unitId: string; lostNote?: string })[];
+    parcels?: DemoParcel[];
+    /** Anuncio de una encomienda que alguien espera, en `daysAhead` días más. */
+    expectedParcels?: { personEmail: string; unitId: string; courier: string; daysAhead: number }[];
   };
 };
 

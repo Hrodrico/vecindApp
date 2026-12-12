@@ -1,8 +1,9 @@
 import { statusLabels } from "@/lib/maintenance";
+import { closeReasons, packagesLabel } from "@/lib/parcels";
 import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
 import { shortName } from "@/lib/wall";
-import type { AppNotification, NotificationData, PetSpecies } from "@/types/content";
+import type { AppNotification, NotificationData, ParcelNoticeData, PetSpecies } from "@/types/content";
 
 /**
  * * Notificaciones de la campana: la base guarda el tipo y sus datos, y aquí se arma lo que se lee. Son los
@@ -16,10 +17,14 @@ export type NotificationContext = {
   spotLabel: (spotId: string) => string;
   /** "mañana, 10:00 – 12:00". */
   rangeLabel: (startsAt: string, endsAt: string) => string;
+  courierLabel: (courier: string, other: string | null) => string;
+  /** "10/12/2026". */
+  dateLabel: (iso: string) => string;
   hrefs: {
     maintenance: (requestId: string) => string;
     wallPost: (postId: string) => string;
     pet: (petId: string) => string;
+    parcel: (parcelId: string) => string;
     frequentReview: string;
     frequentVisitors: string;
     parking: string;
@@ -163,12 +168,60 @@ export function notificationView(notification: NotificationData, context: Notifi
         body: join(petOf(notification), "Ya está de vuelta"),
         href: null,
       };
+    case "parcel-arrived":
+    case "parcel-reminder":
+      // * Se corrigió el destinatario: quien recibió este aviso ya no ve la encomienda, así que no enlaza a ella.
+      if (notification.resolved)
+        return {
+          title: "Esta encomienda no era para ti",
+          body: "La conserjería corrigió el destinatario.",
+          href: null,
+        };
+      return {
+        title:
+          notification.kind === "parcel-reminder"
+            ? `${parcelOf(notification, "Tu encomienda", "La encomienda")} sigue en la conserjería`
+            : notification.recipientName
+              ? `Llegó una encomienda a nombre de ${notification.recipientName}`
+              : "Llegó una encomienda para ti",
+        body: join(
+          packagesOf(notification, context),
+          notification.kind === "parcel-reminder" && `Llegó el ${context.dateLabel(notification.receivedAt)}`,
+          notification.refrigerated ? "Es refrigerada: retírala pronto" : "Retírala en la conserjería",
+        ),
+        href: hrefs.parcel(notification.parcelId),
+      };
+    case "parcel-picked-up":
+      return {
+        title: `${notification.pickedUpBy} retiró ${parcelOf(notification, "tu encomienda", "la encomienda")}`,
+        body: join(packagesOf(notification, context)),
+        href: hrefs.parcel(notification.parcelId),
+      };
+    case "parcel-closed":
+      return {
+        title: `${parcelOf(notification, "Tu encomienda", "La encomienda")} se cerró sin entregar`,
+        body: join(packagesOf(notification, context), notification.note ?? closeReasons[notification.reason].label),
+        href: hrefs.parcel(notification.parcelId),
+      };
+    case "parcel-not-mine":
+      return {
+        title: `Revisa una encomienda de ${notification.unitLabel}`,
+        body: join(`${shortName(notification.recipientName)} dice que no es suya`, "Corrige la casa o el destinatario"),
+        href: hrefs.parcel(notification.parcelId),
+      };
   }
 }
 
 /** "Perro de la Casa 4". */
 const petOf = (pet: { species: PetSpecies; unitLabel: string | null }) =>
   [petSpeciesLabels[pet.species], pet.unitLabel].filter(Boolean).join(" de la ");
+
+/** "Tu encomienda" o, si el nombre no es de la casa, "La encomienda de Rosa Soto". */
+const parcelOf = (parcel: ParcelNoticeData, own: string, others: string) =>
+  parcel.recipientName ? `${others} de ${parcel.recipientName}` : own;
+
+const packagesOf = (parcel: ParcelNoticeData, context: NotificationContext) =>
+  packagesLabel(parcel.packages, context.courierLabel(parcel.courier, parcel.courierOther));
 
 const formatPercent = (value: number) => `${value.toLocaleString("es-CL", { maximumFractionDigits: 1 })} %`;
 
@@ -241,4 +294,9 @@ const knownKinds = new Set<string>([
   "concierge-pending",
   "pet-lost",
   "pet-found",
+  "parcel-arrived",
+  "parcel-reminder",
+  "parcel-picked-up",
+  "parcel-closed",
+  "parcel-not-mine",
 ] satisfies NotificationData["kind"][]);

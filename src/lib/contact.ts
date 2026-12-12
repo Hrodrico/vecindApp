@@ -17,9 +17,13 @@ export function telHref(phone: string): string {
   return `tel:+${internationalDigits(phone)}`;
 }
 
-/** Chat de WhatsApp; requiere el código de país, ej: "9 1234 5678" → "https://wa.me/56912345678". */
-export function whatsappHref(phone: string): string {
-  return `https://wa.me/${internationalDigits(phone)}`;
+/**
+ * Chat de WhatsApp, con un mensaje ya escrito si se da `text` (WhatsApp no admite adjuntar una foto en el enlace).
+ * Requiere el código de país, ej: "9 1234 5678" → "https://wa.me/56912345678".
+ */
+export function whatsappHref(phone: string, text?: string): string {
+  const query = text ? `?text=${encodeURIComponent(text)}` : "";
+  return `https://wa.me/${internationalDigits(phone)}${query}`;
 }
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/;

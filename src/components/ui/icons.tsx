@@ -442,3 +442,13 @@ export const PawIcon = (props: IconProps) => (
     <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
   </svg>
 );
+
+// * Paquete (lucide "package"): el módulo Encomiendas.
+export const PackageIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+    <path d="M12 22V12" />
+    <path d="M3.29 7 12 12l8.71-5" />
+    <path d="m7.5 4.27 9 5.15" />
+  </svg>
+);

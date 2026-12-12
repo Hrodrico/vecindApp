@@ -46,12 +46,13 @@ export function cloudMeters(usage: CloudUsage, limits = CLOUD_LIMITS): CloudMete
   return [
     meter(
       "Fotos",
-      usage.wallBytes + usage.maintenanceBytes + usage.petsBytes,
+      usage.wallBytes + usage.maintenanceBytes + usage.petsBytes + usage.parcelsBytes,
       limits.storageBytes,
       [
         `Muro: ${formatCloudBytes(usage.wallBytes)}`,
         `Mantención: ${formatCloudBytes(usage.maintenanceBytes)}`,
         usage.petsBytes > 0 && `Mascotas: ${formatCloudBytes(usage.petsBytes)}`,
+        usage.parcelsBytes > 0 && `Encomiendas: ${formatCloudBytes(usage.parcelsBytes)}`,
       ]
         .filter(Boolean)
         .join(" · "),

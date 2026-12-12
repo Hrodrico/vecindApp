@@ -1,0 +1,72 @@
+import type { ParcelFieldErrors, ParcelFormFields } from "@/lib/parcels";
+
+export type Option = { value: string; label: string };
+
+/** Persona de una casa, para elegirla como destinatario. */
+export type ParcelPersonOption = {
+  id: string;
+  unitId: string;
+  name: string;
+  /** Titular: recibe el aviso si el nombre de la etiqueta no es de la casa. */
+  holder: boolean;
+};
+
+/** Encomienda que alguien espera, ya formateada para la caseta. */
+export type ExpectedHint = {
+  id: string;
+  unitId: string;
+  personId: string;
+  courier: string;
+  courierOther?: string;
+  /** "Ana Soto espera una de Paris (mañana)". */
+  label: string;
+};
+
+/** A quién se puede avisar por WhatsApp; sin celular, por citófono. */
+export type ParcelContact = { name: string; message: string; whatsappHref?: string };
+
+/** Quién la puede retirar. */
+export type ParcelPickupOption = {
+  /** Id de la persona o `AUTHORIZED_PICKUP`. */
+  value: string;
+  label: string;
+  /** "Destinatario", "Autorizada por Ana · RUT 11.111.111-1". */
+  hint?: string;
+  recipient: boolean;
+};
+
+/** Encomienda ya formateada para mostrarla. */
+export type ParcelItem = {
+  id: string;
+  /** Para la caseta, la casa; para el vecino, los bultos y la empresa. */
+  title: string;
+  subtitle?: string;
+  /** Datos en líneas aparte: bultos, descripción, cuándo llegó… */
+  lines: string[];
+  fragile: boolean;
+  refrigerated: boolean;
+  /** Lleva más días de los previstos sin retirar. */
+  late: boolean;
+  /** El vecino dijo "No es mío". */
+  notMine: boolean;
+  photo?: { src: string; thumbSrc: string; width: number; height: number };
+  status: "pending" | "delivered" | "closed";
+  statusLabel: string;
+  /** Persona de fuera que la puede retirar: "Rosa Díaz (RUT 11.111.111-1)". */
+  authorizedLabel?: string;
+  /** Nota de la entrega u observación del cierre. */
+  note?: string;
+  /** Nombre corto del destinatario, para los textos. */
+  recipientName: string;
+  /** Solo para la caseta. */
+  staff?: {
+    fields: Pick<ParcelFormFields, "unitId" | "recipient" | "recipientName">;
+    contacts: ParcelContact[];
+    pickups: ParcelPickupOption[];
+  };
+  searchText: string;
+};
+
+export type RegisterResult =
+  | { status: "success"; message: string; id: string; photoSrc: string; contacts: ParcelContact[] }
+  | { status: "error"; message: string; fieldErrors?: ParcelFieldErrors };

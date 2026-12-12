@@ -65,6 +65,7 @@ export const config: SiteConfig = {
     community: true,
     maintenance: true,
     pets: true,
+    parcels: true,
   },
   features: {
     communityDocuments: true,
@@ -104,6 +105,7 @@ export const config: SiteConfig = {
     // * El módulo de mantención agrupa las solicitudes: Mantención y Certificado de residencia.
     maintenance: "Solicitudes",
     pets: "Mascotas",
+    parcels: "Encomiendas",
   },
   parking: {
     spots,
@@ -188,6 +190,25 @@ export const config: SiteConfig = {
     photoQuality: 0.7,
     thumbDimension: 480,
     thumbMaxBytes: 60_000,
+  },
+  // * Encomiendas: las empresas que más llegan ("Otra" siempre está) y una foto chica del paquete, porque son muchas
+  // * al año y comparten el espacio de las demás fotos (Storage del plan gratis: 1 GB).
+  parcels: {
+    couriers: [
+      { id: "mercado-libre", label: "Mercado Libre" },
+      { id: "falabella", label: "Falabella" },
+      { id: "paris", label: "Paris" },
+      { id: "ripley", label: "Ripley" },
+      { id: "chilexpress", label: "Chilexpress" },
+      { id: "blue-express", label: "Blue Express" },
+      { id: "starken", label: "Starken" },
+      { id: "correos-chile", label: "Correos de Chile" },
+    ],
+    maxPhotoDimension: 960,
+    maxPhotoBytes: 120_000,
+    photoQuality: 0.65,
+    thumbDimension: 320,
+    thumbMaxBytes: 30_000,
   },
   residenceCertificate: {
     template: [

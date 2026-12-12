@@ -3,6 +3,7 @@ import {
   BadgeIcon,
   ClipboardIcon,
   HomeIcon,
+  PackageIcon,
   ParkingIcon,
   PawIcon,
   SettingsIcon,
@@ -19,5 +20,6 @@ export const navIcons: Record<NavIcon, typeof HomeIcon> = {
   community: UsersIcon,
   maintenance: ClipboardIcon,
   pets: PawIcon,
+  parcels: PackageIcon,
   settings: SettingsIcon,
 };

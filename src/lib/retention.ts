@@ -6,8 +6,8 @@ import type { RetentionKey, RetentionSettings } from "@/types/content";
  * * la base repite la lista en la restricción de cada columna.
  */
 export const RETENTION_OPTIONS = [12, 18, 24, 36] as const;
-/** Las notificaciones se acumulan rápido y no sirven pasado un tiempo: plazos más cortos. */
-export const NOTIFICATION_RETENTION_OPTIONS = [3, 6, 12] as const;
+/** Las notificaciones y las encomiendas se acumulan rápido y no sirven pasado un tiempo: plazos más cortos. */
+export const SHORT_RETENTION_OPTIONS = [3, 6, 12] as const;
 export const DEFAULT_NOTIFICATION_MONTHS = 6;
 export const DEFAULT_RETENTION_MONTHS = 18;
 /**
@@ -21,12 +21,16 @@ export const DEFAULT_MAINTENANCE_PHOTOS_MONTHS = 12;
 /** Mascotas dadas de baja (murió o se fue): con sus fotos. */
 export const DEFAULT_PETS_MONTHS = 12;
 
+/** Encomiendas entregadas o cerradas: alcanza para un reclamo a la empresa de despacho. */
+export const DEFAULT_PARCELS_MONTHS = 6;
+
 export const retentionKeys: RetentionKey[] = [
   "visitors",
   "frequentVisitors",
   "reservations",
   "maintenancePhotos",
   "pets",
+  "parcels",
   "inactivePeople",
   "audit",
   "notifications",
@@ -56,6 +60,11 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
     label: "Mascotas dadas de baja",
     description: "Pasado el plazo se borran la ficha y las fotos de la mascota que murió o se fue del condominio.",
   },
+  parcels: {
+    label: "Encomiendas entregadas o cerradas",
+    description:
+      "Destinatario, quién la retiró y la foto del paquete. Las que siguen por entregar no se borran; las notas y los autorizados se borran con cada una.",
+  },
   inactivePeople: {
     label: "Personas dadas de baja",
     description:
@@ -73,7 +82,7 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
 
 /** Las opciones de cada plazo (en meses). */
 export function retentionOptions(key: RetentionKey): readonly number[] {
-  return key === "notifications" ? NOTIFICATION_RETENTION_OPTIONS : RETENTION_OPTIONS;
+  return key === "notifications" || key === "parcels" ? SHORT_RETENTION_OPTIONS : RETENTION_OPTIONS;
 }
 
 export const defaultRetention = (): RetentionSettings => ({
@@ -85,6 +94,7 @@ export const defaultRetention = (): RetentionSettings => ({
   maintenancePhotos: DEFAULT_MAINTENANCE_PHOTOS_MONTHS,
   notifications: DEFAULT_NOTIFICATION_MONTHS,
   pets: DEFAULT_PETS_MONTHS,
+  parcels: DEFAULT_PARCELS_MONTHS,
 });
 
 export const isRetentionOption = (key: RetentionKey, months: number): boolean => retentionOptions(key).includes(months);

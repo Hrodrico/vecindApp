@@ -1,3 +1,4 @@
+import type { ParcelViewer } from "@/lib/parcels";
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
@@ -51,6 +52,14 @@ import type {
   ConciergeRosterEntry,
   ConciergeSettings,
   ConciergeShift,
+  ExpectedParcel,
+  ExpectedParcelInput,
+  Parcel,
+  ParcelAuthorization,
+  ParcelCloseReason,
+  ParcelInput,
+  ParcelRecipient,
+  ParcelStatus,
   RetentionSettings,
 } from "@/types/content";
 import type { BoothTerm } from "@/lib/booth-terms";
@@ -66,6 +75,17 @@ export type WallPostQuery = { tagId?: string; offset: number; limit: number; vie
 /** Foto ya comprimida y validada, lista para guardar (muro, mantención). */
 export type NewPhoto = UploadedPhoto & { sortOrder: number };
 export type NewWallPhoto = NewPhoto;
+
+/** Encomiendas, de la recibida más reciente a la más antigua. `viewer`: quien pide (con Supabase decide RLS). */
+export type ParcelQuery = {
+  viewer: ParcelViewer;
+  /** Solo las suyas, aunque pueda ver todas (el super administrador que vive en el condominio). */
+  own?: boolean;
+  status?: ParcelStatus;
+  /** Recibidas desde (incluido) y hasta (excluido) estos momentos. */
+  from?: Date;
+  to?: Date;
+};
 
 /** Ingresos de visitas, del más reciente al más antiguo. */
 export type VisitorEntryQuery = {
@@ -411,6 +431,38 @@ export type DataStore = {
   /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
   getPetNotifications(personId: string): Promise<boolean>;
   setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
+  /**
+   * * Encomiendas. Las escriben solo las funciones de la base, que también avisan a quien corresponde; en el modo
+   * * demo, cada método repite lo que hacen. Los permisos los revisan las Server Actions y otra vez la base.
+   */
+  getParcels(query: ParcelQuery): Promise<Parcel[]>;
+  /** null si no existe o no la puede ver. */
+  getParcel(id: string, viewer: ParcelViewer): Promise<Parcel | null>;
+  /** Avisa al destinatario. `expectedId`: el anuncio que cumplió, que se borra. */
+  registerParcel(input: ParcelInput, expectedId?: string): Promise<ChangeResult & { id?: string }>;
+  setParcelPhoto(id: string, photo: NewPhoto): Promise<ChangeResult>;
+  getParcelPhoto(
+    id: string,
+    viewer: ParcelViewer,
+    thumb?: boolean,
+  ): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Cambia la casa o el destinatario y avisa al correcto; con los mismos datos, confirma que estaba bien. */
+  correctParcel(id: string, recipient: ParcelRecipient): Promise<ChangeResult>;
+  /** "No es mío": avisa a conserjería. */
+  rejectParcel(id: string): Promise<ChangeResult>;
+  /** Persona de fuera que la puede retirar; null la quita. */
+  authorizeParcel(id: string, authorized: ParcelAuthorization | null): Promise<ChangeResult>;
+  /** `personId`: quién la retira; null, la persona autorizada. */
+  deliverParcel(id: string, personId: string | null): Promise<ChangeResult>;
+  noteParcelDelivery(id: string, note: string | undefined): Promise<ChangeResult>;
+  closeParcel(id: string, reason: ParcelCloseReason, note: string | undefined): Promise<ChangeResult>;
+  /** Anuncios: los de una persona o, sin `personId`, todos los que puede ver quien pide (el personal, todos). */
+  getExpectedParcels(query: { personId?: string }): Promise<ExpectedParcel[]>;
+  addExpectedParcel(input: ExpectedParcelInput, personId: string): Promise<ChangeResult>;
+  deleteExpectedParcel(id: string, personId: string): Promise<ChangeResult>;
+  /** Cada cuántos días se recuerda una encomienda sin retirar. */
+  getParcelReminderDays(): Promise<number>;
+  setParcelReminderDays(days: number): Promise<ChangeResult>;
   /** Si recibe los avisos del muro (lo elige en Mi Perfil). */
   getWallNotifications(personId: string): Promise<boolean>;
   setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
