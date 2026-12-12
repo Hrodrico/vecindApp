@@ -460,7 +460,7 @@ export type DataStore = {
   getExpectedParcels(query: { personId?: string }): Promise<ExpectedParcel[]>;
   addExpectedParcel(input: ExpectedParcelInput, personId: string): Promise<ChangeResult>;
   deleteExpectedParcel(id: string, personId: string): Promise<ChangeResult>;
-  /** Días sin retirar antes del recordatorio. */
+  /** Cada cuántos días se recuerda una encomienda sin retirar. */
   getParcelReminderDays(): Promise<number>;
   setParcelReminderDays(days: number): Promise<ChangeResult>;
   /** Si recibe los avisos del muro (lo elige en Mi Perfil). */

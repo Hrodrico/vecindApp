@@ -131,8 +131,8 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
           Por entregar <span className="font-normal text-muted">({pending.length})</span>
         </h2>
         <ParcelList
-          items={sortPendingParcels(pending, now, reminderDays).map((parcel) =>
-            parcelItem(parcel, { units, now, reminderDays, people, conciergeNames, term }),
+          items={sortPendingParcels(pending, now).map((parcel) =>
+            parcelItem(parcel, { units, now, people, conciergeNames, term }),
           )}
           emptyText="No hay encomiendas por entregar"
           searchLabel="Buscar por casa, nombre o empresa"
@@ -153,8 +153,8 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
             Recordatorio
           </h2>
           <p className="text-sm text-muted">
-            Pasados estos días sin retirarla, el destinatario recibe un recordatorio en la app (una vez) y la encomienda
-            se marca atrasada. Una refrigerada se recuerda al día siguiente.
+            Desde el día siguiente a su llegada, el destinatario recibe un recordatorio en la app hasta que la retire.
+            Una refrigerada se recuerda todos los días.
           </p>
           <ReminderDaysForm days={reminderDays} max={MAX_REMINDER_DAYS} action={setReminderDaysAction} />
         </section>
@@ -165,16 +165,15 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
 
 async function ResidentView({ session, now }: { session: Session; now: Date }) {
   const { resident, units: ownUnits } = session;
-  const [parcels, expected, units, reminderDays, term] = await Promise.all([
+  const [parcels, expected, units, term] = await Promise.all([
     getParcels({ viewer: parcelViewer(session), own: true }),
     getExpectedParcels({ personId: resident.id }),
     getUnits(),
-    getParcelReminderDays(),
     getBoothTerm(),
   ]);
   const today = localDate(now, site.timeZone);
   const items = (list: typeof parcels) =>
-    list.map((parcel) => parcelItem(parcel, { units, now, reminderDays, showUnit: ownUnits.length > 1 }));
+    list.map((parcel) => parcelItem(parcel, { units, now, showUnit: ownUnits.length > 1 }));
   const recentFrom = now.getTime() - RECENT_PARCEL_DAYS * DAY;
   const pending = parcels.filter((parcel) => parcel.status === "pending");
   const recent = parcels.filter(

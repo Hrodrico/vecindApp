@@ -321,7 +321,7 @@ export async function cancelExpectedParcelAction(_prev: ActionResult, formData: 
   return { status: "success", message: "Aviso quitado" };
 }
 
-/** Días sin retirar antes del recordatorio (administración). */
+/** Cada cuántos días se recuerda una sin retirar (administración). */
 export async function setReminderDaysAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await parcelSession();
   if (!session) return off;
@@ -332,5 +332,5 @@ export async function setReminderDaysAction(_prev: ActionResult, formData: FormD
   const result = await setParcelReminderDays(days);
   if (!result.ok) return error(result.message);
   changed();
-  return { status: "success", message: `Recordatorio a los ${days} ${days === 1 ? "día" : "días"}` };
+  return { status: "success", message: days === 1 ? "Recordatorio todos los días" : `Recordatorio cada ${days} días` };
 }

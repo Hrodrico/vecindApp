@@ -1,7 +1,7 @@
 -- * Tests de encomiendas (pgTAP): la sorpresa (solo el destinatario la ve y recibe el aviso), titulares si el nombre
 -- * no es de la casa, corregir, "No es mío", autorizado, entrega, cierre, anuncios, recordatorio y plazos.
 begin;
-select plan(53);
+select plan(57);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -213,15 +213,20 @@ select throws_ok(
   $$select public.close_parcel(pg_temp.parcel('vieja'), 'perdida')$$, '23514', null, 'el motivo es de la lista'
 );
 
--- * Recordatorio: una vez, pasado el plazo. Lo corre el sistema.
+-- * Recordatorio: cada día mientras no la retiren. Lo corre el sistema.
 reset role;
 select set_config('request.jwt.claims', '', true);
-update public.parcels set received_at = now() - interval '4 days' where id = pg_temp.parcel('vieja');
+update public.parcels set received_at = now() - interval '1 day' where id = pg_temp.parcel('vieja');
 -- * Las del seed no cuentan: solo las de este test.
 update public.parcels set reminded_at = now() where community_id <> 'test-condo';
-select is(public.remind_parcels(), 1, 'recuerda la que lleva más del plazo');
-select is(public.remind_parcels(), 0, 'una sola vez');
-select is(pg_temp.notices('b2', 'parcel-reminder'), 1, 'solo a su destinataria');
+select is(public.remind_parcels(), 1, 'recuerda la que llegó ayer, no las de hoy');
+select is(public.remind_parcels(), 0, 'una sola vez al día');
+update public.parcels set reminded_at = now() - interval '1 day' where id = pg_temp.parcel('vieja');
+select is(public.remind_parcels(), 1, 'al día siguiente la recuerda de nuevo');
+select is(pg_temp.notices('b2', 'parcel-reminder'), 1, 'solo a su destinataria, y reemplaza al recordatorio anterior');
+update public.community_settings set parcel_reminder_days = 3 where community_id = 'test-condo';
+update public.parcels set reminded_at = now() - interval '1 day' where id = pg_temp.parcel('vieja');
+select is(public.remind_parcels(), 0, 'respeta cada cuántos días eligió la administración');
 
 set local role authenticated;
 select pg_temp.act_as('c5');
@@ -230,13 +235,16 @@ select lives_ok(
   'la caseta la cierra sin entregar'
 );
 select is(pg_temp.notices('b2', 'parcel-closed'), 1, 'y se avisa a la destinataria');
+select is(pg_temp.notices('b2', 'parcel-reminder'), 0, 'cerrada, el recordatorio desaparece');
 
 -- * Plazo: se borran las entregadas o cerradas, nunca las que siguen por entregar.
 reset role;
 select set_config('request.jwt.claims', '', true);
 insert into public.parcels (community_id, unit_id, recipient_name, for_holders, courier, received_at)
   values ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'Olvidada', true, 'falabella', now() - interval '2 years');
-update public.parcels set delivered_at = now() - interval '13 months' where id = pg_temp.parcel('regalo');
+update public.parcels set delivered_at = now() - interval '5 months' where id = pg_temp.parcel('regalo');
+select is(public.purge_old_parcels(), 0, 'dentro de los 6 meses se conserva');
+update public.parcels set delivered_at = now() - interval '7 months' where id = pg_temp.parcel('regalo');
 select is(public.purge_old_parcels(), 1, 'borra la entregada hace más del plazo');
 select is(
   (select count(*) from public.parcels where community_id = 'test-condo' and status = 'pending')::int, 1,

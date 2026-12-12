@@ -140,12 +140,12 @@ describe("quién la ve y a quién se avisa", () => {
 });
 
 describe("atrasadas", () => {
-  it("cuenta los días de la config y, si es refrigerada, uno", () => {
+  it("lo está a los 3 días y, si es refrigerada, al día siguiente", () => {
     const twoDays = parcel({ receivedAt: "2026-12-10T12:00:00Z" });
-    expect(isParcelLate(twoDays, now, 3)).toBe(false);
-    expect(isParcelLate(twoDays, now, 2)).toBe(true);
-    expect(isParcelLate({ ...twoDays, refrigerated: true }, now, 3)).toBe(true);
-    expect(isParcelLate({ ...twoDays, status: "delivered" }, now, 1)).toBe(false);
+    expect(isParcelLate(twoDays, now)).toBe(false);
+    expect(isParcelLate({ ...twoDays, receivedAt: "2026-12-08T12:00:00Z" }, now)).toBe(true);
+    expect(isParcelLate({ ...twoDays, refrigerated: true }, now)).toBe(true);
+    expect(isParcelLate({ ...twoDays, status: "delivered", refrigerated: true }, now)).toBe(false);
   });
 
   it("ordena primero las que hay que revisar, luego las atrasadas y la más antigua", () => {
@@ -155,7 +155,7 @@ describe("atrasadas", () => {
       parcel({ id: "atrasada", receivedAt: "2026-12-01T12:00:00Z" }),
       parcel({ id: "revisar", notMineAt: "2026-12-12T13:00:00Z" }),
     ];
-    expect(sortPendingParcels(list, now, 3).map((p) => p.id)).toEqual(["revisar", "atrasada", "hoy", "nueva"]);
+    expect(sortPendingParcels(list, now).map((p) => p.id)).toEqual(["revisar", "atrasada", "hoy", "nueva"]);
   });
 });
 

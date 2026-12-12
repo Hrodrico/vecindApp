@@ -526,6 +526,13 @@ function notifyPeople(personIds: readonly (string | undefined)[], data: Notifica
   }
 }
 
+/** Como drop_parcel_reminders(): entregada o cerrada, el recordatorio sobra. */
+function dropParcelReminders(parcelId: string) {
+  store.notifications = store.notifications.filter(
+    (notification) => !(notification.kind === "parcel-reminder" && notification.parcelId === parcelId),
+  );
+}
+
 /** Como notify_pet_found(): los avisos de "se perdió" dejan de enlazar a la ficha. */
 function resolveLostPetNotices(petId: string, resolved: "found" | "inactive") {
   for (const notification of store.notifications) {
@@ -1933,6 +1940,7 @@ export const memoryStore: DataStore = {
       deliveredToName: name,
       deliveredConciergeId: shift?.conciergeId,
     });
+    dropParcelReminders(id);
     notifyPeople(
       parcelRecipientIds(parcel).filter((recipientId) => recipientId !== personId),
       { kind: "parcel-picked-up", ...parcelNotice(parcel), pickedUpBy: pickupName({ name }) },
@@ -1957,6 +1965,7 @@ export const memoryStore: DataStore = {
       closeReason: reason,
       closeNote: note,
     });
+    dropParcelReminders(id);
     if (!parcel.notMineAt)
       notifyPeople(
         parcelRecipientIds(parcel),

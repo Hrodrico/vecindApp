@@ -41,8 +41,11 @@ export const EXPECTED_PARCEL_DAYS = 7;
 /** Hasta cuándo se puede anunciar. */
 const MAX_EXPECTED_AHEAD_DAYS = 60;
 
-export const DEFAULT_REMINDER_DAYS = 3;
-export const MAX_REMINDER_DAYS = 15;
+/** Cada cuántos días se recuerda una sin retirar, desde el día siguiente a su llegada (remind_parcels() en la base). */
+export const DEFAULT_REMINDER_DAYS = 1;
+export const MAX_REMINDER_DAYS = 7;
+/** Días sin retirar para marcarla atrasada; una refrigerada, uno. */
+const LATE_DAYS = 3;
 /** Días que el vecino sigue viendo las que ya retiró. */
 export const RECENT_PARCEL_DAYS = 30;
 
@@ -118,25 +121,16 @@ export function parcelPickups(parcel: Pick<Parcel, "unitId" | "recipientId">, pe
 
 const DAY = 24 * 60 * 60_000;
 
-/** Días sin retirar antes de recordarla: una refrigerada, al día siguiente. Debe coincidir con remind_parcels(). */
-export function parcelReminderDays(parcel: Pick<Parcel, "refrigerated">, reminderDays: number): number {
-  return parcel.refrigerated ? 1 : reminderDays;
-}
-
-export function isParcelLate(
-  parcel: Pick<Parcel, "status" | "receivedAt" | "refrigerated">,
-  now: Date,
-  reminderDays: number,
-): boolean {
+export function isParcelLate(parcel: Pick<Parcel, "status" | "receivedAt" | "refrigerated">, now: Date): boolean {
   return (
     parcel.status === "pending" &&
-    now.getTime() - new Date(parcel.receivedAt).getTime() > parcelReminderDays(parcel, reminderDays) * DAY
+    now.getTime() - new Date(parcel.receivedAt).getTime() > (parcel.refrigerated ? 1 : LATE_DAYS) * DAY
   );
 }
 
 /** Para la caseta: primero las que hay que revisar, luego las atrasadas y, en cada grupo, la más antigua. */
-export function sortPendingParcels(parcels: Parcel[], now: Date, reminderDays: number): Parcel[] {
-  const rank = (parcel: Parcel) => (parcel.notMineAt ? 0 : isParcelLate(parcel, now, reminderDays) ? 1 : 2);
+export function sortPendingParcels(parcels: Parcel[], now: Date): Parcel[] {
+  const rank = (parcel: Parcel) => (parcel.notMineAt ? 0 : isParcelLate(parcel, now) ? 1 : 2);
   return parcels.toSorted((a, b) => rank(a) - rank(b) || a.receivedAt.localeCompare(b.receivedAt));
 }
 

@@ -74,7 +74,6 @@ export function parcelContacts(parcel: Parcel, people: Person[], late: boolean, 
 type ItemContext = {
   units: Unit[];
   now: Date;
-  reminderDays: number;
   /** Solo para la caseta: con ellas, cada encomienda trae a quién avisar y quién la puede retirar. */
   people?: Person[];
   /** Conserje de turno encendido: quién la recibió y la entregó. */
@@ -88,10 +87,10 @@ const moment = (iso: string, now: Date) => formatMoment(new Date(iso), now, site
 
 /** Encomienda → props de la tarjeta. Con `people` es la vista de la caseta; sin ellas, la del destinatario. */
 export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
-  const { units, now, reminderDays, people, conciergeNames, showUnit, term = DEFAULT_BOOTH_TERM } = context;
+  const { units, now, people, conciergeNames, showUnit, term = DEFAULT_BOOTH_TERM } = context;
   const unitLabel = unitLabelOf(units, parcel.unitId);
   const packages = parcelPackages(parcel);
-  const late = isParcelLate(parcel, now, reminderDays);
+  const late = isParcelLate(parcel, now);
   const by = (conciergeId: string | undefined) => {
     const name = conciergeId && conciergeNames?.[conciergeId];
     return name ? ` · ${name}` : "";
@@ -192,9 +191,9 @@ export function expectedHint(expected: ExpectedParcel, people: Person[], now: Da
 }
 
 /** "3 por entregar · 1 atrasada · 1 por revisar". */
-export function pendingSummary(parcels: Parcel[], now: Date, reminderDays: number): string {
+export function pendingSummary(parcels: Parcel[], now: Date): string {
   const review = parcels.filter((parcel) => parcel.notMineAt).length;
-  const late = parcels.filter((parcel) => !parcel.notMineAt && isParcelLate(parcel, now, reminderDays)).length;
+  const late = parcels.filter((parcel) => !parcel.notMineAt && isParcelLate(parcel, now)).length;
   return [
     parcels.length ? `${parcels.length} por entregar` : "Ninguna por entregar",
     late > 0 && `${late} ${late === 1 ? "atrasada" : "atrasadas"}`,

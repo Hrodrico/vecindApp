@@ -1119,6 +1119,9 @@ isOneToOne: false
 "deliver_parcel":
 { Args: { "p_id": string,"p_person_id"?: string }; Returns: undefined
                            },
+"drop_parcel_reminders":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "edit_own_maintenance":
 { Args: { "p_category": string,"p_description": string,"p_id": string,"p_priority": Database["public"]['Enums']["maintenance_priority"],"p_title": string }; Returns: undefined
                            },

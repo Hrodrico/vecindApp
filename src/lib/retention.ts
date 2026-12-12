@@ -6,8 +6,8 @@ import type { RetentionKey, RetentionSettings } from "@/types/content";
  * * la base repite la lista en la restricción de cada columna.
  */
 export const RETENTION_OPTIONS = [12, 18, 24, 36] as const;
-/** Las notificaciones se acumulan rápido y no sirven pasado un tiempo: plazos más cortos. */
-export const NOTIFICATION_RETENTION_OPTIONS = [3, 6, 12] as const;
+/** Las notificaciones y las encomiendas se acumulan rápido y no sirven pasado un tiempo: plazos más cortos. */
+export const SHORT_RETENTION_OPTIONS = [3, 6, 12] as const;
 export const DEFAULT_NOTIFICATION_MONTHS = 6;
 export const DEFAULT_RETENTION_MONTHS = 18;
 /**
@@ -22,7 +22,7 @@ export const DEFAULT_MAINTENANCE_PHOTOS_MONTHS = 12;
 export const DEFAULT_PETS_MONTHS = 12;
 
 /** Encomiendas entregadas o cerradas: alcanza para un reclamo a la empresa de despacho. */
-export const DEFAULT_PARCELS_MONTHS = 12;
+export const DEFAULT_PARCELS_MONTHS = 6;
 
 export const retentionKeys: RetentionKey[] = [
   "visitors",
@@ -82,7 +82,7 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
 
 /** Las opciones de cada plazo (en meses). */
 export function retentionOptions(key: RetentionKey): readonly number[] {
-  return key === "notifications" ? NOTIFICATION_RETENTION_OPTIONS : RETENTION_OPTIONS;
+  return key === "notifications" || key === "parcels" ? SHORT_RETENTION_OPTIONS : RETENTION_OPTIONS;
 }
 
 export const defaultRetention = (): RetentionSettings => ({

@@ -12,7 +12,6 @@ import {
   getFrequentVisitors,
   getParkingReservations,
   getLostPets,
-  getParcelReminderDays,
   getParcels,
   getUnits,
   getUpcomingEvents,
@@ -103,12 +102,9 @@ async function HomeContent() {
       : 0;
   // * Encomiendas: la caseta ve cuántas hay por entregar; el vecino, solo las suyas y si tiene alguna por retirar.
   const handlesParcels = can(resident.role, "parcels:manage");
-  const [parcels, reminderDays] = modules.parcels
-    ? await Promise.all([
-        getParcels({ viewer: parcelViewer(session), status: "pending", own: !handlesParcels }),
-        getParcelReminderDays(),
-      ])
-    : [[], 0];
+  const parcels = modules.parcels
+    ? await getParcels({ viewer: parcelViewer(session), status: "pending", own: !handlesParcels })
+    : [];
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
     ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
@@ -164,7 +160,7 @@ async function HomeContent() {
       title={site.labels.parcels}
       detail={
         handlesParcels
-          ? pendingSummary(parcels, now, reminderDays)
+          ? pendingSummary(parcels, now)
           : parcels.length === 1
             ? "Tienes 1 por retirar"
             : `Tienes ${parcels.length} por retirar`

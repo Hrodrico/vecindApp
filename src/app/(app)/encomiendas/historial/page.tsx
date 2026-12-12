@@ -2,15 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import {
-  getBoothTerm,
-  getConciergeNames,
-  getEnabledFeatures,
-  getParcelReminderDays,
-  getParcels,
-  getPeople,
-  getUnits,
-} from "@/lib/data";
+import { getBoothTerm, getConciergeNames, getEnabledFeatures, getParcels, getPeople, getUnits } from "@/lib/data";
 import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
 import { can } from "@/lib/roles";
 import { matchesSearch, searchWords } from "@/lib/search";
@@ -71,19 +63,18 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
   // * Días completos en la zona del condominio.
   const fromDate = zonedToUtc(from, "00:00", site.timeZone);
   const toDate = zonedToUtc(addDays(to, 1), "00:00", site.timeZone);
-  const [parcels, units, people, reminderDays, term, conciergeNames] = await Promise.all([
+  const [parcels, units, people, term, conciergeNames] = await Promise.all([
     fromDate && toDate && fromDate < toDate
       ? getParcels({ viewer: parcelViewer(session), from: fromDate, to: toDate })
       : [],
     getUnits(),
     getPeople(),
-    getParcelReminderDays(),
     getBoothTerm(),
     features.conciergeShift ? getConciergeNames() : undefined,
   ]);
   const words = searchWords(query);
   const found = parcels
-    .map((parcel) => parcelItem(parcel, { units, now, reminderDays, people, conciergeNames, term }))
+    .map((parcel) => parcelItem(parcel, { units, now, people, conciergeNames, term }))
     .filter((item) => matchesSearch(item.searchText, words));
 
   return (

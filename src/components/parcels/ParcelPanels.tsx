@@ -279,7 +279,7 @@ export function AuthorizeForm({ item, action, hint }: { item: ParcelItem; action
   );
 }
 
-/** Días sin retirar antes del recordatorio (administración). */
+/** Cada cuántos días se recuerda una sin retirar (administración). */
 export function ReminderDaysForm({ days, max, action }: { days: number; max: number; action: ResultAction }) {
   const [state, formAction, pending] = useActionState(action, idle as ActionResult);
   return (
@@ -291,7 +291,7 @@ export function ReminderDaysForm({ days, max, action }: { days: number; max: num
         inputMode="numeric"
         min={1}
         max={max}
-        label="Días sin retirar"
+        label="Cada cuántos días"
         defaultValue={String(days)}
         className="w-40"
         required

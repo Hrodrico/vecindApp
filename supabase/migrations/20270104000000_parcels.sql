@@ -192,6 +192,14 @@ as $$
   );
 $$;
 
+-- * Quita el recordatorio de la campana: se repite cada día y solo interesa el último.
+create function public.drop_parcel_reminders(p_id uuid) returns void
+language sql security definer
+set search_path = ''
+as $$
+  delete from public.notifications where kind = 'parcel-reminder' and data ->> 'parcelId' = p_id::text;
+$$;
+
 -- * La encomienda, bloqueada para cambiarla; exige que siga por entregar.
 create function public.pending_parcel(p_id uuid) returns public.parcels
 language plpgsql security definer
@@ -476,6 +484,8 @@ begin
   update public.parcels
   set status = 'delivered', delivered_at = now(), delivered_to_id = p_person_id, delivered_to_name = v_name
   where id = p_id;
+  -- * Ya no espera en la caseta: sobra el recordatorio.
+  perform public.drop_parcel_reminders(p_id);
   perform public.notify_people(
     parcel.community_id,
     array(
@@ -519,6 +529,8 @@ begin
   update public.parcels
   set status = 'closed', closed_at = now(), close_reason = p_reason, close_note = nullif(btrim(p_note), '')
   where id = p_id;
+  -- * Ya no espera en la caseta: sobra el recordatorio.
+  perform public.drop_parcel_reminders(p_id);
   if parcel.not_mine_at is null then
     perform public.notify_people(
       parcel.community_id,
@@ -564,17 +576,18 @@ alter table public.notifications add constraint notifications_kind_check check (
   )
 );
 
--- * Días sin retirar antes del recordatorio (lo elige la administración) y plazo de las ya cerradas.
+-- * Cada cuántos días se recuerda una sin retirar (lo elige la administración) y plazo de las ya cerradas.
 alter table public.community_settings
-  add column parcel_reminder_days integer not null default 3
-    constraint community_settings_parcel_reminder_check check (parcel_reminder_days between 1 and 15),
-  add column parcel_retention_months integer not null default 12
-    constraint community_settings_parcel_retention_check check (parcel_retention_months in (12, 18, 24, 36));
+  add column parcel_reminder_days integer not null default 1
+    constraint community_settings_parcel_reminder_check check (parcel_reminder_days between 1 and 7),
+  add column parcel_retention_months integer not null default 6
+    constraint community_settings_parcel_retention_check check (parcel_retention_months in (3, 6, 12));
 
 /**
- * * Recordatorio, una vez por encomienda, pasado el plazo (una refrigerada, al día siguiente). No recuerda con el
- * * módulo apagado ni las que esperan revisar el destinatario.
- * ! La regla de la refrigerada repite parcelReminderDays() de src/lib/parcels.ts.
+ * * Recordatorio desde el día siguiente a la llegada y hasta que se retire, cada parcel_reminder_days (una
+ * * refrigerada, todos los días). Reemplaza al anterior, para no llenar la campana. No recuerda con el módulo apagado
+ * * ni las que esperan revisar el destinatario. Cuenta días del calendario del condominio, no horas: pg_cron no corre
+ * * siempre en el mismo segundo y se saltaría un día.
  */
 create function public.remind_parcels() returns integer
 language plpgsql security definer
@@ -590,13 +603,16 @@ begin
     select p.*
     from public.parcels p
     join public.community_settings s on s.community_id = p.community_id
+    join public.communities c on c.id = p.community_id
     where p.status = 'pending'
       and p.not_mine_at is null
-      and p.reminded_at is null
       and not 'parcels' = any (s.disabled_toggles)
-      and p.received_at < now() - make_interval(days => case when p.refrigerated then 1 else s.parcel_reminder_days end)
+      and (now() at time zone c.time_zone)::date
+        - (coalesce(p.reminded_at, p.received_at) at time zone c.time_zone)::date
+        >= case when p.refrigerated then 1 else s.parcel_reminder_days end
   loop
     update public.parcels set reminded_at = now() where id = parcel.id;
+    perform public.drop_parcel_reminders(parcel.id);
     perform public.notify_people(
       parcel.community_id,
       public.parcel_recipients(parcel),
@@ -634,7 +650,7 @@ begin
 end;
 $$;
 
-revoke execute on function public.remind_parcels, public.purge_old_parcels from public, anon, authenticated;
+revoke execute on function public.remind_parcels, public.purge_old_parcels, public.drop_parcel_reminders from public, anon, authenticated;
 
 -- * 13:00 UTC: en la mañana en Chile. El borrado, los domingos, como los demás.
 select cron.schedule('remind-parcels', '0 13 * * *', $$select public.remind_parcels()$$);
