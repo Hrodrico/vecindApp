@@ -11,6 +11,7 @@ import type {
   ParcelAuthorization,
   ParcelCloseReason,
   ParcelInput,
+  ParcelInstruction,
   ParcelRecipient,
   ParcelStatus,
   Person,
@@ -38,13 +39,21 @@ export const AUTHORIZED_PICKUP = "authorized";
 
 /** Días que se muestra un anuncio después de la fecha esperada. Debe coincidir con purge_old_parcels(). */
 export const EXPECTED_PARCEL_DAYS = 7;
+/** Con una indicación (importante o no recibirla) dura más: una carta certificada puede tardar semanas. */
+const INSTRUCTION_DAYS = 30;
+export const MAX_EXPECTED_NOTE = 100;
 /** Hasta cuándo se puede anunciar. */
 const MAX_EXPECTED_AHEAD_DAYS = 60;
 
-/** Cada cuántos días se recuerda una sin retirar, desde el día siguiente a su llegada (remind_parcels() en la base). */
-export const DEFAULT_REMINDER_DAYS = 1;
+/**
+ * Avisos de las que nadie retira: cada cuántos días se le recuerda al destinatario, desde el día siguiente a su llegada
+ * (remind_parcels() en la base), y a los cuántos se avisa a la administración (alert_unclaimed_parcels()).
+ */
+export type ParcelSettings = { reminderDays: number; adminAlertDays: number };
+export const DEFAULT_PARCEL_SETTINGS: ParcelSettings = { reminderDays: 1, adminAlertDays: 5 };
 export const MAX_REMINDER_DAYS = 7;
-/** Días sin retirar para marcarla atrasada; una refrigerada, uno. */
+export const MAX_ADMIN_ALERT_DAYS = 30;
+/** Días sin retirar para marcarla atrasada; una refrigerada o importante, uno. */
 const LATE_DAYS = 3;
 /** Días que el vecino sigue viendo las que ya retiró. */
 export const RECENT_PARCEL_DAYS = 30;
@@ -55,17 +64,34 @@ export const parcelStatusLabels: Record<ParcelStatus, string> = {
   closed: "Cerrada sin entregar",
 };
 
-/** Motivos para cerrar sin entregar; `note` es la observación que se propone y se puede cambiar. */
-export const closeReasons: Record<ParcelCloseReason, { label: string; note: string }> = {
-  returned: { label: "Se devolvió al repartidor", note: "Se le entregó de vuelta al repartidor." },
-  moved: { label: "Ya no vive aquí", note: "El destinatario ya no vive en esta casa." },
-  unclaimed: { label: "Nadie la reclamó", note: "Nadie la retiró después de los avisos." },
-  administration: {
-    label: "La gestiona la administración",
-    note: "La administración gestionará el paquete. Las consultas, con la administración.",
-  },
+export const closeReasonLabels: Record<ParcelCloseReason, string> = {
+  moved: "Ya no vive aquí",
+  unclaimed: "Nadie la reclamó",
+  other: "Otro motivo",
+  refused: "No se recibió, a pedido del vecino",
+  returned: "Se devolvió al repartidor",
+  administration: "La gestiona la administración",
 };
-export const closeReasonKeys = Object.keys(closeReasons) as ParcelCloseReason[];
+
+/**
+ * Motivos que se ofrecen al cerrar sin entregar, un caso de borde; `note` es la observación que se propone y se puede
+ * cambiar. * Sin devoluciones: quien compró por error la retira y la devuelve por su cuenta.
+ */
+export const closeOptions = {
+  moved: { note: "El destinatario ya no vive en esta casa." },
+  unclaimed: { note: "Nadie la retiró después de los avisos." },
+  other: { note: "" },
+} satisfies Partial<Record<ParcelCloseReason, { note: string }>>;
+export type ParcelCloseOption = keyof typeof closeOptions;
+export const closeOptionKeys = Object.keys(closeOptions) as ParcelCloseOption[];
+
+/** Lo que el vecino le pide a la caseta al anunciar una. */
+export const instructionLabels: Record<ParcelInstruction, { label: string; hint: string }> = {
+  receive: { label: "Recibirla", hint: "La registra y te avisamos." },
+  important: { label: "Es importante", hint: "La recibe destacada y te la recordamos todos los días." },
+  reject: { label: "No recibirla", hint: "No la recibe y te avisamos. Por ejemplo, una compra que anulaste." },
+};
+export const instructionKeys = Object.keys(instructionLabels) as ParcelInstruction[];
 
 /** "Falabella" o el nombre escrito; un id que ya no está en la config se muestra tal cual. */
 export function courierLabel(couriers: ParcelCourier[], courier: string, other?: string | null): string {
@@ -73,9 +99,10 @@ export function courierLabel(couriers: ParcelCourier[], courier: string, other?:
   return couriers.find((option) => option.id === courier)?.label ?? courier;
 }
 
-/** "1 bulto de Falabella", "2 bultos de Starken". */
-export function packagesLabel(packages: number, courier: string): string {
-  return `${packages === 1 ? "1 bulto" : `${packages} bultos`} de ${courier}`;
+/** "1 paquete de Falabella", "2 cartas certificadas de Chilexpress". */
+export function packagesLabel(packages: number, courier: string, letter = false): string {
+  const [one, many] = letter ? ["carta certificada", "cartas certificadas"] : ["paquete", "paquetes"];
+  return `${packages} ${packages === 1 ? one : many} de ${courier}`;
 }
 
 /** Quién mira: `holderUnitIds`, las viviendas de las que es titular. */
@@ -121,16 +148,17 @@ export function parcelPickups(parcel: Pick<Parcel, "unitId" | "recipientId">, pe
 
 const DAY = 24 * 60 * 60_000;
 
-export function isParcelLate(parcel: Pick<Parcel, "status" | "receivedAt" | "refrigerated">, now: Date): boolean {
-  return (
-    parcel.status === "pending" &&
-    now.getTime() - new Date(parcel.receivedAt).getTime() > (parcel.refrigerated ? 1 : LATE_DAYS) * DAY
-  );
+export function isParcelLate(
+  parcel: Pick<Parcel, "status" | "receivedAt" | "refrigerated" | "important">,
+  now: Date,
+): boolean {
+  const days = parcel.refrigerated || parcel.important ? 1 : LATE_DAYS;
+  return parcel.status === "pending" && now.getTime() - new Date(parcel.receivedAt).getTime() > days * DAY;
 }
 
-/** Para la caseta: primero las que hay que revisar, luego las atrasadas y, en cada grupo, la más antigua. */
+/** Para la caseta: primero las que hay que revisar, luego las atrasadas, las importantes y, en cada grupo, la más antigua. */
 export function sortPendingParcels(parcels: Parcel[], now: Date): Parcel[] {
-  const rank = (parcel: Parcel) => (parcel.notMineAt ? 0 : isParcelLate(parcel, now) ? 1 : 2);
+  const rank = (parcel: Parcel) => (parcel.notMineAt ? 0 : isParcelLate(parcel, now) ? 1 : parcel.important ? 2 : 3);
   return parcels.toSorted((a, b) => rank(a) - rank(b) || a.receivedAt.localeCompare(b.receivedAt));
 }
 
@@ -146,8 +174,49 @@ export function parcelSearchText(parcel: Parcel, unitLabel: string, courier: str
 /** Anuncios que aún se muestran: hasta unos días después de la fecha esperada. `today`: "AAAA-MM-DD". */
 export function currentExpected(expected: ExpectedParcel[], today: string): ExpectedParcel[] {
   return expected
-    .filter((item) => item.expectedOn >= addDays(today, -EXPECTED_PARCEL_DAYS))
+    .filter(
+      (item) =>
+        item.expectedOn >= addDays(today, -(item.instruction === "receive" ? EXPECTED_PARCEL_DAYS : INSTRUCTION_DAYS)),
+    )
     .toSorted((a, b) => a.expectedOn.localeCompare(b.expectedOn));
+}
+
+/** Lo que toda la caseta debe saber antes de recibir: primero las que no se reciben, luego las importantes. */
+export function parcelInstructions(expected: ExpectedParcel[], today: string): ExpectedParcel[] {
+  return currentExpected(expected, today)
+    .filter((item) => item.instruction !== "receive")
+    .toSorted((a, b) => Number(b.instruction === "reject") - Number(a.instruction === "reject"));
+}
+
+type ExpectedMatch = Pick<ExpectedParcel, "unitId" | "courier" | "courierOther" | "letter" | "instruction">;
+type Arrived = Pick<ParcelInput, "unitId" | "courier" | "courierOther" | "letter">;
+
+const sameCourier = (a: Pick<Arrived, "courier" | "courierOther">, b: Pick<Arrived, "courier" | "courierOther">) =>
+  a.courier === b.courier && normalizeSearch(a.courierOther ?? "") === normalizeSearch(b.courierOther ?? "");
+
+/**
+ * El anuncio que cumple una encomienda, entre los de su destinatario. Una carta certificada calza con cualquier empresa:
+ * quien la espera no siempre sabe cuál la trae. Primero la importante, para no perder la marca.
+ * ! Nunca una que el vecino pidió no recibir: esa indicación sigue vigente.
+ */
+export function matchExpected<T extends ExpectedMatch>(arrived: Arrived, expected: T[]): T | undefined {
+  return expected
+    .filter(
+      (item) =>
+        item.instruction !== "reject" &&
+        item.unitId === arrived.unitId &&
+        item.letter === arrived.letter &&
+        (arrived.letter || sameCourier(item, arrived)),
+    )
+    .toSorted((a, b) => Number(b.instruction === "important") - Number(a.instruction === "important"))[0];
+}
+
+/** El pedido de no recibirla que calza con la que se está registrando, para advertirlo. */
+export function matchRejected<T extends ExpectedMatch>(arrived: Arrived, expected: T[]): T | undefined {
+  if (arrived.letter) return undefined;
+  return expected.find(
+    (item) => item.instruction === "reject" && item.unitId === arrived.unitId && sameCourier(item, arrived),
+  );
 }
 
 /** Aviso ya escrito para enviar por WhatsApp: la app no lo envía, lo decide el conserje. */
@@ -157,12 +226,26 @@ export function parcelMessage(data: {
   recipientName?: string;
   packages: string;
   refrigerated: boolean;
+  letter: boolean;
   late: boolean;
 }): string {
-  const whose = data.recipientName ? `una encomienda a nombre de ${data.recipientName}` : "una encomienda para ti";
+  // * "Correspondencia": el detalle que sigue ya dice "1 carta certificada de…".
+  const what = data.letter ? "correspondencia" : "una encomienda";
+  const named = data.recipientName && `${what} a nombre de ${data.recipientName}`;
+  const request = data.letter
+    ? "Puede tener plazos, así que retírala lo antes posible, por favor."
+    : data.refrigerated
+      ? "Es refrigerada, así que retírala lo antes posible, por favor."
+      : data.late
+        ? "Favor, retirar apenas puedas."
+        : "Cuando puedas, pasa a retirarla, por favor.";
   return [
-    `Hola ${data.personName.split(" ")[0]}, ${data.late ? "te recordamos que hay" : "llegó"} ${whose} en la conserjería: ${data.packages}.`,
-    data.refrigerated ? "Es refrigerada: retírala pronto, por favor." : "Puedes pasar a retirarla.",
+    `Hola ${data.personName.split(" ")[0]}, ${data.late ? "¿qué tal?" : "¿cómo estás?"}`,
+    data.late
+      ? `Te recordamos que ${named ? `hay ${named}` : `tienes ${what}`} en la conserjería: ${data.packages}.`
+      : `Llegó ${named ?? `${what} para ti`} a la conserjería: ${data.packages}.`,
+    request,
+    "¡Gracias!",
   ].join(" ");
 }
 
@@ -183,6 +266,7 @@ export type ParcelFormFields = {
   /** "on" si está marcada. */
   fragile: string;
   refrigerated: string;
+  letter: string;
 };
 export type ParcelField = keyof ParcelFormFields;
 export type ParcelFieldErrors = Partial<Record<ParcelField, string>>;
@@ -253,6 +337,7 @@ export function parseParcel(
   if (description.length > MAX_PARCEL_DESCRIPTION)
     errors.description = `Como máximo ${MAX_PARCEL_DESCRIPTION} caracteres.`;
   if (!recipient.ok || !courier.courier || Object.keys(errors).length) return failed(errors);
+  const letter = fields.letter === "on";
   return {
     ok: true,
     input: {
@@ -261,8 +346,9 @@ export function parseParcel(
       courier: courier.courier,
       courierOther: courier.courierOther,
       description: description || undefined,
-      fragile: fields.fragile === "on",
-      refrigerated: fields.refrigerated === "on",
+      fragile: !letter && fields.fragile === "on",
+      refrigerated: !letter && fields.refrigerated === "on",
+      letter,
     },
   };
 }
@@ -284,9 +370,17 @@ export function parseAuthorization(
   return { ok: true, input: { name: `${firstName.data} ${lastName.data}`, ...document.data } };
 }
 
-export type ExpectedParcelFields = { courier: string; courierOther: string; expectedOn: string };
+export type ExpectedParcelFields = {
+  courier: string;
+  courierOther: string;
+  expectedOn: string;
+  /** "on" si es una carta certificada. */
+  letter: string;
+  instruction: string;
+  note: string;
+};
 
-/** Anuncio de una encomienda: la empresa y el día. `today`: "AAAA-MM-DD" en la zona del condominio. */
+/** Anuncio de una encomienda: la empresa, el día y qué debe hacer la caseta. `today`: "AAAA-MM-DD" en la zona del condominio. */
 export function parseExpectedParcel(
   fields: ExpectedParcelFields,
   context: { couriers: ParcelCourier[]; today: string },
@@ -300,10 +394,23 @@ export function parseExpectedParcel(
     fields.expectedOn > addDays(context.today, MAX_EXPECTED_AHEAD_DAYS)
   )
     errors.expectedOn = `Elige un día desde hoy y hasta ${MAX_EXPECTED_AHEAD_DAYS} días más.`;
-  if (!courier.courier || Object.keys(errors).length) return failed(errors);
+  const letter = fields.letter === "on";
+  // ! Una carta certificada siempre se recibe: rechazarla no detiene sus plazos.
+  const instruction = letter ? "important" : instructionKeys.find((key) => key === fields.instruction);
+  if (!instruction) errors.instruction = "Elige qué debe hacer la conserjería.";
+  const note = fields.note.trim();
+  if (note.length > MAX_EXPECTED_NOTE) errors.note = `Como máximo ${MAX_EXPECTED_NOTE} caracteres.`;
+  if (!courier.courier || !instruction || Object.keys(errors).length) return failed(errors);
   return {
     ok: true,
-    input: { courier: courier.courier, courierOther: courier.courierOther, expectedOn: fields.expectedOn },
+    input: {
+      courier: courier.courier,
+      courierOther: courier.courierOther,
+      expectedOn: fields.expectedOn,
+      letter,
+      instruction,
+      note: note || undefined,
+    },
   };
 }
 
@@ -311,10 +418,29 @@ export function parseExpectedParcel(
 export function parseClose(
   reason: string,
   note: string,
-): { ok: true; reason: ParcelCloseReason; note?: string } | { ok: false; message: string } {
-  if (!(closeReasonKeys as string[]).includes(reason)) return { ok: false, message: "Elige el motivo." };
+): { ok: true; reason: ParcelCloseOption; note?: string } | { ok: false; message: string } {
+  const option = closeOptionKeys.find((key) => key === reason);
+  if (!option) return { ok: false, message: "Elige el motivo." };
   const parsed = parseParcelNote(note);
-  return parsed.ok ? { ok: true, reason: reason as ParcelCloseReason, note: parsed.note } : parsed;
+  if (!parsed.ok) return parsed;
+  if (option === "other" && !parsed.note) return { ok: false, message: "Escribe el motivo en la observación." };
+  return { ok: true, reason: option, note: parsed.note };
+}
+
+/** Los días de cada aviso (administración). */
+export function parseParcelSettings(
+  reminderDays: string,
+  adminAlertDays: string,
+): { ok: true; settings: ParcelSettings } | { ok: false; message: string } {
+  const days = (value: string, max: number) => {
+    const number = value.trim() ? Number(value) : NaN;
+    return Number.isInteger(number) && number >= 1 && number <= max ? number : null;
+  };
+  const reminder = days(reminderDays, MAX_REMINDER_DAYS);
+  if (!reminder) return { ok: false, message: `El recordatorio va entre 1 y ${MAX_REMINDER_DAYS} días.` };
+  const alert = days(adminAlertDays, MAX_ADMIN_ALERT_DAYS);
+  if (!alert) return { ok: false, message: `El aviso a la administración va entre 1 y ${MAX_ADMIN_ALERT_DAYS} días.` };
+  return { ok: true, settings: { reminderDays: reminder, adminAlertDays: alert } };
 }
 
 export function parseParcelNote(value: string): { ok: true; note?: string } | { ok: false; message: string } {

@@ -9,6 +9,7 @@ import {
   getBusySlots,
   getConciergeShift,
   getEnabledFeatures,
+  getExpectedParcels,
   getFrequentVisitors,
   getParkingReservations,
   getLostPets,
@@ -20,6 +21,8 @@ import {
 import { awaitsReview } from "@/lib/frequent-visitors";
 import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
+import { localDate } from "@/lib/datetime";
+import { parcelInstructions } from "@/lib/parcels";
 import { spotStatus } from "@/lib/parking";
 import { can } from "@/lib/roles";
 import { roleLabel } from "@/lib/booth-terms";
@@ -105,6 +108,10 @@ async function HomeContent() {
   const parcels = modules.parcels
     ? await getParcels({ viewer: parcelViewer(session), status: "pending", own: !handlesParcels })
     : [];
+  const instructions =
+    modules.parcels && handlesParcels
+      ? parcelInstructions(await getExpectedParcels({}), localDate(now, site.timeZone)).length
+      : 0;
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
     ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
@@ -160,7 +167,7 @@ async function HomeContent() {
       title={site.labels.parcels}
       detail={
         handlesParcels
-          ? pendingSummary(parcels, now)
+          ? pendingSummary(parcels, now, instructions)
           : parcels.length === 1
             ? "Tienes 1 por retirar"
             : `Tienes ${parcels.length} por retirar`

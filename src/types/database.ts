@@ -79,14 +79,14 @@ isOneToOne: true
                   ]
                 },"community_settings": {
                   Row: {
-                    "audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_reminder_days": number,"parcel_retention_months": number,"pet_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"pet_retention_months": number,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -271,14 +271,14 @@ isOneToOne: false
                   ]
                 },"expected_parcels": {
                   Row: {
-                    "community_id": string,"courier": string,"courier_other": string | null,"created_at": string,"created_by": string | null,"expected_on": string,"id": string,"person_id": string,"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "community_id": string,"courier": string,"courier_other": string | null,"created_at": string,"created_by": string | null,"expected_on": string,"id": string,"instruction": string,"letter": boolean,"note": string | null,"person_id": string,"unit_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"courier": string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_on": string,"id"?: string,"person_id": string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id": string,"courier": string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_on": string,"id"?: string,"instruction"?: string,"letter"?: boolean,"note"?: string | null,"person_id": string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"courier"?: string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_on"?: string,"id"?: string,"person_id"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id"?: string,"courier"?: string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_on"?: string,"id"?: string,"instruction"?: string,"letter"?: boolean,"note"?: string | null,"person_id"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -551,14 +551,14 @@ isOneToOne: false
                   ]
                 },"parcels": {
                   Row: {
-                    "authorized_foreign_id": string | null,"authorized_name": string | null,"authorized_rut": string | null,"close_note": string | null,"close_reason": string | null,"closed_at": string | null,"community_id": string,"courier": string,"courier_other": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"delivered_concierge_id": string | null,"delivered_to_id": string | null,"delivered_to_name": string | null,"delivery_note": string | null,"description": string | null,"for_holders": boolean,"fragile": boolean,"id": string,"not_mine_at": string | null,"packages": number,"photo_height": number | null,"photo_path": string | null,"photo_thumb_path": string | null,"photo_width": number | null,"received_at": string,"received_concierge_id": string | null,"recipient_id": string | null,"recipient_name": string,"refrigerated": boolean,"reminded_at": string | null,"status": string,"unit_id": string,"updated_at": string,"updated_by": string | null,"parcel_notice": Json | null,"parcel_recipients": (string)[] | null
+                    "admin_alerted_at": string | null,"authorized_foreign_id": string | null,"authorized_name": string | null,"authorized_rut": string | null,"close_note": string | null,"close_reason": string | null,"closed_at": string | null,"community_id": string,"courier": string,"courier_other": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"delivered_concierge_id": string | null,"delivered_to_id": string | null,"delivered_to_name": string | null,"delivery_note": string | null,"description": string | null,"for_holders": boolean,"fragile": boolean,"id": string,"important": boolean,"letter": boolean,"not_mine_at": string | null,"packages": number,"photo_height": number | null,"photo_path": string | null,"photo_thumb_path": string | null,"photo_width": number | null,"received_at": string,"received_concierge_id": string | null,"recipient_id": string | null,"recipient_name": string,"refrigerated": boolean,"reminded_at": string | null,"status": string,"unit_id": string,"updated_at": string,"updated_by": string | null,"parcel_notice": Json | null,"parcel_recipients": (string)[] | null
                   }
                   ComputedFields: "parcel_notice" | "parcel_recipients"
                   Insert: {
-                    "authorized_foreign_id"?: string | null,"authorized_name"?: string | null,"authorized_rut"?: string | null,"close_note"?: string | null,"close_reason"?: string | null,"closed_at"?: string | null,"community_id": string,"courier": string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"delivered_concierge_id"?: string | null,"delivered_to_id"?: string | null,"delivered_to_name"?: string | null,"delivery_note"?: string | null,"description"?: string | null,"for_holders"?: boolean,"fragile"?: boolean,"id"?: string,"not_mine_at"?: string | null,"packages"?: number,"photo_height"?: number | null,"photo_path"?: string | null,"photo_thumb_path"?: string | null,"photo_width"?: number | null,"received_at"?: string,"received_concierge_id"?: string | null,"recipient_id"?: string | null,"recipient_name": string,"refrigerated"?: boolean,"reminded_at"?: string | null,"status"?: string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "admin_alerted_at"?: string | null,"authorized_foreign_id"?: string | null,"authorized_name"?: string | null,"authorized_rut"?: string | null,"close_note"?: string | null,"close_reason"?: string | null,"closed_at"?: string | null,"community_id": string,"courier": string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"delivered_concierge_id"?: string | null,"delivered_to_id"?: string | null,"delivered_to_name"?: string | null,"delivery_note"?: string | null,"description"?: string | null,"for_holders"?: boolean,"fragile"?: boolean,"id"?: string,"important"?: boolean,"letter"?: boolean,"not_mine_at"?: string | null,"packages"?: number,"photo_height"?: number | null,"photo_path"?: string | null,"photo_thumb_path"?: string | null,"photo_width"?: number | null,"received_at"?: string,"received_concierge_id"?: string | null,"recipient_id"?: string | null,"recipient_name": string,"refrigerated"?: boolean,"reminded_at"?: string | null,"status"?: string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "authorized_foreign_id"?: string | null,"authorized_name"?: string | null,"authorized_rut"?: string | null,"close_note"?: string | null,"close_reason"?: string | null,"closed_at"?: string | null,"community_id"?: string,"courier"?: string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"delivered_concierge_id"?: string | null,"delivered_to_id"?: string | null,"delivered_to_name"?: string | null,"delivery_note"?: string | null,"description"?: string | null,"for_holders"?: boolean,"fragile"?: boolean,"id"?: string,"not_mine_at"?: string | null,"packages"?: number,"photo_height"?: number | null,"photo_path"?: string | null,"photo_thumb_path"?: string | null,"photo_width"?: number | null,"received_at"?: string,"received_concierge_id"?: string | null,"recipient_id"?: string | null,"recipient_name"?: string,"refrigerated"?: boolean,"reminded_at"?: string | null,"status"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "admin_alerted_at"?: string | null,"authorized_foreign_id"?: string | null,"authorized_name"?: string | null,"authorized_rut"?: string | null,"close_note"?: string | null,"close_reason"?: string | null,"closed_at"?: string | null,"community_id"?: string,"courier"?: string,"courier_other"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"delivered_concierge_id"?: string | null,"delivered_to_id"?: string | null,"delivered_to_name"?: string | null,"delivery_note"?: string | null,"description"?: string | null,"for_holders"?: boolean,"fragile"?: boolean,"id"?: string,"important"?: boolean,"letter"?: boolean,"not_mine_at"?: string | null,"packages"?: number,"photo_height"?: number | null,"photo_path"?: string | null,"photo_thumb_path"?: string | null,"photo_width"?: number | null,"received_at"?: string,"received_concierge_id"?: string | null,"recipient_id"?: string | null,"recipient_name"?: string,"refrigerated"?: boolean,"reminded_at"?: string | null,"status"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1024,6 +1024,9 @@ isOneToOne: false
 "administration_people":
 { Args: { "p_community": string }; Returns: (string)[]
                            },
+"alert_unclaimed_parcels":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "assert_can_manage_concierges":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1204,7 +1207,8 @@ isOneToOne: false
                            },
 "own_pending_parcel":
 { Args: { "p_id": string }; Returns: {
-              "authorized_foreign_id": string | null,
+              "admin_alerted_at": string | null,
+"authorized_foreign_id": string | null,
 "authorized_name": string | null,
 "authorized_rut": string | null,
 "close_note": string | null,
@@ -1224,6 +1228,8 @@ isOneToOne: false
 "for_holders": boolean,
 "fragile": boolean,
 "id": string,
+"important": boolean,
+"letter": boolean,
 "not_mine_at": string | null,
 "packages": number,
 "photo_height": number | null,
@@ -1263,7 +1269,8 @@ isOneToOne: false
                            },
 "pending_parcel":
 { Args: { "p_id": string }; Returns: {
-              "authorized_foreign_id": string | null,
+              "admin_alerted_at": string | null,
+"authorized_foreign_id": string | null,
 "authorized_name": string | null,
 "authorized_rut": string | null,
 "close_note": string | null,
@@ -1283,6 +1290,8 @@ isOneToOne: false
 "for_holders": boolean,
 "fragile": boolean,
 "id": string,
+"important": boolean,
+"letter": boolean,
 "not_mine_at": string | null,
 "packages": number,
 "photo_height": number | null,
@@ -1343,11 +1352,14 @@ isOneToOne: false
 "purge_old_visitor_entries":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"refuse_expected_parcel":
+{ Args: { "p_expected_id": string }; Returns: undefined
+                           },
 "register_concierge_replacement":
 { Args: { "p_first_name": string,"p_last_name": string,"p_pin": string,"p_rut": string }; Returns: Json
                            },
 "register_parcel":
-{ Args: { "p_courier": string,"p_courier_other": string,"p_description": string,"p_expected_id"?: string,"p_fragile": boolean,"p_packages": number,"p_recipient_id": string,"p_recipient_name": string,"p_refrigerated": boolean,"p_unit_id": string }; Returns: string
+{ Args: { "p_courier": string,"p_courier_other": string,"p_description": string,"p_expected_id"?: string,"p_fragile": boolean,"p_letter"?: boolean,"p_packages": number,"p_recipient_id": string,"p_recipient_name": string,"p_refrigerated": boolean,"p_unit_id": string }; Returns: string
                            },
 "register_visitor_exit":
 { Args: { "p_id": string }; Returns: boolean

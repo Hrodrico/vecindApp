@@ -1,7 +1,7 @@
 -- * Tests de encomiendas (pgTAP): la sorpresa (solo el destinatario la ve y recibe el aviso), titulares si el nombre
--- * no es de la casa, corregir, "No es mío", autorizado, entrega, cierre, anuncios, recordatorio y plazos.
+-- * no es de la casa, corregir, "No es mío", autorizado, entrega, cierre, anuncios e indicaciones, cartas certificadas, avisos y plazos.
 begin;
-select plan(57);
+select plan(81);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -14,7 +14,8 @@ insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b3', 'test-condo', 'Hijo Demo', 'enc-hijo@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Vecina Demo', 'enc-vecina@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b5', 'test-condo', 'Conserjería Demo', 'enc-conserjeria@demo.invalid', 'concierge'),
-  ('00000000-0000-0000-0000-0000000000b6', 'test-condo', 'Comité Demo', 'enc-comite@demo.invalid', 'committee');
+  ('00000000-0000-0000-0000-0000000000b6', 'test-condo', 'Comité Demo', 'enc-comite@demo.invalid', 'committee'),
+  ('00000000-0000-0000-0000-0000000000b7', 'test-condo', 'Administración Demo', 'enc-admin@demo.invalid', 'admin');
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 'owner_spouse'),
@@ -210,7 +211,13 @@ select lives_ok(
   'registra otra'
 );
 select throws_ok(
-  $$select public.close_parcel(pg_temp.parcel('vieja'), 'perdida')$$, '23514', null, 'el motivo es de la lista'
+  $$select public.close_parcel(pg_temp.parcel('vieja'), 'perdida')$$, '42501', null, 'el motivo es de la lista'
+);
+select throws_ok(
+  $$select public.close_parcel(pg_temp.parcel('vieja'), 'returned')$$, '42501', null, 'la caseta no hace devoluciones'
+);
+select throws_ok(
+  $$select public.close_parcel(pg_temp.parcel('vieja'), 'other', ' ')$$, '42501', null, 'otro motivo se explica'
 );
 
 -- * Recordatorio: cada día mientras no la retiren. Lo corre el sistema.
@@ -231,11 +238,85 @@ select is(public.remind_parcels(), 0, 'respeta cada cuántos días eligió la ad
 set local role authenticated;
 select pg_temp.act_as('c5');
 select lives_ok(
-  $$select public.close_parcel(pg_temp.parcel('vieja'), 'administration', 'La administración gestionará el paquete.')$$,
+  $$select public.close_parcel(pg_temp.parcel('vieja'), 'other', 'Llegó dañada.')$$,
   'la caseta la cierra sin entregar'
 );
 select is(pg_temp.notices('b2', 'parcel-closed'), 1, 'y se avisa a la destinataria');
 select is(pg_temp.notices('b2', 'parcel-reminder'), 0, 'cerrada, el recordatorio desaparece');
+
+-- * Indicaciones del vecino: las ve la caseta, no el resto de su casa.
+select pg_temp.act_as('c1');
+select throws_ok(
+  $$insert into public.expected_parcels (community_id, unit_id, person_id, courier, expected_on, letter, instruction)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'correo', current_date, true, 'reject')$$,
+  '23514', null, 'una carta certificada no se rechaza'
+);
+select lives_ok(
+  $$insert into public.expected_parcels (id, community_id, unit_id, person_id, courier, expected_on, letter, instruction, note) values
+    ('00000000-0000-0000-0000-0000000000e2', 'test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'falabella', current_date, false, 'reject', 'Pedido 1234'),
+    ('00000000-0000-0000-0000-0000000000e3', 'test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'falabella', current_date, false, 'important', null)$$,
+  'pide no recibir una y marca otra como importante'
+);
+select throws_ok(
+  $$select public.refuse_expected_parcel('00000000-0000-0000-0000-0000000000e2')$$,
+  '42501', null, 'un vecino no registra rechazos'
+);
+select pg_temp.act_as('c5');
+select throws_ok(
+  $$select public.refuse_expected_parcel('00000000-0000-0000-0000-0000000000e3')$$,
+  'P0002', null, 'no se rechaza una que el vecino quiere recibir'
+);
+select lives_ok(
+  $$insert into made select 'otra', public.register_parcel('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', null, 1, 'falabella', null, null, false, false, '00000000-0000-0000-0000-0000000000e2')$$,
+  'recibir otra de la misma empresa'
+);
+select is(
+  (select count(*) from public.expected_parcels where instruction = 'reject')::int, 1, 'no borra el pedido de rechazo'
+);
+select lives_ok(
+  $$select public.refuse_expected_parcel('00000000-0000-0000-0000-0000000000e2')$$, 'la caseta registra que no la recibió'
+);
+select is(pg_temp.notices('b1', 'parcel-refused'), 1, 'quien lo pidió recibe el aviso');
+select is(
+  (select status || ' ' || description from public.parcels where close_reason = 'refused'), 'closed Pedido 1234',
+  'queda en el historial'
+);
+select throws_ok(
+  $$select public.refuse_expected_parcel('00000000-0000-0000-0000-0000000000e2')$$, 'P0002', null, 'una sola vez'
+);
+select lives_ok(
+  $$insert into made select 'importante', public.register_parcel('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', null, 1, 'falabella', null, null, false, false, '00000000-0000-0000-0000-0000000000e3')$$,
+  'registra la importante'
+);
+select ok((select important from public.parcels where id = pg_temp.parcel('importante')), 'y conserva la marca');
+
+-- * Carta certificada: importante aunque nadie la haya anunciado.
+select lives_ok(
+  $$insert into made select 'carta', public.register_parcel('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b4', null, 1, 'correo', null, null, false, false, null, true)$$,
+  'registra una carta certificada'
+);
+select ok((select important from public.parcels where id = pg_temp.parcel('carta')), 'siempre es importante');
+
+-- * Se recuerda cada día aunque la administración haya elegido más, y a los días configurados se le avisa a ella.
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.parcels set admin_alerted_at = now() where community_id <> 'test-condo';
+update public.parcels set received_at = now() - interval '1 day' where id = pg_temp.parcel('carta');
+select is(public.remind_parcels(), 1, 'la carta se recuerda al día siguiente');
+update public.parcels set received_at = now() - interval '4 days' where id = pg_temp.parcel('carta');
+select is(public.alert_unclaimed_parcels(), 0, 'antes de los 5 días no avisa a la administración');
+update public.parcels set received_at = now() - interval '5 days' where id = pg_temp.parcel('carta');
+select is(public.alert_unclaimed_parcels(), 1, 'a los 5 días, sí');
+select is(public.alert_unclaimed_parcels(), 0, 'una sola vez por encomienda');
+select is(pg_temp.notices('b7', 'parcel-unclaimed'), 1, 'lo recibe la administración');
+select is(pg_temp.notices('b5', 'parcel-unclaimed'), 0, 'no la caseta');
+set local role authenticated;
+select pg_temp.act_as('c5');
+select lives_ok(
+  $$select public.deliver_parcel(pg_temp.parcel('carta'), '00000000-0000-0000-0000-0000000000b4')$$, 'al entregarla'
+);
+
+select is(pg_temp.notices('b7', 'parcel-unclaimed'), 0, 'el aviso a la administración desaparece');
 
 -- * Plazo: se borran las entregadas o cerradas, nunca las que siguen por entregar.
 reset role;
@@ -247,8 +328,8 @@ select is(public.purge_old_parcels(), 0, 'dentro de los 6 meses se conserva');
 update public.parcels set delivered_at = now() - interval '7 months' where id = pg_temp.parcel('regalo');
 select is(public.purge_old_parcels(), 1, 'borra la entregada hace más del plazo');
 select is(
-  (select count(*) from public.parcels where community_id = 'test-condo' and status = 'pending')::int, 1,
-  'conserva la que sigue por entregar'
+  (select count(*) from public.parcels where community_id = 'test-condo' and status = 'pending')::int, 3,
+  'conserva las que siguen por entregar'
 );
 
 select * from finish();

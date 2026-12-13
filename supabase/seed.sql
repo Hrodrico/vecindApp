@@ -223,24 +223,27 @@ from (values
 ) as m (unit_code, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, lost_at, lost_note, lost_contact_name)
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code;
 
-insert into public.parcels (community_id, unit_id, recipient_id, recipient_name, for_holders, packages, courier, courier_other, description, fragile, refrigerated, received_at, status, delivered_at, delivered_to_id, delivered_to_name)
-select 'santa-herminia-iv', u.id, p.id, m.recipient_name, p.id is null, m.packages, m.courier, m.courier_other, m.description, m.fragile, m.refrigerated, now() - make_interval(days => m.days_ago, hours => 1), case when d.id is null then 'pending' else 'delivered' end, case when d.id is not null then now() - make_interval(days => greatest(m.days_ago - 1, 0)) end, d.id, d.full_name
+insert into public.parcels (community_id, unit_id, recipient_id, recipient_name, for_holders, packages, courier, courier_other, description, fragile, refrigerated, letter, important, received_at, status, delivered_at, delivered_to_id, delivered_to_name)
+select 'santa-herminia-iv', u.id, p.id, m.recipient_name, p.id is null, m.packages, m.courier, m.courier_other, m.description, m.fragile, m.refrigerated, m.letter, m.letter, now() - make_interval(days => m.days_ago, hours => 1), case when d.id is null then 'pending' else 'delivered' end, case when d.id is not null then now() - make_interval(days => greatest(m.days_ago - 1, 0)) end, d.id, d.full_name
 from (values
-  ('casa-44', 'conyuge44@demo.invalid', 'Cónyuge demo 44', 2, 'falabella', null, 'Cajas medianas', true, false, 0, null),
-  ('casa-45', 'vecino45@demo.invalid', 'Vecino demo 45', 1, 'mercado-libre', null, 'Bolsa gris', false, false, 6, null),
-  ('casa-46', null, 'Visita demo', 1, 'other', 'Despacho demo', null, false, true, 0, null),
-  ('casa-1', 'vecino1@demo.invalid', 'Vecino demo 1', 1, 'blue-express', null, 'Caja chica', false, false, 1, null),
-  ('casa-1', 'vecino1@demo.invalid', 'Vecino demo 1', 1, 'starken', null, 'Sobre acolchado', false, false, 9, 'vecino1@demo.invalid')
-) as m (unit_code, email, recipient_name, packages, courier, courier_other, description, fragile, refrigerated, days_ago, delivered_email)
+  ('casa-44', 'conyuge44@demo.invalid', 'Cónyuge demo 44', 2, 'falabella', null, 'Cajas medianas', true, false, false, 0, null),
+  ('casa-45', 'vecino45@demo.invalid', 'Vecino demo 45', 1, 'mercado-libre', null, 'Bolsa gris', false, false, false, 6, null),
+  ('casa-46', null, 'Visita demo', 1, 'other', 'Despacho demo', null, false, true, false, 0, null),
+  ('casa-1', 'vecino1@demo.invalid', 'Vecino demo 1', 1, 'blue-express', null, 'Caja chica', false, false, false, 1, null),
+  ('casa-1', 'vecino1@demo.invalid', 'Vecino demo 1', 1, 'starken', null, 'Sobre acolchado', false, false, false, 9, 'vecino1@demo.invalid'),
+  ('casa-45', 'vecino45@demo.invalid', 'Vecino demo 45', 1, 'correos-chile', null, null, false, false, true, 0, null)
+) as m (unit_code, email, recipient_name, packages, courier, courier_other, description, fragile, refrigerated, letter, days_ago, delivered_email)
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code
 left join public.people p on p.community_id = 'santa-herminia-iv' and p.email = m.email
 left join public.people d on d.community_id = 'santa-herminia-iv' and d.email = m.delivered_email;
 
-insert into public.expected_parcels (community_id, unit_id, person_id, courier, expected_on)
-select 'santa-herminia-iv', u.id, p.id, m.courier, current_date + m.days_ahead
+insert into public.expected_parcels (community_id, unit_id, person_id, courier, expected_on, letter, instruction, note)
+select 'santa-herminia-iv', u.id, p.id, m.courier, current_date + m.days_ahead, m.letter, m.instruction, m.note
 from (values
-  ('casa-45', 'vecino45@demo.invalid', 'paris', 1)
-) as m (unit_code, email, courier, days_ahead)
+  ('casa-45', 'vecino45@demo.invalid', 'paris', 1, false, 'receive', null),
+  ('casa-44', 'conyuge44@demo.invalid', 'ripley', 0, false, 'reject', 'Compra anulada, pedido 1234'),
+  ('casa-1', 'vecino1@demo.invalid', 'correos-chile', 3, true, 'important', null)
+) as m (unit_code, email, courier, days_ahead, letter, instruction, note)
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code
 join public.people p on p.community_id = 'santa-herminia-iv' and p.email = m.email;
 

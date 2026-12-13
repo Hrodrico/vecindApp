@@ -1,7 +1,7 @@
 import { conciergeStatusLabels } from "@/lib/concierges";
 import { formatMoment } from "@/lib/datetime";
 import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
-import { closeReasons, parcelStatusLabels } from "@/lib/parcels";
+import { closeReasonLabels, instructionLabels, parcelStatusLabels } from "@/lib/parcels";
 import { formatPlate } from "@/lib/plate";
 import { relationLabels } from "@/lib/residents";
 import { isRole, roleLabels } from "@/lib/roles";
@@ -15,6 +15,7 @@ import type {
   FrequentVisitorRelation,
   FrequentVisitorStatus,
   ParcelCloseReason,
+  ParcelInstruction,
   ParcelStatus,
   UnitRelation,
   VisitorKind,
@@ -182,6 +183,7 @@ function verbFor(entry: AuditEntry): string {
       if (after.status === "inactive") return "dio de baja";
     }
   }
+  if (entry.table === "parcels" && entry.action === "INSERT" && after.close_reason === "refused") return "no recibió";
   if ((entry.table === "visitor_entries" || entry.table === "parcels") && entry.action === "INSERT") return "registró";
   if (entry.table === "secure_login") return "restableció";
   if (entry.table === "blocked_people") return entry.action === "DELETE" ? "desbloqueó" : "bloqueó";
@@ -324,14 +326,18 @@ const fieldLabels: Record<string, string> = {
   notification_retention_months: "Plazo de las notificaciones (meses)",
   parcel_retention_months: "Plazo de las encomiendas entregadas o cerradas (meses)",
   parcel_reminder_days: "Recordatorio de encomiendas (cada cuántos días)",
+  parcel_admin_alert_days: "Aviso a la administración de encomiendas sin retirar (días)",
   recipient_id: "Destinatario",
   recipient_name: "Nombre del destinatario",
   for_holders: "El nombre no es de la casa",
-  packages: "Bultos",
+  packages: "Paquetes",
   courier: "Empresa",
   courier_other: "Otra empresa",
   fragile: "Frágil",
   refrigerated: "Refrigerada",
+  letter: "Carta certificada",
+  important: "Importante",
+  instruction: "Indicación a la caseta",
   received_at: "Recibida",
   received_concierge_id: "Conserje que la recibió",
   delivered_at: "Entregada",
@@ -341,6 +347,7 @@ const fieldLabels: Record<string, string> = {
   delivery_note: "Nota de la entrega",
   not_mine_at: 'Marcada "No es mío"',
   reminded_at: "Último recordatorio",
+  admin_alerted_at: "Aviso a la administración",
   authorized_name: "Autorizado a retirarla",
   authorized_rut: "RUT del autorizado",
   authorized_foreign_id: "Documento del autorizado",
@@ -381,7 +388,8 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
     return conciergeStatusLabels[raw as ConciergeStatus];
   if (table === "parcels" && field === "status" && raw in parcelStatusLabels)
     return parcelStatusLabels[raw as ParcelStatus];
-  if (field === "close_reason" && raw in closeReasons) return closeReasons[raw as ParcelCloseReason].label;
+  if (field === "close_reason" && raw in closeReasonLabels) return closeReasonLabels[raw as ParcelCloseReason];
+  if (field === "instruction" && raw in instructionLabels) return instructionLabels[raw as ParcelInstruction].label;
   if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
   if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
   if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];

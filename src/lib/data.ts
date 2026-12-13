@@ -806,5 +806,6 @@ export const addExpectedParcel: DataStore["addExpectedParcel"] = (input, personI
   store.addExpectedParcel(input, personId);
 export const deleteExpectedParcel: DataStore["deleteExpectedParcel"] = (id, personId) =>
   store.deleteExpectedParcel(id, personId);
-export const getParcelReminderDays: DataStore["getParcelReminderDays"] = () => store.getParcelReminderDays();
-export const setParcelReminderDays: DataStore["setParcelReminderDays"] = (days) => store.setParcelReminderDays(days);
+export const refuseExpectedParcel: DataStore["refuseExpectedParcel"] = (id) => store.refuseExpectedParcel(id);
+export const getParcelSettings: DataStore["getParcelSettings"] = () => store.getParcelSettings();
+export const setParcelSettings: DataStore["setParcelSettings"] = (settings) => store.setParcelSettings(settings);

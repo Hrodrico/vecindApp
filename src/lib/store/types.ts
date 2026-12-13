@@ -1,4 +1,4 @@
-import type { ParcelViewer } from "@/lib/parcels";
+import type { ParcelSettings, ParcelViewer } from "@/lib/parcels";
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
@@ -460,9 +460,11 @@ export type DataStore = {
   getExpectedParcels(query: { personId?: string }): Promise<ExpectedParcel[]>;
   addExpectedParcel(input: ExpectedParcelInput, personId: string): Promise<ChangeResult>;
   deleteExpectedParcel(id: string, personId: string): Promise<ChangeResult>;
-  /** Cada cuántos días se recuerda una encomienda sin retirar. */
-  getParcelReminderDays(): Promise<number>;
-  setParcelReminderDays(days: number): Promise<ChangeResult>;
+  /** La caseta no recibió una que el vecino pidió rechazar: queda en el historial y se le avisa. */
+  refuseExpectedParcel(id: string): Promise<ChangeResult>;
+  /** Cada cuántos días se recuerda una sin retirar y a los cuántos se avisa a la administración. */
+  getParcelSettings(): Promise<ParcelSettings>;
+  setParcelSettings(settings: ParcelSettings): Promise<ChangeResult>;
   /** Si recibe los avisos del muro (lo elige en Mi Perfil). */
   getWallNotifications(personId: string): Promise<boolean>;
   setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;

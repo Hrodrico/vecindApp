@@ -282,7 +282,8 @@ export function secureLoginResetEmail(data: {
 export type ParcelEmailNotice =
   | { kind: "arrived"; refrigerated: boolean }
   | { kind: "picked-up"; pickedUpBy: string }
-  | { kind: "closed"; reason: string };
+  | { kind: "closed"; reason: string }
+  | { kind: "refused"; note?: string };
 
 /** ! Uno por persona, nunca con copia a la casa: puede ser un regalo para otro de la misma vivienda. */
 export function parcelEmail(
@@ -291,31 +292,40 @@ export function parcelEmail(
     residentName: string;
     /** Solo si el nombre no es de la casa. */
     recipientName?: string;
-    /** "2 bultos de Falabella". */
+    /** "2 paquetes de Falabella". */
     packages: string;
+    letter: boolean;
     url: string;
     term?: BoothTerm;
   },
 ): EmailContent {
-  const of = (own: string, others: string) => (data.recipientName ? `${others} de ${data.recipientName}` : own);
+  const noun = data.letter ? "carta certificada" : "encomienda";
+  const of = (own: string, others: string) =>
+    data.recipientName ? `${others} ${noun} de ${data.recipientName}` : `${own} ${noun}`;
   let subject: string;
   let detail: string;
   switch (data.kind) {
     case "arrived":
       subject = data.recipientName
-        ? `Llegó una encomienda a nombre de ${data.recipientName}`
-        : "Llegó una encomienda para ti";
-      detail = data.refrigerated
-        ? "Es refrigerada: retírala pronto en la conserjería."
-        : "Puedes pasar a retirarla a la conserjería.";
+        ? `Llegó una ${noun} a nombre de ${data.recipientName}`
+        : `Llegó una ${noun} para ti`;
+      detail = data.letter
+        ? "Puede tener plazos: retírala pronto en la conserjería."
+        : data.refrigerated
+          ? "Es refrigerada: retírala pronto en la conserjería."
+          : "Puedes pasar a retirarla a la conserjería.";
       break;
     case "picked-up":
-      subject = `${data.pickedUpBy} retiró ${of("tu encomienda", "la encomienda")}`;
+      subject = `${data.pickedUpBy} retiró ${of("tu", "la")}`;
       detail = "Si no lo esperabas, avisa a la conserjería.";
       break;
     case "closed":
-      subject = `${of("Tu encomienda", "La encomienda")} se cerró sin entregar`;
+      subject = `${of("Tu", "La")} se cerró sin entregar`;
       detail = data.reason;
+      break;
+    case "refused":
+      subject = boothText(`La conserjería no recibió ${of("tu", "la")}`, data.term ?? DEFAULT_BOOTH_TERM);
+      detail = [data.note, "La rechazó, como lo pediste."].filter(Boolean).join(". ");
       break;
   }
   detail = boothText(detail, data.term ?? DEFAULT_BOOTH_TERM);

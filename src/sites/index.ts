@@ -1,6 +1,7 @@
 import type {
   ConciergeInput,
   DirectoryFile,
+  ExpectedParcelInput,
   MaintenanceInput,
   MaintenanceStatus,
   ParcelInput,
@@ -41,7 +42,10 @@ export type Site = {
     pets?: (PetInput & { unitId: string; lostNote?: string })[];
     parcels?: DemoParcel[];
     /** Anuncio de una encomienda que alguien espera, en `daysAhead` días más. */
-    expectedParcels?: { personEmail: string; unitId: string; courier: string; daysAhead: number }[];
+    expectedParcels?: (Omit<ExpectedParcelInput, "expectedOn" | "courierOther"> & {
+      personEmail: string;
+      daysAhead: number;
+    })[];
   };
 };
 

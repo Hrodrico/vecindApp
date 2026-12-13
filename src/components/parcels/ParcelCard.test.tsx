@@ -9,9 +9,11 @@ const item: ParcelItem = {
   id: "e1",
   title: "Casa 4",
   subtitle: "Ana Soto",
-  lines: ["2 bultos de Tienda"],
+  lines: ["2 paquetes de Tienda"],
   fragile: false,
   refrigerated: false,
+  letter: false,
+  important: false,
   late: false,
   notMine: false,
   status: "pending",
@@ -67,19 +69,28 @@ describe("ParcelCard en la caseta", () => {
     render(<ParcelCard item={item} staff={staff} />);
     await userEvent.click(screen.getByRole("button", { name: /^Opciones de la encomienda/ }));
     await userEvent.click(screen.getByRole("button", { name: "Cerrar sin entregar" }));
-    await userEvent.selectOptions(screen.getByLabelText("Motivo"), "administration");
+    await userEvent.selectOptions(screen.getByLabelText("Motivo"), "moved");
     const note = screen.getByLabelText("Observación");
-    expect(note).toHaveValue("La administración gestionará el paquete. Las consultas, con la administración.");
+    expect(note).toHaveValue("El destinatario ya no vive en esta casa.");
     await userEvent.clear(note);
     await userEvent.type(note, "Está en la oficina");
     await userEvent.click(screen.getAllByRole("button", { name: "Cerrar sin entregar" }).at(-1)!);
     const formData = staff.close.mock.calls[0][1] as FormData;
-    expect(Object.fromEntries(formData)).toEqual({ id: "e1", reason: "administration", note: "Está en la oficina" });
+    expect(Object.fromEntries(formData)).toEqual({ id: "e1", reason: "moved", note: "Está en la oficina" });
+  });
+});
+
+describe("ParcelCard de una carta certificada", () => {
+  it("se distingue de una encomienda importante", () => {
+    const { rerender } = render(<ParcelCard item={{ ...item, letter: true, important: true }} />);
+    expect(screen.getByText("Carta certificada")).toBeInTheDocument();
+    rerender(<ParcelCard item={{ ...item, important: true }} />);
+    expect(screen.getByText("Importante")).toBeInTheDocument();
   });
 });
 
 describe("ParcelCard del destinatario", () => {
-  const own = { ...item, title: "2 bultos de Tienda", subtitle: undefined, staff: undefined };
+  const own = { ...item, title: "2 paquetes de Tienda", subtitle: undefined, staff: undefined };
 
   it("autoriza a alguien de fuera con su documento", async () => {
     const owner = ownerActions();

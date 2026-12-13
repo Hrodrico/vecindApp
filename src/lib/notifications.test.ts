@@ -169,14 +169,15 @@ describe("parcelEmail", () => {
   const base = {
     communityName: "Condominio",
     residentName: "Ana Soto",
-    packages: "2 bultos de Tienda",
+    packages: "2 paquetes de Tienda",
+    letter: false,
     url: "https://app.example.com/encomiendas",
   };
 
-  it("avisa la llegada con los bultos y el enlace", () => {
+  it("avisa la llegada con los paquetes y el enlace", () => {
     const email = parcelEmail({ ...base, kind: "arrived", refrigerated: true });
     expect(email.subject).toBe("Llegó una encomienda para ti");
-    expect(email.text).toContain("2 bultos de Tienda");
+    expect(email.text).toContain("2 paquetes de Tienda");
     expect(email.text).toContain("refrigerada");
     expect(email.text).toContain(base.url);
   });
@@ -185,6 +186,15 @@ describe("parcelEmail", () => {
     const email = parcelEmail({ ...base, kind: "picked-up", pickedUpBy: "Karla", recipientName: "<b>Rosa</b>" });
     expect(email.subject).toBe("Karla retiró la encomienda de <b>Rosa</b>");
     expect(email.html).not.toContain("<b>Rosa</b>");
+  });
+
+  it("una carta certificada avisa de sus plazos, y una rechazada dice que fue a pedido", () => {
+    const letter = parcelEmail({ ...base, letter: true, kind: "arrived", refrigerated: false });
+    expect(letter.subject).toBe("Llegó una carta certificada para ti");
+    expect(letter.text).toContain("Puede tener plazos");
+    const refused = parcelEmail({ ...base, kind: "refused", note: "Pedido 1234", term: "guard" });
+    expect(refused.subject).toBe("La guardia no recibió tu encomienda");
+    expect(refused.text).toContain("Pedido 1234. La rechazó, como lo pediste.");
   });
 
   it("explica por qué se cerró, con el nombre que usa el condominio para la caseta", () => {

@@ -3,16 +3,20 @@
 import { useActionState, useState } from "react";
 import {
   AUTHORIZED_PICKUP,
-  closeReasonKeys,
-  closeReasons,
+  closeOptionKeys,
+  closeOptions,
+  closeReasonLabels,
+  MAX_ADMIN_ALERT_DAYS,
   MAX_PARCEL_NOTE,
+  MAX_REMINDER_DAYS,
   parseAuthorization,
   parseRecipient,
   type AuthorizationFields,
+  type ParcelCloseOption,
   type ParcelFormFields,
+  type ParcelSettings,
 } from "@/lib/parcels";
 import { MAX_NAME, nameInput } from "@/lib/form-schemas";
-import type { ParcelCloseReason } from "@/types/content";
 import type { ActionResult, ResultAction } from "@/components/ui/action-result";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
@@ -134,7 +138,7 @@ export function CorrectForm({
 /** Cerrar sin entregar, con su motivo; la observación viene escrita según el motivo y se puede cambiar. */
 export function CloseForm({ item, action }: { item: ParcelItem; action: ResultAction }) {
   const [state, formAction, pending] = useResultAction<ActionResult>(action, idle);
-  const [reason, setReason] = useState<ParcelCloseReason | "">("");
+  const [reason, setReason] = useState<ParcelCloseOption | "">("");
   const [note, setNote] = useState("");
   return (
     <form action={formAction} className="space-y-4">
@@ -154,17 +158,17 @@ export function CloseForm({ item, action }: { item: ParcelItem; action: ResultAc
         required
         value={reason}
         onChange={(event) => {
-          const next = event.target.value as ParcelCloseReason;
+          const next = event.target.value as ParcelCloseOption;
           setReason(next);
-          setNote(closeReasons[next].note);
+          setNote(closeOptions[next].note);
         }}
       >
         <option value="" disabled>
           Elige el motivo
         </option>
-        {closeReasonKeys.map((key) => (
+        {closeOptionKeys.map((key) => (
           <option key={key} value={key}>
-            {closeReasons[key].label}
+            {closeReasonLabels[key]}
           </option>
         ))}
       </SelectField>
@@ -172,6 +176,8 @@ export function CloseForm({ item, action }: { item: ParcelItem; action: ResultAc
         id={`close-note-${item.id}`}
         name="note"
         label="Observación"
+        hint={reason === "other" ? "Explica por qué se cierra." : undefined}
+        required={reason === "other"}
         rows={3}
         maxLength={MAX_PARCEL_NOTE}
         value={note}
@@ -279,29 +285,41 @@ export function AuthorizeForm({ item, action, hint }: { item: ParcelItem; action
   );
 }
 
-/** Cada cuántos días se recuerda una sin retirar (administración). */
-export function ReminderDaysForm({ days, max, action }: { days: number; max: number; action: ResultAction }) {
+/** Los días de cada aviso de las que nadie retira (administración). */
+export function ParcelSettingsForm({ settings, action }: { settings: ParcelSettings; action: ResultAction }) {
   const [state, formAction, pending] = useActionState(action, idle as ActionResult);
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-3">
-      <TextField
-        id="parcel-reminder-days"
-        name="days"
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={max}
-        label="Cada cuántos días"
-        defaultValue={String(days)}
-        className="w-40"
-        required
-      />
-      <button type="submit" disabled={pending} className={buttonClass("primary")}>
-        Guardar
-      </button>
-      <div className="basis-full">
-        <FormMessage state={state} />
+    <form action={formAction} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          id="parcel-reminder-days"
+          name="reminderDays"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_REMINDER_DAYS}
+          label="Recordar al vecino cada (días)"
+          hint="Con 1, todos los días."
+          defaultValue={String(settings.reminderDays)}
+          required
+        />
+        <TextField
+          id="parcel-admin-alert-days"
+          name="adminAlertDays"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_ADMIN_ALERT_DAYS}
+          label="Avisar a la administración a los (días)"
+          hint="Contados desde que llegó."
+          defaultValue={String(settings.adminAlertDays)}
+          required
+        />
       </div>
+      <FormMessage state={state} />
+      <button type="submit" disabled={pending} className={`${buttonClass("primary")} ${full}`}>
+        {pending ? "Guardando…" : "Guardar avisos"}
+      </button>
     </form>
   );
 }

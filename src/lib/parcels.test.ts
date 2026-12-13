@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { Parcel, Person, UnitRelation } from "@/types/content";
+import type { ExpectedParcel, Parcel, Person, UnitRelation } from "@/types/content";
 import {
   canViewParcel,
   courierLabel,
   currentExpected,
   isParcelLate,
   isParcelOwner,
+  matchExpected,
+  matchRejected,
   packagesLabel,
+  parcelInstructions,
   parcelMessage,
   parcelPickups,
   parcelRecipients,
@@ -15,8 +18,10 @@ import {
   parseClose,
   parseExpectedParcel,
   parseParcel,
+  parseParcelSettings,
   parseRecipient,
   sortPendingParcels,
+  type ExpectedParcelFields,
   type ParcelFormFields,
 } from "./parcels";
 
@@ -36,6 +41,7 @@ const fields: ParcelFormFields = {
   description: "",
   fragile: "",
   refrigerated: "",
+  letter: "",
 };
 
 const now = new Date("2026-12-12T15:00:00Z");
@@ -49,6 +55,8 @@ const parcel = (overrides: Partial<Parcel> = {}): Parcel => ({
   courier: "tienda",
   fragile: false,
   refrigerated: false,
+  letter: false,
+  important: false,
   status: "pending",
   receivedAt: "2026-12-12T12:00:00Z",
   ...overrides,
@@ -74,7 +82,15 @@ describe("parseParcel", () => {
         description: "Caja",
         fragile: true,
         refrigerated: false,
+        letter: false,
       },
+    });
+  });
+
+  it("una carta certificada no es frágil ni refrigerada", () => {
+    expect(parseParcel({ ...fields, letter: "on", fragile: "on", refrigerated: "on" }, context)).toMatchObject({
+      ok: true,
+      input: { letter: true, fragile: false, refrigerated: false },
     });
   });
 
@@ -93,7 +109,7 @@ describe("parseParcel", () => {
     });
   });
 
-  it("rechaza a una persona de otra casa, bultos fuera de rango y una empresa desconocida", () => {
+  it("rechaza a una persona de otra casa, paquetes fuera de rango y una empresa desconocida", () => {
     const result = parseParcel({ ...fields, recipient: "luis", packages: "51", courier: "x" }, context);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(Object.keys(result.fieldErrors).toSorted()).toEqual(["courier", "packages", "recipient"]);
@@ -140,22 +156,24 @@ describe("quién la ve y a quién se avisa", () => {
 });
 
 describe("atrasadas", () => {
-  it("lo está a los 3 días y, si es refrigerada, al día siguiente", () => {
+  it("lo está a los 3 días y, si es refrigerada o importante, al día siguiente", () => {
     const twoDays = parcel({ receivedAt: "2026-12-10T12:00:00Z" });
     expect(isParcelLate(twoDays, now)).toBe(false);
     expect(isParcelLate({ ...twoDays, receivedAt: "2026-12-08T12:00:00Z" }, now)).toBe(true);
     expect(isParcelLate({ ...twoDays, refrigerated: true }, now)).toBe(true);
+    expect(isParcelLate({ ...twoDays, important: true }, now)).toBe(true);
     expect(isParcelLate({ ...twoDays, status: "delivered", refrigerated: true }, now)).toBe(false);
   });
 
-  it("ordena primero las que hay que revisar, luego las atrasadas y la más antigua", () => {
+  it("ordena primero las que hay que revisar, luego las atrasadas, las importantes y la más antigua", () => {
     const list = [
       parcel({ id: "nueva" }),
+      parcel({ id: "carta", letter: true, important: true }),
       parcel({ id: "hoy", receivedAt: "2026-12-12T09:00:00Z" }),
       parcel({ id: "atrasada", receivedAt: "2026-12-01T12:00:00Z" }),
       parcel({ id: "revisar", notMineAt: "2026-12-12T13:00:00Z" }),
     ];
-    expect(sortPendingParcels(list, now).map((p) => p.id)).toEqual(["revisar", "atrasada", "hoy", "nueva"]);
+    expect(sortPendingParcels(list, now).map((p) => p.id)).toEqual(["revisar", "atrasada", "carta", "hoy", "nueva"]);
   });
 });
 
@@ -164,8 +182,9 @@ describe("textos", () => {
     expect(courierLabel(couriers, "tienda")).toBe("Tienda");
     expect(courierLabel(couriers, "other", "Despacho")).toBe("Despacho");
     expect(courierLabel(couriers, "antigua")).toBe("antigua");
-    expect(packagesLabel(1, "Tienda")).toBe("1 bulto de Tienda");
-    expect(packagesLabel(2, "Tienda")).toBe("2 bultos de Tienda");
+    expect(packagesLabel(1, "Tienda")).toBe("1 paquete de Tienda");
+    expect(packagesLabel(2, "Tienda")).toBe("2 paquetes de Tienda");
+    expect(packagesLabel(1, "Tienda", true)).toBe("1 carta certificada de Tienda");
   });
 
   it("busca sin tildes por destinatario, casa, empresa y quien la retiró", () => {
@@ -173,16 +192,48 @@ describe("textos", () => {
     for (const word of ["ana", "casa 4", "tienda", "jose diaz"]) expect(text).toContain(word);
   });
 
-  it("escribe el mensaje de WhatsApp", () => {
-    const data = { personName: "Ana Soto", packages: "2 bultos de Tienda", refrigerated: false, late: false };
+  it("escribe el mensaje de WhatsApp con saludo, pedido y gracias", () => {
+    const data = {
+      personName: "Ana Soto",
+      packages: "1 paquete de Tienda",
+      refrigerated: false,
+      letter: false,
+      late: false,
+    };
     expect(parcelMessage(data)).toBe(
-      "Hola Ana, llegó una encomienda para ti en la conserjería: 2 bultos de Tienda. Puedes pasar a retirarla.",
+      "Hola Ana, ¿cómo estás? Llegó una encomienda para ti a la conserjería: 1 paquete de Tienda. Cuando puedas, pasa a retirarla, por favor. ¡Gracias!",
+    );
+    expect(parcelMessage({ ...data, late: true })).toBe(
+      "Hola Ana, ¿qué tal? Te recordamos que tienes una encomienda en la conserjería: 1 paquete de Tienda. Favor, retirar apenas puedas. ¡Gracias!",
     );
     expect(parcelMessage({ ...data, recipientName: "Rosa Díaz", late: true, refrigerated: true })).toBe(
-      "Hola Ana, te recordamos que hay una encomienda a nombre de Rosa Díaz en la conserjería: 2 bultos de Tienda. Es refrigerada: retírala pronto, por favor.",
+      "Hola Ana, ¿qué tal? Te recordamos que hay una encomienda a nombre de Rosa Díaz en la conserjería: 1 paquete de Tienda. Es refrigerada, así que retírala lo antes posible, por favor. ¡Gracias!",
+    );
+    expect(parcelMessage({ ...data, letter: true, packages: "1 carta certificada de Tienda" })).toBe(
+      "Hola Ana, ¿cómo estás? Llegó correspondencia para ti a la conserjería: 1 carta certificada de Tienda. Puede tener plazos, así que retírala lo antes posible, por favor. ¡Gracias!",
     );
   });
 });
+
+const expectedItem = (id: string, overrides: Partial<ExpectedParcel> = {}): ExpectedParcel => ({
+  id,
+  unitId: "u1",
+  personId: "ana",
+  courier: "tienda",
+  expectedOn: "2026-12-12",
+  letter: false,
+  instruction: "receive",
+  ...overrides,
+});
+
+const expectedFields: ExpectedParcelFields = {
+  courier: "tienda",
+  courierOther: "",
+  expectedOn: "2026-12-12",
+  letter: "",
+  instruction: "receive",
+  note: "",
+};
 
 describe("autorizar, anunciar y cerrar", () => {
   it("el autorizado lleva nombre, apellido y un RUT válido o pasaporte", () => {
@@ -200,32 +251,84 @@ describe("autorizar, anunciar y cerrar", () => {
 
   it("solo se anuncia desde hoy y con un plazo razonable", () => {
     const parse = (expectedOn: string) =>
-      parseExpectedParcel({ courier: "tienda", courierOther: "", expectedOn }, { couriers, today: "2026-12-12" }).ok;
+      parseExpectedParcel({ ...expectedFields, expectedOn }, { couriers, today: "2026-12-12" }).ok;
     expect(parse("2026-12-12")).toBe(true);
     expect(parse("2026-12-11")).toBe(false);
     expect(parse("2027-12-12")).toBe(false);
     expect(parse("")).toBe(false);
   });
 
-  it("deja de mostrar los anuncios una semana después del día esperado", () => {
-    const item = (id: string, expectedOn: string) => ({
-      id,
-      unitId: "u1",
-      personId: "ana",
-      courier: "tienda",
-      expectedOn,
+  it("una carta certificada siempre es importante: no se puede rechazar", () => {
+    const parse = (overrides: Partial<ExpectedParcelFields>) =>
+      parseExpectedParcel({ ...expectedFields, ...overrides }, { couriers, today: "2026-12-12" });
+    expect(parse({ instruction: "reject", note: " Pedido 1234 " })).toMatchObject({
+      ok: true,
+      input: { instruction: "reject", note: "Pedido 1234", letter: false },
     });
-    const list = [item("futuro", "2026-12-20"), item("vigente", "2026-12-05"), item("vencido", "2026-12-04")];
-    expect(currentExpected(list, "2026-12-12").map((e) => e.id)).toEqual(["vigente", "futuro"]);
+    expect(parse({ letter: "on", instruction: "reject" })).toMatchObject({
+      ok: true,
+      input: { instruction: "important", letter: true },
+    });
+    expect(parse({ instruction: "botarla" }).ok).toBe(false);
+    expect(parse({ note: "x".repeat(101) }).ok).toBe(false);
   });
 
-  it("cerrar exige un motivo de la lista", () => {
-    expect(parseClose("administration", " Se llevó a la oficina ")).toEqual({
-      ok: true,
-      reason: "administration",
-      note: "Se llevó a la oficina",
-    });
-    expect(parseClose("otro", "").ok).toBe(false);
-    expect(parseClose("returned", "x".repeat(301)).ok).toBe(false);
+  it("deja de mostrar los anuncios una semana después del día esperado; con una indicación, un mes", () => {
+    const list = [
+      expectedItem("futuro", { expectedOn: "2026-12-20" }),
+      expectedItem("vigente", { expectedOn: "2026-12-05" }),
+      expectedItem("vencido", { expectedOn: "2026-12-04" }),
+      expectedItem("carta", { expectedOn: "2026-11-12", letter: true, instruction: "important" }),
+      expectedItem("rechazo vencido", { expectedOn: "2026-11-11", instruction: "reject" }),
+    ];
+    expect(currentExpected(list, "2026-12-12").map((e) => e.id)).toEqual(["carta", "vigente", "futuro"]);
+  });
+
+  it("muestra a la caseta las indicaciones, primero las que no se reciben", () => {
+    const list = [
+      expectedItem("normal"),
+      expectedItem("importante", { instruction: "important" }),
+      expectedItem("rechazo", { instruction: "reject", expectedOn: "2026-12-14" }),
+    ];
+    expect(parcelInstructions(list, "2026-12-12").map((e) => e.id)).toEqual(["rechazo", "importante"]);
+  });
+
+  it("al registrar, cumple el anuncio que calza y nunca el de una que no se debía recibir", () => {
+    const arrived = { unitId: "u1", courier: "tienda", letter: false };
+    const normal = expectedItem("normal");
+    const important = expectedItem("importante", { instruction: "important" });
+    const reject = expectedItem("rechazo", { instruction: "reject" });
+    const letter = expectedItem("carta", { letter: true, instruction: "important", courier: "correo" });
+    expect(matchExpected(arrived, [normal, important])?.id).toBe("importante");
+    expect(matchExpected(arrived, [reject, letter])).toBeUndefined();
+    // * Quien espera una carta no siempre sabe qué empresa la trae.
+    expect(matchExpected({ ...arrived, letter: true }, [normal, letter])?.id).toBe("carta");
+    expect(matchExpected({ ...arrived, unitId: "u2" }, [normal])).toBeUndefined();
+
+    expect(matchRejected(arrived, [normal, reject])?.id).toBe("rechazo");
+    expect(matchRejected({ ...arrived, courier: "otra" }, [reject])).toBeUndefined();
+    expect(matchRejected({ ...arrived, letter: true }, [reject])).toBeUndefined();
+  });
+
+  it("cerrar exige un motivo de la lista y explicar cualquier otro", () => {
+    expect(parseClose("moved", " Se fue en marzo ")).toEqual({ ok: true, reason: "moved", note: "Se fue en marzo" });
+    expect(parseClose("other", " ").ok).toBe(false);
+    expect(parseClose("other", "Llegó dañada").ok).toBe(true);
+    // * Las devoluciones las hace quien compró, y "refused" lo registra la caseta desde la indicación.
+    for (const reason of ["returned", "administration", "refused", "otro"])
+      expect(parseClose(reason, "x").ok).toBe(false);
+    expect(parseClose("moved", "x".repeat(301)).ok).toBe(false);
+  });
+
+  it("los días de cada aviso van dentro de su rango", () => {
+    expect(parseParcelSettings("1", "5")).toEqual({ ok: true, settings: { reminderDays: 1, adminAlertDays: 5 } });
+    for (const [reminder, alert] of [
+      ["0", "5"],
+      ["8", "5"],
+      ["1", "31"],
+      ["1", ""],
+      ["1", "2.5"],
+    ])
+      expect(parseParcelSettings(reminder, alert).ok, `${reminder}/${alert}`).toBe(false);
   });
 });

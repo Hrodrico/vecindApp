@@ -45,7 +45,7 @@ describe("notificationView", () => {
     const arrived = notificationView({ kind: "parcel-arrived", ...data }, context);
     expect(arrived).toEqual({
       title: "Llegó una encomienda para ti",
-      body: "2 bultos de Tienda. Retírala en la conserjería.",
+      body: "2 paquetes de Tienda. Retírala en la conserjería.",
       href: "/encomiendas#encomienda-e1",
     });
     expect(notificationView({ kind: "parcel-arrived", ...data, recipientName: "Rosa Díaz" }, context).title).toBe(
@@ -59,11 +59,37 @@ describe("notificationView", () => {
       "Karla Soto retiró tu encomienda",
     );
     expect(notificationView({ kind: "parcel-closed", ...data, reason: "returned", note: null }, context).body).toBe(
-      "2 bultos de Tienda. Se devolvió al repartidor.",
+      "2 paquetes de Tienda. Se devolvió al repartidor.",
     );
     expect(
       notificationView({ kind: "parcel-reminder", ...data, receivedAt: "2026-12-10T12:00:00Z" }, context).body,
     ).toContain("Llegó el 10/12/2026.");
+    expect(notificationView({ kind: "parcel-arrived", ...data, packages: 1, letter: true }, context)).toMatchObject({
+      title: "Llegó una carta certificada para ti",
+      body: "1 carta certificada de Tienda. Puede tener plazos: retírala pronto.",
+    });
+    expect(
+      notificationView({ kind: "parcel-refused", ...data, packages: 1, note: "Pedido 1234" }, context),
+    ).toMatchObject({
+      title: "La conserjería no recibió tu encomienda",
+      body: "1 paquete de Tienda. Pedido 1234. Como lo pediste.",
+    });
+  });
+
+  it("avisa a la administración de la que nadie retira", () => {
+    expect(
+      notificationView(
+        {
+          kind: "parcel-unclaimed",
+          parcelId: "e1",
+          recipientName: "Ana María Soto Díaz",
+          unitLabel: "Casa 4",
+          days: 5,
+          letter: false,
+        },
+        context,
+      ),
+    ).toMatchObject({ title: "Encomienda sin retirar hace 5 días", href: "/encomiendas#encomienda-e1" });
   });
 
   it("arma el cambio de estado de una solicitud con su nota", () => {

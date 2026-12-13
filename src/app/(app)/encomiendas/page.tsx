@@ -9,21 +9,22 @@ import {
   getConciergeNames,
   getEnabledFeatures,
   getExpectedParcels,
-  getParcelReminderDays,
   getParcels,
+  getParcelSettings,
   getPeople,
   getUnits,
 } from "@/lib/data";
 import { localDate } from "@/lib/datetime";
 import { PARCEL_HISTORY_HREF } from "@/lib/navigation";
-import { currentExpected, MAX_REMINDER_DAYS, RECENT_PARCEL_DAYS, sortPendingParcels } from "@/lib/parcels";
+import { currentExpected, parcelInstructions, RECENT_PARCEL_DAYS, sortPendingParcels } from "@/lib/parcels";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules, type Session } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ExpectedParcelForm, ExpectedParcelList } from "@/components/parcels/ExpectedParcels";
+import { InstructionList } from "@/components/parcels/InstructionList";
 import { ParcelForm } from "@/components/parcels/ParcelForm";
 import { ParcelList } from "@/components/parcels/ParcelList";
-import { ReminderDaysForm } from "@/components/parcels/ParcelPanels";
+import { ParcelSettingsForm } from "@/components/parcels/ParcelPanels";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { Alert } from "@/components/ui/Alert";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
@@ -38,13 +39,22 @@ import {
   deliverParcelAction,
   expectParcelAction,
   noteParcelAction,
+  refuseParcelAction,
   registerParcelAction,
   rejectParcelAction,
-  setReminderDaysAction,
+  setParcelSettingsAction,
   unauthorizeParcelAction,
   uploadParcelPhotoAction,
 } from "./actions";
-import { expectedHint, expectedLabel, parcelItem, parcelPeople, parcelViewer } from "./view";
+import {
+  expectedDetail,
+  expectedHint,
+  expectedLabel,
+  instructionItem,
+  parcelItem,
+  parcelPeople,
+  parcelViewer,
+} from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.parcels,
@@ -90,18 +100,22 @@ async function ParcelsContent() {
 }
 
 async function StaffView({ session, now }: { session: Session; now: Date }) {
-  const [pending, units, people, expected, reminderDays, features, term] = await Promise.all([
+  const [pending, units, people, expected, settings, features, term] = await Promise.all([
     getParcels({ viewer: parcelViewer(session), status: "pending" }),
     getUnits(),
     getPeople(),
     getExpectedParcels({}),
-    getParcelReminderDays(),
+    getParcelSettings(),
     getEnabledFeatures(),
     getBoothTerm(),
   ]);
   const conciergeNames = features.conciergeShift ? await getConciergeNames() : undefined;
   const unitOptions = units.map(({ id, label }) => ({ value: id, label }));
   const peopleOptions = parcelPeople(people);
+  const today = localDate(now, site.timeZone);
+  const instructions = parcelInstructions(expected, today).flatMap(
+    (item) => instructionItem(item, units, people, now) ?? [],
+  );
   return (
     <>
       <PageTools
@@ -112,14 +126,21 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
           { href: "#por-entregar", label: `Por entregar (${pending.length})`, icon: <ChevronDownIcon /> },
         ]}
       />
+      {/* * Antes del formulario: se lee con el repartidor al frente, antes de recibir nada. */}
+      {instructions.length > 0 && (
+        <section aria-labelledby="indicaciones" className="space-y-3">
+          <h2 id="indicaciones" className="scroll-mt-24 text-lg font-semibold">
+            Indicaciones de los vecinos <span className="font-normal text-muted">({instructions.length})</span>
+          </h2>
+          <InstructionList items={instructions} refuseAction={refuseParcelAction} />
+        </section>
+      )}
       <CollapsiblePanel id={panelIds.parcelEntry} title="Registrar encomienda" size="section">
         <ParcelForm
           units={unitOptions}
           people={peopleOptions}
           couriers={site.parcels.couriers}
-          expected={currentExpected(expected, localDate(now, site.timeZone)).flatMap(
-            (item) => expectedHint(item, people, now) ?? [],
-          )}
+          expected={currentExpected(expected, today).flatMap((item) => expectedHint(item, people, now) ?? [])}
           photoRules={site.parcels}
           registerAction={registerParcelAction}
           uploadAction={uploadParcelPhotoAction}
@@ -148,15 +169,16 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
       </section>
 
       {can(session.resident.role, "parcels:settings") && (
-        <section aria-labelledby="recordatorio" className="space-y-3">
-          <h2 id="recordatorio" className="text-lg font-semibold">
-            Recordatorio
+        <section aria-labelledby="sin-retirar" className="space-y-3">
+          <h2 id="sin-retirar" className="text-lg font-semibold">
+            Avisos de las que nadie retira
           </h2>
           <p className="text-sm text-muted">
-            Desde el día siguiente a su llegada, el destinatario recibe un recordatorio en la app hasta que la retire.
-            Una refrigerada se recuerda todos los días.
+            El destinatario recibe un recordatorio en la app desde el día siguiente a su llegada. Las refrigeradas, las
+            importantes y las cartas certificadas se recuerdan todos los días. La administración recibe un solo aviso
+            por cada una.
           </p>
-          <ReminderDaysForm days={reminderDays} max={MAX_REMINDER_DAYS} action={setReminderDaysAction} />
+          <ParcelSettingsForm settings={settings} action={setParcelSettingsAction} />
         </section>
       )}
     </>
@@ -207,7 +229,11 @@ async function ResidentView({ session, now }: { session: Session; now: Date }) {
               Las que esperas
             </h2>
             <ExpectedParcelList
-              items={waiting.map((item) => ({ id: item.id, label: expectedLabel(item, now) }))}
+              items={waiting.map((item) => ({
+                id: item.id,
+                label: expectedLabel(item, now),
+                detail: expectedDetail(item),
+              }))}
               removeAction={cancelExpectedParcelAction}
             />
           </section>
@@ -215,11 +241,11 @@ async function ResidentView({ session, now }: { session: Session; now: Date }) {
         <AddDisclosure id="anunciar-encomienda" label="Avisar que espero una">
           <p className="text-sm text-muted">
             {boothText(
-              "La conserjería lo ve al recibirla y la registra a tu nombre. Nadie más de tu casa lo ve.",
+              "Lo ve toda la conserjería, en cualquier turno, y nadie más de tu casa. Sirve también para una carta certificada o para pedir que no la reciban.",
               term,
             )}
           </p>
-          <ExpectedParcelForm couriers={site.parcels.couriers} today={today} action={expectParcelAction} />
+          <ExpectedParcelForm couriers={site.parcels.couriers} today={today} action={expectParcelAction} term={term} />
         </AddDisclosure>
       </div>
 
