@@ -646,6 +646,8 @@ export type NotificationData =
   | { kind: "wall-post"; postId: string; title: string; authorName: string | null }
   | { kind: "cloud-usage"; databasePercent: number; photosPercent: number }
   | { kind: "concierge-pending"; name: string }
+  /** A quien la administración nombró responsable del comité. Lo que puede hacer se arma al leerla. */
+  | { kind: "committee-responsible" }
   | {
       kind: "pet-lost";
       petId: string;

@@ -612,6 +612,13 @@ function notifyPeople(personIds: readonly (string | undefined)[], data: Notifica
   }
 }
 
+/** Quien ya no es responsable del comité no conserva el aviso. */
+function dropCommitteeNotice(personId: string) {
+  store.notifications = store.notifications.filter(
+    (notification) => !(notification.kind === "committee-responsible" && notification.personId === personId),
+  );
+}
+
 /** Como drop_parcel_reminders() y drop_unclaimed_notice(): entregada o cerrada, esos avisos sobran. */
 function dropParcelReminders(parcelId: string) {
   store.notifications = store.notifications.filter(
@@ -817,7 +824,10 @@ export const memoryStore: DataStore = {
       ...input,
     });
     // * Quien deja el comité deja de ser responsable (clear_committee_responsible() en la base).
-    if (input.role !== "committee") findPerson(personId).committeeResponsible = false;
+    if (input.role !== "committee") {
+      findPerson(personId).committeeResponsible = false;
+      dropCommitteeNotice(personId);
+    }
     return { ok: true };
   },
 
@@ -1921,6 +1931,9 @@ export const memoryStore: DataStore = {
   async setCommitteeResponsible(personId, responsible) {
     const person = store.people.find((p) => p.id === personId && p.role === "committee");
     if (!person) return { ok: false, message: "Esa persona no es del comité." };
+    // * Como notify_committee_responsible() en la base.
+    if (responsible && !person.committeeResponsible) notifyPeople([person.id], { kind: "committee-responsible" });
+    if (!responsible) dropCommitteeNotice(person.id);
     person.committeeResponsible = responsible;
     return { ok: true };
   },

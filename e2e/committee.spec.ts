@@ -36,6 +36,14 @@ test("solo los responsables del comité tienen sus permisos", async ({ page }, t
   await actAs(page, { role: "committee", unitId: member.unitId });
   await page.goto("/muro");
   await expect(page.getByText("Nueva publicación").first()).toBeVisible();
+
+  // * Le llega el aviso con lo que puede hacer, y en Vecinos se ve que es responsable.
+  await page.goto("/notificaciones");
+  const notice = page.getByRole("main").getByRole("button", { name: /Eres responsable del comité/ });
+  await expect(notice).toContainText("Ahora puedes publicar y moderar el muro");
+  await actAs(page, { role: "admin" });
+  await page.goto("/administracion/vecinos");
+  await expect(page.getByText("Comité · Responsable").first()).toBeVisible();
 });
 
 test("el comité no elige sus permisos ni la administración ve el plan", async ({ page }) => {

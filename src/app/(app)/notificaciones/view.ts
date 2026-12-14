@@ -24,6 +24,7 @@ import { passFullDay } from "@/lib/visitor-passes";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import type { AppNotification } from "@/types/content";
 import type { NotificationItem } from "@/components/notifications/NotificationList";
+import { features } from "../administracion/toggles";
 import { NEIGHBORS_HREF } from "../administracion/vecinos/view";
 import { wallPostHref } from "../muro/view";
 import { maintenanceHref } from "../solicitudes/mantencion/view";
@@ -37,6 +38,11 @@ export function notificationContext(actor: Actor, now: Date): NotificationContex
     courierLabel: (courier, other) => courierLabel(site.parcels.couriers, courier, other),
     dateLabel: notificationDate,
     dayLabel: (date) => passFullDay(date, site.locale),
+    // * "Gestionar solicitudes" → "gestionar solicitudes": va dentro de una frase.
+    committeeCan: (actor.committeeGrants ?? []).map((key) => {
+      const { label } = features[key];
+      return label.charAt(0).toLowerCase() + label.slice(1);
+    }),
     hrefs: {
       maintenance: maintenanceHref,
       wallPost: wallPostHref,

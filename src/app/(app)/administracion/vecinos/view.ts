@@ -26,8 +26,11 @@ function contact(person: Pick<UnitPerson, "email" | "phone">): string {
   return [person.email ?? "Sin correo: no puede ingresar", person.phone].filter(Boolean).join(" · ");
 }
 
-/** El chip de perfil solo cuando no es vecino (comité, encargado de eventos…). */
-const roleChip = (role: ResidentRole) => (role === "resident" ? undefined : roleLabels[role]);
+/** El chip de perfil solo cuando no es vecino: "Encargado de eventos", "Comité" o "Comité · Responsable". */
+function roleChip({ role, committeeResponsible }: Pick<UnitPerson, "role" | "committeeResponsible">) {
+  if (role === "resident") return undefined;
+  return role === "committee" && committeeResponsible ? `${roleLabels[role]} · Responsable` : roleLabels[role];
+}
 
 /** `blocked`: ids de las personas bloqueadas (solo los recibe el super administrador; al resto, vacío). */
 export function neighborUnitItems(neighbors: NeighborUnit[], blocked: readonly string[] = []): NeighborUnitItem[] {
@@ -42,7 +45,7 @@ export function neighborUnitItems(neighbors: NeighborUnit[], blocked: readonly s
       id: person.id,
       name: person.name,
       relationLabel: relationLabels[person.relation],
-      roleLabel: roleChip(person.role),
+      roleLabel: roleChip(person),
       contact: contact(person),
       blocked: blocked.includes(person.id),
     })),
@@ -73,7 +76,7 @@ export function unitPersonItem(person: UnitPerson, actor: Resident): UnitPersonI
     name: person.name,
     relation: person.relation,
     relationLabel: relationLabels[person.relation],
-    roleLabel: roleChip(person.role),
+    roleLabel: roleChip(person),
     contact: contact(person),
     fields: {
       name: person.name,

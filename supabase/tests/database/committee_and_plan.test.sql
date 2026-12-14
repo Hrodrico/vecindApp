@@ -1,6 +1,6 @@
 -- * Tests de los permisos del comité (solo sus responsables y lo que encendió la administración) y del plan.
 begin;
-select plan(38);
+select plan(42);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -122,6 +122,23 @@ select is(
 select pg_temp.login('c4');
 select lives_ok($$select public.set_toggle_enabled('wall', true)$$, 'ahora la administración lo enciende');
 select is((select 'wall' = any (disabled_toggles) from public.community_settings), false, 'y queda encendido');
+
+-- * ---------- Aviso a quien nombran responsable ----------
+select pg_temp.login('c4');
+update public.people set role = 'committee' where id = '00000000-0000-0000-0000-0000000000b3';
+update public.people set committee_responsible = true where id = '00000000-0000-0000-0000-0000000000b3';
+select pg_temp.login('c3');
+select is((select count(*) from public.notifications where kind = 'committee-responsible')::int, 1, 'al nuevo responsable le llega el aviso');
+select pg_temp.login('c4');
+select is((select count(*) from public.notifications where kind = 'committee-responsible')::int, 0, 'y a nadie más');
+update public.people set committee_responsible = false where id = '00000000-0000-0000-0000-0000000000b3';
+select pg_temp.login('c3');
+select is((select count(*) from public.notifications where kind = 'committee-responsible')::int, 0, 'si lo quitan, el aviso se borra');
+select pg_temp.login('c4');
+update public.people set committee_responsible = true where id = '00000000-0000-0000-0000-0000000000b3';
+update public.people set role = 'resident' where id = '00000000-0000-0000-0000-0000000000b3';
+select pg_temp.login('c3');
+select is((select count(*) from public.notifications where kind = 'committee-responsible')::int, 0, 'también si deja el comité');
 
 -- * Ninguna política nombra al comité por su perfil: todas preguntan por el permiso.
 reset role;
