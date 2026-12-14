@@ -13,6 +13,7 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   communityCommitteeEdits: "community",
   visitorsIdScan: "visitors",
   visitorsFrequent: "visitors",
+  visitorsPass: "visitors",
   maintenanceSupport: "maintenance",
   residenceCertificate: "maintenance",
   requestsCommitteeCopy: "maintenance",

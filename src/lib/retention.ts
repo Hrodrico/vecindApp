@@ -40,7 +40,8 @@ export const retentionKeys: RetentionKey[] = [
 export const retentionLabels: Record<RetentionKey, { label: string; description: string }> = {
   visitors: {
     label: "Registro de visitas",
-    description: "Ingresos y salidas: nombre, RUT o documento, teléfono y patente de cada visita.",
+    description:
+      "Ingresos y salidas: nombre, RUT o documento, teléfono y patente de cada visita, y la autorización previa con que entró. Las autorizaciones que nadie usó se borran a los 30 días.",
   },
   frequentVisitors: {
     label: "Visitas frecuentes rechazadas o dadas de baja",

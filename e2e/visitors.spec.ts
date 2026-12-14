@@ -273,7 +273,7 @@ test.describe("visitas: mejoras", () => {
     test.skip(!config.features.visitorsIdScan, "El condominio no tiene el escaneo de cédula.");
     await actAs(page, { role: "concierge" });
     await page.goto("/visitas");
-    await expect(page.getByRole("button", { name: "Escanear documento" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Escanear (QR o )?documento$/ })).toBeVisible();
 
     await actAs(page, { role: "admin" });
     await page.goto("/administracion");

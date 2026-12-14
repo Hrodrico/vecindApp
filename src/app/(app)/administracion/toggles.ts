@@ -30,6 +30,11 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
     description:
       "Al registrar una visita, conserjería escanea con la cámara la cédula o la licencia de conducir y el RUT se llena solo (con la cédula, también el nombre).",
   },
+  visitorsPass: {
+    label: "Visitas autorizadas con QR",
+    description:
+      "El propietario, su cónyuge o el arrendatario autorizan a una visita y le envían un QR de un solo uso. Conserjería lo escanea y el formulario se completa; igual llama a la casa, salvo que hayan pedido lo contrario.",
+  },
   visitorsFrequent: {
     label: "Visitas frecuentes",
     description:

@@ -26,6 +26,7 @@ import type {
   Unit,
   Vehicle,
   VisitorEntry,
+  VisitorPass,
   WallAuthor,
   WallComment,
   WallPost,
@@ -103,12 +104,13 @@ type VisitorRow = Pick<
   | "exited_at"
   | "notes"
   | "frequent_visitor_id"
+  | "visitor_pass_id"
   | "entry_concierge_id"
   | "exit_concierge_id"
 >;
 
 const VISITOR_COLUMNS =
-  "id, unit_id, kind, unidentified, description, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes, frequent_visitor_id, entry_concierge_id, exit_concierge_id";
+  "id, unit_id, kind, unidentified, description, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes, frequent_visitor_id, visitor_pass_id, entry_concierge_id, exit_concierge_id";
 
 function toVisitorEntry(row: VisitorRow): VisitorEntry {
   return {
@@ -130,8 +132,34 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
     exitedAt: row.exited_at ? iso(row.exited_at) : undefined,
     notes: row.notes ?? undefined,
     frequentVisitorId: row.frequent_visitor_id ?? undefined,
+    visitorPassId: row.visitor_pass_id ?? undefined,
     entryConciergeId: row.entry_concierge_id ?? undefined,
     exitConciergeId: row.exit_concierge_id ?? undefined,
+  };
+}
+
+const PASS_COLUMNS =
+  "id, unit_id, authorized_by, visit_on, first_name, last_name, rut, foreign_id, plate, skip_call, used_at, cancelled_at";
+
+type PassRow = Omit<
+  Database["public"]["Tables"]["visitor_passes"]["Row"],
+  "community_id" | "created_at" | "created_by" | "updated_at" | "updated_by"
+>;
+
+function toVisitorPass(row: PassRow): VisitorPass {
+  return {
+    id: row.id,
+    unitId: row.unit_id,
+    authorizedBy: row.authorized_by ?? undefined,
+    visitOn: row.visit_on,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    rut: row.rut ?? undefined,
+    foreignId: row.foreign_id ?? undefined,
+    plate: row.plate ?? undefined,
+    skipCall: row.skip_call,
+    usedAt: row.used_at ? iso(row.used_at) : undefined,
+    cancelledAt: row.cancelled_at ? iso(row.cancelled_at) : undefined,
   };
 }
 
@@ -180,7 +208,7 @@ function toFrequentVisitor(
 }
 
 /**
- * Error de un cambio en el libro de visitas frecuentes → mensaje. Las funciones de la base ya traen el
+ * Error de un cambio en el libro de visitas frecuentes o en el acceso previo → mensaje. Las funciones de la base ya traen el
  * mensaje en español (quién pide, límite, ya no existe); los de RLS y los repetidos, no.
  */
 function frequentError(what: string, error: { code?: string; message: string }): ChangeResult {
@@ -189,7 +217,9 @@ function frequentError(what: string, error: { code?: string; message: string }):
       ok: false,
       message: error.message.includes("plates")
         ? "Esa patente ya está en la visita frecuente."
-        : duplicateMessages.frequentVisitor,
+        : error.message.includes("visitor_passes")
+          ? duplicateMessages.visitorPass
+          : duplicateMessages.frequentVisitor,
     };
   if ((error.code === "42501" || error.code === "23514") && !/row-level security|violates check/.test(error.message))
     return { ok: false, message: error.message };
@@ -1214,6 +1244,45 @@ export const supabaseStore: DataStore = {
     return data.map(toVisitorEntry);
   },
 
+  async getVisitorPasses({ id, unitId, from, to }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("visitor_passes")
+      .select(PASS_COLUMNS)
+      .eq("community_id", communityId)
+      .order("visit_on")
+      .order("first_name");
+    if (id !== undefined) query = query.eq("id", id);
+    if (unitId !== undefined) query = query.eq("unit_id", unitId);
+    if (from !== undefined) query = query.gte("visit_on", from);
+    if (to !== undefined) query = query.lte("visit_on", to);
+    const { data, error } = await query;
+    if (error) fail("leer las visitas autorizadas", error);
+    return data.map(toVisitorPass);
+  },
+
+  // * Quién autoriza, el día y el máximo los revisa la base (create_visitor_pass), con su propia fecha.
+  async createVisitorPass(input) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("create_visitor_pass", {
+      p_unit_id: input.unitId,
+      p_visit_on: input.visitOn,
+      p_first_name: input.firstName,
+      p_last_name: input.lastName,
+      p_rut: input.rut ?? "",
+      p_foreign_id: input.foreignId ?? "",
+      p_plate: input.plate ?? "",
+      p_skip_call: input.skipCall,
+    });
+    return error ? frequentError("autorizar la visita", error) : { ok: true, id: data };
+  },
+
+  async cancelVisitorPass(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("cancel_visitor_pass", { p_id: id });
+    return error ? frequentError("anular la autorización", error) : { ok: true };
+  },
+
   async getFrequentVisitors({ unitId, statuses }) {
     const supabase = await createSupabaseClient();
     let query = supabase
@@ -1413,6 +1482,7 @@ export const supabaseStore: DataStore = {
         spot_id: input.spotId ?? null,
         reservation_id: input.reservationId ?? null,
         frequent_visitor_id: input.frequentVisitorId ?? null,
+        visitor_pass_id: input.visitorPassId ?? null,
       })
       .select(VISITOR_COLUMNS)
       .single();

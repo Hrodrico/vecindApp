@@ -17,6 +17,7 @@ import {
   getUnits,
   getUpcomingEvents,
   getVisitorEntries,
+  getVisitorPasses,
 } from "@/lib/data";
 import { awaitsReview } from "@/lib/frequent-visitors";
 import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
@@ -25,6 +26,7 @@ import { localDate } from "@/lib/datetime";
 import { parcelInstructions } from "@/lib/parcels";
 import { reservedLaterToday, spotStatus } from "@/lib/parking";
 import { can } from "@/lib/roles";
+import { passStatus } from "@/lib/visitor-passes";
 import { roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -87,6 +89,12 @@ async function HomeContent() {
   const insideEntries =
     modules.visitors && can(resident.role, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
   const inside = insideEntries?.length;
+  const today = localDate(now, site.timeZone);
+  const expected =
+    insideEntries && features.visitorsPass
+      ? (await getVisitorPasses({ from: today, to: today })).filter((pass) => passStatus(pass, today) === "today")
+          .length
+      : 0;
   const alerts = insideEntries
     ? stayAlerts(insideEntries, await getParkingReservations({ from: reservationsFromFor(insideEntries, now) }), now)
     : undefined;
@@ -160,6 +168,7 @@ async function HomeContent() {
       icon={<BadgeIcon />}
       title={site.labels.visitors}
       detail={`${inside === 1 ? "1 visita dentro" : `${inside} visitas dentro`} · Registrar ingreso o salida`}
+      extra={expected > 0 ? `${expected === 1 ? "1 autorizada" : `${expected} autorizadas`} por llegar hoy` : undefined}
       tone={booth ? "primary" : "default"}
     />
   );

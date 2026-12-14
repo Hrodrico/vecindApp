@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { idCardFromCode, idCardFromMrz, sameIdCard, type IdCardData } from "@/lib/id-card";
 import { formatRut } from "@/lib/rut";
+import { passIdFromCode } from "@/lib/visitor-passes";
 import { AlertCircleIcon, CameraIcon, CloseIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/Spinner";
 import { createMrzReader, GUIDE, guideBox, looksLikeMrz, type MrzReader } from "./mrz-reader";
@@ -16,6 +17,10 @@ type Props = {
    * Debe ser estable (useCallback): reinicia la cámara.
    */
   knownName?: (rut: string) => Promise<{ firstName: string; lastName: string } | null>;
+  /** Lee también el QR de una visita autorizada y entrega su id. Debe ser estable (useCallback). */
+  onPass?: (id: string) => void;
+  /** `false`: solo el QR de una visita autorizada, sin documentos (no descarga el lector de la MRZ). */
+  documents?: boolean;
 };
 
 type DetectorLike = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
@@ -38,8 +43,13 @@ const QR_FRAME_WIDTH = 960;
 /** Cuánto se muestra el aviso "solo leímos el RUT": hay que alcanzar a leerlo. */
 const RUT_ONLY_MS = 1_500;
 
-const START_MESSAGE =
+const DOCUMENT_MESSAGE =
   "Muestra a la cámara el reverso de la cédula dentro del recuadro, con las 3 líneas de abajo en la franja marcada, o el QR del frente de la licencia de conducir. Mantenla quieta y con buena luz.";
+
+const PASS_MESSAGE =
+  "Muestra a la cámara el QR que trae la visita en su celular, completo dentro del cuadro y con el brillo alto.";
+const BOTH_MESSAGE =
+  "Muestra a la cámara el QR de la visita, el reverso de su cédula (con las 3 líneas de abajo en la franja marcada) o el QR del frente de la licencia. Quieto y con buena luz.";
 
 const documentNames = { "id-card": "Cédula", license: "Licencia" } as const;
 
@@ -57,13 +67,14 @@ const documentNames = { "id-card": "Cédula", license: "Licencia" } as const;
  */
 const guide = guideBox();
 
-export function IdScanner({ onScan, knownName }: Props) {
+export function IdScanner({ onScan, knownName, onPass, documents = true }: Props) {
+  const startMessage = !onPass ? DOCUMENT_MESSAGE : documents ? BOTH_MESSAGE : PASS_MESSAGE;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   // * El lector de la MRZ se prepara una vez y sirve para cada escaneo mientras el formulario esté abierto.
   const readerRef = useRef<Promise<MrzReader | null> | null>(null);
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState(START_MESSAGE);
+  const [message, setMessage] = useState(startMessage);
   const [qrCard, setQrCard] = useState<IdCardData | null>(null);
   // * Avance de la espera del nombre (0 a 1), "preparing" mientras el lector se descarga, o null.
   const [progress, setProgress] = useState<number | "preparing" | null>(null);
@@ -100,6 +111,21 @@ export function IdScanner({ onScan, knownName }: Props) {
     [onScan],
   );
 
+  /** Como `complete`, con el QR de una visita autorizada. */
+  const completePass = useCallback(
+    (id: string) => {
+      setDone("name");
+      setMessage("QR leído. Completando los datos…");
+      clearTimeout(doneTimer.current);
+      doneTimer.current = setTimeout(() => {
+        dialogRef.current?.close();
+        setOpen(false);
+        onPass?.(id);
+      }, DONE_MS);
+    },
+    [onPass],
+  );
+
   useEffect(() => () => clearTimeout(doneTimer.current), []);
 
   useEffect(() => {
@@ -110,12 +136,13 @@ export function IdScanner({ onScan, knownName }: Props) {
   }, [open]);
 
   useEffect(() => {
+    if (!documents) return;
     // * Si el OCR no carga (sin conexión la primera vez), el escáner sigue con el QR.
     readerRef.current ??= createMrzReader().catch(() => null);
     return () => {
       readerRef.current?.then((reader) => reader?.terminate());
     };
-  }, []);
+  }, [documents]);
 
   useEffect(() => {
     // * Al terminar la lectura se apaga la cámara (también con "Usar solo el RUT").
@@ -160,9 +187,9 @@ export function IdScanner({ onScan, knownName }: Props) {
         `RUT ${formatRut(card.rut)} leído. Aún falta el nombre y los apellidos: deja las 3 líneas de abajo (con <<<) en la franja marcada.`,
       );
 
-    readerRef.current ??= createMrzReader().catch(() => null);
+    if (documents) readerRef.current ??= createMrzReader().catch(() => null);
     let reader: MrzReader | null | undefined;
-    readerRef.current.then((ready) => {
+    readerRef.current?.then((ready) => {
       reader = ready;
       if (!fromQr) return;
       if (!ready) return finish(fromQr);
@@ -237,10 +264,18 @@ export function IdScanner({ onScan, knownName }: Props) {
             )?.data;
           }
           if (text) {
-            const card = idCardFromCode(text);
+            const passId = onPass ? passIdFromCode(text) : null;
+            if (passId) {
+              stopped = true;
+              stream?.getTracks().forEach((track) => track.stop());
+              return completePass(passId);
+            }
+            const card = documents ? idCardFromCode(text) : null;
             if (!card) {
               setMessage(
-                "Ese código no es de una cédula ni de una licencia. Busca el QR del reverso de la cédula o del frente de la licencia.",
+                !documents
+                  ? "Ese código no es el QR de una visita autorizada. Pídele que abra la imagen que le enviaron."
+                  : `Ese código no es ${onPass ? "el QR de una visita autorizada ni " : ""}de una cédula ni de una licencia. Busca el QR del reverso de la cédula o del frente de la licencia.`,
               );
             } else if (card.document === "license") {
               return finishLicense(card);
@@ -288,14 +323,14 @@ export function IdScanner({ onScan, knownName }: Props) {
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [open, done, complete, knownName]);
+  }, [open, done, complete, completePass, knownName, onPass, documents]);
 
   return (
     <>
       <button
         type="button"
         onClick={() => {
-          setMessage(START_MESSAGE);
+          setMessage(startMessage);
           setQrCard(null);
           setProgress(null);
           setDone(false);
@@ -305,7 +340,7 @@ export function IdScanner({ onScan, knownName }: Props) {
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none sm:w-auto"
       >
         <CameraIcon aria-hidden className="h-5 w-5" />
-        Escanear documento
+        {!onPass ? "Escanear documento" : documents ? "Escanear QR o documento" : "Escanear QR"}
       </button>
       <dialog
         ref={dialogRef}
@@ -318,7 +353,7 @@ export function IdScanner({ onScan, knownName }: Props) {
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id="id-scanner-title" className="font-semibold">
-            Escanear cédula o licencia
+            {!onPass ? "Escanear cédula o licencia" : documents ? "Escanear QR, cédula o licencia" : "Escanear QR"}
           </h2>
           <button
             type="button"
@@ -333,21 +368,23 @@ export function IdScanner({ onScan, knownName }: Props) {
           <div className="relative overflow-hidden rounded-2xl">
             {/* * aspect-[4/3]: debe coincidir con VIEW_ASPECT de mrz-reader.ts (el OCR lee la franja marcada). */}
             <video ref={videoRef} muted playsInline className="block aspect-[4/3] w-full bg-foreground object-cover" />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute rounded-xl border-2 border-primary-foreground/80"
-              style={{
-                left: `${guide.left * 100}%`,
-                top: `${guide.top * 100}%`,
-                width: `${guide.width * 100}%`,
-                height: `${guide.height * 100}%`,
-              }}
-            >
+            {documents && (
               <div
-                className="absolute inset-x-0 bottom-0 rounded-b-xl border-t-2 border-dashed border-primary-foreground/80 bg-primary-foreground/10"
-                style={{ height: `${(1 - GUIDE.mrzFrom) * 100}%` }}
-              />
-            </div>
+                aria-hidden
+                className="pointer-events-none absolute rounded-xl border-2 border-primary-foreground/80"
+                style={{
+                  left: `${guide.left * 100}%`,
+                  top: `${guide.top * 100}%`,
+                  width: `${guide.width * 100}%`,
+                  height: `${guide.height * 100}%`,
+                }}
+              >
+                <div
+                  className="absolute inset-x-0 bottom-0 rounded-b-xl border-t-2 border-dashed border-primary-foreground/80 bg-primary-foreground/10"
+                  style={{ height: `${(1 - GUIDE.mrzFrom) * 100}%` }}
+                />
+              </div>
+            )}
           </div>
         )}
         {done && (

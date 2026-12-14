@@ -112,6 +112,7 @@ export function visitorEntryItems(
       kindLabel: visitorKindLabels[entry.kind],
       unidentified: entry.unidentified,
       frequent: Boolean(entry.frequentVisitorId),
+      authorized: Boolean(entry.visitorPassId),
       unitLabel,
       vehicleLabel: plate ? `${plate} · ${where}` : where,
       enteredLabel: `Entró: ${moment(entry.enteredAt, now)}`,

@@ -34,6 +34,12 @@ const context: NotificationContext = {
 const base = { createdAt: "2026-12-01T12:00:00.000Z", readAt: null };
 
 describe("notificationView", () => {
+  it("avisa que llegó la visita autorizada y lleva a Visitas", () => {
+    const view = notificationView({ kind: "pass-arrived", visitorName: "Ana Soto", unitLabel: "Casa 4" }, context);
+    expect(view.title).toContain("Llegó Ana Soto");
+    expect(view.href).toBe("/visitas");
+  });
+
   it("avisa la encomienda al destinatario y deja de enlazar si no era para él", () => {
     const data = {
       parcelId: "e1",

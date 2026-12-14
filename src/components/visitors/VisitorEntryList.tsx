@@ -21,6 +21,8 @@ export type VisitorEntryItem = {
   unidentified?: boolean;
   /** Visita frecuente de la vivienda: entró sin que conserjería la anunciara. */
   frequent?: boolean;
+  /** La vivienda la autorizó antes (acceso previo). */
+  authorized?: boolean;
   unitLabel: string;
   /** Ej: "ABCD12 · Estacionamiento 7". */
   vehicleLabel: string;
@@ -131,6 +133,11 @@ export function VisitorEntryList({
                   {item.frequent && (
                     <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
                       Frecuente
+                    </span>
+                  )}
+                  {item.authorized && (
+                    <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                      Autorizada
                     </span>
                   )}
                   {item.rutLabel && <span className="text-muted"> · {item.rutLabel}</span>}

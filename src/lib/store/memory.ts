@@ -33,6 +33,7 @@ import type {
   UpcomingEvent,
   Vehicle,
   VisitorEntry,
+  VisitorPass,
   WallComment,
   WallPost,
   WallTag,
@@ -42,6 +43,7 @@ import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
 import { isOptInToggle } from "@/lib/features";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
+import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
 import type { Concierge, ConciergeSettings, RetentionSettings, Unit } from "@/types/content";
@@ -96,6 +98,8 @@ type Store = {
   visitorEntries: VisitorEntry[];
   /** Libro de visitas frecuentes (todas, también las rechazadas y dadas de baja). */
   frequentVisitors: FrequentVisitor[];
+  /** Acceso previo (todas, también las usadas y las anuladas). */
+  visitorPasses: VisitorPass[];
   /** Cupos por vivienda (en la base, community_settings.frequent_visitors_per_unit). */
   frequentVisitorLimit: number;
   /** Plazos de conservación (en la base, community_settings.*_retention_months). */
@@ -400,6 +404,16 @@ function removeFrequentVisitorsOf(personId: string, unitId?: string) {
   }
 }
 
+const pendingPass = (pass: VisitorPass) => !pass.usedAt && !pass.cancelledAt;
+
+/** Como cancel_visitor_passes_of() en la base. */
+function cancelVisitorPassesOf(personId: string, unitId?: string) {
+  for (const pass of store.visitorPasses) {
+    if (pass.authorizedBy === personId && (unitId === undefined || pass.unitId === unitId) && pendingPass(pass))
+      pass.cancelledAt = new Date().toISOString();
+  }
+}
+
 function findActiveFrequent(id: string): FrequentVisitor | undefined {
   return store.frequentVisitors.find((visitor) => visitor.id === id && isActiveFrequent(visitor));
 }
@@ -426,6 +440,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   reservations: [],
   visitorEntries: [],
   frequentVisitors: [],
+  visitorPasses: [],
   frequentVisitorLimit: DEFAULT_FREQUENT_LIMIT,
   retention: defaultRetention(),
   wall: emptyWall(),
@@ -449,6 +464,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
 store.frequentVisitors ??= [];
+store.visitorPasses ??= [];
 store.frequentVisitorLimit ??= DEFAULT_FREQUENT_LIMIT;
 store.retention ??= defaultRetention();
 store.wall ??= emptyWall();
@@ -763,7 +779,10 @@ export const memoryStore: DataStore = {
 
   async setPersonActive(personId, active) {
     const person = findPerson(personId);
-    if (person.active && !active) removeFrequentVisitorsOf(personId);
+    if (person.active && !active) {
+      removeFrequentVisitorsOf(personId);
+      cancelVisitorPassesOf(personId);
+    }
     person.active = active;
     return { ok: true };
   },
@@ -797,6 +816,7 @@ export const memoryStore: DataStore = {
     const person = findPerson(personId);
     person.memberships = person.memberships.filter((m) => m.unitId !== unitId);
     removeFrequentVisitorsOf(personId, unitId);
+    cancelVisitorPassesOf(personId, unitId);
     return { ok: true };
   },
 
@@ -825,6 +845,7 @@ export const memoryStore: DataStore = {
       return { ok: false, message: duplicateMessages.frequentVisitor };
     for (const visitor of moving) visitor.unitId = move.toUnitId;
     removeFrequentVisitorsOf(personId, move.fromUnitId);
+    cancelVisitorPassesOf(personId, move.fromUnitId);
     person.memberships = person.memberships.map((m) =>
       m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
     );
@@ -1177,6 +1198,45 @@ export const memoryStore: DataStore = {
       .slice(0, limit);
   },
 
+  async getVisitorPasses({ id, unitId, from, to }) {
+    return structuredClone(
+      store.visitorPasses
+        .filter(
+          (pass) =>
+            (id === undefined || pass.id === id) &&
+            (unitId === undefined || pass.unitId === unitId) &&
+            (from === undefined || pass.visitOn >= from) &&
+            (to === undefined || pass.visitOn <= to),
+        )
+        .toSorted((a, b) => a.visitOn.localeCompare(b.visitOn) || a.firstName.localeCompare(b.firstName, "es")),
+    );
+  },
+
+  async createVisitorPass(input, personId, today) {
+    const active = store.visitorPasses.filter(
+      (pass) => pass.unitId === input.unitId && pass.visitOn >= today && pendingPass(pass),
+    );
+    if (active.length >= MAX_ACTIVE_PASSES)
+      return {
+        ok: false,
+        message: `La vivienda ya tiene ${MAX_ACTIVE_PASSES} visitas autorizadas. Anula alguna para agregar otra.`,
+      };
+    const repeated = active.some(
+      (pass) => pass.visitOn === input.visitOn && pass.rut === input.rut && pass.foreignId === input.foreignId,
+    );
+    if (repeated) return { ok: false, message: duplicateMessages.visitorPass };
+    const id = crypto.randomUUID();
+    store.visitorPasses.push({ ...input, id, authorizedBy: personId });
+    return { ok: true, id };
+  },
+
+  async cancelVisitorPass(id) {
+    const pass = store.visitorPasses.find((p) => p.id === id);
+    if (!pass || !pendingPass(pass)) return { ok: false, message: "Esa autorización ya se usó o se anuló." };
+    pass.cancelledAt = new Date().toISOString();
+    return { ok: true };
+  },
+
   async getFrequentVisitors({ unitId, statuses }) {
     return structuredClone(
       store.frequentVisitors
@@ -1366,6 +1426,10 @@ export const memoryStore: DataStore = {
 
   async registerVisitorEntry(input, now) {
     const shift = await demoShift(now);
+    // * Como use_visitor_pass(): un solo uso.
+    const pass = input.visitorPassId ? store.visitorPasses.find((p) => p.id === input.visitorPassId) : undefined;
+    if (input.visitorPassId && (!pass || !pendingPass(pass)))
+      throw new Error("Esa autorización no sirve para este ingreso.");
     const entry: VisitorEntry = {
       ...input,
       id: crypto.randomUUID(),
@@ -1373,6 +1437,15 @@ export const memoryStore: DataStore = {
       ...(shift && { entryConciergeId: shift.conciergeId }),
     };
     store.visitorEntries.push(entry);
+    if (pass) {
+      pass.usedAt = entry.enteredAt;
+      if (pass.skipCall && !entry.frequentVisitorId)
+        notifyPeople([pass.authorizedBy], {
+          kind: "pass-arrived",
+          visitorName: passName(pass),
+          unitLabel: unitLabelOf(entry.unitId) ?? entry.unitId,
+        });
+    }
     // * Como notify_frequent_arrived(): a los titulares de la casa.
     if (entry.frequentVisitorId)
       notifyPeople(
@@ -2327,6 +2400,7 @@ export function resetMemoryStore() {
   store.reservations = [];
   store.visitorEntries = [];
   store.frequentVisitors = [];
+  store.visitorPasses = [];
   store.frequentVisitorLimit = DEFAULT_FREQUENT_LIMIT;
   store.retention = defaultRetention();
   store.wall = emptyWall();

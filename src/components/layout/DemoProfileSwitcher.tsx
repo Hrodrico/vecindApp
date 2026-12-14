@@ -26,9 +26,14 @@ type Props = {
   themeToggle?: boolean;
   /** Cuenta de la caseta con el conserje de turno encendido: quién está de turno, como en el menú de la cuenta. */
   shift?: BoothShift;
+  /** Cierra el turno de la caseta. */
+  finishShiftAction?: () => Promise<void>;
 };
 
 const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
+
+const shiftLinkClass =
+  "mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline";
 
 /** Modo demo (sin login): elige con qué vivienda y perfil se navega la app. */
 export function DemoProfileSwitcher({
@@ -41,6 +46,7 @@ export function DemoProfileSwitcher({
   profileHref,
   themeToggle = false,
   shift,
+  finishShiftAction,
 }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
@@ -80,13 +86,20 @@ export function DemoProfileSwitcher({
             <p className="text-muted">
               {shift.name ? shift.endsLabel && `De turno hasta las ${shift.endsLabel}` : shift.unidentifiedText}
             </p>
-            <Link
-              href={shift.href}
-              onClick={() => details.current?.removeAttribute("open")}
-              className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              Ir al turno
-            </Link>
+            {/* * Como en el menú de la cuenta real; va en el formulario del panel, así que usa formAction. */}
+            {shift.name ? (
+              <button type="submit" formAction={finishShiftAction} className={shiftLinkClass}>
+                Terminar mi turno
+              </button>
+            ) : (
+              <Link
+                href={shift.href}
+                onClick={() => details.current?.removeAttribute("open")}
+                className={shiftLinkClass}
+              >
+                Identificarme
+              </Link>
+            )}
           </div>
         )}
         <p className="text-xs text-muted">Simula a un usuario mientras no existe el login.</p>

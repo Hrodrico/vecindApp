@@ -13,7 +13,8 @@ select results_eq(
     ('purge-old-parcels', '5 5 * * 0'),
     ('purge-old-parking-reservations', '30 4 * * 0'),
     ('purge-old-pets', '0 5 * * 0'),
-    ('purge-old-visitor-entries', '40 4 * * 0')$$,
+    ('purge-old-visitor-entries', '40 4 * * 0'),
+    ('purge-old-visitor-passes', '42 4 * * 0')$$,
   'cada tarea de borrado corre los domingos, una sola vez'
 );
 select is(

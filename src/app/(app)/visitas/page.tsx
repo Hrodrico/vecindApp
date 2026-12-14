@@ -9,15 +9,19 @@ import {
   getConciergeNames,
   getEnabledFeatures,
   getFrequentVisitors,
+  getPeople,
   getParkingReservations,
   getUnits,
   getVisitorEntries,
+  getVisitorPasses,
   getBoothTerm,
 } from "@/lib/data";
 import { frequentRelationLabels, frequentVisitorName } from "@/lib/frequent-visitors";
-import { startOfLocalDay } from "@/lib/datetime";
-import { ADMIN_HREF, FREQUENT_VISITORS_HREF, VISITOR_HISTORY_HREF } from "@/lib/navigation";
+import { localDate, startOfLocalDay } from "@/lib/datetime";
+import { ADMIN_HREF, FREQUENT_VISITORS_HREF, VISITOR_HISTORY_HREF, VISITOR_PASSES_HREF } from "@/lib/navigation";
+import { isUnitHolder } from "@/lib/residents";
 import { can } from "@/lib/roles";
+import { passStatus } from "@/lib/visitor-passes";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import {
   MAX_VISITOR_NOTE,
@@ -33,14 +37,18 @@ import { Container } from "@/components/layout/Container";
 import { VisitorEntryForm } from "@/components/visitors/VisitorEntryForm";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
-import { ChevronDownIcon, ChevronRightIcon, ClockIcon, FileTextIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronRightIcon, ClockIcon, FileTextIcon, QrIcon } from "@/components/ui/icons";
 import { PageTools } from "@/components/ui/PageTools";
+import { RefreshOnReturn } from "@/components/ui/RefreshOnReturn";
 import {
   extendVisitorStayAction,
+  findUnitVisitorsAction,
   findVisitorAction,
   registerVisitorAction,
   registerVisitorExitAction,
 } from "../actions";
+import { findVisitorPassAction } from "./autorizadas/actions";
+import { expectedPass } from "./autorizadas/view";
 import { reservationsFromFor, spotOptions, stayAlerts, unitLoads, visitorEntryItems } from "./view";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
@@ -93,7 +101,10 @@ async function VisitorsContent() {
     );
   }
 
-  if (can(resident.role, "visitors:manage")) return <StaffView now={now} />;
+  if (can(resident.role, "visitors:manage"))
+    return (
+      <StaffView now={now} authorizes={features.visitorsPass && Boolean(unit) && isUnitHolder(resident.relation)} />
+    );
   if (!unit) notFound();
 
   // * Vista del vecino: solo las visitas de su vivienda (en la base lo asegura RLS) y sin el RUT.
@@ -108,21 +119,25 @@ async function VisitorsContent() {
   const reservations = await getParkingReservations({ unitId: unit.id, from: reservationsFromFor(inside, now) });
   return (
     <>
-      {features.visitorsFrequent && (
-        <Link
-          href={FREQUENT_VISITORS_HREF}
-          className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
-        >
-          <span>
-            <span className="block font-semibold">Visitas frecuentes</span>
-            <span className="block text-sm text-muted">
-              {t(
+      {((features.visitorsPass && isUnitHolder(resident.relation)) || features.visitorsFrequent) && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {features.visitorsPass && isUnitHolder(resident.relation) && (
+            <AccessLink
+              href={VISITOR_PASSES_HREF}
+              title="Autorizar una visita"
+              detail={t("Envíale un QR a quien esperas y la conserjería no tendrá que pedirle todos sus datos.")}
+            />
+          )}
+          {features.visitorsFrequent && (
+            <AccessLink
+              href={FREQUENT_VISITORS_HREF}
+              title="Visitas frecuentes"
+              detail={t(
                 `Quién entra a ${unit.label} sin que la conserjería la anuncie (familia, trabajadora de casa particular).`,
               )}
-            </span>
-          </span>
-          <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-        </Link>
+            />
+          )}
+        </div>
       )}
       <section aria-labelledby="visitas-vivienda" className="space-y-3">
         <h2 id="visitas-vivienda" className="text-lg font-semibold">
@@ -142,7 +157,24 @@ async function VisitorsContent() {
   );
 }
 
-async function StaffView({ now }: { now: Date }) {
+/** Otra página del módulo, en una tarjeta que se toca entera. */
+function AccessLink({ href, title, detail }: { href: string; title: string; detail: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+    >
+      <span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{detail}</span>
+      </span>
+      <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+    </Link>
+  );
+}
+
+/** `authorizes`: el super administrador con vivienda también autoriza las visitas de su casa. */
+async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }) {
   const [inside, today, units, features] = await Promise.all([
     getVisitorEntries({ open: true }),
     getVisitorEntries({ from: startOfLocalDay(now, site.timeZone) }),
@@ -156,6 +188,15 @@ async function StaffView({ now }: { now: Date }) {
    * * tiene cada vivienda y el plazo de quienes siguen dentro (desde que entró el primero).
    */
   const reservations = await getParkingReservations({ from: reservationsFromFor(inside, now) });
+  // * Autorizadas para hoy que aún no llegan, por casa, con a quién llamar.
+  const day = localDate(now, site.timeZone);
+  const passes = features.visitorsPass
+    ? (await getVisitorPasses({ from: day, to: day })).filter((pass) => passStatus(pass, day) === "today")
+    : [];
+  const people = passes.length > 0 ? await getPeople() : [];
+  const expected = passes
+    .map((pass) => expectedPass(pass, units, people))
+    .toSorted((a, b) => a.unitLabel.localeCompare(b.unitLabel, "es", { numeric: true }));
   const left = today.filter((entry) => entry.exitedAt);
   const alerts = stayAlerts(inside, reservations, now);
   // * Conserje de turno: apagado, todo queda a nombre de Conserjería (lo registrado se conserva).
@@ -163,9 +204,11 @@ async function StaffView({ now }: { now: Date }) {
 
   return (
     <>
+      {features.visitorsPass && <RefreshOnReturn />}
       <PageTools
         label="Herramientas de visitas"
         items={[
+          ...(authorizes ? [{ href: VISITOR_PASSES_HREF, label: "Autorizar una visita", icon: <QrIcon /> }] : []),
           ...(features.visitorsFrequent
             ? [{ href: FREQUENT_VISITORS_HREF, label: "Libro de visitas frecuentes", icon: <FileTextIcon /> }]
             : []),
@@ -195,6 +238,8 @@ async function StaffView({ now }: { now: Date }) {
           idScan={features.visitorsIdScan}
           action={registerVisitorAction}
           findAction={findVisitorAction}
+          unitVisitorsAction={findUnitVisitorsAction}
+          passes={features.visitorsPass ? { expected, findAction: findVisitorPassAction } : undefined}
           phone={site.visitors.phone}
           frequentVisitors={frequent.map((visitor) => ({
             unitId: visitor.unitId,

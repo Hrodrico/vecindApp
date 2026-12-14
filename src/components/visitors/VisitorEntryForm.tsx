@@ -15,14 +15,19 @@ import {
   type VisitorFormFields,
   type VisitorPhoneMode,
 } from "@/lib/visitors";
+import { findVisitorPass, passMismatch } from "@/lib/visitor-passes";
+import { matchesSearch, normalizeSearch, searchWords } from "@/lib/search";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
 import { PlateField } from "@/components/ui/PlateField";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
+import { ExpectedVisits } from "./ExpectedVisits";
 import { IdScanner } from "./IdScanner";
+import { PassNotice, type ExpectedPass } from "./PassNotice";
 import { Alert } from "@/components/ui/Alert";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Option = { value: string; label: string };
 
@@ -66,6 +71,11 @@ export type KnownVisitor = {
   lastVisit: string;
 };
 
+/** Busca una visita autorizada para hoy: por el id de su QR, su documento o su patente. */
+export type PassQuery = { id: string } | { rut: string } | { foreignId: string } | { plate: string };
+/** Con un QR que no sirve, por qué; por documento o patente, null si no hay ninguna. */
+export type PassLookup = { ok: true; pass: ExpectedPass } | { ok: false; message: string } | null;
+
 type Props = {
   units: Option[];
   /**
@@ -90,7 +100,14 @@ type Props = {
   phone?: VisitorPhoneMode;
   /** Libro de visitas frecuentes (solo las aprobadas): avisa si quien llega entra sin anunciarse. */
   frequentVisitors?: FrequentEntryOption[];
+  /** Acceso previo (sección encendida): las esperadas hoy y cómo buscar una que se autorizó recién. */
+  passes?: { expected: ExpectedPass[]; findAction: (query: PassQuery) => Promise<PassLookup> };
+  /** Visitas anteriores de una vivienda, para encontrarlas por el nombre si la caseta se acuerda de ellas. */
+  unitVisitorsAction?: (unitId: string) => Promise<KnownVisitor[]>;
 };
+
+/** Visitas anteriores de la vivienda que se ofrecen al escribir un nombre. */
+const MAX_SUGGESTIONS = 4;
 
 const empty = (kind: string, parking: string): VisitorFormFields => ({
   unitId: "",
@@ -131,10 +148,16 @@ export function VisitorEntryForm({
   findAction,
   phone = "optional",
   frequentVisitors = [],
+  passes,
+  unitVisitorsAction,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const initial = empty(kinds[0]?.value ?? "", parkingOptions[0]?.value ?? "");
   const [known, setKnown] = useState<string>();
+  // * Autorización elegida (QR, lista, RUT o patente), por si lo que se escribe después no calza con ella.
+  const [chosenPass, setChosenPass] = useState<ExpectedPass>();
+  const [passError, setPassError] = useState<string>();
+  const [unitVisitors, setUnitVisitors] = useState<{ unitId: string; items: KnownVisitor[] }>();
   const context = {
     unitIds: units.map((u) => u.value),
     spots: spots.map((s) => ({ id: s.value, label: s.label })),
@@ -152,6 +175,9 @@ export function VisitorEntryForm({
   >(initial, check, state, {
     onSuccess: () => {
       setKnown(undefined);
+      setChosenPass(undefined);
+      setPassError(undefined);
+      setUnitVisitors(undefined);
       // * El ingreso recién registrado pasa a ser el último de esa visita.
       found.current.clear();
     },
@@ -218,6 +244,59 @@ export function VisitorEntryForm({
     [find, units, setValues, setErrors],
   );
 
+  /**
+   * Completa el formulario con una visita autorizada. Elegida en la lista o por su QR, sus datos reemplazan lo
+   * escrito; encontrada por su documento o patente, solo lo vacío: si la caseta ya anotó otra casa u otra patente,
+   * el aviso debe decir que no calza.
+   */
+  const applyPass = useCallback(
+    (pass: ExpectedPass, replace: boolean) => {
+      setChosenPass(pass);
+      setPassError(undefined);
+      if (replace) setKnown(undefined);
+      setValues((current) => {
+        const keep = (written: string, value: string) => (replace ? value : written || value);
+        const plate = keep(current.plate, pass.plate ? formatPlate(pass.plate) : "");
+        const fillsPlate = replace || !current.plate;
+        return {
+          ...current,
+          unitId: keep(current.unitId, pass.unitId),
+          kind: "visit",
+          unidentified: "",
+          description: "",
+          firstName: keep(current.firstName, pass.firstName),
+          lastName: keep(current.lastName, pass.lastName),
+          rut: pass.rut ? formatRut(pass.rut) : (pass.foreignId ?? ""),
+          foreignDocument: pass.foreignId ? "on" : "",
+          plate,
+          foreignPlate: fillsPlate ? (pass.plate && !normalizePlate(pass.plate) ? "on" : "") : current.foreignPlate,
+          // * Con vehículo, la caseta dice dónde queda; sin él, no hay patente que pedir.
+          parking: !plate ? "none" : fillsPlate && current.parking === "none" ? initial.parking : current.parking,
+        };
+      });
+      setErrors({});
+    },
+    [initial.parking, setValues, setErrors],
+  );
+  const choosePass = (pass: ExpectedPass) => applyPass(pass, true);
+
+  const findPassAction = passes?.findAction;
+  const findPass = useCallback(
+    async (query: PassQuery) => {
+      if (!findPassAction) return;
+      const byCode = "id" in query;
+      const found = await findPassAction(query).catch(() => null);
+      if (found?.ok) applyPass(found.pass, byCode);
+      else if (byCode) {
+        setChosenPass(undefined);
+        setPassError(found?.message ?? "No se pudo revisar ese QR. Inténtalo de nuevo o escribe los datos.");
+      }
+    },
+    [findPassAction, applyPass],
+  );
+  // * Estable (useCallback): el escáner reinicia la cámara si cambia.
+  const onPass = useCallback((id: string) => void findPass({ id }), [findPass]);
+
   // * Estable (useCallback): el escáner reinicia la cámara si cambia.
   const onScan = useCallback(
     ({ rut, firstName, lastName, source, document: scanned }: IdCardData) => {
@@ -225,6 +304,9 @@ export function VisitorEntryForm({
       setValues((current) => ({
         ...current,
         rut: formatRut(rut),
+        foreignDocument: "",
+        unidentified: "",
+        description: "",
         firstName: firstName ?? current.firstName,
         lastName: lastName ?? current.lastName,
       }));
@@ -247,8 +329,9 @@ export function VisitorEntryForm({
       // * Sin nombre, el cursor queda donde hay que escribirlo (una visita conocida lo completa igual).
       if (!firstName) requestAnimationFrame(() => document.getElementById("visitor-first-name")?.focus());
       lookup({ rut });
+      findPass({ rut });
     },
-    [lookup, setValues, setErrors],
+    [lookup, findPass, setValues, setErrors],
   );
 
   const submit = submitTo(formAction);
@@ -302,8 +385,63 @@ export function VisitorEntryForm({
     setErrors((current) => ({ ...current, unitId: undefined }));
   };
 
+  // * La autorización de quien está en el formulario o, si no hay, la elegida (para avisar que no calza).
+  const visitor = {
+    unitId: values.unitId,
+    ...(rutValue ? (foreign ? { foreignId: rutValue } : { rut: rutValue }) : {}),
+    plate: values.parking === "none" ? undefined : (plateValue ?? undefined),
+  };
+  const candidates = [...(chosenPass ? [chosenPass] : []), ...(passes?.expected ?? [])];
+  const pass = unidentified || !passes ? undefined : (findVisitorPass(candidates, visitor) ?? chosenPass);
+  const mismatch = pass ? passMismatch(pass, visitor) : null;
+
+  const scanner = (idScan || passes) && (
+    <IdScanner onScan={onScan} knownName={knownName} onPass={passes ? onPass : undefined} documents={idScan} />
+  );
+
+  /** "Pedro, el de la 14": la caseta se acuerda de la casa y el nombre, no del RUT. */
+  const typedName = searchWords(`${values.firstName} ${values.lastName}`);
+  const suggestions =
+    unitVisitors?.unitId === values.unitId && !values.rut && typedName.join("").length >= 2
+      ? unitVisitors.items
+          .filter((item) => matchesSearch(normalizeSearch(`${item.firstName} ${item.lastName}`), typedName))
+          .slice(0, MAX_SUGGESTIONS)
+      : [];
+  const loadUnitVisitors = async () => {
+    const { unitId } = values;
+    if (!unitVisitorsAction || !unitId || unitVisitors?.unitId === unitId) return;
+    const items = await unitVisitorsAction(unitId).catch(() => []);
+    setUnitVisitors({ unitId, items });
+  };
+  const applyKnown = (item: KnownVisitor) => {
+    setValues((current) => ({
+      ...current,
+      kind: item.kind,
+      firstName: item.firstName,
+      lastName: item.lastName,
+      rut: item.rut,
+      foreignDocument: item.foreignDocument ? "on" : "",
+      phone: current.phone || item.phone,
+      plate: current.plate || item.plate,
+    }));
+    setErrors((current) => ({ ...current, firstName: undefined, lastName: undefined, rut: undefined }));
+    setKnown(`Visita conocida (último ingreso: ${item.lastVisit}). Confirma su RUT antes de registrarla.`);
+  };
+
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
+      {/* * Con el QR de la visita, el escáner también llena la vivienda: va antes que todo. */}
+      {passes && (
+        <div className="space-y-3">
+          {scanner}
+          <ExpectedVisits passes={passes.expected} onChoose={choosePass} />
+          {/* * Una visita frecuente de esta casa entra sin llamar: su aviso, abajo, basta. */}
+          <div aria-live="polite" className="space-y-2 empty:hidden">
+            {passError && <Alert severity="warning">{passError}</Alert>}
+            {pass && !frequentHere && <PassNotice pass={pass} mismatch={mismatch} />}
+          </div>
+        </div>
+      )}
       <ComboboxField
         id="visitor-unit"
         name="unitId"
@@ -392,11 +530,7 @@ export function VisitorEntryForm({
         ) : (
           <>
             {/* * El escáner va antes de los campos que llena (nombre, apellido y RUT): es lo más rápido. */}
-            {idScan && !foreign && (
-              <div className="sm:col-span-2">
-                <IdScanner onScan={onScan} knownName={knownName} />
-              </div>
-            )}
+            {!passes && !foreign && scanner && <div className="sm:col-span-2">{scanner}</div>}
             <TextField
               id="visitor-first-name"
               name="firstName"
@@ -406,7 +540,10 @@ export function VisitorEntryForm({
               value={values.firstName}
               error={errors.firstName}
               clearLabel="Borrar el nombre"
-              onChange={(e) => change("firstName", nameInput(e.target.value))}
+              onChange={(e) => {
+                change("firstName", nameInput(e.target.value));
+                loadUnitVisitors();
+              }}
               onBlur={() => validate("firstName")}
             />
             <TextField
@@ -421,6 +558,26 @@ export function VisitorEntryForm({
               onChange={(e) => change("lastName", nameInput(e.target.value))}
               onBlur={() => validate("lastName")}
             />
+            {suggestions.length > 0 && (
+              <div className="sm:col-span-2">
+                <p id="visitor-suggestions" className="mb-1 text-sm text-muted">
+                  Ya vinieron a {unitLabel}:
+                </p>
+                <ul aria-labelledby="visitor-suggestions" className="flex flex-wrap gap-2">
+                  {suggestions.map((item) => (
+                    <li key={item.rut}>
+                      <button
+                        type="button"
+                        onClick={() => applyKnown(item)}
+                        className={`${buttonClass("secondary", "sm")} bg-background`}
+                      >
+                        {[`${item.firstName} ${item.lastName}`, item.plate].filter(Boolean).join(" · ")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div>
               {/* * Un mismo campo: RUT o, si es extranjera sin RUT chileno, su pasaporte o documento. */}
               <RutField
@@ -437,7 +594,11 @@ export function VisitorEntryForm({
                 value={values.rut}
                 error={errors.rut}
                 foreign={foreign}
-                onValueChange={(value) => change("rut", value)}
+                onValueChange={(value) => {
+                  change("rut", value);
+                  // * Borrarlo es empezar con otra visita: la autorización anterior ya no viene al caso.
+                  if (!value) setChosenPass(undefined);
+                }}
                 onBlur={() => {
                   validate("rut");
                   if (foreign) {
@@ -446,6 +607,7 @@ export function VisitorEntryForm({
                     setValues((current) => ({ ...current, rut: foreignId }));
                     suggestFrequentUnit({ foreignId });
                     if (!values.firstName) lookup({ foreignId });
+                    if (chosenPass?.foreignId !== foreignId) findPass({ foreignId });
                     return;
                   }
                   const rut = normalizeRut(values.rut);
@@ -453,6 +615,7 @@ export function VisitorEntryForm({
                   setValues((current) => ({ ...current, rut: formatRut(rut) }));
                   suggestFrequentUnit({ rut });
                   if (!values.firstName) lookup({ rut });
+                  if (chosenPass?.rut !== rut) findPass({ rut });
                 }}
               />
               <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
@@ -533,6 +696,7 @@ export function VisitorEntryForm({
                 if (!plate) return;
                 setValues((current) => ({ ...current, plate: formatPlate(plate) }));
                 if (!values.firstName && !unidentified) lookup({ plate });
+                if (!values.rut && !chosenPass && !unidentified) findPass({ plate });
               }}
             />
             <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
@@ -591,7 +755,9 @@ export function VisitorEntryForm({
             Visita frecuente de {labelOf(frequentHere.unitId)} ({frequentHere.label}): entra sin anunciarse.
           </Alert>
         ) : (
-          frequentMatches.length > 0 && (
+          frequentMatches.length > 0 &&
+          // * Autorizada para esta casa: lo que hay que hacer ya lo dice su aviso.
+          !(pass && !mismatch) && (
             <Alert severity="warning" data-frequent="other">
               Es visita frecuente de{" "}
               {[...new Set(frequentMatches.map((visitor) => labelOf(visitor.unitId)))].join(", ")}
