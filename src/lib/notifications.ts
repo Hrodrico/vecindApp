@@ -258,12 +258,13 @@ export function workPermitRequestedEmail(data: {
   ];
   return {
     subject,
-    text: [...lines, `Ya rige y no tienes que aprobarlo. Si hace falta, anúlalo o extiéndelo en ${data.url}`].join(
-      "\n\n",
-    ),
+    text: [
+      ...lines,
+      `El permiso ya rige: la vivienda declaró que la obra está autorizada. Si no es así, anúlalo en ${data.url}`,
+    ].join("\n\n"),
     html: layout(data.communityName, escapeHtml(subject), [
       ...lines.map(escapeHtml),
-      `Ya rige y no tienes que aprobarlo. Si hace falta, puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">anularlo o extenderlo en la app</a>.`,
+      `El permiso ya rige: la vivienda declaró que la obra está autorizada. Si no es así, puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">anularlo en la app</a>.`,
     ]),
   };
 }

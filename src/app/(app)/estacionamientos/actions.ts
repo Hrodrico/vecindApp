@@ -73,9 +73,19 @@ export async function createWorkPermitAction(
   if (!enabled || !(await getEnabledFeatures()).parkingWorkPermit)
     return error("Los permisos por obra están desactivados por la administración.");
   const fields = Object.fromEntries(
-    (["unitId", "description", "startsOn", "endsOn", "schedule", "plate", "foreignPlate", "spotId"] as const).map(
-      (name) => [name, String(formData.get(name) ?? "")],
-    ),
+    (
+      [
+        "unitId",
+        "description",
+        "startsOn",
+        "endsOn",
+        "schedule",
+        "plate",
+        "foreignPlate",
+        "spotId",
+        "authorized",
+      ] as const
+    ).map((name) => [name, String(formData.get(name) ?? "")]),
   ) as WorkPermitFields;
   const ownUnit = isHolder && fields.unitId === unit?.id;
   if (!ownUnit && !isAdministration)
@@ -96,6 +106,7 @@ export async function createWorkPermitAction(
     busy: await getBusySlots(now),
     now,
     timeZone: site.timeZone,
+    needsAuthorization: !isAdministration,
   });
   if (!parsed.ok) return { ...error("Revisa los campos marcados."), fieldErrors: parsed.fieldErrors };
 

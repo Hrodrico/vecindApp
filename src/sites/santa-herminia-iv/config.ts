@@ -139,7 +139,7 @@ export const config: SiteConfig = {
         icon: "works",
         title: "Excepción por obra",
         message:
-          "Si una obra en tu casa no te deja usar tu estacionamiento, registra un permiso por obra más abajo en esta página.",
+          "Si una obra ya autorizada por la administración no te deja usar tu estacionamiento, registra un permiso más abajo en esta página.",
       },
       {
         id: "fine",
@@ -160,13 +160,14 @@ export const config: SiteConfig = {
     ],
     // * Reglamento interno (artículos 15, 17, 18 y 22) y de copropiedad (artículo 12, G).
     workRules: {
-      title: "Antes de empezar, envía tu obra a la administración",
+      title: "Primero pide la autorización de tu obra",
       message:
-        "Escríbele con los datos técnicos: qué vas a hacer, medidas, materiales y el plano o proyecto. El comité puede aprobarla, pedir cambios o rechazarla. Este permiso es solo para estacionar: no autoriza la obra.",
+        "Escribe a la administración con los datos técnicos: qué vas a hacer, medidas, materiales y el plano o proyecto. La administración revisa que cumpla el reglamento y puede aprobarla, pedirte cambios o rechazarla. Registra el estacionamiento solo cuando te responda que está aprobada.",
       points: [
         "Trabajos con ruido: lunes a viernes de 8:30 a 18:00 y sábado de 9:00 a 14:00. Domingos y festivos, no se permiten.",
         "Escombros: retíralos a más tardar 3 días después de terminar.",
         "Pavimento del estacionamiento: solo adoquín, hormigón estampado o pastelones de hormigón con gravilla.",
+        "Lo que el reglamento no menciona, ej: una ventana nueva, su material o un cortafuego, lo decide el comité y puede exigirlo.",
       ],
     },
   },

@@ -187,6 +187,7 @@ export type ParkingNotice = {
 /** Lo que el reglamento pide a quien hace una obra en su casa; se muestra junto al permiso por obra. */
 export type WorkRules = {
   title: string;
+  /** Qué enviar y a quién para que la autoricen. */
   message: string;
   /** Normas que debe cumplir, ej: el horario de los trabajos con ruido. */
   points: string[];

@@ -112,6 +112,7 @@ export function permitDaysLabel({ startsOn, endsOn }: Days, today: string, local
 }
 
 export const permitMessages = {
+  unauthorized: "Primero pide la autorización de la obra a la administración.",
   active: "La vivienda ya tiene un permiso por obra vigente.",
   pause: `Tu último permiso terminó hace menos de ${PERMIT_PAUSE_DAYS} días. Pídele otro a la administración.`,
   full: `Ya hay ${MAX_PERMITS} permisos por obra en esas fechas. Elige otras o habla con la administración.`,
@@ -151,6 +152,8 @@ export type WorkPermitFields = {
   /** "on" si la patente es extranjera. */
   foreignPlate: string;
   spotId: string;
+  /** "on" si el vecino declara que su obra ya está autorizada. */
+  authorized: string;
 };
 
 export type WorkPermitField = keyof WorkPermitFields;
@@ -164,14 +167,17 @@ type Context = {
   busy: BusySlot[];
   now: Date;
   timeZone: string;
+  /** La vivienda declara que su obra ya está autorizada; la administración no, porque es quien la autoriza. */
+  needsAuthorization: boolean;
 };
 
 /** Valida y normaliza el formulario: el mismo en el navegador y en el servidor. */
 export function parseWorkPermit(
   fields: WorkPermitFields,
-  { startDays, spots, busy, now, timeZone }: Context,
+  { startDays, spots, busy, now, timeZone, needsAuthorization }: Context,
 ): { ok: true; input: WorkPermitInput } | { ok: false; fieldErrors: WorkPermitErrors } {
   const fieldErrors: WorkPermitErrors = {};
+  if (needsAuthorization && fields.authorized !== "on") fieldErrors.authorized = permitMessages.unauthorized;
   if (!fields.unitId) fieldErrors.unitId = REQUIRED_MESSAGE;
 
   const description = requiredText("obra", MAX_PERMIT_DESCRIPTION).safeParse(fields.description);

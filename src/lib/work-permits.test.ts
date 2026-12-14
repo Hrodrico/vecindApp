@@ -94,7 +94,7 @@ describe("permitLimit", () => {
 });
 
 describe("parseWorkPermit", () => {
-  const context = { startDays: permitStartDays(today), spots, busy: [], now, timeZone };
+  const context = { startDays: permitStartDays(today), spots, busy: [], now, timeZone, needsAuthorization: true };
   const fields: WorkPermitFields = {
     unitId: "casa-1",
     description: " Cambio de piso ",
@@ -104,7 +104,17 @@ describe("parseWorkPermit", () => {
     plate: "bbcc-12",
     foreignPlate: "",
     spotId: "1",
+    authorized: "on",
   };
+
+  it("la vivienda declara que su obra está autorizada; a la administración no se le pide", () => {
+    const undeclared = { ...fields, authorized: "" };
+    expect(parseWorkPermit(undeclared, context)).toEqual({
+      ok: false,
+      fieldErrors: { authorized: permitMessages.unauthorized },
+    });
+    expect(parseWorkPermit(undeclared, { ...context, needsAuthorization: false }).ok).toBe(true);
+  });
 
   it("normaliza lo escrito", () => {
     expect(parseWorkPermit(fields, context)).toEqual({

@@ -16,7 +16,7 @@ import {
 import type { ActionResult } from "@/components/ui/action-result";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ComboboxField } from "@/components/ui/ComboboxField";
-import { SelectField, TextField } from "@/components/ui/FormField";
+import { FieldError, SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { PlateField } from "@/components/ui/PlateField";
 import { useResultAction } from "@/components/ui/useNotifyResult";
@@ -66,6 +66,8 @@ export function WorkPermitForm({
   timeZone,
   submitLabel,
 }: Props) {
+  // * La administración es quien autoriza la obra: solo a la vivienda se le pide declararlo.
+  const needsAuthorization = "id" in unit;
   const now = new Date(nowIso);
   const today = localDate(now, timeZone);
   // * Al registrarlo, el formulario del vecino desaparece: el aviso sale al responder la acción.
@@ -83,9 +85,10 @@ export function WorkPermitForm({
       plate: defaultPlate,
       foreignPlate: "",
       spotId: "",
+      authorized: "",
     },
     (next) => {
-      const parsed = parseWorkPermit(next, { startDays, spots, busy, now, timeZone });
+      const parsed = parseWorkPermit(next, { startDays, spots, busy, now, timeZone, needsAuthorization });
       return parsed.ok ? {} : parsed.fieldErrors;
     },
     state,
@@ -105,6 +108,23 @@ export function WorkPermitForm({
 
   return (
     <form onSubmit={submitTo(formAction)} noValidate className="space-y-5">
+      {needsAuthorization && (
+        <div>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 font-semibold">
+            <input
+              type="checkbox"
+              name="authorized"
+              checked={values.authorized === "on"}
+              onChange={(event) => change("authorized", event.target.checked ? "on" : "")}
+              aria-invalid={Boolean(errors.authorized)}
+              aria-describedby={errors.authorized ? "permit-authorized-error" : undefined}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+            />
+            La administración ya me autorizó la obra por correo
+          </label>
+          {errors.authorized && <FieldError id="permit-authorized-error">{errors.authorized}</FieldError>}
+        </div>
+      )}
       {"options" in unit && (
         <ComboboxField
           id="permit-unit"
@@ -132,7 +152,7 @@ export function WorkPermitForm({
         onChange={(event) => change("description", event.target.value)}
         onBlur={() => validate("description")}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
           id="permit-starts"
           name="startsOn"

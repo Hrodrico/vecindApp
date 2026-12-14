@@ -7,15 +7,17 @@ type Props = {
   email?: string | null;
   /** Asunto del correo, ej: "Obra en Casa 12". */
   subject: string;
+  /** El permiso ya está registrado: quedan solo las normas que debe cumplir mientras dura la obra. */
+  registered?: boolean;
 };
 
 /** Lo que el reglamento pide antes de una obra: a quién enviar los datos técnicos y las normas que debe cumplir. */
-export function WorkRulesNotice({ rules, email, subject }: Props) {
+export function WorkRulesNotice({ rules, email, subject, registered = false }: Props) {
   return (
-    <Alert severity="info">
-      <p className="font-semibold">{rules.title}</p>
-      <p className="mt-0.5">{rules.message}</p>
-      {email && (
+    <Alert severity={registered ? "info" : "warning"}>
+      <p className="font-semibold">{registered ? "Durante la obra" : rules.title}</p>
+      {!registered && <p className="mt-0.5">{rules.message}</p>}
+      {!registered && email && (
         <p className="mt-1">
           Correo:{" "}
           <a

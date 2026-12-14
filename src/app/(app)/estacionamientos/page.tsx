@@ -207,7 +207,8 @@ async function WorkPermitSection({
     <WorkRulesNotice
       rules={workRules}
       email={await getAdministrationContactEmail()}
-      subject={`Obra en ${unit.label}`}
+      subject={`Autorización de obra en ${unit.label}`}
+      registered={Boolean(active)}
     />
   );
   if (active)
@@ -235,9 +236,9 @@ async function WorkPermitSection({
   return (
     <AddDisclosure id="permiso-obra" label="¿Tienes una obra en tu casa?">
       <p className="max-w-prose text-sm text-muted">
-        Si la obra no te deja usar tu estacionamiento, registra uno de visitas hasta por 2 semanas. Rige de inmediato y
-        cuenta como una de tus {site.parking.rules.maxActivePerUnit} reservas. Al terminar, pasan {PERMIT_PAUSE_DAYS}{" "}
-        días antes de poder registrar otro; si la obra se alarga, la administración puede extenderlo.
+        Si la obra no te deja usar tu estacionamiento, registra uno de visitas hasta por 2 semanas. Cuenta como una de
+        tus {site.parking.rules.maxActivePerUnit} reservas. Al terminar, pasan {PERMIT_PAUSE_DAYS} días antes de poder
+        registrar otro; si la obra se alarga, la administración puede extenderlo.
       </p>
       {rulesNotice}
       {!startDays.length && pauseEnd ? (

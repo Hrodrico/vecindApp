@@ -15,6 +15,13 @@ describe("WorkRulesNotice", () => {
     );
   });
 
+  it("con el permiso registrado, deja solo las normas", () => {
+    render(<WorkRulesNotice rules={rules} email="adm@example.com" subject="Obra en Casa 1" registered />);
+    expect(screen.getByRole("listitem")).toBeVisible();
+    expect(screen.queryByText("Envía los datos técnicos.")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("sin correo en el directorio, no muestra el enlace", () => {
     render(<WorkRulesNotice rules={rules} email={null} subject="Obra en Casa 1" />);
     expect(screen.queryByRole("link")).toBeNull();

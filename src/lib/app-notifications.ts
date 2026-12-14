@@ -140,7 +140,7 @@ export function notificationView(notification: NotificationData, context: Notifi
     case "work-permit-requested":
       return {
         title: `${notification.unitLabel} registró un permiso por obra`,
-        body: `${context.spotLabel(notification.spotId)}, ${permitDays(notification, context)}. Ya rige: no tienes que aprobarlo.`,
+        body: `${context.spotLabel(notification.spotId)}, ${permitDays(notification, context)}. Declaró que la obra está autorizada; si no es así, anúlalo.`,
         href: hrefs.parkingOccupancy,
       };
     case "work-permit-granted":
