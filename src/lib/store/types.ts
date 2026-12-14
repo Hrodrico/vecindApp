@@ -500,7 +500,7 @@ export type DataStore = {
   startConciergeShift(conciergeId: string, pin: string): Promise<ConciergeShiftResult>;
   /** Un reemplazo que no está en la lista: queda pendiente, trabaja de inmediato y avisa a la gestión. */
   registerConciergeReplacement(input: ConciergeInput, pin: string): Promise<ConciergeShiftResult>;
-  /** "Cambiar de conserje": cierra el turno de este equipo. */
+  /** "Terminar mi turno": cierra el turno de este equipo. */
   endConciergeShift(): Promise<void>;
   /** Nombres de los conserjes (id → nombre), para la gestión y conserjería; vacío para el resto. */
   getConciergeNames(): Promise<Record<string, string>>;

@@ -217,6 +217,7 @@ async function DemoSwitcher() {
       profileHref={PROFILE_HREF}
       themeToggle={Boolean(site.themeDark)}
       shift={shift}
+      finishShiftAction={finishShiftAction}
     />
   );
 }

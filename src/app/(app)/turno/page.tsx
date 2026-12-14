@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
@@ -12,20 +12,18 @@ import {
 } from "@/lib/data";
 import { boothText } from "@/lib/booth-terms";
 import { CONCIERGE_LAST_COOKIE } from "@/lib/concierges";
-import { formatMoment, localTime } from "@/lib/datetime";
+import { formatMoment } from "@/lib/datetime";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ConciergeForm } from "@/components/concierge/ConciergeForm";
 import { ShiftStartForm, type RosterItem } from "@/components/concierge/ShiftStartForm";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { ActionForm } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BadgeIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
 import { BoothText } from "../booth-text";
-import { endShiftAction, registerReplacementAction, skipShiftAction, startShiftAction } from "./actions";
-import { buttonClass } from "@/components/ui/button-styles";
+import { registerReplacementAction, skipShiftAction, startShiftAction } from "./actions";
 
 // * Título neutro: la página es estática y el nombre (conserje o guardia) se lee por petición.
 export const metadata: Metadata = {
@@ -34,7 +32,7 @@ export const metadata: Metadata = {
 
 /**
  * Turno de la caseta: quien empieza su turno elige su nombre y escribe su PIN; lo que registre la cuenta de
- * conserjería queda con su nombre hasta el próximo cambio de turno o hasta "Cambiar de conserje". Es una pantalla
+ * conserjería queda con su nombre hasta el próximo cambio de turno o hasta "Terminar mi turno". Es una pantalla
  * enfocada, sin menú (ver FOCUS_PATHS en el layout), como el ingreso de una caja: una sola tarea y una salida clara.
  */
 export default function ShiftPage() {
@@ -88,45 +86,8 @@ async function ShiftContent() {
     cookies(),
   ]);
 
-  if (shift)
-    return (
-      <div className="space-y-4">
-        <section aria-labelledby="de-turno" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
-          <h2 id="de-turno" className="text-lg font-semibold">
-            De turno
-          </h2>
-          <div className="flex items-center gap-3">
-            <BadgeIcon className="h-8 w-8 shrink-0 text-primary" />
-            <div>
-              <p className="text-xl font-bold">{shift.name}</p>
-              <p className="text-sm text-muted">
-                Hasta las {localTime(new Date(shift.endsAt), site.timeZone)}, el próximo cambio de turno.
-              </p>
-            </div>
-          </div>
-          {shift.pending && (
-            <Alert severity="info">
-              Te registraste como reemplazo: la administración debe aprobarte. Mientras tanto, trabajas igual.
-            </Alert>
-          )}
-          {/**
-           * * Las dos salidas de la pantalla, juntas y como botones: seguir trabajando (lo habitual, el principal) o
-           * * dejar el equipo a otro conserje. En celular, una bajo la otra y a todo el ancho.
-           */}
-          <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-end">
-            <ButtonLink href="/" className="min-h-11 py-0">
-              Ir al inicio
-              <ChevronRightIcon className="h-4 w-4" />
-            </ButtonLink>
-            <ActionForm action={endShiftAction}>
-              <button type="submit" className={`${buttonClass("secondary", "sm")} w-full sm:w-auto`}>
-                {t("Cambiar de conserje")}
-              </button>
-            </ActionForm>
-          </div>
-        </section>
-      </div>
-    );
+  // * Con el turno abierto no hay nada que hacer aquí: quién está y "Terminar mi turno" van en el menú de la cuenta.
+  if (shift) redirect("/");
 
   const items: RosterItem[] = roster.map((item) => ({
     id: item.id,
@@ -152,7 +113,7 @@ async function ShiftContent() {
             </h2>
             <p className="mt-1 text-sm text-muted">
               {t(
-                "Tu turno se cerró a la hora del cambio. Escribe tu PIN y sigue; cuando llegue el relevo, toca “Cambiar de conserje”.",
+                "Tu turno se cerró a la hora del cambio. Escribe tu PIN y sigue; cuando llegue el relevo, toca “Terminar mi turno” en tu menú, arriba.",
               )}
             </p>
           </div>

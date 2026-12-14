@@ -46,25 +46,22 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await page.getByRole("main").getByRole("link", { name: "Identificarme" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Turno de conserjería" })).toBeVisible();
 
-  // * Si quedó un turno abierto de un reintento, se cierra primero.
-  const change = page.getByRole("button", { name: "Cambiar de conserje" });
-  if (await change.isVisible()) await change.click();
-
   await page.getByRole("radio", { name }).check();
   await page.getByLabel("PIN", { exact: true }).fill(PIN);
   await page.getByRole("button", { name: "Empezar turno", exact: true }).click();
   await expect(notification(page, "Turno iniciado")).toBeVisible();
-  // * El botón de la cuenta dice quién está de turno; la pantalla del turno ofrece seguir o cambiar de conserje.
-  await expect(page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`))).toBeVisible();
+  // * El botón de la cuenta dice quién está de turno y ahí mismo se termina.
+  const account = page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`));
+  await expect(account).toBeVisible();
   await expect(page.getByText("Nadie se identificó en la caseta.")).toHaveCount(0);
 
-  // * De vuelta en el turno: seguir trabajando o dejar el equipo a otro conserje.
+  // * Con el turno abierto, la pantalla del turno no tiene nada que ofrecer: lleva al inicio.
   await page.goto("/turno");
-  await page.getByRole("link", { name: "Ir al inicio" }).click();
   await expect(page).not.toHaveURL(/\/turno$/);
-  await page.goto("/turno");
-  await page.getByRole("button", { name: "Cambiar de conserje" }).click();
-  await expect(notification(page, "Turno cerrado: elige quién sigue")).toBeVisible();
+  await account.click();
+  await page.getByRole("button", { name: "Terminar mi turno" }).click();
+  await expect(notification(page, "Turno terminado")).toBeVisible();
+  await expect(page).toHaveURL(/\/turno$/);
   await expect(page.getByRole("button", { name: "Empezar turno", exact: true })).toBeVisible();
 });
 
@@ -83,9 +80,6 @@ test(
 
     await actAs(page, { role: "concierge" });
     await page.goto("/turno");
-    const change = page.getByRole("button", { name: "Cambiar de conserje" });
-    if (await change.isVisible()) await change.click();
-
     const form = page.getByRole("region", { name: "¿No estás en la lista?" });
     await form.getByText("¿No estás en la lista?").click();
     await form.getByLabel("RUT").fill(rut);

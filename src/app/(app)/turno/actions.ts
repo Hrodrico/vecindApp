@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   endConciergeShift,
@@ -26,7 +25,6 @@ import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { site } from "@/lib/site";
 import { setFlash } from "@/lib/flash";
 import { getNow, getSession } from "@/lib/session";
-import type { ActionResult } from "@/components/ui/action-result";
 import type { ConciergeFormState } from "@/components/concierge/types";
 
 /**
@@ -54,7 +52,11 @@ const boothCookie = (maxAge: number) =>
  * Guarda el turno en este equipo y vuelve al inicio (el header muestra quién está de turno). Con `conciergeId`,
  * recuerda quién trabajó aquí: si su turno se cierra por la hora y el relevo se atrasa, sigue con solo su PIN.
  */
-async function openShift(result: ConciergeShiftResult, conciergeId?: string): Promise<ConciergeFormState> {
+async function openShift(
+  result: ConciergeShiftResult,
+  conciergeId?: string,
+  message = "Turno iniciado",
+): Promise<ConciergeFormState> {
   if (!result.ok) return { status: "error", message: result.message };
   const jar = await cookies();
   jar.delete(CONCIERGE_SHIFT_SKIP_COOKIE);
@@ -63,7 +65,7 @@ async function openShift(result: ConciergeShiftResult, conciergeId?: string): Pr
   if (conciergeId) jar.set(CONCIERGE_LAST_COOKIE, conciergeId, boothCookie(24 * 60 * 60));
   else jar.delete(CONCIERGE_LAST_COOKIE);
   // * Sin el nombre: el aviso va en una cookie que lee el navegador (ver lib/flash.ts).
-  await setFlash("Turno iniciado");
+  await setFlash(message);
   redirect("/");
 }
 
@@ -96,7 +98,11 @@ export async function registerReplacementAction(
   const invalid = pinError(pin, pinLength);
   if (invalid) return { status: "error", message: invalid, fieldErrors: { pin: invalid } };
   if (field(formData, "pinRepeat") !== pin) return { status: "error", message: "Los PIN no coinciden." };
-  return openShift(await registerConciergeReplacement(parsed.input, pin));
+  return openShift(
+    await registerConciergeReplacement(parsed.input, pin),
+    undefined,
+    "Turno iniciado: falta que la administración te apruebe",
+  );
 }
 
 /** Cierra el turno de este equipo: quien se va entrega la caseta y no queda para "Sigo yo". */
@@ -105,15 +111,6 @@ async function closeShift() {
   const jar = await cookies();
   jar.delete(CONCIERGE_SHIFT_COOKIE);
   jar.delete(CONCIERGE_LAST_COOKIE);
-}
-
-/** "Cambiar de conserje": cierra el turno de este equipo para que quien llega se identifique. */
-export async function endShiftAction(): Promise<ActionResult> {
-  const { resident } = await getSession();
-  if (resident.role !== "concierge") return notBooth();
-  await closeShift();
-  refresh();
-  return { status: "success", message: "Turno cerrado: elige quién sigue" };
 }
 
 /** "Terminar mi turno", desde el menú de la cuenta: cierra el turno y deja la pantalla lista para el siguiente. */
