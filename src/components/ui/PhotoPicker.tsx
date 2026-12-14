@@ -13,16 +13,31 @@ type Props = {
   disabled?: boolean;
   /** Texto del botón para elegir fotos. */
   label?: string;
+  /** Con él, el mismo botón acepta también un PDF (ej: un comunicado), que se entrega aparte de las fotos. */
+  onPdf?: (file: File) => void;
 };
 
+const isPdfFile = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
 /** Elige fotos del celular con vista previa local; no sube nada (eso lo hace quien lo usa). */
-export function PhotoPicker({ files, onChange, max, onOverflow, disabled = false, label = "Agregar fotos" }: Props) {
+export function PhotoPicker({
+  files,
+  onChange,
+  max,
+  onOverflow,
+  disabled = false,
+  label = "Agregar fotos",
+  onPdf,
+}: Props) {
   // * Vistas previas locales; se liberan al cambiar la selección.
   const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
   useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
-    const chosen = [...(event.target.files ?? [])].filter((file) => file.type.startsWith("image/"));
+    const all = [...(event.target.files ?? [])];
+    const chosen = all.filter((file) => file.type.startsWith("image/"));
+    const pdf = all.find(isPdfFile);
+    if (pdf) onPdf?.(pdf);
     if (files.length + chosen.length > max) onOverflow();
     onChange([...files, ...chosen].slice(0, max));
     event.target.value = "";
@@ -50,12 +65,19 @@ export function PhotoPicker({ files, onChange, max, onOverflow, disabled = false
           ))}
         </ul>
       )}
-      {files.length < max && (
+      {(files.length < max || onPdf) && (
         // * Recuadro punteado con el ícono, como "+ Agregar…": un botón chico pasaba inadvertido.
         <label className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-semibold transition-colors duration-200 hover:border-accent hover:bg-accent/15 has-focus-visible:outline-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-50">
           <WallIcon className="h-5 w-5 shrink-0 text-primary" />
           {label}
-          <input type="file" accept="image/*" multiple onChange={pick} disabled={disabled} className="sr-only" />
+          <input
+            type="file"
+            accept={onPdf ? "image/*,application/pdf" : "image/*"}
+            multiple
+            onChange={pick}
+            disabled={disabled}
+            className="sr-only"
+          />
         </label>
       )}
     </div>

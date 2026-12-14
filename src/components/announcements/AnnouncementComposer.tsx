@@ -104,7 +104,7 @@ export function AnnouncementComposer({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [pdf, setPdf] = useState<File | null>(null);
-  const [documentError, setDocumentError] = useState<string>();
+  const [pdfError, setPdfError] = useState<string>();
   const [status, setStatus] = useState<Status>({ status: "idle" });
   const working = status.status === "working";
   const push = canPush && (ownPush ?? defaultPush(kind));
@@ -144,6 +144,7 @@ export function AnnouncementComposer({
     setErrors({});
     // * El documento es de los comunicados: no se envía uno que ya no se ve.
     if (next !== "notice") setPdf(null);
+    setPdfError(undefined);
   }
 
   function applyPhrase(phrase: AnnouncementPhrase) {
@@ -165,12 +166,10 @@ export function AnnouncementComposer({
     setErrors({ ...errors, eventOn: undefined, visibleUntil: undefined });
   }
 
-  function pickDocument(file: File | undefined) {
-    setDocumentError(undefined);
-    if (!file) return;
-    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return setDocumentError("Elige un archivo PDF.");
+  function pickDocument(file: File) {
+    setPdfError(undefined);
     if (file.size > rules.maxDocumentBytes)
-      return setDocumentError(
+      return setPdfError(
         `El PDF pesa ${documentSize(file.size)} y el máximo es ${documentSize(rules.maxDocumentBytes)}.`,
       );
     setPdf(file);
@@ -335,9 +334,11 @@ export function AnnouncementComposer({
 
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-semibold">
-          Fotos{" "}
+          {kind === "notice" ? "Imágenes o PDF" : "Fotos"}{" "}
           <span className="font-normal text-muted">
-            (opcional; {files.length} de {rules.maxPhotos})
+            {kind === "notice"
+              ? `(opcional; hasta ${rules.maxPhotos} imágenes y un PDF)`
+              : `(opcional; ${files.length} de ${rules.maxPhotos})`}
           </span>
         </legend>
         {kind === "lost_found" && (
@@ -350,50 +351,34 @@ export function AnnouncementComposer({
           files={files}
           onChange={setFiles}
           max={rules.maxPhotos}
-          onOverflow={() => setStatus({ status: "error", message: `Puedes subir hasta ${rules.maxPhotos} fotos.` })}
+          onOverflow={() =>
+            setStatus({
+              status: "error",
+              message: `Puedes subir hasta ${rules.maxPhotos} ${kind === "notice" ? "imágenes" : "fotos"}.`,
+            })
+          }
+          label={kind !== "notice" ? "Agregar fotos" : pdf ? "Agregar imágenes" : "Agregar imagen o PDF"}
+          onPdf={kind === "notice" && !pdf ? pickDocument : undefined}
           disabled={working}
         />
+        {pdf && (
+          <p className="flex min-h-14 items-center gap-3 rounded-2xl border border-border pr-1.5 pl-4 text-sm">
+            <FileTextIcon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1 truncate font-semibold">{pdf.name}</span>
+            <span className="shrink-0 text-muted">{documentSize(pdf.size)}</span>
+            <button
+              type="button"
+              onClick={() => setPdf(null)}
+              disabled={working}
+              aria-label="Quitar el PDF"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-foreground"
+            >
+              <CloseIcon className="h-4 w-4" />
+            </button>
+          </p>
+        )}
+        {pdfError && <FieldError>{pdfError}</FieldError>}
       </fieldset>
-
-      {kind === "notice" && (
-        <fieldset>
-          <legend className="mb-1 text-sm font-semibold">
-            Documento <span className="font-normal text-muted">(opcional; un PDF)</span>
-          </legend>
-          {pdf ? (
-            <p className="flex min-h-14 items-center gap-3 rounded-2xl border border-border pr-1.5 pl-4 text-sm">
-              <FileTextIcon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
-              <span className="min-w-0 flex-1 truncate font-semibold">{pdf.name}</span>
-              <span className="shrink-0 text-muted">{documentSize(pdf.size)}</span>
-              <button
-                type="button"
-                onClick={() => setPdf(null)}
-                disabled={working}
-                aria-label="Quitar el documento"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-foreground"
-              >
-                <CloseIcon className="h-4 w-4" />
-              </button>
-            </p>
-          ) : (
-            <label className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-semibold transition-colors duration-200 hover:border-accent hover:bg-accent/15 has-focus-visible:outline-2 has-focus-visible:outline-primary">
-              <FileTextIcon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
-              Agregar un PDF
-              <input
-                type="file"
-                accept="application/pdf"
-                disabled={working}
-                onChange={(event) => {
-                  pickDocument(event.target.files?.[0]);
-                  event.target.value = "";
-                }}
-                className="sr-only"
-              />
-            </label>
-          )}
-          {documentError && <FieldError>{documentError}</FieldError>}
-        </fieldset>
-      )}
 
       <details
         open={optionsOpen}

@@ -142,9 +142,27 @@ describe("AnnouncementComposer", () => {
     setup();
     await userEvent.click(screen.getByRole("radio", { name: "Comunicado" }));
     const file = new File(["x".repeat(2000)], "acta.pdf", { type: "application/pdf" });
-    await userEvent.upload(screen.getByLabelText("Agregar un PDF"), file);
+    await userEvent.upload(screen.getByLabelText("Agregar imagen o PDF"), file);
     expect(screen.getByText(/El PDF pesa/)).toBeInTheDocument();
     expect(screen.queryByText("acta.pdf")).not.toBeInTheDocument();
+  });
+
+  it("un comunicado lleva imágenes y un PDF desde el mismo botón", async () => {
+    const props = setup();
+    await userEvent.click(screen.getByRole("radio", { name: "Comunicado" }));
+    await userEvent.type(title(), "Asamblea");
+    await userEvent.upload(screen.getByLabelText("Agregar imagen o PDF"), [
+      new File(["x"], "afiche.jpg", { type: "image/jpeg" }),
+      new File(["x"], "acta.pdf", { type: "application/pdf" }),
+    ]);
+    expect(screen.getByRole("img", { name: "Foto 1" })).toBeInTheDocument();
+    expect(screen.getByText("acta.pdf")).toBeInTheDocument();
+    // * Con el PDF puesto, el botón queda solo para imágenes.
+    expect(screen.getByLabelText("Agregar imágenes")).toBeInTheDocument();
+    await publish();
+    await waitFor(() => expect(props.publishAction).toHaveBeenCalled());
+    expect(props.uploadAction).toHaveBeenCalledOnce();
+    expect(props.documentAction).toHaveBeenCalledOnce();
   });
 
   it("si una foto falla, descarta el borrador y lo dice", async () => {

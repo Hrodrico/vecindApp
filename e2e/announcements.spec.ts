@@ -94,7 +94,8 @@ test.describe("avisos", () => {
     await openComposer(page);
     await chooseKind(page, "Comunicado");
     await page.getByRole("textbox", { name: "Título" }).fill(title);
-    await page.getByLabel("Agregar un PDF").setInputFiles(pdf);
+    await page.getByLabel("Agregar imagen o PDF").setInputFiles("public/logos/santa-herminia-mark.png");
+    await page.getByLabel("Agregar imagen o PDF").setInputFiles(pdf);
     await page.getByText("A quién y hasta cuándo").click();
     await page.getByText("Solo a algunas viviendas").click();
     await page.getByRole("combobox", { name: "Agregar una vivienda" }).fill(unit.label);
@@ -107,6 +108,7 @@ test.describe("avisos", () => {
     await page.goto(url);
     const link = page.getByRole("link", { name: /Citación año 2027\.pdf/ });
     await expect(link).toBeVisible();
+    await expect(page.getByRole("img", { name: `Foto 1 de 1: ${title}` }).first()).toBeVisible();
     const href = (await link.getAttribute("href"))!;
     const file = await page.request.get(href);
     expect(file.headers()["content-type"]).toBe("application/pdf");
