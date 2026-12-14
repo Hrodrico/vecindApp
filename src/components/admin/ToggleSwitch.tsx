@@ -33,7 +33,9 @@ export function ToggleText({ item }: { item: ModuleToggleItem }) {
       )}
       <p className="text-sm text-muted">{item.description}</p>
       <p className="text-sm font-medium" data-state={item.enabled ? "on" : "off"}>
-        {item.locked ? `Apagada porque ${item.parentLabel} está apagado` : item.enabled ? "Encendido" : "Apagado"}
+        {item.locked
+          ? `Apagada porque ${item.parentLabel} está apagado`
+          : (item.stateText ?? (item.enabled ? "Encendido" : "Apagado"))}
       </p>
     </div>
   );

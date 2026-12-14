@@ -100,6 +100,11 @@ export const config: SiteConfig = {
     pushNotices: true,
     // * Citófono para avisar a quien no tiene celular: este condominio no lo usa; parte apagado.
     intercom: true,
+    // * Permisos del comité: valen solo para sus responsables (Administración → Comité).
+    committeeModules: true,
+    committeeWall: true,
+    committeeMaintenance: true,
+    committeePets: true,
     // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
     conciergeShift: true,
     conciergeCommitteeManage: true,

@@ -45,7 +45,7 @@ export function ConfirmOffRow({ item, toggleAction }: Props) {
               <input type="hidden" name="key" value={item.key} />
               <input type="hidden" name="enabled" value="false" />
               <button type="submit" className={buttonClass("primary")}>
-                Apagar
+                {item.confirmOffLabel ?? "Apagar"}
               </button>
             </ActionForm>
             <button type="button" onClick={() => setOpen(false)} className={buttonClass("secondary")}>

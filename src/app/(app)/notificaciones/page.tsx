@@ -50,7 +50,7 @@ async function NotificationsContent({ searchParams }: Pick<PageProps<"/notificac
   const [{ resident }, params, now] = await Promise.all([getSession(), searchParams, getNow()]);
   const filter = parseNotificationFilter(params.estado);
   const notifications = await getNotifications(resident.id);
-  const all = notificationItems(notifications, filter, notificationContext(resident.role, now), await getBoothTerm());
+  const all = notificationItems(notifications, filter, notificationContext(resident, now), await getBoothTerm());
   // * La campana ya las carga (una consulta por petición): se pagina sobre la misma lista.
   const pages = pageCount(all.length, NOTIFICATIONS_PER_PAGE);
   const page = parsePage(params.pagina, pages);

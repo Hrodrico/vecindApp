@@ -242,8 +242,8 @@ test.describe("perfiles", () => {
     await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   });
 
-  test("el comité llega a la administración y ve el interruptor de cada módulo", async ({ page }) => {
-    await actAs(page, { role: "committee" });
+  test("la administración ve el interruptor de cada módulo", async ({ page }) => {
+    await actAs(page, { role: "admin" });
     await page.goto("/");
     await goToSection(page, "Administración");
     await expect(page).toHaveURL(/\/administracion$/);

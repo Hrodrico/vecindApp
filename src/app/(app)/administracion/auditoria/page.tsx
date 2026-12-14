@@ -45,7 +45,7 @@ const chip = filterChipClass;
 
 async function AuditContent({ searchParams }: Pick<PageProps<"/administracion/auditoria">, "searchParams">) {
   const [{ resident }, params, now] = await Promise.all([getSession(), searchParams, getNow()]);
-  if (!can(resident.role, "audit:view")) notFound();
+  if (!can(resident, "audit:view")) notFound();
   const { filter, area } = parseAuditParams(params);
   const requested = parsePage(params.pagina, Number.MAX_SAFE_INTEGER);
   const [units, people, concierges, term, { entries, total }] = await Promise.all([

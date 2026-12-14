@@ -14,6 +14,8 @@ insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b3', 'test-condo', 'Eva Demo', 'eva@demo.invalid', 'events'),
   ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Conserjería Demo', 'conserje@demo.invalid', 'concierge'),
   ('00000000-0000-0000-0000-0000000000b9', 'otro-condo', 'Otra Admin', 'otra@demo.invalid', 'admin');
+-- * El comité de estos tests es responsable: los permisos del comité valen solo para ellos.
+update public.people set committee_responsible = true where role = 'committee';
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', 'owner'),

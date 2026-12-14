@@ -1,3 +1,4 @@
+import type { FeatureKey } from "./site";
 /**
  * Contratos de los datos de la comunidad. Hoy vienen de un almacenamiento en memoria (modo demo);
  * mañana de la base de datos, sin cambiar estos tipos.
@@ -58,6 +59,13 @@ export type Resident = {
    * gusta ni apoya solicitudes. Sigue usando lo de su vivienda.
    */
   blocked?: boolean;
+  /** Integrante del comité a quien la administración marcó como responsable (datos demo y sesión). */
+  committeeResponsible?: boolean;
+  /**
+   * Permisos del comité que le valen (en la sesión): los interruptores encendidos, solo si es responsable. Sin esto,
+   * el comité usa la app como vecino (`can()`).
+   */
+  committeeGrants?: readonly FeatureKey[];
 };
 
 export type ParkingReservation = {
@@ -406,6 +414,8 @@ export type Person = {
   role: ResidentRole;
   active: boolean;
   memberships: Membership[];
+  /** Del comité: le valen los permisos que encendió la administración. */
+  committeeResponsible?: boolean;
 };
 
 /** Ingreso seguro de una persona: si activó la app de códigos y cuántas passkeys registró. */

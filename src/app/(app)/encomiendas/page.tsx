@@ -86,7 +86,7 @@ async function ParcelsContent() {
         {site.labels.parcels} está desactivado por la administración.
       </Alert>
     );
-  const manager = can(session.resident.role, "parcels:manage");
+  const manager = can(session.resident, "parcels:manage");
   if (!manager && !session.unit) notFound();
   return (
     <>

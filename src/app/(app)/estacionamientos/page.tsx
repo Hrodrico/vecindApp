@@ -73,12 +73,12 @@ async function ParkingContent() {
   ]);
   const { resident, unit } = session;
   // * Sin vivienda no se reserva: el personal trabaja en la ocupación (la navegación ya lo lleva ahí).
-  if (!unit && can(resident.role, "parking:view-all")) redirect(PARKING_OCCUPANCY_HREF);
+  if (!unit && can(resident, "parking:view-all")) redirect(PARKING_OCCUPANCY_HREF);
   if (!modules.parking) {
     return (
       <Alert severity="info" role="status">
         Las reservas de estacionamientos están desactivadas por la administración.
-        {can(resident.role, "modules:manage") && (
+        {can(resident, "modules:manage") && (
           <>
             {" "}
             <Link href={ADMIN_HREF} className="font-semibold text-primary underline">
@@ -106,7 +106,7 @@ async function ParkingContent() {
   return (
     <>
       {/* * Solo el super administrador con vivienda llega aquí y además ve la ocupación (QA). */}
-      {can(resident.role, "parking:view-all") && (
+      {can(resident, "parking:view-all") && (
         <PageTools
           label="Herramientas de estacionamientos"
           items={[{ href: PARKING_OCCUPANCY_HREF, label: "Ocupación de estacionamientos", icon: <ParkingIcon /> }]}

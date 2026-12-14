@@ -7,7 +7,7 @@ import {
   REQUIRED_MESSAGE,
   requiredEnum,
 } from "@/lib/form-schemas";
-import { can, requiresUnit, roles } from "@/lib/roles";
+import { can, requiresUnit, roles, committeeCan, type Actor } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
 import { shortName } from "@/lib/wall";
 import type {
@@ -20,7 +20,6 @@ import type {
   UnitRelation,
   Vehicle,
 } from "@/types/content";
-import type { FeatureKey } from "@/types/site";
 
 /**
  * Reglas de la mantención de vecinos (administración y super administrador): agrupar por vivienda,
@@ -186,8 +185,8 @@ export function parseOwnPhone(value: string): { ok: true; phone: string } | { ok
   return { ok: true, phone: parsed.data };
 }
 
-export function canManagePlates(role: ResidentRole, features: Record<FeatureKey, boolean>): boolean {
-  return can(role, "residents:manage") || (role === "committee" && features.committeeVehicles);
+export function canManagePlates(actor: Actor): boolean {
+  return can(actor, "residents:manage") || committeeCan(actor, "committeeVehicles");
 }
 
 /** Vivienda con el nombre corto de quienes viven ahí y sus patentes: lo que ve el comité. */
@@ -290,7 +289,7 @@ export function canBlock(
   actor: { id: string; role: ResidentRole },
   target: { id: string; role: ResidentRole },
 ): boolean {
-  return actor.id !== target.id && can(actor.role, "people:block") && canBeBlocked(target.role);
+  return actor.id !== target.id && can(actor, "people:block") && canBeBlocked(target.role);
 }
 
 /**

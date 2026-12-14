@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { matchesSearch, searchWords } from "@/lib/search";
 import type { Person } from "@/types/content";
-import type { FeatureKey } from "@/types/site";
 import {
   canManagePlates,
   canBlock,
@@ -187,15 +186,15 @@ describe("isValidMove", () => {
 });
 
 describe("patentes por el comité", () => {
-  const features = (on: boolean) => ({ committeeVehicles: on }) as Record<FeatureKey, boolean>;
+  const committeeGrants = ["committeeVehicles"] as const;
 
   it("la administración siempre; el comité solo si lo habilitan; nadie más", () => {
-    expect(canManagePlates("admin", features(false))).toBe(true);
-    expect(canManagePlates("superadmin", features(false))).toBe(true);
-    expect(canManagePlates("committee", features(false))).toBe(false);
-    expect(canManagePlates("committee", features(true))).toBe(true);
-    expect(canManagePlates("resident", features(true))).toBe(false);
-    expect(canManagePlates("concierge", features(true))).toBe(false);
+    expect(canManagePlates({ role: "admin" })).toBe(true);
+    expect(canManagePlates({ role: "superadmin" })).toBe(true);
+    expect(canManagePlates({ role: "committee" })).toBe(false);
+    expect(canManagePlates({ role: "committee", committeeGrants })).toBe(true);
+    expect(canManagePlates({ role: "resident", committeeGrants })).toBe(false);
+    expect(canManagePlates({ role: "concierge", committeeGrants })).toBe(false);
   });
 
   it("agrupa nombres cortos y patentes por vivienda y se busca por patente", () => {

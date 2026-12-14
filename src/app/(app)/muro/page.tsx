@@ -61,7 +61,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
     return (
       <Alert severity="info" role="status">
         El muro está desactivado por la administración.
-        {can(resident.role, "modules:manage") && (
+        {can(resident, "modules:manage") && (
           <>
             {" "}
             <Link href={ADMIN_HREF} className="font-semibold text-primary underline">
@@ -102,7 +102,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
     const search = query.toString();
     return search ? `${moduleHrefs.wall}?${search}` : moduleHrefs.wall;
   };
-  const publisher = can(resident.role, "wall:publish");
+  const publisher = can(resident, "wall:publish");
   // * Filtro: las etiquetas activas y la que se está viendo, aunque esté desactivada.
   const filterTags = tags.filter((t) => t.active || t.id === tag?.id);
 

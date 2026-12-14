@@ -16,7 +16,8 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       (unit) => `  (${c}, ${quote(unit.id)}, ${quote(unit.label)}, ${unit.exterior ? "true" : "false"})`,
     );
     const people = demo.residents.map(
-      (resident) => `  (${c}, ${quote(resident.name)}, ${quote(resident.email)}, ${quote(resident.role)})`,
+      (resident) =>
+        `  (${c}, ${quote(resident.name)}, ${quote(resident.email)}, ${quote(resident.role)}, ${resident.committeeResponsible ?? false})`,
     );
     const members = demo.residents
       .filter((resident) => resident.unitId)
@@ -72,7 +73,7 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       "insert into public.units (community_id, code, label, exterior) values",
       `${units.join(",\n")};`,
       "",
-      "insert into public.people (community_id, full_name, email, role) values",
+      "insert into public.people (community_id, full_name, email, role, committee_responsible) values",
       `${people.join(",\n")};`,
       "",
       "insert into public.unit_members (community_id, unit_id, person_id, relation)",

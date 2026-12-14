@@ -50,7 +50,7 @@ async function ReviewContent() {
     getVisibleModules(),
     getEnabledFeatures(),
   ]);
-  if (!can(resident.role, "frequent-visitors:review")) notFound();
+  if (!can(resident, "frequent-visitors:review")) notFound();
   if (!modules.visitors || !features.visitorsFrequent) {
     return (
       <Alert severity="info" role="status">

@@ -19,17 +19,17 @@ import {
   PROFILE_HREF,
 } from "@/lib/navigation";
 import { courierLabel } from "@/lib/parcels";
-import { can } from "@/lib/roles";
+import { can, type Actor } from "@/lib/roles";
 import { passFullDay } from "@/lib/visitor-passes";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
-import type { AppNotification, ResidentRole } from "@/types/content";
+import type { AppNotification } from "@/types/content";
 import type { NotificationItem } from "@/components/notifications/NotificationList";
 import { NEIGHBORS_HREF } from "../administracion/vecinos/view";
 import { wallPostHref } from "../muro/view";
 import { maintenanceHref } from "../solicitudes/mantencion/view";
 
 /** Lo que la base no sabe: nombres de la config, fechas en la zona del condominio y a dónde lleva cada aviso. */
-export function notificationContext(role: ResidentRole, now: Date): NotificationContext {
+export function notificationContext(actor: Actor, now: Date): NotificationContext {
   return {
     spotLabel: (spotId) => site.parking.spots.find((spot) => spot.id === spotId)?.label ?? spotId,
     rangeLabel: (startsAt, endsAt) =>
@@ -51,7 +51,7 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
       cloud: `${ADMIN_HREF}#almacenamiento`,
       concierges: CONCIERGES_HREF,
       // * Conserjería recibe el cambio pero no tiene una página de vecinos: el aviso basta.
-      contactChange: can(role, "residents:manage") ? NEIGHBORS_HREF : null,
+      contactChange: can(actor, "residents:manage") ? NEIGHBORS_HREF : null,
     },
   };
 }

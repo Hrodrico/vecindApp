@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getCommunityDirectory, getEnabledFeatures } from "@/lib/data";
+import { getCommunityDirectory } from "@/lib/data";
 import { COMMITTEE_GROUP_KEY, directoryAccess } from "@/lib/directory";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -48,12 +48,8 @@ export default function DirectoryPage() {
 }
 
 async function DirectoryContent() {
-  const [{ resident }, features, directory] = await Promise.all([
-    getSession(),
-    getEnabledFeatures(),
-    getCommunityDirectory(),
-  ]);
-  const access = directoryAccess(resident.role, features);
+  const [{ resident }, directory] = await Promise.all([getSession(), getCommunityDirectory()]);
+  const access = directoryAccess(resident);
   if (!access) notFound();
 
   return (

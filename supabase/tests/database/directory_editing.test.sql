@@ -8,6 +8,9 @@ insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b1', 'test-condo', 'Ana Demo', 'ana@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b2', 'test-condo', 'Carla Demo', 'carla@demo.invalid', 'committee'),
   ('00000000-0000-0000-0000-0000000000b5', 'test-condo', 'Admin Demo', 'admin@demo.invalid', 'admin');
+-- * El comité de estos tests es responsable: los permisos del comité valen solo para ellos.
+update public.people set committee_responsible = true where role = 'committee';
+update public.community_settings set enabled_toggles = array_append(enabled_toggles, 'committeeModules');
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'ana@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c2', 'carla@demo.invalid'),
@@ -39,7 +42,7 @@ select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000
 select lives_ok($$select public.set_toggle_enabled('communityCommitteeEdits', true)$$, 'la administración lo habilita');
 select is(
   (select enabled_toggles from public.community_settings where community_id = 'test-condo'),
-  '{communityCommitteeEdits}'::text[],
+  '{committeeModules,communityCommitteeEdits}'::text[],
   'queda en la lista de encendidas (parte apagada)'
 );
 

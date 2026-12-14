@@ -39,7 +39,7 @@ export function parcelViewer({ resident, unit }: Session): ParcelViewer {
   return {
     id: resident.id,
     holderUnitIds: unit && isUnitHolder(resident.relation) ? [unit.id] : [],
-    manager: can(resident.role, "parcels:manage"),
+    manager: can(resident, "parcels:manage"),
   };
 }
 

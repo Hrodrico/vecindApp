@@ -13,6 +13,7 @@ import {
   extendVisitorStay,
   findLastVisitor,
   getBusySlots,
+  getContractedToggles,
   getEnabledFeatures,
   getFrequentVisitors,
   getParkingReservations,
@@ -151,7 +152,7 @@ export async function staffReservationAction(
   formData: FormData,
 ): Promise<StaffReservationState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "parking:cancel-any"))
+  if (!can(resident, "parking:cancel-any"))
     return { status: "error", message: "Tu perfil no puede cancelar reservas de otras viviendas." };
   if (!(await getVisibleModules()).parking) {
     return { status: "error", message: "Las reservas de estacionamientos están desactivadas por la administración." };
@@ -199,8 +200,7 @@ export async function staffReservationAction(
  */
 export async function registerVisitorAction(_prev: VisitorFormState, formData: FormData): Promise<VisitorFormState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage"))
-    return { status: "error", message: "Tu perfil no puede registrar visitas." };
+  if (!can(resident, "visitors:manage")) return { status: "error", message: "Tu perfil no puede registrar visitas." };
   if (!(await getVisibleModules()).visitors) {
     return { status: "error", message: "El registro de visitas está desactivado por la administración." };
   }
@@ -344,7 +344,7 @@ const UNIT_VISITORS_LIMIT = 200;
  */
 export async function findUnitVisitorsAction(unitId: string): Promise<KnownVisitor[]> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage") || !(await getVisibleModules()).visitors) return [];
+  if (!can(resident, "visitors:manage") || !(await getVisibleModules()).visitors) return [];
   const entries = await getVisitorEntries({ unitId, limit: UNIT_VISITORS_LIMIT });
   const people = new Map<string, VisitorEntry>();
   for (const entry of entries) {
@@ -361,7 +361,7 @@ export async function findVisitorAction(query: {
   foreignId?: string;
 }): Promise<KnownVisitor | null> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage")) return null;
+  if (!can(resident, "visitors:manage")) return null;
   const plate = query.plate
     ? (normalizePlate(query.plate) ?? normalizePlate(query.plate, { foreign: true }) ?? undefined)
     : undefined;
@@ -378,8 +378,7 @@ export async function registerVisitorExitAction(
   formData: FormData,
 ): Promise<VisitorExitState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage"))
-    return { status: "error", message: "Tu perfil no puede registrar salidas." };
+  if (!can(resident, "visitors:manage")) return { status: "error", message: "Tu perfil no puede registrar salidas." };
   const result = await registerVisitorExit(String(formData.get("id") ?? ""), new Date());
   if (!result) return { status: "error", message: "Esa visita ya tenía su salida registrada." };
   refresh();
@@ -395,8 +394,7 @@ export async function registerVisitorExitAction(
  */
 export async function extendVisitorStayAction(_prev: VisitorExitState, formData: FormData): Promise<VisitorExitState> {
   const { resident } = await getSession();
-  if (!can(resident.role, "visitors:manage"))
-    return { status: "error", message: "Tu perfil no puede extender plazos." };
+  if (!can(resident, "visitors:manage")) return { status: "error", message: "Tu perfil no puede extender plazos." };
   if (!(await getVisibleModules()).visitors) {
     return { status: "error", message: "El registro de visitas está desactivado por la administración." };
   }
@@ -439,11 +437,11 @@ export async function extendVisitorStayAction(_prev: VisitorExitState, formData:
 /** Enciende o apaga un módulo o una sección. Solo comité, administración y super administrador. */
 export async function setModuleEnabledAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const { resident } = await getSession();
-  if (!can(resident.role, "modules:manage"))
-    return { status: "error", message: "Tu perfil no puede cambiar los módulos." };
+  if (!can(resident, "modules:manage")) return { status: "error", message: "Tu perfil no puede cambiar los módulos." };
   const key = String(formData.get("key") ?? "");
-  if (!isContractedToggle(site, key)) return { status: "error", message: "Ese módulo no está contratado." };
-  if (!can(resident.role, togglePermission(key)))
+  if (!isContractedToggle(await getContractedToggles(), key))
+    return { status: "error", message: "Ese módulo no está contratado." };
+  if (!can(resident, togglePermission(key)))
     return {
       status: "error",
       message: boothText(`${toggleLabel(key)} lo enciende o apaga la administración.`, await getBoothTerm()),

@@ -1,8 +1,7 @@
 import { MAX_NAME, personNameSchema, REQUIRED_MESSAGE, rutSchema } from "@/lib/form-schemas";
 import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
-import { can, type Permission } from "@/lib/roles";
-import type { Concierge, ConciergeInput, ConciergeSettings, ConciergeStatus, ResidentRole } from "@/types/content";
-import type { FeatureKey } from "@/types/site";
+import { can, type Permission, committeeCan, type Actor } from "@/lib/roles";
+import type { Concierge, ConciergeInput, ConciergeSettings, ConciergeStatus } from "@/types/content";
 
 /**
  * * Conserje de turno: la cuenta de conserjería es compartida (el correo de la caseta), así que cada conserje
@@ -46,11 +45,8 @@ export function isShiftId(value: string | undefined): value is string {
  * super administrador; el comité, solo con "El comité gestiona a los conserjes".
  * ! La base repite la regla en can_manage_concierges().
  */
-export function canManageConcierges(
-  role: ResidentRole,
-  features: Pick<Record<FeatureKey, boolean>, "conciergeCommitteeManage">,
-) {
-  return can(role, "residents:manage") || (role === "committee" && features.conciergeCommitteeManage);
+export function canManageConcierges(actor: Actor) {
+  return can(actor, "residents:manage") || committeeCan(actor, "conciergeCommitteeManage");
 }
 
 /** Largo del PIN y horarios de turno: solo la administración y el super administrador. */

@@ -19,6 +19,11 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   residenceCertificate: "maintenance",
   requestsCommitteeCopy: "maintenance",
   committeeVehicles: null,
+  // * Permisos del comité (Administración → Comité): valen solo para sus responsables.
+  committeeModules: null,
+  committeeWall: "wall",
+  committeeMaintenance: "maintenance",
+  committeePets: "pets",
   // * Avisos de Mi Perfil, que no es un módulo.
   contactChangeConcierge: null,
   // * Ingreso seguro: es de la app entera, no de un módulo.
@@ -52,6 +57,7 @@ function parentEnabled(modules: Record<ModuleKey, boolean>, key: FeatureKey): bo
 export const optInFeatures: readonly FeatureKey[] = [
   "communityCommitteeEdits",
   "committeeVehicles",
+  "committeeModules",
   "contactChangeConcierge",
   "loginPasskey",
   "loginTotp",
@@ -72,8 +78,12 @@ export function isOptInToggle(key: ToggleKey): boolean {
  * permisos al comité solo la administración, porque el comité no se los da a sí mismo.
  */
 const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
-  communityCommitteeEdits: "directory:manage",
-  committeeVehicles: "residents:manage",
+  communityCommitteeEdits: "committee:manage",
+  committeeVehicles: "committee:manage",
+  committeeModules: "committee:manage",
+  committeeWall: "committee:manage",
+  committeeMaintenance: "committee:manage",
+  committeePets: "committee:manage",
   // * Enviar datos de los vecinos a más personas lo decide la administración.
   contactChangeConcierge: "residents:manage",
   // * El ingreso depende del dominio y del panel de Supabase: lo decide quien mantiene la app.
@@ -86,7 +96,7 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   intercom: "residents:manage",
   // * Conserje de turno: lo deciden la administración y el super administrador; el comité, solo si lo habilitan.
   conciergeShift: "residents:manage",
-  conciergeCommitteeManage: "directory:manage",
+  conciergeCommitteeManage: "committee:manage",
   // * Lo que ve la caseta lo decide la administración.
   conciergeWall: "residents:manage",
   conciergeMaintenance: "residents:manage",
@@ -103,7 +113,43 @@ export type EnabledToggles = {
   features: Record<FeatureKey, boolean>;
 };
 
-type Contracted = Pick<SiteConfig, "modules" | "features">;
+export type Contracted = Pick<SiteConfig, "modules" | "features">;
+
+/** Lo que se contrata por separado: los módulos y las secciones de más valor. */
+export const planKeys = [
+  "parking",
+  "wall",
+  "visitors",
+  "community",
+  "maintenance",
+  "pets",
+  "parcels",
+  "visitorsIdScan",
+  "visitorsPass",
+  "conciergeShift",
+] as const satisfies readonly ToggleKey[];
+export type PlanKey = (typeof planKeys)[number];
+
+export function isPlanKey(key: string): key is PlanKey {
+  return (planKeys as readonly string[]).includes(key);
+}
+
+/**
+ * Lo que el condominio contrató: lo que ofrece la config menos lo que el super administrador no ha activado. Lo que
+ * queda fuera no lo ve nadie más, tampoco la administración. Sin `plan` (fila sin configurar), todo lo de la config.
+ * ! La base repite `planKeys` en plan_keys() y apaga lo que queda fuera (guard_community_plan()).
+ */
+export function contractedToggles(config: Contracted, plan: readonly string[] | undefined): Contracted {
+  if (!plan) return config;
+  const within = <K extends ToggleKey>(values: Record<K, boolean>) =>
+    Object.fromEntries(
+      (Object.entries(values) as [K, boolean][]).map(([key, on]) => [
+        key,
+        on && (!isPlanKey(key) || plan.includes(key)),
+      ]),
+    ) as Record<K, boolean>;
+  return { modules: within(config.modules), features: within(config.features) };
+}
 
 /**
  * Qué está encendido: lo contratado en la config que nadie apagó desde la app (o, si es de las que

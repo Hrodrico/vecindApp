@@ -11,11 +11,12 @@ import {
   getEnabledModules,
   getUnit,
   isBlocked,
+  isCommitteeResponsible,
 } from "@/lib/data";
 import { secondFactorPending } from "@/lib/auth";
 import { demoMode } from "@/lib/demo-mode";
 import { visibleModules } from "@/lib/features";
-import { isRole, isStaff } from "@/lib/roles";
+import { committeeFeatures, isRole, isStaff } from "@/lib/roles";
 import type { Resident, Unit } from "@/types/content";
 import type { ModuleKey } from "@/types/site";
 
@@ -49,7 +50,7 @@ export const getSession = cache(async (): Promise<Session> => {
   const selected = cookieStore.get(ACTIVE_UNIT_COOKIE)?.value;
   const unit = member.units.find((u) => u.id === selected) ?? member.units[0] ?? null;
   return {
-    resident: blockedAs({ ...member.resident, unitId: unit?.id, relation: unit?.relation }),
+    resident: await withCommitteeGrants(blockedAs({ ...member.resident, unitId: unit?.id, relation: unit?.relation })),
     unit,
     units: member.units,
   };
@@ -67,12 +68,15 @@ async function demoSession(unitId: string | undefined, demoRole: string | undefi
     throw new Error(`La vivienda ${resident.unitId} del residente ${resident.id} no existe.`);
   const blocked = await isBlocked(resident.id);
   return {
-    resident: blockedAs({
-      ...resident,
-      relation: resident.relation ?? "owner",
-      ...(isRole(demoRole) && { role: demoRole }),
-      blocked,
-    }),
+    resident: await withCommitteeGrants(
+      blockedAs({
+        ...resident,
+        relation: resident.relation ?? "owner",
+        ...(isRole(demoRole) && { role: demoRole }),
+        blocked,
+        committeeResponsible: await isCommitteeResponsible(resident.id),
+      }),
+    ),
     unit: unit ?? null,
     units: unit ? [unit] : [],
   };
@@ -84,6 +88,16 @@ async function demoSession(unitId: string | undefined, demoRole: string | undefi
  */
 function blockedAs(resident: Resident): Resident {
   return resident.blocked ? { ...resident, role: "resident" } : resident;
+}
+
+/**
+ * * Lo que la administración le habilitó al comité vale solo para sus responsables; los demás integrantes usan la app
+ * * como vecinos (committee_can() en la base).
+ */
+async function withCommitteeGrants(resident: Resident): Promise<Resident> {
+  if (resident.role !== "committee" || !resident.committeeResponsible) return resident;
+  const features = await getEnabledFeatures();
+  return { ...resident, committeeGrants: committeeFeatures.filter((key) => features[key]) };
 }
 
 /** Instante actual de la petición. `connection()` marca el render como dinámico (Cache Components). */

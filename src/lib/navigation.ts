@@ -46,6 +46,12 @@ const moduleOrder: ModuleKey[] = ["visitors", "parcels", "parking", "wall", "mai
 
 export const ADMIN_HREF = "/administracion";
 
+/** Responsables del comité y qué pueden hacer (administración y super administrador). */
+export const COMMITTEE_HREF = `${ADMIN_HREF}/comite`;
+
+/** Módulos contratados por el condominio (solo super administrador). */
+export const PLAN_HREF = `${ADMIN_HREF}/plan`;
+
 /** Mi Perfil: datos de contacto, patentes de la vivienda y preferencias. */
 export const PROFILE_HREF = "/perfil";
 

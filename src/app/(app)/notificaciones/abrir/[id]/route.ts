@@ -12,6 +12,6 @@ export async function GET(_request: Request, { params }: RouteContext<"/notifica
   const { id } = await params;
   const { resident } = await getSession();
   const notification = /^[\w-]{1,64}$/.test(id) ? await markNotificationRead(id, resident.id) : null;
-  const href = notification && notificationView(notification, notificationContext(resident.role, new Date())).href;
+  const href = notification && notificationView(notification, notificationContext(resident, new Date())).href;
   redirect(href ?? NOTIFICATIONS_HREF);
 }

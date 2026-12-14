@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { isContractedToggle, isOptInToggle, resolveToggles, togglePermission, visibleModules } from "./features";
+import { committeeFeatures } from "./roles";
+import {
+  contractedToggles,
+  isContractedToggle,
+  planKeys,
+  isOptInToggle,
+  resolveToggles,
+  togglePermission,
+  visibleModules,
+} from "./features";
 
 const contracted = {
   modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true, parcels: true },
@@ -22,6 +31,10 @@ const contracted = {
     emailNotices: true,
     pushNotices: true,
     intercom: true,
+    committeeModules: true,
+    committeeWall: true,
+    committeeMaintenance: true,
+    committeePets: true,
     conciergeShift: true,
     conciergeCommitteeManage: true,
     conciergeWall: true,
@@ -60,6 +73,10 @@ describe("resolveToggles", () => {
         emailNotices: true,
         pushNotices: false,
         intercom: false,
+        committeeModules: false,
+        committeeWall: true,
+        committeeMaintenance: true,
+        committeePets: true,
         conciergeShift: false,
         conciergeCommitteeManage: false,
         conciergeWall: false,
@@ -94,6 +111,10 @@ describe("resolveToggles", () => {
       emailNotices: true,
       pushNotices: false,
       intercom: false,
+      committeeModules: false,
+      committeeWall: true,
+      committeeMaintenance: true,
+      committeePets: true,
       conciergeShift: false,
       conciergeCommitteeManage: false,
       conciergeWall: false,
@@ -143,7 +164,7 @@ describe("secciones que parten apagadas", () => {
       expect(resolveToggles(contracted, [], [key]).features[key]).toBe(true);
     }
     expect(togglePermission("conciergeShift")).toBe("residents:manage");
-    expect(togglePermission("conciergeCommitteeManage")).toBe("directory:manage");
+    expect(togglePermission("conciergeCommitteeManage")).toBe("committee:manage");
   });
 
   it("se apagan con su módulo aunque estén encendidas", () => {
@@ -169,10 +190,31 @@ describe("secciones sin módulo", () => {
 
 describe("togglePermission", () => {
   it("lo que da permisos al comité lo decide la administración; lo demás, la gestión", () => {
-    expect(togglePermission("communityCommitteeEdits")).toBe("directory:manage");
-    expect(togglePermission("committeeVehicles")).toBe("residents:manage");
+    for (const key of committeeFeatures) expect(togglePermission(key)).toBe("committee:manage");
     expect(togglePermission("parking")).toBe("modules:manage");
     expect(togglePermission("requestsCommitteeCopy")).toBe("modules:manage");
+  });
+});
+
+describe("contractedToggles", () => {
+  it("sin plan guardado o con todo contratado, vale lo de la config", () => {
+    expect(contractedToggles(contracted, undefined)).toEqual(contracted);
+    expect(contractedToggles(contracted, planKeys)).toEqual(contracted);
+  });
+
+  it("lo que queda fuera del plan no existe para nadie, con sus secciones", () => {
+    const plan = planKeys.filter((key) => key !== "wall" && key !== "visitorsIdScan");
+    const result = contractedToggles(contracted, plan);
+    expect(isContractedToggle(result, "wall")).toBe(false);
+    expect(isContractedToggle(result, "conciergeWall")).toBe(false);
+    expect(isContractedToggle(result, "visitorsIdScan")).toBe(false);
+    expect(isContractedToggle(result, "visitorsFrequent")).toBe(true);
+    expect(resolveToggles(result, []).modules.wall).toBe(false);
+  });
+
+  it("el plan no agrega lo que la config no ofrece", () => {
+    const config = { ...contracted, modules: { ...contracted.modules, pets: false } };
+    expect(contractedToggles(config, planKeys).modules.pets).toBe(false);
   });
 });
 

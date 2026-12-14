@@ -29,8 +29,28 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     description: "Trámites y avisos prácticos.",
     help: "Por ejemplo, cómo pedir el certificado de residencia.",
   },
+  committeeModules: {
+    label: "Encender y apagar módulos",
+    description: "Entra a Administración y cambia los módulos y sus secciones.",
+    help: "También cambia el correo del comité. Nunca lo que da permisos al comité o a conserjería, los avisos ni los plazos: eso sigue siendo de la administración.",
+  },
+  committeeWall: {
+    label: "Publicar y moderar el muro",
+    description: "Publica, maneja etiquetas y el próximo evento.",
+    help: "También borra publicaciones y comentarios de otros. Apagado, comenta y da me gusta como cualquier vecino.",
+  },
+  committeeMaintenance: {
+    label: "Gestionar solicitudes",
+    description: "Responde y cambia el estado de las solicitudes.",
+    help: "Ve también las de cada vivienda, quién reportó cada una, el proveedor y el costo. Apagado, ve solo las de los espacios comunes y las suyas.",
+  },
+  committeePets: {
+    label: "Ver el censo de mascotas",
+    description: "Ve las mascotas de todas las viviendas.",
+    help: "También puede avisar que una se perdió o apareció. Apagado, ve solo las suyas y las perdidas.",
+  },
   communityCommitteeEdits: {
-    label: "El comité edita el directorio",
+    label: "Editar el directorio",
     description: "Teléfonos, cargos y el texto de la información útil.",
     help: "También la vivienda y el orden de los contactos. Nunca la cuenta bancaria, correos, enlaces ni quién está en cada grupo.",
   },
@@ -60,7 +80,7 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     help: "Para sí o para alguien de su vivienda. Llega a la administración por correo, ya escrito con nombre, RUT y casa.",
   },
   committeeVehicles: {
-    label: "El comité edita patentes",
+    label: "Editar patentes",
     description: "Agrega y quita patentes de cualquier vivienda.",
     help: "Ve solo la vivienda y el nombre corto de quienes viven ahí, sin RUT, correo ni teléfono.",
   },
@@ -103,7 +123,7 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     help: "Lo que registra la cuenta de conserjería (visitas, reservas, auditoría) queda con su nombre, que ve solo la gestión. Apagado, todo vuelve a decir Conserjería y lo registrado se conserva.",
   },
   conciergeCommitteeManage: {
-    label: "El comité gestiona a los conserjes",
+    label: "Gestionar a los conserjes",
     description: "Agrega conserjes y aprueba los reemplazos.",
     help: "También edita sus datos, los da de baja y restablece su PIN.",
   },

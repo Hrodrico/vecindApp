@@ -7,7 +7,6 @@ import {
   deleteDirectoryLink,
   deleteDirectoryNote,
   getCommunityDirectory,
-  getEnabledFeatures,
   moveDirectoryContact,
   saveBankAccount,
   saveDirectoryContact,
@@ -48,8 +47,8 @@ const forbidden = { status: "error", message: "Tu perfil no puede editar el dire
 const fullOnly = { status: "error", message: "Ese cambio lo hace la administración." } as const;
 
 async function access(): Promise<DirectoryAccess> {
-  const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
-  return directoryAccess(resident.role, features);
+  const { resident } = await getSession();
+  return directoryAccess(resident);
 }
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");

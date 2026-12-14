@@ -46,7 +46,7 @@ export default function StaffPage() {
 
 async function StaffContent() {
   const [{ resident }, now] = await Promise.all([getSession(), getNow()]);
-  if (!can(resident.role, "staff:manage")) notFound();
+  if (!can(resident, "staff:manage")) notFound();
   const [people, units, lastSignIns, secureLogins, term] = await Promise.all([
     getPeople(),
     getUnits(),

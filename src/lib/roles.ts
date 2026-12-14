@@ -1,9 +1,12 @@
-import type { ResidentRole } from "@/types/content";
+import type { Resident, ResidentRole } from "@/types/content";
+import type { FeatureKey } from "@/types/site";
 
 /** Acciones que dependen del perfil. Al sumar módulos (muro, eventos) se agregan aquí. */
 export type Permission =
+  | "admin:open"
   | "audit:view"
   | "cloud:view"
+  | "committee:manage"
   | "directory:manage"
   | "frequent-visitors:review"
   | "maintenance:manage"
@@ -12,6 +15,7 @@ export type Permission =
   | "parcels:settings"
   | "parking:view-all"
   | "people:block"
+  | "plan:manage"
   | "pets:manage-any"
   | "pets:report-any"
   | "pets:view-all"
@@ -37,8 +41,15 @@ export const roleLabels: Record<ResidentRole, string> = {
   superadmin: "Super administrador",
 };
 
-// * El super administrador no aparece: tiene todos los permisos por definición.
+// * El super administrador no aparece: tiene todos los permisos por definición. El comité tampoco: los suyos los
+// * enciende la administración (`committeePermissions`).
 const grants: Record<Permission, ResidentRole[]> = {
+  // * Entrar a Administración: cada perfil ve ahí solo lo suyo.
+  "admin:open": ["admin"],
+  // * Quiénes son los responsables del comité y qué pueden hacer.
+  "committee:manage": ["admin"],
+  // * Módulos contratados por el condominio: quien mantiene la app.
+  "plan:manage": [],
   // * Auditoría (quién creó, cambió o borró qué, con datos personales): solo el super administrador.
   "audit:view": [],
   // * Espacio usado en la nube (base y fotos frente al plan): quien mantiene la app.
@@ -50,8 +61,8 @@ const grants: Record<Permission, ResidentRole[]> = {
   // * El comité no ve el libro (datos de personas externas).
   "frequent-visitors:review": ["admin"],
   // * Mantención: tomar, resolver o descartar solicitudes, anotar responsable, proveedor y costo.
-  "maintenance:manage": ["committee", "admin"],
-  "modules:manage": ["committee", "admin"],
+  "maintenance:manage": ["admin"],
+  "modules:manage": ["admin"],
   // * Encomiendas: registrar las que llegan, entregarlas, corregirlas y verlas todas. El comité no: ve solo las suyas.
   "parcels:manage": ["concierge", "admin"],
   // * Días sin retirar antes del recordatorio.
@@ -65,9 +76,9 @@ const grants: Record<Permission, ResidentRole[]> = {
   "pets:manage-any": ["admin"],
   // * Reportar perdida o encontrada la mascota de cualquier vivienda (ej: la vecina llama a la caseta o le avisa
   // * al comité).
-  "pets:report-any": ["concierge", "committee", "admin"],
+  "pets:report-any": ["concierge", "admin"],
   // * Ver el censo completo: la caseta (reconocer una mascota que anda suelta), la administración y el comité.
-  "pets:view-all": ["concierge", "committee", "admin"],
+  "pets:view-all": ["concierge", "admin"],
   // * Cancelar o liberar la reserva de cualquier vivienda (ej: la visita no vino o el residente llamó).
   "parking:cancel-any": ["concierge", "admin"],
   // * Permisos por obra de cualquier vivienda: darlos, extenderlos y anularlos. La caseta solo los ve.
@@ -84,10 +95,45 @@ const grants: Record<Permission, ResidentRole[]> = {
   // * Registrar ingresos y salidas de visitas y ver las de todas las viviendas.
   "visitors:manage": ["concierge", "admin"],
   // * Publicar en el muro y manejar sus etiquetas y el próximo evento.
-  "wall:publish": ["committee", "events", "admin"],
+  "wall:publish": ["events", "admin"],
   // * Borrar publicaciones y comentarios de otros (ej: si son ofensivos).
-  "wall:moderate": ["committee", "admin"],
+  "wall:moderate": ["admin"],
 };
+
+/** Interruptores que dan permisos al comité, en el orden en que se muestran en Administración → Comité. */
+export const committeeFeatures = [
+  "committeeModules",
+  "committeeWall",
+  "committeeMaintenance",
+  "committeePets",
+  "communityCommitteeEdits",
+  "committeeVehicles",
+  "conciergeCommitteeManage",
+] as const satisfies readonly FeatureKey[];
+export type CommitteeFeature = (typeof committeeFeatures)[number];
+
+/**
+ * Qué permiso da cada interruptor. Los demás (directorio, patentes, conserjes) dan solo una parte: los revisan
+ * `directoryAccess()`, `canManagePlates()` y `canManageConcierges()` con `committeeCan()`.
+ * ! La base repite la regla en committee_can() y en las funciones que la usan.
+ */
+const committeePermissions: Partial<Record<Permission, readonly CommitteeFeature[]>> = {
+  "admin:open": ["committeeModules", "communityCommitteeEdits", "committeeVehicles", "conciergeCommitteeManage"],
+  "modules:manage": ["committeeModules"],
+  "wall:publish": ["committeeWall"],
+  "wall:moderate": ["committeeWall"],
+  "maintenance:manage": ["committeeMaintenance"],
+  "pets:view-all": ["committeePets"],
+  "pets:report-any": ["committeePets"],
+};
+
+/** Quien actúa: su perfil y, si es del comité, lo que la administración le habilitó. */
+export type Actor = Pick<Resident, "role" | "committeeGrants">;
+
+/** Un responsable del comité con ese interruptor encendido. */
+export function committeeCan(actor: Actor, feature: CommitteeFeature): boolean {
+  return actor.role === "committee" && Boolean(actor.committeeGrants?.includes(feature));
+}
 
 /** Perfiles que viven en el condominio: siempre tienen vivienda. */
 const unitRoles: ResidentRole[] = ["resident", "committee", "events"];
@@ -119,8 +165,10 @@ export function canUsePasskey(role: ResidentRole): boolean {
   return role !== "concierge";
 }
 
-export function can(role: ResidentRole, permission: Permission): boolean {
-  return role === "superadmin" || grants[permission].includes(role);
+/** Recibe a la persona y no solo su perfil: en el comité, los permisos dependen de si es responsable. */
+export function can(actor: Actor, permission: Permission): boolean {
+  if (actor.role === "superadmin" || grants[permission].includes(actor.role)) return true;
+  return (committeePermissions[permission] ?? []).some((feature) => committeeCan(actor, feature));
 }
 
 export function isRole(value: string | undefined): value is ResidentRole {

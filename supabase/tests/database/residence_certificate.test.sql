@@ -12,6 +12,7 @@ insert into public.people (id, community_id, full_name, email, rut, role, active
   ('00000000-0000-0000-0000-0000000000b3', 'test-condo', 'Andrés Demo', 'andres@demo.invalid', '22222222-2', 'resident', true),
   ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Antigua Demo', 'antigua@demo.invalid', null, 'resident', false),
   ('00000000-0000-0000-0000-0000000000b2', 'test-condo', 'Beto Demo', 'beto@demo.invalid', '33333333-3', 'resident', true);
+update public.community_settings set enabled_toggles = array_append(enabled_toggles, 'committeeModules');
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', 'owner_spouse'),
@@ -19,6 +20,8 @@ insert into public.unit_members (community_id, unit_id, person_id, relation) val
   ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', 'owner');
 insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b5', 'test-condo', 'Carla Demo', 'carla@demo.invalid', 'committee');
+-- * El comité de estos tests es responsable: los permisos del comité valen solo para ellos.
+update public.people set committee_responsible = true where role = 'committee';
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'ana@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c5', 'carla@demo.invalid');

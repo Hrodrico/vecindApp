@@ -52,7 +52,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
     getEnabledFeatures(),
     searchParams,
   ]);
-  if (!modules.parcels || !can(session.resident.role, "parcels:manage")) notFound();
+  if (!modules.parcels || !can(session.resident, "parcels:manage")) notFound();
 
   const today = localDate(now, site.timeZone);
   const param = (name: string) => (typeof params[name] === "string" ? (params[name] as string) : "");

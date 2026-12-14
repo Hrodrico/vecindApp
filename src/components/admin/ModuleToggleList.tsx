@@ -26,6 +26,10 @@ export type ModuleToggleItem = {
   children?: ReactNode;
   /** Encendido, pide confirmar antes de apagarlo con este aviso (ej: cuántas personas lo usan). */
   confirmOff?: string;
+  /** Botón de esa confirmación; por defecto, "Apagar". */
+  confirmOffLabel?: string;
+  /** Cómo se lee el estado si no es "Encendido" o "Apagado" (ej: "Responsable"). */
+  stateText?: string;
 };
 
 /** Módulo con sus secciones, que se agrupan en un desplegable. */

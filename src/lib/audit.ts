@@ -322,6 +322,8 @@ const fieldLabels: Record<string, string> = {
   tag_id: "Etiqueta",
   inactive_note: "Nota de mantención",
   disabled_toggles: "Secciones apagadas",
+  plan_toggles: "Módulos contratados",
+  committee_responsible: "Responsable del comité",
   enabled_toggles: "Opciones encendidas",
   link_url: "Enlace",
   location: "Lugar",

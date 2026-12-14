@@ -50,7 +50,7 @@ export default function ParkingOccupancyPage() {
 async function OccupancyContent() {
   const [{ resident }, now, modules] = await Promise.all([getSession(), getNow(), getVisibleModules()]);
   // * Muestra nombres y viviendas de todos: solo conserjería, administración y super administrador.
-  if (!can(resident.role, "parking:view-all")) notFound();
+  if (!can(resident, "parking:view-all")) notFound();
   if (!modules.parking) {
     return (
       <Alert severity="info" role="status">
@@ -68,7 +68,7 @@ async function OccupancyContent() {
     getBusySlots(now),
   ]);
   const permits = activePermits(allPermits, now);
-  const managesPermits = can(resident.role, "parking:work-permits");
+  const managesPermits = can(resident, "parking:work-permits");
   const grantsPermits = managesPermits && features.parkingWorkPermit;
   const current = reservations.filter((r) => new Date(r.endsAt) > now);
 
@@ -133,7 +133,7 @@ async function OccupancyContent() {
           items={allReservationsItems(reservations, units, residents, now)}
           emptyText="No hay reservas para hoy ni próximas."
           emptyHint="Las reservas de los vecinos y las visitas que estacionan aparecerán aquí."
-          action={can(resident.role, "parking:cancel-any") ? staffReservationAction : undefined}
+          action={can(resident, "parking:cancel-any") ? staffReservationAction : undefined}
         />
       </section>
     </>
