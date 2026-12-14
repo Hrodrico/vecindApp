@@ -120,7 +120,10 @@ export function WorkPermitForm({
               aria-describedby={errors.authorized ? "permit-authorized-error" : undefined}
               className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
             />
-            La administración ya me autorizó la obra por correo
+            <span>
+              Declaro que la administración ya me autorizó la obra por correo y que cumpliré estas normas.
+              <span className="block text-sm font-normal text-muted">Queda registrado con tu nombre y la fecha.</span>
+            </span>
           </label>
           {errors.authorized && <FieldError id="permit-authorized-error">{errors.authorized}</FieldError>}
         </div>
