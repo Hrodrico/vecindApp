@@ -8,6 +8,16 @@ export function qrModules(code: string): boolean[][] {
   return encode(code, { ecc: "M", border: 0 }).data;
 }
 
+/**
+ * "qr-de-visita-20261214113905.png", con la hora del equipo: dos QR descargados no quedan con el mismo nombre. Sin
+ * el nombre de la visita, que ya va en la imagen.
+ */
+export function passFileName(now: Date): string {
+  const two = (value: number) => String(value).padStart(2, "0");
+  const parts = [now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()];
+  return `qr-de-visita-${now.getFullYear()}${parts.map(two).join("")}.png`;
+}
+
 const WIDTH = 720;
 const QR = 560;
 
@@ -45,5 +55,5 @@ export async function passImageFile({ code, communityName, name, day }: PassImag
   }
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!png) throw new Error("No se pudo preparar el QR.");
-  return new File([png], "qr-de-visita.png", { type: "image/png" });
+  return new File([png], passFileName(new Date()), { type: "image/png" });
 }

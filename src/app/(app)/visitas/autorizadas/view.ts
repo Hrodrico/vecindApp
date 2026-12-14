@@ -22,7 +22,9 @@ export function visitorPassItem(pass: VisitorPass, now: Date): VisitorPassItem {
     id: pass.id,
     name: passName(pass),
     dayLabel: day(pass.visitOn, now),
-    detail: [formatDocument(pass), pass.plate ? formatPlate(pass.plate) : "Sin vehículo"].filter(Boolean).join(" · "),
+    detail: [formatDocument(pass), pass.plate ? formatPlate(pass.plate) : "Sin vehículo", pass.phone]
+      .filter(Boolean)
+      .join(" · "),
     skipCall: pass.skipCall,
     usedLabel: pass.usedAt
       ? `Entró: ${formatMoment(new Date(pass.usedAt), now, site.locale, site.timeZone)}`
@@ -47,6 +49,7 @@ export function expectedPass(pass: VisitorPass, units: Unit[], people: Person[])
     documentLabel: formatDocument(pass) ?? "",
     plate: pass.plate,
     plateLabel: pass.plate && formatPlate(pass.plate),
+    phone: pass.phone,
     skipCall: pass.skipCall,
     authorizedBy: author && shortName(author.name),
     callHref: author?.phone ? telHref(author.phone) : undefined,

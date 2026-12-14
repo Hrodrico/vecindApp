@@ -18,6 +18,8 @@ export type ExpectedPass = {
   /** Sin separadores; sin valor, no viene en vehículo. */
   plate?: string;
   plateLabel?: string;
+  /** El de la visita, si la vivienda lo escribió. */
+  phone?: string;
   skipCall: boolean;
   /** Nombre corto de quien la autorizó. */
   authorizedBy?: string;

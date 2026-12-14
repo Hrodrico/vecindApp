@@ -907,14 +907,14 @@ isOneToOne: false
                   ]
                 },"visitor_passes": {
                   Row: {
-                    "authorized_by": string | null,"cancelled_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"first_name": string,"foreign_id": string | null,"id": string,"last_name": string,"plate": string | null,"rut": string | null,"skip_call": boolean,"unit_id": string,"updated_at": string,"updated_by": string | null,"used_at": string | null,"visit_on": string
+                    "authorized_by": string | null,"cancelled_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"first_name": string,"foreign_id": string | null,"id": string,"last_name": string,"phone": string | null,"plate": string | null,"rut": string | null,"skip_call": boolean,"unit_id": string,"updated_at": string,"updated_by": string | null,"used_at": string | null,"visit_on": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"foreign_id"?: string | null,"id"?: string,"last_name": string,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on": string
+                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"foreign_id"?: string | null,"id"?: string,"last_name": string,"phone"?: string | null,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on": string
                   }
                   Update: {
-                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"foreign_id"?: string | null,"id"?: string,"last_name"?: string,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on"?: string
+                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"foreign_id"?: string | null,"id"?: string,"last_name"?: string,"phone"?: string | null,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on"?: string
                   }
                   Relationships: [
                     {
@@ -1164,7 +1164,7 @@ isOneToOne: false
 { Args: { "p_first_name": string,"p_last_name": string,"p_rut": string }; Returns: string
                            },
 "create_visitor_pass":
-{ Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_plate": string,"p_rut": string,"p_skip_call": boolean,"p_unit_id": string,"p_visit_on": string }; Returns: string
+{ Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_phone"?: string,"p_plate": string,"p_rut": string,"p_skip_call": boolean,"p_unit_id": string,"p_visit_on": string }; Returns: string
                            },
 "current_community_id":
 { Args: Record<PropertyKey, never>; Returns: string

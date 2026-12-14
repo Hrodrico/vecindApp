@@ -87,7 +87,13 @@ async function PassesContent() {
     <>
       <AddDisclosure id="autorizar" label="Autorizar visita" defaultOpen={passes.length === 0}>
         {pending < MAX_ACTIVE_PASSES ? (
-          <VisitorPassForm action={createVisitorPassAction} unitId={unit.id} days={passDayOptions(now)} term={term} />
+          <VisitorPassForm
+            action={createVisitorPassAction}
+            unitId={unit.id}
+            days={passDayOptions(now)}
+            hidePhone={site.visitors.phone === "hidden"}
+            term={term}
+          />
         ) : (
           <Alert severity="warning">
             Tu vivienda ya tiene {MAX_ACTIVE_PASSES} visitas autorizadas. Anula alguna para agregar otra.

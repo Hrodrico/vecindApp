@@ -200,6 +200,7 @@ export type VisitorPassInput = {
   foreignId?: string;
   /** Sin separadores, en mayúsculas. Sin valor, no viene en vehículo. */
   plate?: string;
+  phone?: string;
   /** La caseta no llama a la casa: quien autoriza asume el riesgo (ej: un cumpleaños). */
   skipCall: boolean;
 };

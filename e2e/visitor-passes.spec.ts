@@ -30,6 +30,7 @@ test.describe("visitas autorizadas con QR", () => {
       await page.getByLabel("Nombre", { exact: true }).fill(name);
       await page.getByLabel("Apellido", { exact: true }).fill("Autorizada");
       await page.getByLabel("RUT", { exact: true }).fill(rut);
+      if (config.visitors.phone !== "hidden") await page.getByLabel(/^Teléfono/).fill("912345678");
       await page.getByRole("checkbox", { name: /llam/ }).check();
       await page.getByRole("button", { name: "Autorizar visita", exact: true }).click();
       await expect(notification(page, `Visita de ${fullName} autorizada`)).toBeVisible();
@@ -48,6 +49,7 @@ test.describe("visitas autorizadas con QR", () => {
       const expected = page.getByRole("button", { name: new RegExp(`${unit.label} · ${fullName}`) });
       await expected.click();
       await expect(page.getByLabel("RUT", { exact: true })).toHaveValue(rut);
+      if (config.visitors.phone !== "hidden") await expect(page.getByLabel(/^Teléfono/)).toHaveValue("9 1234 5678");
       await expect(page.getByText(`No llames a ${unit.label}.`)).toBeVisible();
       await page.getByRole("button", { name: "Registrar ingreso" }).click();
       await expect(notification(page, "Ingreso registrado")).toContainText("(autorizada)");

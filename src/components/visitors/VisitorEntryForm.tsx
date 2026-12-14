@@ -268,6 +268,7 @@ export function VisitorEntryForm({
           lastName: keep(current.lastName, pass.lastName),
           rut: pass.rut ? formatRut(pass.rut) : (pass.foreignId ?? ""),
           foreignDocument: pass.foreignId ? "on" : "",
+          phone: keep(current.phone, pass.phone ?? ""),
           plate,
           foreignPlate: fillsPlate ? (pass.plate && !normalizePlate(pass.plate) ? "on" : "") : current.foreignPlate,
           // * Con vehículo, la caseta dice dónde queda; sin él, no hay patente que pedir.

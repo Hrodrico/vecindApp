@@ -73,6 +73,7 @@ describe("parseVisitorPass", () => {
     foreignDocument: "",
     plate: "",
     foreignPlate: "",
+    phone: "",
     visitOn: today,
     skipCall: "",
   };
@@ -90,6 +91,21 @@ describe("parseVisitorPass", () => {
         visitOn: today,
       }),
     });
+  });
+
+  it("el teléfono es opcional, se valida si lo escribe y no se guarda si el condominio no lo usa", () => {
+    expect(parseVisitorPass(fields, context)).toMatchObject({ ok: true, input: { phone: undefined } });
+    expect(parseVisitorPass({ ...fields, phone: "912345678" }, context)).toMatchObject({
+      input: { phone: "9 1234 5678" },
+    });
+    expect(parseVisitorPass({ ...fields, phone: "123" }, context)).toMatchObject({
+      ok: false,
+      fieldErrors: { phone: expect.any(String) },
+    });
+    // * Aunque la caseta lo exija, quien autoriza puede no saberlo.
+    expect(parseVisitorPass(fields, { ...context, phone: "required" }).ok).toBe(true);
+    const hidden = parseVisitorPass({ ...fields, phone: "912345678" }, { ...context, phone: "hidden" });
+    expect(hidden).toMatchObject({ ok: true, input: { phone: undefined } });
   });
 
   it("exige nombre y RUT, y un día entre hoy y 7 días más", () => {

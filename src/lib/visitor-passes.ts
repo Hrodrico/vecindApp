@@ -1,6 +1,7 @@
 import { addDays } from "@/lib/datetime";
 import { documentSchema, MAX_NAME, personNameSchema, plateSchema, REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import { normalizeSearch } from "@/lib/search";
+import { phoneSchema, type VisitorPhoneMode } from "@/lib/visitors";
 import type { VisitorPass, VisitorPassInput } from "@/types/content";
 
 /**
@@ -104,6 +105,7 @@ export type VisitorPassFields = {
   foreignDocument: string;
   plate: string;
   foreignPlate: string;
+  phone: string;
   visitOn: string;
   /** "on" para que la caseta no llame a la casa. */
   skipCall: string;
@@ -115,7 +117,7 @@ export type VisitorPassErrors = Partial<Record<VisitorPassField, string>>;
 /** Valida y normaliza el formulario: el mismo en el navegador y en el servidor. */
 export function parseVisitorPass(
   fields: VisitorPassFields,
-  context: { unitId: string; today: string },
+  context: { unitId: string; today: string; phone?: VisitorPhoneMode },
 ): { ok: true; input: VisitorPassInput } | { ok: false; fieldErrors: VisitorPassErrors } {
   const fieldErrors: VisitorPassErrors = {};
   const firstName = personNameSchema("nombre", MAX_NAME).safeParse(fields.firstName);
@@ -132,6 +134,10 @@ export function parseVisitorPass(
     else fieldErrors.plate = parsed.error.issues[0]?.message;
   }
 
+  // * Siempre opcional, aunque la caseta deba pedirlo: quien autoriza puede no saberlo. No se guarda si no se usa.
+  const phone = phoneSchema.safeParse(context.phone === "hidden" ? "" : fields.phone);
+  if (!phone.success) fieldErrors.phone = phone.error.issues[0]?.message;
+
   if (!fields.visitOn) fieldErrors.visitOn = REQUIRED_MESSAGE;
   else if (!passDays(context.today).includes(fields.visitOn))
     fieldErrors.visitOn = `Elige un día entre hoy y los próximos ${MAX_PASS_DAYS} días.`;
@@ -147,6 +153,7 @@ export function parseVisitorPass(
       lastName: lastName.data,
       ...document.data,
       plate,
+      phone: phone.data,
       skipCall: fields.skipCall === "on",
     },
   };

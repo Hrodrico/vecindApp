@@ -60,12 +60,22 @@ export async function createVisitorPassAction(
   const { resident, unit } = session;
   if (!unit || !isUnitHolder(resident.relation)) return forbidden;
   const fields = Object.fromEntries(
-    (["firstName", "lastName", "rut", "foreignDocument", "plate", "foreignPlate", "visitOn", "skipCall"] as const).map(
-      (name) => [name, String(formData.get(name) ?? "")],
-    ),
+    (
+      [
+        "firstName",
+        "lastName",
+        "rut",
+        "foreignDocument",
+        "plate",
+        "foreignPlate",
+        "phone",
+        "visitOn",
+        "skipCall",
+      ] as const
+    ).map((name) => [name, String(formData.get(name) ?? "")]),
   ) as VisitorPassFields;
   const today = localDate(new Date(), site.timeZone);
-  const parsed = parseVisitorPass(fields, { unitId: unit.id, today });
+  const parsed = parseVisitorPass(fields, { unitId: unit.id, today, phone: site.visitors.phone });
   if (!parsed.ok) return { status: "error", message: "Revisa los campos marcados.", fieldErrors: parsed.fieldErrors };
   const result = await createVisitorPass(parsed.input, resident.id, today);
   if (!result.ok) return { status: "error", message: result.message };

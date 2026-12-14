@@ -139,7 +139,7 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
 }
 
 const PASS_COLUMNS =
-  "id, unit_id, authorized_by, visit_on, first_name, last_name, rut, foreign_id, plate, skip_call, used_at, cancelled_at";
+  "id, unit_id, authorized_by, visit_on, first_name, last_name, rut, foreign_id, plate, phone, skip_call, used_at, cancelled_at";
 
 type PassRow = Omit<
   Database["public"]["Tables"]["visitor_passes"]["Row"],
@@ -157,6 +157,7 @@ function toVisitorPass(row: PassRow): VisitorPass {
     rut: row.rut ?? undefined,
     foreignId: row.foreign_id ?? undefined,
     plate: row.plate ?? undefined,
+    phone: row.phone ?? undefined,
     skipCall: row.skip_call,
     usedAt: row.used_at ? iso(row.used_at) : undefined,
     cancelledAt: row.cancelled_at ? iso(row.cancelled_at) : undefined,
@@ -1273,6 +1274,7 @@ export const supabaseStore: DataStore = {
       p_foreign_id: input.foreignId ?? "",
       p_plate: input.plate ?? "",
       p_skip_call: input.skipCall,
+      p_phone: input.phone ?? "",
     });
     return error ? frequentError("autorizar la visita", error) : { ok: true, id: data };
   },

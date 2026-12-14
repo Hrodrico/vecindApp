@@ -23,6 +23,7 @@ const pass: ExpectedPass = {
   documentLabel: "RUT 12.345.678-5",
   plate: "BBCC12",
   plateLabel: "BBCC-12",
+  phone: "9 1234 5678",
   skipCall: false,
   authorizedBy: "Luis Rojas",
   callHref: "tel:+56900000000",
@@ -80,6 +81,7 @@ describe("VisitorEntryForm con visitas autorizadas", () => {
     expect(screen.getByLabelText("Nombre")).toHaveValue("Ana");
     expect(screen.getByLabelText("RUT")).toHaveValue("12.345.678-5");
     expect(screen.getByLabelText("Patente")).toHaveValue("BBCC-12");
+    expect(screen.getByLabelText(/^Teléfono/)).toHaveValue("9 1234 5678");
     expect(screen.getByRole("link", { name: "Llamar a Luis Rojas" })).toHaveAttribute("href", "tel:+56900000000");
   });
 

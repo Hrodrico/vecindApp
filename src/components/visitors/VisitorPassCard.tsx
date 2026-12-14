@@ -16,7 +16,7 @@ export type VisitorPassItem = {
   name: string;
   /** "Hoy", "Mañana" o "sáb 19 dic". */
   dayLabel: string;
-  /** "RUT 12.345.678-5 · BBCC-12". */
+  /** "RUT 12.345.678-5 · BBCC-12 · 9 1234 5678". */
   detail: string;
   skipCall: boolean;
   /** Ya entró: "Entró: Hoy, 15:20". Sin QR ni opciones. */
@@ -34,10 +34,11 @@ type Props = {
 
 async function download(image: PassImage) {
   try {
-    const url = URL.createObjectURL(await passImageFile(image));
+    const file = await passImageFile(image);
+    const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "qr-de-visita.png";
+    link.download = file.name;
     link.click();
     URL.revokeObjectURL(url);
   } catch {

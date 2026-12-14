@@ -1,6 +1,6 @@
 -- * Tests del acceso previo (pgTAP): quién autoriza, quién ve, un solo uso, el día y el aviso de llegada.
 begin;
-select plan(26);
+select plan(29);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -59,6 +59,20 @@ select throws_ok($$select pg_temp.authorize('11111111-1', 0)$$, '23505', null, '
 select throws_ok(
   $$update public.visitor_passes set visit_on = visit_on + 1$$, '42501', null, 'nadie las cambia sin la función'
 );
+
+select lives_ok(
+  $$select public.create_visitor_pass(
+    '00000000-0000-0000-0000-0000000000a1', pg_temp.today() + 6, 'Ana', 'Paz', '11111111-1', '', '', false, '9 1234 5678'
+  )$$,
+  'el teléfono de la visita es opcional'
+);
+select is(
+  (select phone from public.visitor_passes where first_name = 'Ana'), '9 1234 5678', 'y queda guardado si lo escribe'
+);
+select is((select count(*)::int from public.visitor_passes where phone is null), 3, 'sin él, queda vacío');
+set local role postgres;
+delete from public.visitor_passes where first_name = 'Ana';
+set local role authenticated;
 
 -- * Quién las ve.
 select is((select count(*)::int from public.visitor_passes), 3, 'la titular ve las de su casa');

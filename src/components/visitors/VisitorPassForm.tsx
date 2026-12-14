@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
+import { phoneInput } from "@/lib/contact";
 import { nameInput } from "@/lib/form-schemas";
 import {
   parseVisitorPass,
@@ -26,6 +27,8 @@ type Props = {
   unitId: string;
   /** Los días que se pueden elegir; el primero es hoy ("AAAA-MM-DD"). */
   days: { value: string; label: string }[];
+  /** El condominio no registra el teléfono de las visitas: no se pregunta. */
+  hidePhone?: boolean;
   term?: BoothTerm;
 };
 
@@ -33,7 +36,7 @@ const checkRow = "mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 tex
 const checkbox = "h-5 w-5 shrink-0 accent-primary";
 
 /** Autorizar a una visita por adelantado: los datos de quien conduce, el día y si la caseta debe llamar. */
-export function VisitorPassForm({ action, unitId, days, term = DEFAULT_BOOTH_TERM }: Props) {
+export function VisitorPassForm({ action, unitId, days, hidePhone = false, term = DEFAULT_BOOTH_TERM }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as VisitorPassFormState);
   const today = days[0]?.value ?? "";
   const { values, setValues, errors, validate, change, submitTo } = useValidatedFields<
@@ -47,6 +50,7 @@ export function VisitorPassForm({ action, unitId, days, term = DEFAULT_BOOTH_TER
       foreignDocument: "",
       plate: "",
       foreignPlate: "",
+      phone: "",
       visitOn: today,
       skipCall: "",
     },
@@ -117,6 +121,27 @@ export function VisitorPassForm({ action, unitId, days, term = DEFAULT_BOOTH_TER
             Es extranjero (sin RUT chileno)
           </label>
         </div>
+        {!hidePhone && (
+          <TextField
+            id="pass-phone"
+            name="phone"
+            type="tel"
+            label={
+              <>
+                Teléfono <span className="font-normal text-muted">(opcional)</span>
+              </>
+            }
+            autoComplete="off"
+            inputMode="tel"
+            placeholder="9 1234 5678"
+            hint="Si es extranjero, con + y el código de su país."
+            clearLabel="Borrar el teléfono"
+            value={values.phone}
+            error={errors.phone}
+            onChange={(event) => change("phone", phoneInput(event.target.value))}
+            onBlur={() => validate("phone")}
+          />
+        )}
         <div>
           <PlateField
             id="pass-plate"
