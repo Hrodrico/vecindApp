@@ -2,20 +2,23 @@ import { site } from "@/lib/site";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import { boothText, type BoothTerm } from "@/lib/booth-terms";
 
+type ToggleInfo = { label: string; subtitle?: string; description: string; help?: string };
+
 /**
  * Nombre y efecto de cada sección; se muestran bajo su módulo. `subtitle`: el nombre técnico, más chico bajo
- * el nombre (igual que en Mi Perfil, ej: "Passkey"); no va en los mensajes ni en la auditoría.
+ * el nombre (igual que en Mi Perfil, ej: "Passkey"); no va en los mensajes ni en la auditoría. `description` es
+ * una frase corta y `help`, el resto: qué pasa al apagarla o quién la ve, en el signo de pregunta.
  */
-export const features: Record<FeatureKey, { label: string; subtitle?: string; description: string }> = {
+export const features: Record<FeatureKey, ToggleInfo> = {
   parkingPassCard: {
     label: "Tarjeta de visita",
-    description:
-      "Conserjería entrega una tarjeta a la visita que estaciona, para dejarla a la vista en el parabrisas o la luneta trasera. Apagado, la norma de la tarjeta no aparece antes de reservar.",
+    description: "La visita deja a la vista la tarjeta que entrega conserjería.",
+    help: "Va en el parabrisas o la luneta trasera. Apagado, la norma de la tarjeta no aparece antes de reservar.",
   },
   parkingWorkPermit: {
     label: "Permiso por obra",
-    description:
-      "Una vivienda en obras registra su auto en un estacionamiento de visitas, hasta 2 semanas y máximo 2 a la vez en el condominio. La administración recibe un aviso y puede anularlo o extenderlo. Apagado, nadie registra permisos nuevos y los vigentes siguen hasta su término.",
+    description: "Una vivienda en obras usa un estacionamiento de visitas.",
+    help: "Hasta 2 semanas y máximo 2 a la vez en el condominio. La administración recibe un aviso y puede anularlo o extenderlo. Apagado, nadie registra permisos nuevos y los vigentes siguen hasta su término.",
   },
   communityDocuments: {
     label: "Documentos y formularios",
@@ -23,95 +26,133 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
   },
   communityInfo: {
     label: "Información útil",
-    description: "Trámites y avisos prácticos, como el certificado de residencia.",
+    description: "Trámites y avisos prácticos.",
+    help: "Por ejemplo, cómo pedir el certificado de residencia.",
   },
   communityCommitteeEdits: {
     label: "El comité edita el directorio",
-    description:
-      "Encendido, el comité cambia teléfonos, cargos y viviendas de los contactos, su orden y el texto de la información útil. Nunca la cuenta bancaria, correos, enlaces ni quién está en cada grupo. Parte apagado.",
+    description: "Teléfonos, cargos y el texto de la información útil.",
+    help: "También la vivienda y el orden de los contactos. Nunca la cuenta bancaria, correos, enlaces ni quién está en cada grupo.",
   },
   visitorsIdScan: {
     label: "Escanear documento",
-    description:
-      "Al registrar una visita, conserjería escanea con la cámara la cédula o la licencia de conducir y el RUT se llena solo (con la cédula, también el nombre).",
+    description: "La cámara llena los datos de la visita.",
+    help: "Conserjería escanea la cédula o la licencia de conducir y el RUT se llena solo (con la cédula, también el nombre). Ninguna imagen se guarda.",
   },
   visitorsPass: {
     label: "Visitas autorizadas con QR",
-    description:
-      "El propietario, su cónyuge o el arrendatario autorizan a una visita y le envían un QR de un solo uso. Conserjería lo escanea y el formulario se completa; igual llama a la casa, salvo que hayan pedido lo contrario. También autorizan a las empresas que hacen trabajos en la casa, sin QR.",
+    description: "La vivienda envía a su visita un QR de un solo uso.",
+    help: "Lo hacen el propietario, su cónyuge o el arrendatario. Conserjería lo escanea y el formulario se completa; igual llama a la casa, salvo que hayan pedido lo contrario. También autorizan a las empresas que hacen trabajos en la casa, sin QR.",
   },
   visitorsFrequent: {
     label: "Visitas frecuentes",
-    description:
-      "El propietario, su cónyuge o el arrendatario piden quién entra sin anunciarse (familia, trabajadora de casa particular); la administración lo aprueba y conserjería lo ve en el libro de visitas frecuentes.",
+    description: "Personas que entran sin que las anuncien.",
+    help: "El propietario, su cónyuge o el arrendatario las piden (familia, trabajadora de casa particular), la administración las aprueba y conserjería las ve en el libro de visitas frecuentes.",
   },
   maintenanceSupport: {
     label: '"A mí también me pasa"',
-    description:
-      "En un problema común, los vecinos lo apoyan en vez de reportarlo de nuevo: menos duplicados y se ve cuántos están afectados.",
+    description: "Los vecinos apoyan un problema común ya reportado.",
+    help: "Así no se reporta de nuevo y se ve a cuántos afecta.",
   },
   residenceCertificate: {
     label: "Certificado de residencia",
-    description:
-      "Los vecinos lo piden desde la app para sí o para alguien de su vivienda: llega a la administración por correo, ya escrito con nombre, RUT y casa.",
+    description: "Los vecinos lo piden desde la app.",
+    help: "Para sí o para alguien de su vivienda. Llega a la administración por correo, ya escrito con nombre, RUT y casa.",
   },
   committeeVehicles: {
     label: "El comité edita patentes",
-    description:
-      "Encendido, el comité agrega y quita patentes de cualquier vivienda, viendo solo la vivienda y el nombre corto de quienes viven ahí (sin RUT, correo ni teléfono). Parte apagado.",
+    description: "Agrega y quita patentes de cualquier vivienda.",
+    help: "Ve solo la vivienda y el nombre corto de quienes viven ahí, sin RUT, correo ni teléfono.",
   },
   contactChangeConcierge: {
     label: "Avisar a conserjería los cambios de contacto",
-    description:
-      "Cuando un vecino cambia su celular o una patente en Mi Perfil, también le llega el correo a conserjería (a su cuenta, el correo compartido de la caseta), que usa el celular para avisar y la patente para dar acceso. A la administración siempre le llega. Parte apagado.",
+    description: "Le llega por correo cada cambio de celular o patente.",
+    help: "Cuando un vecino los cambia en Mi Perfil, el aviso va al correo compartido de la caseta: el celular sirve para avisar y la patente, para dar acceso. A la administración siempre le llega.",
   },
   loginPasskey: {
     label: "Ingreso con huella o Face ID",
     subtitle: "Passkey",
-    description:
-      "Cada persona puede registrar una passkey en Mi Perfil y entrar con un toque, sin esperar el código del correo, que sigue sirviendo de respaldo. Conserjería no la usa (su cuenta es compartida). Antes de encenderlo, actívalo en el panel de Supabase con el dominio real: una passkey sirve solo en ese dominio. Parte apagado.",
+    description: "Entrar con un toque, sin esperar el código.",
+    help: "Cada persona la registra en Mi Perfil y el código del correo queda de respaldo. Conserjería no la usa: su cuenta es compartida. Antes de encenderlo, actívalo en el panel de Supabase con el dominio real: una passkey sirve solo en ese dominio.",
   },
   loginTotp: {
     label: "App de códigos",
     subtitle: "Segundo factor",
-    description:
-      "Cada persona puede activar en Mi Perfil una app como Google Authenticator: después del código del correo se le pide el de la app. Conserjería no la usa (su cuenta es compartida). Si alguien pierde el celular, la administración o el super administrador restablecen su ingreso. Parte apagado.",
+    description: "Pide un segundo código al ingresar.",
+    help: "Cada persona activa en Mi Perfil una app como Google Authenticator y, después del código del correo, se le pide el de la app. Conserjería no la usa: su cuenta es compartida. Si alguien pierde el celular, la administración o el super administrador restablecen su ingreso.",
   },
   emailNotices: {
     label: "Avisos por correo",
-    description:
-      "Además de la notificación en la app (que siempre llega), envía cada aviso por correo: solicitudes de mantención, visitas frecuentes, reservas canceladas y cambios de contacto. Apagado, solo llegan a la campana. El código de ingreso, el restablecimiento del ingreso seguro y el certificado de residencia siempre van por correo.",
+    description: "Cada aviso de la app llega también por correo.",
+    help: "Solicitudes de mantención, visitas frecuentes, reservas canceladas y cambios de contacto. Apagado, solo llegan a la campana. El código de ingreso, el restablecimiento del ingreso seguro y el certificado de residencia siempre van por correo.",
   },
   pushNotices: {
     label: "Avisos al celular",
     subtitle: "Notificaciones push",
-    description:
-      "Cada persona puede activarlos en Mi Perfil para enterarse aunque la app esté cerrada: encomiendas, mascotas perdidas y la llegada de una visita frecuente. No dicen el detalle, porque se ven con el celular bloqueado. La campana sigue igual. Antes de encenderlo, configura las claves en Vercel y Supabase. Parte apagado.",
+    description: "Llegan aunque la app esté cerrada.",
+    help: "Cada persona los activa en Mi Perfil: encomiendas, mascotas perdidas y la llegada de una visita frecuente. No dicen el detalle, porque se ven con el celular bloqueado. La campana sigue igual. Antes de encenderlo, configura las claves en Vercel y Supabase.",
+  },
+  intercom: {
+    label: "El condominio usa citófono",
+    description: "A quien no tiene celular se le avisa por citófono.",
+    help: "Solo cambia lo que la app le indica a conserjería. Apagado, se avisa por celular y, si un vecino no lo tiene registrado, la app pide que la administración lo agregue.",
   },
   conciergeShift: {
     label: "Conserje de turno",
-    description:
-      "Al empezar su turno, cada conserje elige su nombre y escribe su PIN en la caseta: lo que registra la cuenta de conserjería (visitas, reservas, auditoría) queda con su nombre, que ve solo la gestión. Apagado, todo vuelve a decir Conserjería y lo registrado se conserva. Parte apagado.",
+    description: "Cada conserje se identifica con su PIN al empezar.",
+    help: "Lo que registra la cuenta de conserjería (visitas, reservas, auditoría) queda con su nombre, que ve solo la gestión. Apagado, todo vuelve a decir Conserjería y lo registrado se conserva.",
   },
   conciergeCommitteeManage: {
     label: "El comité gestiona a los conserjes",
-    description:
-      "Encendido, el comité también agrega conserjes, aprueba los reemplazos y restablece su PIN. Parte apagado.",
+    description: "Agrega conserjes y aprueba los reemplazos.",
+    help: "También edita sus datos, los da de baja y restablece su PIN.",
   },
   conciergeWall: {
     label: "Conserjería ve el muro",
-    description:
-      "Encendido, la cuenta de conserjería ve las publicaciones del muro y sus avisos. Es un espacio de la comunidad, donde puede haber comentarios sobre el propio personal: parte apagado.",
+    description: "Ve las publicaciones y recibe sus avisos.",
+    help: "Es un espacio de la comunidad, donde puede haber comentarios sobre el propio personal.",
   },
   conciergeMaintenance: {
     label: "Conserjería ve las solicitudes",
-    description:
-      "Encendido, la cuenta de conserjería ve y reporta solicitudes de mantención de los espacios comunes (ej: una luminaria apagada). Parte apagado.",
+    description: "Ve y reporta problemas de los espacios comunes.",
+    help: "Por ejemplo, una luminaria apagada. En las solicitudes puede haber comentarios sobre el propio personal.",
   },
   requestsCommitteeCopy: {
     label: "Copia al comité",
-    description:
-      "Las solicitudes (ej: certificado de residencia) llegan también al correo del comité, que se indica aquí abajo (es el de su grupo en el directorio).",
+    description: "Las solicitudes llegan también al correo del comité.",
+    help: "Por ejemplo, el certificado de residencia. El correo se indica aquí abajo: es el de su grupo en el directorio.",
+  },
+};
+
+/** Qué es cada módulo y, en `help`, qué pasa al apagarlo, para que quien lo apaga sepa el efecto. */
+export const modules: Record<ModuleKey, { description: string; help: string }> = {
+  parking: {
+    description: "Los vecinos reservan para sus visitas.",
+    help: "Apagado, desaparece del menú y nadie puede reservar. Las reservas hechas se conservan.",
+  },
+  wall: {
+    description: "Publicaciones de la comunidad.",
+    help: "Con fotos, me gusta y comentarios, y el aviso del próximo evento. Apagado, se conservan.",
+  },
+  visitors: {
+    description: "Registro de quién entra y a qué vivienda.",
+    help: "Lo lleva conserjería, con dónde estaciona cada visita; cada vivienda ve las suyas. Apagado, se conserva el registro.",
+  },
+  community: {
+    description: "Contactos y datos para pagos.",
+    help: "Los del comité, la administración y conserjería. Apagado, también se apagan sus secciones.",
+  },
+  maintenance: {
+    description: "Reportes de mantención y certificados.",
+    help: "Vecinos y personal reportan problemas (luminarias, portones, aseo…), que la gestión resuelve, y los vecinos piden certificados. Apagado, se conservan.",
+  },
+  pets: {
+    description: "Censo de mascotas y aviso si una se pierde.",
+    help: "Cada vivienda registra las suyas con foto. El censo completo lo ven conserjería y la administración. Apagado, se conserva.",
+  },
+  parcels: {
+    description: "Reemplaza el libro de la caseta.",
+    help: "Conserjería registra las encomiendas y solo el destinatario recibe el aviso. Apagado, no hay avisos ni recordatorios y se conserva lo registrado.",
   },
 };
 
@@ -120,12 +161,16 @@ export function toggleLabel(key: ToggleKey): string {
   return key in site.labels ? site.labels[key as ModuleKey] : features[key as FeatureKey].label;
 }
 
-/** Los nombres y efectos con el nombre que usa el condominio para el personal de la caseta (conserje o guardia). */
-export function boothFeatures(term: BoothTerm): typeof features {
+/** Los textos con el nombre que usa el condominio para el personal de la caseta (conserje o guardia). */
+function withTerm<T extends Record<string, Partial<ToggleInfo>>>(texts: T, term: BoothTerm): T {
+  const t = (text: string | undefined) => text && boothText(text, term);
   return Object.fromEntries(
-    Object.entries(features).map(([key, { label, subtitle, description }]) => [
+    Object.entries(texts).map(([key, info]) => [
       key,
-      { label: boothText(label, term), subtitle, description: boothText(description, term) },
+      { ...info, ...(info.label && { label: t(info.label) }), description: t(info.description), help: t(info.help) },
     ]),
-  ) as typeof features;
+  ) as T;
 }
+
+export const boothFeatures = (term: BoothTerm) => withTerm(features, term);
+export const boothModules = (term: BoothTerm) => withTerm(modules, term);

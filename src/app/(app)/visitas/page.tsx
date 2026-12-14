@@ -244,6 +244,7 @@ async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }
           unitVisitorsAction={findUnitVisitorsAction}
           passes={features.visitorsPass ? { expected, findAction: findVisitorPassAction } : undefined}
           phone={site.visitors.phone}
+          intercom={features.intercom}
           frequentVisitors={frequent.map((visitor) => ({
             unitId: visitor.unitId,
             status: visitor.status,

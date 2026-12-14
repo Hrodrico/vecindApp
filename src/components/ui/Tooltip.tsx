@@ -1,8 +1,7 @@
 "use client";
 
 import { cloneElement, useEffect, useId, useRef, type ReactElement } from "react";
-
-type Side = "top" | "bottom" | "left" | "right";
+import { placePopover, type Side } from "./place-popover";
 
 type Props = {
   /** Texto del globo: corto, lo que hace el botón. */
@@ -22,11 +21,8 @@ type Props = {
 
 /** Pausa antes de mostrarlo con el mouse: así no parpadea al pasar de largo. */
 const SHOW_DELAY_MS = 300;
-const GAP = 8;
 /** Si otro globo se cerró hace poco (ej: recorriendo la barra lateral), el siguiente sale de inmediato. */
 let lastHiddenAt = 0;
-
-const flip: Record<Side, Side> = { top: "bottom", bottom: "top", left: "right", right: "left" };
 
 /**
  * Globo con el nombre de un botón de solo ícono, igual en toda la app: redondeado, con los colores invertidos
@@ -41,45 +37,12 @@ export function Tooltip({ label, side = "bottom", disabled = false, describes = 
   const timer = useRef<number | undefined>(undefined);
   const open = useRef(false);
 
-  function place() {
-    const anchor = root.current?.firstElementChild?.getBoundingClientRect();
-    const box = tip.current;
-    if (!anchor || !box) return;
-    const { width, height } = box.getBoundingClientRect();
-    const fits = (s: Side) =>
-      s === "top"
-        ? anchor.top - GAP - height >= 0
-        : s === "bottom"
-          ? anchor.bottom + GAP + height <= window.innerHeight
-          : s === "left"
-            ? anchor.left - GAP - width >= 0
-            : anchor.right + GAP + width <= window.innerWidth;
-    const at = fits(side) ? side : flip[side];
-    let left =
-      at === "left"
-        ? anchor.left - GAP - width
-        : at === "right"
-          ? anchor.right + GAP
-          : anchor.left + anchor.width / 2 - width / 2;
-    let top =
-      at === "top"
-        ? anchor.top - GAP - height
-        : at === "bottom"
-          ? anchor.bottom + GAP
-          : anchor.top + anchor.height / 2 - height / 2;
-    // * Sin salirse de la pantalla por los costados.
-    left = Math.min(Math.max(left, GAP), window.innerWidth - width - GAP);
-    top = Math.min(Math.max(top, GAP), window.innerHeight - height - GAP);
-    box.style.left = `${left}px`;
-    box.style.top = `${top}px`;
-  }
-
   function show() {
     window.clearTimeout(timer.current);
     if (disabled || open.current || !tip.current?.showPopover) return;
     tip.current.showPopover();
     open.current = true;
-    place();
+    placePopover(root.current?.firstElementChild, tip.current, side);
   }
 
   function hide() {

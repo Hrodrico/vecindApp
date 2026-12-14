@@ -1,6 +1,7 @@
 "use client";
 
 import { OTHER_RECIPIENT, type ParcelFieldErrors, type ParcelFormFields } from "@/lib/parcels";
+import { noResidentsText } from "@/lib/intercom";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import type { Option, ParcelPersonOption } from "./types";
@@ -15,11 +16,22 @@ type Props = {
   errors: Pick<ParcelFieldErrors, keyof Fields>;
   /** Cambia uno o varios campos a la vez (otra casa borra el destinatario). */
   onChange: (next: Partial<Fields>) => void;
+  /** El condominio usa citófono para avisar a quien no tiene celular. */
+  intercom?: boolean;
   onValidate: (field: keyof Fields, next?: Partial<Fields>) => void;
 };
 
 /** Casa y destinatario: al registrar y al corregir una encomienda. Los nombres son los de esa casa. */
-export function RecipientFields({ idPrefix, units, people, values, errors, onChange, onValidate }: Props) {
+export function RecipientFields({
+  idPrefix,
+  units,
+  people,
+  values,
+  errors,
+  intercom = false,
+  onChange,
+  onValidate,
+}: Props) {
   const household = people.filter((person) => person.unitId === values.unitId);
   const holders = household.filter((person) => person.holder).map((person) => person.name);
   return (
@@ -69,7 +81,7 @@ export function RecipientFields({ idPrefix, units, people, values, errors, onCha
           hint={
             holders.length
               ? `Como no es de la casa, se avisa a ${holders.join(" y ")}.`
-              : "La casa no tiene titulares en la app: avísale por citófono."
+              : `La casa no tiene titulares en la app: ${noResidentsText(intercom)}.`
           }
           className="sm:col-span-2"
           value={values.recipientName}

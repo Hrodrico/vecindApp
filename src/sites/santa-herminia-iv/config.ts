@@ -98,6 +98,8 @@ export const config: SiteConfig = {
     emailNotices: true,
     // * Avisos al celular aunque la app esté cerrada (push); parte apagado y lo enciende el super administrador.
     pushNotices: true,
+    // * Citófono para avisar a quien no tiene celular: este condominio no lo usa; parte apagado.
+    intercom: true,
     // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
     conciergeShift: true,
     conciergeCommitteeManage: true,

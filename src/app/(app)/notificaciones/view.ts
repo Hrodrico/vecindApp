@@ -48,7 +48,7 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
       parking: moduleHrefs.parking,
       parkingOccupancy: PARKING_OCCUPANCY_HREF,
       profile: PROFILE_HREF,
-      cloud: `${ADMIN_HREF}#espacio`,
+      cloud: `${ADMIN_HREF}#almacenamiento`,
       concierges: CONCIERGES_HREF,
       // * Conserjería recibe el cambio pero no tiene una página de vecinos: el aviso basta.
       contactChange: can(role, "residents:manage") ? NEIGHBORS_HREF : null,

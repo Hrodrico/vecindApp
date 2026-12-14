@@ -89,11 +89,13 @@ export function CorrectForm({
   item,
   units,
   people,
+  intercom,
   action,
 }: {
   item: ParcelItem;
   units: Option[];
   people: ParcelPersonOption[];
+  intercom?: boolean;
   action: ResultAction;
 }) {
   const [state, formAction, pending] = useResultAction<ActionResult>(action, idle);
@@ -117,6 +119,7 @@ export function CorrectForm({
           idPrefix={`correct-${item.id}`}
           units={units}
           people={people}
+          intercom={intercom}
           values={values}
           errors={errors}
           onChange={(next) => {

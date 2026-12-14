@@ -38,7 +38,7 @@ export type InstructionItem = {
   reject: boolean;
 };
 
-/** A quién se puede avisar por WhatsApp; sin celular, por citófono. */
+/** A quién se puede avisar por WhatsApp; sin celular, por citófono si el condominio lo usa. */
 export type ParcelContact = { name: string; message: string; whatsappHref?: string };
 
 /** Quién la puede retirar. */

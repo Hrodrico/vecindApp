@@ -9,6 +9,7 @@ import {
   getConcierges,
   getEnabledFeatures,
   getEnabledModules,
+  getParcelSettings,
   getSecureLoginUsage,
   getBoothTerm,
 } from "@/lib/data";
@@ -27,10 +28,13 @@ import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
 import { CloudUsageMeters } from "@/components/admin/CloudUsageMeters";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
+import { ParcelSettingsForm } from "@/components/parcels/ParcelPanels";
 import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
+import { HelpTip } from "@/components/ui/HelpTip";
 import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
+import { setParcelSettingsAction } from "../encomiendas/actions";
 import { setCommitteeEmailAction } from "./actions";
 import { AUDIT_HREF } from "./auditoria/view";
 import { STAFF_HREF } from "./personal/view";
@@ -38,26 +42,11 @@ import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { PLATES_HREF } from "./patentes/view";
 import { RETENTION_HREF } from "./plazos/view";
-import { boothFeatures } from "./toggles";
+import { boothFeatures, boothModules } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Administración",
-};
-
-/** Qué pasa al apagar cada módulo, para que quien lo apaga sepa el efecto. */
-const moduleDescriptions: Record<ModuleKey, string> = {
-  parking: "Apagado, desaparece del menú y nadie puede reservar. Las reservas hechas se conservan.",
-  wall: "Publicaciones de la comunidad con fotos, me gusta y comentarios, y el aviso del próximo evento. Apagado, se conservan.",
-  visitors:
-    "Conserjería registra quién entra, a qué vivienda y dónde estaciona; cada vivienda ve sus visitas. Apagado, se conserva el registro.",
-  community:
-    "Contactos del comité, la administración y conserjería, y datos para pagos. Apagado, también se apagan sus secciones.",
-  maintenance:
-    "Solicitudes: vecinos y personal reportan problemas de mantención (luminarias, portones, aseo…) que el comité y la administración siguen, y piden certificados. Apagado, se conservan.",
-  pets: "Censo de mascotas: cada vivienda registra las suyas con foto y avisa a todos si una se pierde. Lo ven conserjería, el comité y la administración. Apagado, se conserva el censo.",
-  parcels:
-    "Reemplaza el libro de la caseta: conserjería registra las encomiendas y solo el destinatario recibe el aviso. Apagado, no hay avisos ni recordatorios y se conserva lo registrado.",
 };
 
 export default function AdminPage() {
@@ -85,6 +74,7 @@ async function AdminContent() {
   // * Los textos dicen conserje o guardia, según cómo llame el condominio al personal de la caseta.
   const t = (text: string) => boothText(text, term);
   const features = boothFeatures(term);
+  const modules = boothModules(term);
   if (!can(resident.role, "modules:manage")) notFound();
   const cloudUsage = can(resident.role, "cloud:view") ? await getCloudUsage() : null;
 
@@ -99,10 +89,12 @@ async function AdminContent() {
   const neighborToggles = (["committeeVehicles", "contactChangeConcierge"] as const)
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
-  // * Avisos por correo: la administración y el super administrador. Al celular: solo el super administrador.
-  const noticeToggles = (["emailNotices", "pushNotices"] as const)
+  // * Avisos por correo y citófono: la administración y el super administrador. Al celular: solo el super administrador.
+  const noticeToggles = (["emailNotices", "pushNotices", "intercom"] as const)
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+  // * Recordatorios de las encomiendas que nadie retira, con su módulo encendido.
+  const parcelSettings = can(resident.role, "parcels:settings") && enabled.parcels ? await getParcelSettings() : null;
   // * Ingreso seguro: solo el super administrador.
   const securityKeys = (["loginPasskey", "loginTotp"] as const).filter(
     (key) => site.features[key] && can(resident.role, togglePermission(key)),
@@ -148,10 +140,10 @@ async function AdminContent() {
   const configSections = [
     "Módulos",
     noticeToggles.length > 0 && "Avisos",
+    parcelSettings && site.labels.parcels,
     securityToggles.length > 0 && "Ingreso",
     showRetention && "Privacidad",
     showAudit && "Auditoría",
-    cloudUsage && "Espacio en la nube",
   ].filter((label): label is string => typeof label === "string");
 
   /**
@@ -256,7 +248,7 @@ async function AdminContent() {
             items={keys.map((key) => ({
               key,
               label: site.labels[key],
-              description: t(moduleDescriptions[key]),
+              ...modules[key],
               enabled: enabled[key],
               // * El desplegable parte abierto si tiene algo pendiente (hoy, el correo del comité).
               open: key === featureParents.requestsCommitteeCopy && missingCommitteeEmail,
@@ -287,11 +279,24 @@ async function AdminContent() {
             <ModuleToggleList items={noticeToggles} toggleAction={setModuleEnabledAction} />
           </AdminSection>
         )}
+        {parcelSettings && (
+          <AdminSection
+            id="encomiendas"
+            title={`${site.labels.parcels} sin retirar`}
+            description="Cada cuánto se recuerdan las que nadie retira."
+            help="El destinatario recibe un recordatorio en la app desde el día siguiente a su llegada. Las refrigeradas, las importantes y las cartas certificadas se recuerdan todos los días. La administración recibe un solo aviso por cada una."
+          >
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <ParcelSettingsForm settings={parcelSettings} action={setParcelSettingsAction} />
+            </div>
+          </AdminSection>
+        )}
         {securityToggles.length > 0 && (
           <AdminSection
             id="ingreso"
             title="Ingreso"
-            description="El código al correo siempre está. Estas opciones suman rapidez o seguridad; cada persona decide si las usa."
+            description="Opciones además del código al correo."
+            help="El código al correo siempre está. Estas opciones suman rapidez o seguridad, y cada persona decide si las usa."
           >
             <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
           </AdminSection>
@@ -301,7 +306,7 @@ async function AdminContent() {
             <AdminLink
               href={RETENTION_HREF}
               title="Plazos de conservación"
-              description="Cuánto se guardan las visitas, las reservas, las notificaciones y la auditoría antes de borrarse solas."
+              description="Cuánto se guardan los datos antes de borrarse solos."
             />
           </AdminSection>
         )}
@@ -310,15 +315,19 @@ async function AdminContent() {
             <AdminLink
               href={AUDIT_HREF}
               title="Quién cambió o borró qué"
-              description="Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves."
+              description="Cada cambio con su autor y fecha. Solo tú la ves."
             />
           </AdminSection>
         )}
-        {cloudUsage && (
+      </CollapsiblePanel>
+      {/* * Lo de quien mantiene la app, al final y aparte: no es configuración del condominio. */}
+      {cloudUsage && (
+        <CollapsiblePanel id={panelIds.adminPlan} title="Plan y almacenamiento" description="Almacenamiento">
           <AdminSection
-            id="espacio"
-            title="Espacio en la nube"
-            description="Lo usado frente al plan gratis de Supabase. La transferencia mensual se ve en su panel (Usage)."
+            id="almacenamiento"
+            title="Almacenamiento"
+            description="Lo usado frente al plan gratis de Supabase."
+            help="Lo que se llena son las fotos: a los 80 % de uso te llega un aviso. La transferencia mensual se ve en el panel de Supabase (Usage)."
           >
             <CloudUsageMeters
               items={cloudMeters(cloudUsage).map((meter) => ({
@@ -331,8 +340,8 @@ async function AdminContent() {
               }))}
             />
           </AdminSection>
-        )}
-      </CollapsiblePanel>
+        </CollapsiblePanel>
+      )}
     </div>
   );
 }
@@ -341,19 +350,27 @@ function AdminSection({
   id,
   title,
   description,
+  help,
   children,
 }: {
   id: string;
   title: string;
   description?: string;
+  /** El resto de la explicación, en el signo de pregunta junto al título. */
+  help?: string;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h3 id={id} className="text-lg font-semibold">
-        {title}
-      </h3>
-      {description && <p className="text-sm text-muted">{description}</p>}
+      <div>
+        <div className="flex items-center">
+          <h3 id={id} className="text-lg font-semibold">
+            {title}
+          </h3>
+          {help && <HelpTip about={title} text={help} />}
+        </div>
+        {description && <p className="text-sm text-muted">{description}</p>}
+      </div>
       {children}
     </section>
   );

@@ -28,6 +28,8 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   emailNotices: null,
   // * Avisos al celular (push): copias de algunas notificaciones, en toda la app.
   pushNotices: null,
+  // * Cómo avisa la caseta a quien no tiene celular.
+  intercom: null,
   // * Conserje de turno: identifica a quien usa la cuenta compartida de la caseta, en toda la app.
   conciergeShift: null,
   conciergeCommitteeManage: null,
@@ -58,6 +60,7 @@ export const optInFeatures: readonly FeatureKey[] = [
   "conciergeWall",
   "conciergeMaintenance",
   "pushNotices",
+  "intercom",
 ];
 
 export function isOptInToggle(key: ToggleKey): boolean {
@@ -80,6 +83,7 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   pushNotices: "security:manage",
   // * Los correos de avisos afectan a todos: los decide la administración, no el comité.
   emailNotices: "residents:manage",
+  intercom: "residents:manage",
   // * Conserje de turno: lo deciden la administración y el super administrador; el comité, solo si lo habilitan.
   conciergeShift: "residents:manage",
   conciergeCommitteeManage: "directory:manage",

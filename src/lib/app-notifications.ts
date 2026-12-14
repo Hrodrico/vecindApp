@@ -193,7 +193,7 @@ export function notificationView(notification: NotificationData, context: Notifi
       };
     case "cloud-usage":
       return {
-        title: "El espacio en la nube pasó el 80 %",
+        title: "El almacenamiento pasó el 80 %",
         body: `Base de datos: ${formatPercent(notification.databasePercent)} · Fotos: ${formatPercent(notification.photosPercent)} del plan gratis.`,
         href: hrefs.cloud,
       };

@@ -117,6 +117,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
           staff={{
             units: units.map(({ id, label }) => ({ value: id, label })),
             people: parcelPeople(people),
+            intercom: features.intercom,
             deliver: deliverParcelAction,
             correct: correctParcelAction,
             close: closeParcelAction,

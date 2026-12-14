@@ -10,7 +10,6 @@ import {
   getEnabledFeatures,
   getExpectedParcels,
   getParcels,
-  getParcelSettings,
   getPeople,
   getUnits,
 } from "@/lib/data";
@@ -24,7 +23,6 @@ import { ExpectedParcelForm, ExpectedParcelList } from "@/components/parcels/Exp
 import { InstructionList } from "@/components/parcels/InstructionList";
 import { ParcelForm } from "@/components/parcels/ParcelForm";
 import { ParcelList } from "@/components/parcels/ParcelList";
-import { ParcelSettingsForm } from "@/components/parcels/ParcelPanels";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { Alert } from "@/components/ui/Alert";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
@@ -42,7 +40,6 @@ import {
   refuseParcelAction,
   registerParcelAction,
   rejectParcelAction,
-  setParcelSettingsAction,
   unauthorizeParcelAction,
   uploadParcelPhotoAction,
 } from "./actions";
@@ -100,12 +97,11 @@ async function ParcelsContent() {
 }
 
 async function StaffView({ session, now }: { session: Session; now: Date }) {
-  const [pending, units, people, expected, settings, features, term] = await Promise.all([
+  const [pending, units, people, expected, features, term] = await Promise.all([
     getParcels({ viewer: parcelViewer(session), status: "pending" }),
     getUnits(),
     getPeople(),
     getExpectedParcels({}),
-    getParcelSettings(),
     getEnabledFeatures(),
     getBoothTerm(),
   ]);
@@ -142,6 +138,7 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
           couriers={site.parcels.couriers}
           expected={currentExpected(expected, today).flatMap((item) => expectedHint(item, people, now) ?? [])}
           photoRules={site.parcels}
+          intercom={features.intercom}
           registerAction={registerParcelAction}
           uploadAction={uploadParcelPhotoAction}
         />
@@ -160,6 +157,7 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
           staff={{
             units: unitOptions,
             people: peopleOptions,
+            intercom: features.intercom,
             deliver: deliverParcelAction,
             correct: correctParcelAction,
             close: closeParcelAction,
@@ -167,20 +165,6 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
           }}
         />
       </section>
-
-      {can(session.resident.role, "parcels:settings") && (
-        <section aria-labelledby="sin-retirar" className="space-y-3">
-          <h2 id="sin-retirar" className="text-lg font-semibold">
-            Avisos de las que nadie retira
-          </h2>
-          <p className="text-sm text-muted">
-            El destinatario recibe un recordatorio en la app desde el día siguiente a su llegada. Las refrigeradas, las
-            importantes y las cartas certificadas se recuerdan todos los días. La administración recibe un solo aviso
-            por cada una.
-          </p>
-          <ParcelSettingsForm settings={settings} action={setParcelSettingsAction} />
-        </section>
-      )}
     </>
   );
 }

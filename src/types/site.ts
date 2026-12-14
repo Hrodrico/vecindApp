@@ -58,6 +58,7 @@ export type FeatureKey =
   | "loginTotp"
   | "emailNotices"
   | "pushNotices"
+  | "intercom"
   | "conciergeShift"
   | "conciergeCommitteeManage"
   | "conciergeWall"

@@ -13,7 +13,10 @@ export type ModuleToggleItem = {
   subtitle?: string;
   /** Ícono en un círculo junto al nombre (ej: la huella), como en Mi Perfil. */
   icon?: ReactNode;
+  /** Una frase corta: qué es. */
   description: string;
+  /** El resto de la explicación (qué pasa al apagarla, quién la ve), en el signo de pregunta. */
+  help?: string;
   enabled: boolean;
   /** Si es una sección de un módulo: nombre del módulo, para explicar por qué está bloqueada. */
   parentLabel?: string;
