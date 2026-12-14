@@ -138,9 +138,9 @@ export const config: SiteConfig = {
         enabled: true,
         feature: "parkingPassCard",
         icon: "card",
-        title: "Devolución de la tarjeta",
+        title: "Tarjeta de visita",
         message:
-          "Tu visita recibe una tarjeta en conserjería y debe devolverla al retirarse. Si no la devuelve, se cobrará a tu vivienda su valor de reposición.",
+          "La conserjería le entrega una tarjeta a tu visita. Debe dejarla a la vista en el parabrisas o la luneta trasera y devolverla al salir. Si no la devuelve, se cobrará su reposición a tu vivienda.",
       },
     ],
   },
