@@ -7,6 +7,11 @@ import { boothText, type BoothTerm } from "@/lib/booth-terms";
  * el nombre (igual que en Mi Perfil, ej: "Passkey"); no va en los mensajes ni en la auditoría.
  */
 export const features: Record<FeatureKey, { label: string; subtitle?: string; description: string }> = {
+  parkingPassCard: {
+    label: "Tarjeta de visita",
+    description:
+      "Conserjería entrega una tarjeta a la visita que estaciona, para dejarla a la vista en el parabrisas o la luneta trasera. Apagado, la norma de la tarjeta no aparece antes de reservar.",
+  },
   communityDocuments: {
     label: "Documentos y formularios",
     description: "Enlaces al reglamento, censos y formularios.",

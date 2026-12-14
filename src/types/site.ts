@@ -41,6 +41,7 @@ export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "mainten
  * (ver `featureParents` en lib/features.ts): si el módulo se apaga, se apagan con él.
  */
 export type FeatureKey =
+  | "parkingPassCard"
   | "communityDocuments"
   | "communityInfo"
   | "communityCommitteeEdits"
@@ -173,6 +174,8 @@ export type ParkingNotice = {
   id: string;
   /** Muestra el aviso. Apagarlo sin borrar el texto sirve si la norma se suspende por un tiempo. */
   enabled: boolean;
+  /** Sección de la que depende: apagada en Administración (o no contratada), la norma no se muestra. */
+  feature?: FeatureKey;
   icon: ParkingNoticeIcon;
   title: string;
   message: string;

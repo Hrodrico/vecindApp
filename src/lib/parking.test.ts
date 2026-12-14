@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ParkingReservation } from "@/types/content";
-import type { ParkingRules, ParkingSpot } from "@/types/site";
+import type { FeatureKey, ParkingNotice, ParkingRules, ParkingSpot } from "@/types/site";
 import {
+  activeNotices,
   availableSpots,
   bookingDays,
   currentForUnit,
   durationOptions,
   overlaps,
+  reservedLaterToday,
   spotLight,
   spotStatus,
   startTimeOptions,
@@ -223,5 +225,58 @@ describe("opciones del formulario", () => {
     expect(options[0]).toBe(30);
     expect(options.at(-1)).toBe(480);
     expect(options).toHaveLength(16);
+  });
+});
+
+describe("activeNotices", () => {
+  const notice = (id: string, over: Partial<ParkingNotice> = {}): ParkingNotice => ({
+    id,
+    enabled: true,
+    icon: "info",
+    title: id,
+    message: id,
+    ...over,
+  });
+  const notices = [
+    notice("multa"),
+    notice("suspendida", { enabled: false }),
+    notice("tarjeta", { feature: "parkingPassCard" }),
+  ];
+  const ids = (parkingPassCard: boolean) =>
+    activeNotices(notices, { parkingPassCard } as Record<FeatureKey, boolean>).map(({ id }) => id);
+
+  it("muestra la norma de una sección solo si está encendida", () => {
+    expect(ids(true)).toEqual(["multa", "tarjeta"]);
+    expect(ids(false)).toEqual(["multa"]);
+  });
+});
+
+describe("reservedLaterToday", () => {
+  // * Hoy en Santiago: las 17:00Z son las 14:00.
+  const later = (spotId: string, start = "2026-12-01T17:00:00Z", end = "2026-12-01T22:00:00Z") =>
+    reservation(spotId, "casa-1", start, end);
+  const text = (...slots: ParkingReservation[]) => reservedLaterToday(slots, now, TZ);
+
+  it("dice cuántos y el horario si es el mismo", () => {
+    expect(text(later("1"), later("2"))).toBe("Hoy: 2 reservados de 14:00 a 19:00");
+    expect(text(later("1"))).toBe("Hoy: 1 reservado de 14:00 a 19:00");
+  });
+
+  it("con horarios distintos, desde la primera", () => {
+    expect(text(later("1", "2026-12-01T20:00:00Z"), later("2"), later("3"))).toBe("Hoy: 3 reservados desde las 14:00");
+  });
+
+  it("cuenta una vez el estacionamiento con dos reservas", () => {
+    const evening = later("1", "2026-12-01T22:00:00Z", "2026-12-01T23:00:00Z");
+    expect(text(later("1"), evening)).toBe("Hoy: 1 reservado desde las 14:00");
+  });
+
+  it("no cuenta las en curso, las canceladas ni las de otro día", () => {
+    const ongoing = later("1", "2026-12-01T15:00:00Z");
+    const cancelled = { ...later("2"), cancelledAt: now.toISOString() };
+    // * El día es el local: las 02:30Z del día 2 aún son hoy en Santiago y las 03:30Z, mañana.
+    const tomorrow = later("3", "2026-12-02T03:30:00Z", "2026-12-02T05:00:00Z");
+    expect(text(ongoing, cancelled, tomorrow)).toBeUndefined();
+    expect(text(later("3", "2026-12-02T02:30:00Z", "2026-12-02T04:00:00Z"))).toBe("Hoy: 1 reservado de 23:30 a 01:00");
   });
 });

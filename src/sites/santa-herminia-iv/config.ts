@@ -68,6 +68,8 @@ export const config: SiteConfig = {
     parcels: true,
   },
   features: {
+    // * Conserjería entrega una tarjeta a la visita que estaciona; sin ella, la norma "pass-card" no se muestra.
+    parkingPassCard: true,
     communityDocuments: true,
     communityInfo: true,
     // * El comité edita lo simple del directorio (teléfonos, cargos); parte apagado y lo enciende la administración.
@@ -111,7 +113,7 @@ export const config: SiteConfig = {
     spots,
     rules: {
       maxHours: 8,
-      maxActivePerUnit: 4,
+      maxActivePerUnit: 3,
       bookingWindowDays: 1,
       slotMinutes: 60,
     },
@@ -134,10 +136,11 @@ export const config: SiteConfig = {
       {
         id: "pass-card",
         enabled: true,
+        feature: "parkingPassCard",
         icon: "card",
-        title: "Devolución de la tarjeta",
+        title: "Tarjeta de visita",
         message:
-          "Tu visita recibe una tarjeta en conserjería y debe devolverla al retirarse. Si no la devuelve, se cobrará a tu vivienda su valor de reposición.",
+          "La conserjería entregará una tarjeta a tu visita. Debe dejarla a la vista en el parabrisas o la luneta trasera y devolverla al salir. Si no la devuelve, se cobrará su reposición a tu vivienda.",
       },
     ],
   },

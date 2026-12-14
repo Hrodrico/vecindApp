@@ -1,6 +1,6 @@
-import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
+import { addDays, localDate, localTime, zonedToUtc } from "@/lib/datetime";
 import type { ParkingReservation } from "@/types/content";
-import type { ParkingRules, ParkingSpot } from "@/types/site";
+import type { FeatureKey, ParkingNotice, ParkingRules, ParkingSpot } from "@/types/site";
 
 /**
  * Reglas de reserva de estacionamientos. Funciones puras: reciben las reservas y el "ahora"
@@ -105,6 +105,36 @@ export function spotLight(status: SpotStatus<Slot>, now: Date): SpotLight {
     return "soon";
   }
   return "free";
+}
+
+/**
+ * Lo reservado para más tarde hoy: "Hoy: 2 reservados de 14:00 a 19:00" o, con horarios distintos, "Hoy: 3
+ * reservados desde las 14:00" (la primera). Anticipa a los vecinos que habrá menos lugares, sin decir quién reservó.
+ * undefined si no queda nada por empezar hoy.
+ */
+export function reservedLaterToday(slots: Slot[], now: Date, timeZone: string): string | undefined {
+  const today = localDate(now, timeZone);
+  const later = slots
+    .filter((slot) => isCurrent(slot, now))
+    .map((slot) => ({ spotId: slot.spotId, start: new Date(slot.startsAt), end: new Date(slot.endsAt) }))
+    .filter(({ start }) => start > now && localDate(start, timeZone) === today)
+    .toSorted((a, b) => a.start.getTime() - b.start.getTime());
+  const [first] = later;
+  if (!first) return undefined;
+  const spots = new Set(later.map((slot) => slot.spotId)).size;
+  const sameRange = later.every(
+    ({ start, end }) => start.getTime() === first.start.getTime() && end.getTime() === first.end.getTime(),
+  );
+  const from = localTime(first.start, timeZone);
+  const range = sameRange
+    ? `de ${from} a ${localTime(first.end, timeZone)}`
+    : `desde ${from.startsWith("01") ? "la" : "las"} ${from}`;
+  return `Hoy: ${spots} ${spots === 1 ? "reservado" : "reservados"} ${range}`;
+}
+
+/** Normas que se muestran antes de reservar: las activas cuya sección, si dependen de una, está encendida. */
+export function activeNotices(notices: ParkingNotice[], features: Record<FeatureKey, boolean>): ParkingNotice[] {
+  return notices.filter((notice) => notice.enabled && (!notice.feature || features[notice.feature]));
 }
 
 /** Valida una reserva contra las reglas del condominio. Devuelve el primer error o null. */
