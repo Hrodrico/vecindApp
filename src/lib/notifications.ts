@@ -210,6 +210,32 @@ export function frequentVisitorEmail(
   return { subject, text: lines.join("\n\n"), html: layout(data.communityName, escapeHtml(subject), html) };
 }
 
+/** A la administración, solo para que lo sepa: una vivienda autorizó a una empresa que hará un trabajo en la casa. */
+export function contractorAuthorizedEmail(data: {
+  communityName: string;
+  unitLabel: string;
+  company: string;
+  visitorName: string;
+  /** "lunes, 14 de diciembre". */
+  day: string;
+  term?: BoothTerm;
+}): EmailContent {
+  const subject = `${data.unitLabel} autorizó a una empresa: ${data.company}`;
+  const when = `a cargo de ${data.visitorName}, viene el ${data.day}.`;
+  const done = boothText(
+    "No tienes que aprobarla: la conserjería llamará a la casa cuando llegue.",
+    data.term ?? DEFAULT_BOOTH_TERM,
+  );
+  return {
+    subject,
+    text: [`${data.company}, ${when}`, done].join("\n\n"),
+    html: layout(data.communityName, escapeHtml(subject), [
+      `<strong>${escapeHtml(data.company)}</strong>, ${escapeHtml(when)}`,
+      done,
+    ]),
+  };
+}
+
 /** Cambio que hace una persona en Mi Perfil: celular nuevo o patente agregada o quitada. */
 export type ContactChangeNotice =
   { kind: "phone"; phone: string } | { kind: "plate-added"; plate: string } | { kind: "plate-removed"; plate: string };

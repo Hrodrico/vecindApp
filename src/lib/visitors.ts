@@ -93,6 +93,13 @@ export function nameSchema(label: "nombre" | "apellido") {
   return personNameSchema(label, MAX_NAME);
 }
 
+/** Empresa de un servicio, opcional: con números y signos ("3M", "Gas & Cía."), sin espacios de más. */
+export const companySchema = z
+  .string()
+  .trim()
+  .max(MAX_NAME, `Como máximo ${MAX_NAME} caracteres.`)
+  .transform((value) => value.replace(/\s+/g, " ") || undefined);
+
 /**
  * Teléfono opcional de la visita: chileno de 9 dígitos (se guarda como "9 1234 5678") o, si es
  * extranjero (ej: un repartidor), con "+" y el código de su país (8 a 15 dígitos).
@@ -125,6 +132,8 @@ export type VisitorFormFields = {
   unidentified: string;
   /** Cómo reconocerlo sin identificar (ej: "Rappi, bicicleta roja"). */
   description: string;
+  /** Empresa de un servicio (opcional). */
+  company: string;
   firstName: string;
   lastName: string;
   /** RUT o, con `foreignDocument`, el pasaporte o documento de una visita extranjera. */
@@ -211,6 +220,9 @@ export function parseVisitorEntry(
   else if (unidentified && fields.parking === "none" && !description)
     fieldErrors.description = "Sin vehículo, describe cómo reconocerlo (ej: Rappi, bicicleta roja).";
 
+  const company = companySchema.safeParse(kind === "contractor" ? fields.company : "");
+  if (!company.success) fieldErrors.company = company.error.issues[0]?.message;
+
   let spotId: string | undefined;
   if (fields.parking === "visitor_spot") {
     if (context.spots.some((spot) => spot.id === fields.spotId)) spotId = fields.spotId;
@@ -232,6 +244,7 @@ export function parseVisitorEntry(
       parking,
       spotId,
       ...(unidentified && description && { description }),
+      ...(company.data && { company: company.data }),
     },
   };
 }
@@ -365,7 +378,7 @@ export function visitorName(entry: Pick<VisitorEntry, "kind" | "firstName" | "la
   return entry.description ?? `${visitorKindLabels[entry.kind]} sin identificar`;
 }
 
-/** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, descripción, RUT, documento o vivienda. */
+/** Si un ingreso coincide con lo que se busca: patente, nombre, apellido, empresa, descripción, RUT, documento o vivienda. */
 export function matchesVisitorQuery(entry: VisitorEntry, unitLabel: string, query: string): boolean {
   const words = normalizeSearch(query).split(" ").filter(Boolean);
   if (words.length === 0) return true;
@@ -374,6 +387,7 @@ export function matchesVisitorQuery(entry: VisitorEntry, unitLabel: string, quer
       entry.firstName ?? "",
       entry.lastName ?? "",
       entry.description ?? "",
+      entry.company ?? "",
       unitLabel,
       entry.plate ?? "",
       entry.rut ?? "",

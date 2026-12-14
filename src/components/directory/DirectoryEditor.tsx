@@ -355,7 +355,7 @@ function DeleteButton({
   warning?: string;
 }) {
   return (
-    <ActionForm action={action} className="space-y-2 border-t border-border pt-4">
+    <ActionForm action={action} className="flex flex-col items-start gap-2 border-t border-border pt-4">
       <input type="hidden" name="id" value={id} />
       {warning && <p className="text-sm text-muted">{warning}</p>}
       <button type="submit" className={dangerButton} aria-label={`${label} ${name}`}>

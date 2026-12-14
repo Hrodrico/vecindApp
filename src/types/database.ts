@@ -851,14 +851,14 @@ isOneToOne: false
                   ]
                 },"visitor_entries": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"description": string | null,"entered_at": string,"entry_concierge_id": string | null,"exit_concierge_id": string | null,"exited_at": string | null,"first_name": string | null,"foreign_id": string | null,"frequent_visitor_id": string | null,"id": string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string | null,"notes": string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone": string | null,"plate": string | null,"reservation_id": string | null,"rut": string | null,"spot_id": string | null,"unidentified": boolean,"unit_id": string,"updated_at": string,"updated_by": string | null,"visitor_pass_id": string | null
+                    "community_id": string,"company": string | null,"created_at": string,"created_by": string | null,"description": string | null,"entered_at": string,"entry_concierge_id": string | null,"exit_concierge_id": string | null,"exited_at": string | null,"first_name": string | null,"foreign_id": string | null,"frequent_visitor_id": string | null,"id": string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string | null,"notes": string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone": string | null,"plate": string | null,"reservation_id": string | null,"rut": string | null,"spot_id": string | null,"unidentified": boolean,"unit_id": string,"updated_at": string,"updated_by": string | null,"visitor_pass_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"entered_at"?: string,"entry_concierge_id"?: string | null,"exit_concierge_id"?: string | null,"exited_at"?: string | null,"first_name"?: string | null,"foreign_id"?: string | null,"frequent_visitor_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name"?: string | null,"notes"?: string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unidentified"?: boolean,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null,"visitor_pass_id"?: string | null
+                    "community_id": string,"company"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"entered_at"?: string,"entry_concierge_id"?: string | null,"exit_concierge_id"?: string | null,"exited_at"?: string | null,"first_name"?: string | null,"foreign_id"?: string | null,"frequent_visitor_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name"?: string | null,"notes"?: string | null,"parking": Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unidentified"?: boolean,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null,"visitor_pass_id"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"entered_at"?: string,"entry_concierge_id"?: string | null,"exit_concierge_id"?: string | null,"exited_at"?: string | null,"first_name"?: string | null,"foreign_id"?: string | null,"frequent_visitor_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["visitor_kind"],"last_name"?: string | null,"notes"?: string | null,"parking"?: Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unidentified"?: boolean,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"visitor_pass_id"?: string | null
+                    "community_id"?: string,"company"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"entered_at"?: string,"entry_concierge_id"?: string | null,"exit_concierge_id"?: string | null,"exited_at"?: string | null,"first_name"?: string | null,"foreign_id"?: string | null,"frequent_visitor_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["visitor_kind"],"last_name"?: string | null,"notes"?: string | null,"parking"?: Database["public"]['Enums']["visitor_parking"],"phone"?: string | null,"plate"?: string | null,"reservation_id"?: string | null,"rut"?: string | null,"spot_id"?: string | null,"unidentified"?: boolean,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"visitor_pass_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -907,14 +907,14 @@ isOneToOne: false
                   ]
                 },"visitor_passes": {
                   Row: {
-                    "authorized_by": string | null,"cancelled_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"first_name": string,"foreign_id": string | null,"id": string,"last_name": string,"plate": string | null,"rut": string | null,"skip_call": boolean,"unit_id": string,"updated_at": string,"updated_by": string | null,"used_at": string | null,"visit_on": string
+                    "authorized_by": string | null,"cancelled_at": string | null,"community_id": string,"company": string | null,"created_at": string,"created_by": string | null,"extra_plates": (string)[],"first_name": string,"foreign_id": string | null,"id": string,"last_name": string,"phone": string | null,"plate": string | null,"rut": string | null,"skip_call": boolean,"unit_id": string,"updated_at": string,"updated_by": string | null,"used_at": string | null,"visit_on": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"foreign_id"?: string | null,"id"?: string,"last_name": string,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on": string
+                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id": string,"company"?: string | null,"created_at"?: string,"created_by"?: string | null,"extra_plates"?: (string)[],"first_name": string,"foreign_id"?: string | null,"id"?: string,"last_name": string,"phone"?: string | null,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on": string
                   }
                   Update: {
-                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"foreign_id"?: string | null,"id"?: string,"last_name"?: string,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on"?: string
+                    "authorized_by"?: string | null,"cancelled_at"?: string | null,"community_id"?: string,"company"?: string | null,"created_at"?: string,"created_by"?: string | null,"extra_plates"?: (string)[],"first_name"?: string,"foreign_id"?: string | null,"id"?: string,"last_name"?: string,"phone"?: string | null,"plate"?: string | null,"rut"?: string | null,"skip_call"?: boolean,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"used_at"?: string | null,"visit_on"?: string
                   }
                   Relationships: [
                     {
@@ -1164,7 +1164,7 @@ isOneToOne: false
 { Args: { "p_first_name": string,"p_last_name": string,"p_rut": string }; Returns: string
                            },
 "create_visitor_pass":
-{ Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_plate": string,"p_rut": string,"p_skip_call": boolean,"p_unit_id": string,"p_visit_on": string }; Returns: string
+{ Args: { "p_company"?: string,"p_extra_plates"?: (string)[],"p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_phone"?: string,"p_plate": string,"p_rut": string,"p_skip_call": boolean,"p_unit_id": string,"p_visit_on": string }; Returns: string
                            },
 "current_community_id":
 { Args: Record<PropertyKey, never>; Returns: string

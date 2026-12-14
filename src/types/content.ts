@@ -122,6 +122,8 @@ export type VisitorEntryInput = {
   spotId?: string;
   /** Cómo reconocerlo si entra sin identificar (ej: "Rappi, bicicleta roja"). */
   description?: string;
+  /** Empresa de un servicio (`kind: "contractor"`), si viene de una. */
+  company?: string;
 };
 
 /**
@@ -191,6 +193,11 @@ export type FrequentVisitor = Omit<FrequentVisitorInput, "plates"> & {
 /** Lo que la vivienda autoriza por adelantado (ya validado y normalizado). Los datos son los del conductor. */
 export type VisitorPassInput = {
   unitId: string;
+  /**
+   * Empresa que hace un trabajo en la casa; los datos son los del encargado. Sin valor, es una visita. Va sin QR, la
+   * caseta siempre llama y sirve todo el día (puede llegar en varios vehículos).
+   */
+  company?: string;
   /** Día en que sirve, "AAAA-MM-DD" en la zona del condominio. */
   visitOn: string;
   firstName: string;
@@ -198,8 +205,11 @@ export type VisitorPassInput = {
   /** RUT sin puntos y con guion, o `foreignId` si es extranjera: siempre uno de los dos. */
   rut?: string;
   foreignId?: string;
-  /** Sin separadores, en mayúsculas. Sin valor, no viene en vehículo. */
+  /** Sin separadores, en mayúsculas. Sin valor, no viene en vehículo (o, si es una empresa, no se sabe cuál). */
   plate?: string;
+  /** Los demás vehículos de la empresa. */
+  extraPlates?: string[];
+  phone?: string;
   /** La caseta no llama a la casa: quien autoriza asume el riesgo (ej: un cumpleaños). */
   skipCall: boolean;
 };
@@ -579,6 +589,8 @@ export type NotificationData =
   | { kind: "frequent-arrived"; visitorName: string; unitLabel: string }
   /** A quien autorizó una visita y pidió que no lo llamen: la caseta registró su ingreso. */
   | { kind: "pass-arrived"; visitorName: string; unitLabel: string }
+  /** A la administración: una vivienda autorizó a una empresa (solo para que lo sepa). `visitOn`: "AAAA-MM-DD". */
+  | { kind: "contractor-authorized"; unitLabel: string; company: string; visitorName: string; visitOn: string }
   | { kind: "reservation-cancelled"; spotId: string; startsAt: string; endsAt: string }
   | { kind: "secure-login-reset"; totp: boolean; passkeys: number }
   | {

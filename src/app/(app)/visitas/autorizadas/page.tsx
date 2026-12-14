@@ -36,8 +36,8 @@ export default function VisitorPassesPage() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas autorizadas</h1>
         <p className="mt-1 text-muted">
           <BoothText>
-            Autoriza a quien esperas y envíale su QR. La conserjería lo escanea y la visita entra más rápido, porque sus
-            datos ya están.
+            Autoriza a quien esperas y envíale su QR: la conserjería lo escanea y entra más rápido. Las empresas que
+            hacen trabajos en tu casa se autorizan aquí también.
           </BoothText>
         </p>
       </header>
@@ -85,9 +85,15 @@ async function PassesContent() {
 
   return (
     <>
-      <AddDisclosure id="autorizar" label="Autorizar visita" defaultOpen={passes.length === 0}>
+      <AddDisclosure id="autorizar" label="Autorizar visita o empresa" defaultOpen={passes.length === 0}>
         {pending < MAX_ACTIVE_PASSES ? (
-          <VisitorPassForm action={createVisitorPassAction} unitId={unit.id} days={passDayOptions(now)} term={term} />
+          <VisitorPassForm
+            action={createVisitorPassAction}
+            unitId={unit.id}
+            days={passDayOptions(now)}
+            hidePhone={site.visitors.phone === "hidden"}
+            term={term}
+          />
         ) : (
           <Alert severity="warning">
             Tu vivienda ya tiene {MAX_ACTIVE_PASSES} visitas autorizadas. Anula alguna para agregar otra.
@@ -107,7 +113,7 @@ async function PassesContent() {
             size="compact"
             icon={<QrIcon />}
             title="Sin visitas autorizadas"
-            description="Las que autorices para hoy y los próximos 7 días aparecerán aquí, con su QR."
+            description="Las que autorices para hoy y los próximos 7 días aparecerán aquí."
           />
         )}
       </section>

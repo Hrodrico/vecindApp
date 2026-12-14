@@ -1227,6 +1227,18 @@ export const memoryStore: DataStore = {
     if (repeated) return { ok: false, message: duplicateMessages.visitorPass };
     const id = crypto.randomUUID();
     store.visitorPasses.push({ ...input, id, authorizedBy: personId });
+    if (input.company)
+      notifyPeople(
+        peopleWithRole("admin"),
+        {
+          kind: "contractor-authorized",
+          unitLabel: unitLabelOf(input.unitId) ?? input.unitId,
+          company: input.company,
+          visitorName: passName(input),
+          visitOn: input.visitOn,
+        },
+        personId,
+      );
     return { ok: true, id };
   },
 
@@ -1426,9 +1438,9 @@ export const memoryStore: DataStore = {
 
   async registerVisitorEntry(input, now) {
     const shift = await demoShift(now);
-    // * Como use_visitor_pass(): un solo uso.
+    // * Como use_visitor_pass(): un solo uso, salvo una empresa, que puede llegar en varios vehículos.
     const pass = input.visitorPassId ? store.visitorPasses.find((p) => p.id === input.visitorPassId) : undefined;
-    if (input.visitorPassId && (!pass || !pendingPass(pass)))
+    if (input.visitorPassId && (!pass || pass.cancelledAt || (pass.usedAt && !pass.company)))
       throw new Error("Esa autorización no sirve para este ingreso.");
     const entry: VisitorEntry = {
       ...input,
@@ -1438,7 +1450,7 @@ export const memoryStore: DataStore = {
     };
     store.visitorEntries.push(entry);
     if (pass) {
-      pass.usedAt = entry.enteredAt;
+      pass.usedAt ??= entry.enteredAt;
       if (pass.skipCall && !entry.frequentVisitorId)
         notifyPeople([pass.authorizedBy], {
           kind: "pass-arrived",

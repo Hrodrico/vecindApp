@@ -20,6 +20,8 @@ export type NotificationContext = {
   courierLabel: (courier: string, other: string | null) => string;
   /** "10/12/2026". */
   dateLabel: (iso: string) => string;
+  /** "lunes, 14 de diciembre", desde "AAAA-MM-DD". */
+  dayLabel: (date: string) => string;
   hrefs: {
     maintenance: (requestId: string) => string;
     wallPost: (postId: string) => string;
@@ -120,6 +122,12 @@ export function notificationView(notification: NotificationData, context: Notifi
       return {
         title: `Llegó ${notification.visitorName}`,
         body: `La autorizaste para la ${notification.unitLabel} sin que te llamen. La conserjería registró su ingreso.`,
+        href: hrefs.visitors,
+      };
+    case "contractor-authorized":
+      return {
+        title: `${notification.unitLabel} autorizó a una empresa`,
+        body: `${notification.company}, a cargo de ${notification.visitorName}. Viene el ${context.dayLabel(notification.visitOn)}.`,
         href: hrefs.visitors,
       };
     case "reservation-cancelled":
@@ -322,6 +330,7 @@ const knownKinds = new Set<string>([
   "frequent-reviewed",
   "frequent-arrived",
   "pass-arrived",
+  "contractor-authorized",
   "reservation-cancelled",
   "secure-login-reset",
   "contact-change",

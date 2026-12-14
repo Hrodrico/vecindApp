@@ -33,7 +33,7 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
   visitorsPass: {
     label: "Visitas autorizadas con QR",
     description:
-      "El propietario, su cónyuge o el arrendatario autorizan a una visita y le envían un QR de un solo uso. Conserjería lo escanea y el formulario se completa; igual llama a la casa, salvo que hayan pedido lo contrario.",
+      "El propietario, su cónyuge o el arrendatario autorizan a una visita y le envían un QR de un solo uso. Conserjería lo escanea y el formulario se completa; igual llama a la casa, salvo que hayan pedido lo contrario. También autorizan a las empresas que hacen trabajos en la casa, sin QR.",
   },
   visitorsFrequent: {
     label: "Visitas frecuentes",

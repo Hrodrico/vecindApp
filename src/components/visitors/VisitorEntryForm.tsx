@@ -15,7 +15,7 @@ import {
   type VisitorFormFields,
   type VisitorPhoneMode,
 } from "@/lib/visitors";
-import { findVisitorPass, passMismatch } from "@/lib/visitor-passes";
+import { findVisitorPass, passMismatch, passPlates } from "@/lib/visitor-passes";
 import { matchesSearch, normalizeSearch, searchWords } from "@/lib/search";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { RutField } from "@/components/ui/RutField";
@@ -67,6 +67,8 @@ export type KnownVisitor = {
   foreignDocument: boolean;
   phone: string;
   plate: string;
+  /** De qué empresa vino, si era un servicio. */
+  company?: string;
   /** Ej: "Hoy, 10:15". */
   lastVisit: string;
 };
@@ -81,8 +83,14 @@ type Props = {
   /**
    * `countsTowardLimit`: si su ocupación sin reserva cuenta para el límite de la vivienda.
    * `allowsUnidentified`: si se puede registrar sin nombre ni documento cuando hay apuro.
+   * `asksCompany`: si puede venir de una empresa (un servicio).
    */
-  kinds: (Option & { hint: string; countsTowardLimit: boolean; allowsUnidentified: boolean })[];
+  kinds: (Option & {
+    hint: string;
+    countsTowardLimit: boolean;
+    allowsUnidentified: boolean;
+    asksCompany?: boolean;
+  })[];
   /** Dónde deja el vehículo. "visitor_spot" pide el estacionamiento; "none" no pide patente. */
   parkingOptions: Option[];
   spots: SpotOption[];
@@ -123,6 +131,7 @@ const empty = (kind: string, parking: string): VisitorFormFields => ({
   foreignPlate: "",
   parking,
   spotId: "",
+  company: "",
 });
 
 const optionCard =
@@ -223,7 +232,9 @@ export function VisitorEntryForm({
       setValues((current) => ({
         ...current,
         unitId: current.unitId || (unit?.value ?? ""),
-        kind: visitor.kind,
+        // * Con la empresa ya puesta (venía autorizada), sigue siendo un servicio aunque antes viniera de visita.
+        kind: current.company ? current.kind : visitor.kind,
+        company: current.company || (visitor.company ?? ""),
         firstName: current.firstName || visitor.firstName,
         lastName: current.lastName || visitor.lastName,
         rut: current.rut || visitor.rut,
@@ -248,37 +259,55 @@ export function VisitorEntryForm({
    * Completa el formulario con una visita autorizada. Elegida en la lista o por su QR, sus datos reemplazan lo
    * escrito; encontrada por su documento o patente, solo lo vacío: si la caseta ya anotó otra casa u otra patente,
    * el aviso debe decir que no calza.
+   * * Una empresa puede venir en varios vehículos: si se la encuentra por la patente, no se sabe quién conduce.
    */
   const applyPass = useCallback(
-    (pass: ExpectedPass, replace: boolean) => {
+    (pass: ExpectedPass, by: "choice" | "document" | "plate") => {
+      const replace = by === "choice";
+      const plates = passPlates(pass);
       setChosenPass(pass);
       setPassError(undefined);
       if (replace) setKnown(undefined);
       setValues((current) => {
         const keep = (written: string, value: string) => (replace ? value : written || value);
-        const plate = keep(current.plate, pass.plate ? formatPlate(pass.plate) : "");
+        // * Con varias patentes, la caseta mira cuál llegó; sin ninguna, la pregunta.
+        const asksPlate = Boolean(pass.company) && plates.length !== 1;
+        const plate = keep(current.plate, pass.plate && !asksPlate ? formatPlate(pass.plate) : "");
+        const isDriver = by !== "plate" || (!current.rut && !(pass.company && (plates.length > 1 || pass.arrived)));
+        const person = (written: string, value: string) => (isDriver ? keep(written, value) : written);
         const fillsPlate = replace || !current.plate;
         return {
           ...current,
           unitId: keep(current.unitId, pass.unitId),
-          kind: "visit",
+          kind: pass.company ? "contractor" : isDriver ? "visit" : current.kind,
+          company: pass.company ?? "",
           unidentified: "",
           description: "",
-          firstName: keep(current.firstName, pass.firstName),
-          lastName: keep(current.lastName, pass.lastName),
-          rut: pass.rut ? formatRut(pass.rut) : (pass.foreignId ?? ""),
-          foreignDocument: pass.foreignId ? "on" : "",
+          firstName: person(current.firstName, pass.firstName),
+          lastName: person(current.lastName, pass.lastName),
+          rut: person(current.rut, pass.rut ? formatRut(pass.rut) : (pass.foreignId ?? "")),
+          foreignDocument:
+            !isDriver || (!replace && current.rut) ? current.foreignDocument : pass.foreignId ? "on" : "",
+          phone: person(current.phone, pass.phone ?? ""),
           plate,
           foreignPlate: fillsPlate ? (pass.plate && !normalizePlate(pass.plate) ? "on" : "") : current.foreignPlate,
           // * Con vehículo, la caseta dice dónde queda; sin él, no hay patente que pedir.
-          parking: !plate ? "none" : fillsPlate && current.parking === "none" ? initial.parking : current.parking,
+          parking: asksPlate
+            ? current.parking === "none"
+              ? initial.parking
+              : current.parking
+            : !plate
+              ? "none"
+              : fillsPlate && current.parking === "none"
+                ? initial.parking
+                : current.parking,
         };
       });
       setErrors({});
     },
     [initial.parking, setValues, setErrors],
   );
-  const choosePass = (pass: ExpectedPass) => applyPass(pass, true);
+  const choosePass = (pass: ExpectedPass) => applyPass(pass, "choice");
 
   const findPassAction = passes?.findAction;
   const findPass = useCallback(
@@ -286,7 +315,7 @@ export function VisitorEntryForm({
       if (!findPassAction) return;
       const byCode = "id" in query;
       const found = await findPassAction(query).catch(() => null);
-      if (found?.ok) applyPass(found.pass, byCode);
+      if (found?.ok) applyPass(found.pass, byCode ? "choice" : "plate" in query ? "plate" : "document");
       else if (byCode) {
         setChosenPass(undefined);
         setPassError(found?.message ?? "No se pudo revisar ese QR. Inténtalo de nuevo o escribe los datos.");
@@ -360,6 +389,7 @@ export function VisitorEntryForm({
   const unitLabel = units.find((unit) => unit.value === values.unitId)?.label;
   const foreign = values.foreignDocument === "on";
   const allowsUnidentified = kinds.find((kind) => kind.value === values.kind)?.allowsUnidentified === true;
+  const asksCompany = kinds.find((kind) => kind.value === values.kind)?.asksCompany === true;
   const unidentified = allowsUnidentified && values.unidentified === "on";
 
   /**
@@ -399,12 +429,14 @@ export function VisitorEntryForm({
     <IdScanner onScan={onScan} knownName={knownName} onPass={passes ? onPass : undefined} documents={idScan} />
   );
 
-  /** "Pedro, el de la 14": la caseta se acuerda de la casa y el nombre, no del RUT. */
-  const typedName = searchWords(`${values.firstName} ${values.lastName}`);
+  /** "Pedro, el de la 14" o "los de Aires Sur": la caseta se acuerda de la casa y el nombre, no del RUT. */
+  const typedName = searchWords(`${values.firstName} ${values.lastName} ${asksCompany ? values.company : ""}`);
   const suggestions =
     unitVisitors?.unitId === values.unitId && !values.rut && typedName.join("").length >= 2
       ? unitVisitors.items
-          .filter((item) => matchesSearch(normalizeSearch(`${item.firstName} ${item.lastName}`), typedName))
+          .filter((item) =>
+            matchesSearch(normalizeSearch(`${item.firstName} ${item.lastName} ${item.company ?? ""}`), typedName),
+          )
           .slice(0, MAX_SUGGESTIONS)
       : [];
   const loadUnitVisitors = async () => {
@@ -417,6 +449,7 @@ export function VisitorEntryForm({
     setValues((current) => ({
       ...current,
       kind: item.kind,
+      company: item.company ?? "",
       firstName: item.firstName,
       lastName: item.lastName,
       rut: item.rut,
@@ -531,6 +564,30 @@ export function VisitorEntryForm({
           <>
             {/* * El escáner va antes de los campos que llena (nombre, apellido y RUT): es lo más rápido. */}
             {!passes && !foreign && scanner && <div className="sm:col-span-2">{scanner}</div>}
+            {asksCompany && (
+              <div className="sm:col-span-2">
+                <TextField
+                  id="visitor-company"
+                  name="company"
+                  label={
+                    <>
+                      Empresa <span className="font-normal text-muted">(opcional)</span>
+                    </>
+                  }
+                  autoComplete="off"
+                  maxLength={60}
+                  placeholder="Aires Sur"
+                  clearLabel="Borrar la empresa"
+                  value={values.company}
+                  error={errors.company}
+                  onChange={(e) => {
+                    change("company", e.target.value);
+                    loadUnitVisitors();
+                  }}
+                  onBlur={() => validate("company")}
+                />
+              </div>
+            )}
             <TextField
               id="visitor-first-name"
               name="firstName"
@@ -571,7 +628,7 @@ export function VisitorEntryForm({
                         onClick={() => applyKnown(item)}
                         className={`${buttonClass("secondary", "sm")} bg-background`}
                       >
-                        {[`${item.firstName} ${item.lastName}`, item.plate].filter(Boolean).join(" · ")}
+                        {[`${item.firstName} ${item.lastName}`, item.company, item.plate].filter(Boolean).join(" · ")}
                       </button>
                     </li>
                   ))}
@@ -597,7 +654,8 @@ export function VisitorEntryForm({
                 onValueChange={(value) => {
                   change("rut", value);
                   // * Borrarlo es empezar con otra visita: la autorización anterior ya no viene al caso.
-                  if (!value) setChosenPass(undefined);
+                  // * Una empresa no: puede conducir otra persona.
+                  if (!value && !chosenPass?.company) setChosenPass(undefined);
                 }}
                 onBlur={() => {
                   validate("rut");
@@ -696,7 +754,7 @@ export function VisitorEntryForm({
                 if (!plate) return;
                 setValues((current) => ({ ...current, plate: formatPlate(plate) }));
                 if (!values.firstName && !unidentified) lookup({ plate });
-                if (!values.rut && !chosenPass && !unidentified) findPass({ plate });
+                if (!chosenPass && !unidentified) findPass({ plate });
               }}
             />
             <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">

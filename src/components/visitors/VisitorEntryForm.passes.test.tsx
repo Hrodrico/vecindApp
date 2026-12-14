@@ -23,6 +23,7 @@ const pass: ExpectedPass = {
   documentLabel: "RUT 12.345.678-5",
   plate: "BBCC12",
   plateLabel: "BBCC-12",
+  phone: "9 1234 5678",
   skipCall: false,
   authorizedBy: "Luis Rojas",
   callHref: "tel:+56900000000",
@@ -43,6 +44,14 @@ function setup({
       ]}
       kinds={[
         { value: "visit", label: "Visita", hint: "Familia", countsTowardLimit: true, allowsUnidentified: false },
+        {
+          value: "contractor",
+          label: "Servicio",
+          hint: "Maestro",
+          countsTowardLimit: false,
+          allowsUnidentified: false,
+          asksCompany: true,
+        },
         { value: "delivery", label: "Repartidor", hint: "Comida", countsTowardLimit: false, allowsUnidentified: true },
       ]}
       parkingOptions={[
@@ -80,6 +89,7 @@ describe("VisitorEntryForm con visitas autorizadas", () => {
     expect(screen.getByLabelText("Nombre")).toHaveValue("Ana");
     expect(screen.getByLabelText("RUT")).toHaveValue("12.345.678-5");
     expect(screen.getByLabelText("Patente")).toHaveValue("BBCC-12");
+    expect(screen.getByLabelText(/^Teléfono/)).toHaveValue("9 1234 5678");
     expect(screen.getByRole("link", { name: "Llamar a Luis Rojas" })).toHaveAttribute("href", "tel:+56900000000");
   });
 
@@ -147,5 +157,65 @@ describe("VisitorEntryForm con visitas autorizadas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pedro Muñoz" }));
     expect(screen.getByLabelText("RUT")).toHaveValue("11.111.111-1");
     expect(screen.getByText(/Confirma su RUT antes de registrarla/)).toBeVisible();
+  });
+
+  describe("de una empresa", () => {
+    const company: ExpectedPass = {
+      ...pass,
+      company: "Aires Sur",
+      extraPlates: ["DDFF34"],
+      plateLabel: "BBCC-12, DDFF-34",
+    };
+
+    it("desde la lista completa la empresa y el encargado; la patente la mira la caseta", () => {
+      setup({ expected: [company] });
+      fireEvent.click(screen.getByRole("button", { name: /Casa 1 · Aires Sur \(Ana Soto\)/ }));
+      expect(screen.getByRole("radio", { name: "Servicio" })).toBeChecked();
+      expect(screen.getByLabelText(/^Empresa/)).toHaveValue("Aires Sur");
+      expect(screen.getByLabelText("Nombre")).toHaveValue("Ana");
+      expect(screen.getByLabelText("Patente")).toHaveValue("");
+      expect(screen.getByText(/Llama siempre a la casa/)).toBeVisible();
+      fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "DDFF34" } });
+      expect(screen.getByText(/Llama siempre a la casa/)).toBeVisible();
+      fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "ZZZZ99" } });
+      expect(screen.getByText(/Ese vehículo no está en la lista de Aires Sur/)).toBeVisible();
+    });
+
+    it("por la patente no supone quién conduce, y si es otro pide anotarlo", async () => {
+      setup({ found: { ok: true, pass: { ...company, arrived: true } } });
+      fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "DDFF34" } });
+      await act(async () => void fireEvent.blur(screen.getByLabelText("Patente")));
+      expect(unit()).toHaveValue("Casa 1");
+      expect(screen.getByLabelText("Patente")).toHaveValue("DDFF-34");
+      expect(screen.getByLabelText("Nombre")).toHaveValue("");
+      expect(screen.getByLabelText("RUT")).toHaveValue("");
+      await typeRut("11.111.111-1");
+      expect(screen.getByText(/No es el encargado: Aires Sur viene a cargo de Ana Soto/)).toBeVisible();
+    });
+
+    it("los días siguientes la encuentra por la casa y la empresa", async () => {
+      setup({
+        unitVisitors: [
+          {
+            kind: "contractor",
+            unitId: "u2",
+            firstName: "Luis",
+            lastName: "Rojas",
+            rut: "11.111.111-1",
+            foreignDocument: false,
+            phone: "",
+            plate: "BBCC-12",
+            company: "Aires Sur",
+            lastVisit: "ayer, 10:00",
+          },
+        ],
+      });
+      chooseUnit("Casa 2");
+      fireEvent.click(screen.getByRole("radio", { name: "Servicio" }));
+      await act(async () => void fireEvent.change(screen.getByLabelText(/^Empresa/), { target: { value: "aires" } }));
+      fireEvent.click(screen.getByRole("button", { name: "Luis Rojas · Aires Sur · BBCC-12" }));
+      expect(screen.getByLabelText(/^Empresa/)).toHaveValue("Aires Sur");
+      expect(screen.getByLabelText("RUT")).toHaveValue("11.111.111-1");
+    });
   });
 });
