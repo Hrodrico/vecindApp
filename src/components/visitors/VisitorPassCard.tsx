@@ -123,7 +123,7 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
                 label: "Anular autorización",
                 destructive: true,
                 panel: (
-                  <ActionForm action={cancelAction} className="space-y-3">
+                  <ActionForm action={cancelAction} className="grid gap-4">
                     <input type="hidden" name="id" value={item.id} />
                     <Alert severity="warning">
                       <p className="font-semibold">¿Anular la autorización de {item.name}?</p>
@@ -131,7 +131,7 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
                         Su QR deja de servir de inmediato. Avísale, porque no le llega ningún aviso.
                       </p>
                     </Alert>
-                    <button type="submit" className={`${buttonClass("danger")} w-full sm:w-auto`}>
+                    <button type="submit" className={`${buttonClass("danger")} w-full sm:w-auto sm:justify-self-start`}>
                       Anular autorización
                     </button>
                   </ActionForm>

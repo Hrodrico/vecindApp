@@ -9,6 +9,7 @@ type Props = {
   action: ResultAction;
   /** Campos ocultos y el botón. */
   children: ReactNode;
+  /** ! Para separar los elementos, `flex` o `grid` con `gap-*`: `space-y-*` no atraviesa el fieldset de adentro. */
   className?: string;
   /**
    * Sin notificación de éxito cuando el cambio ya se ve en pantalla (ej: subir o bajar, que se anima): el

@@ -109,7 +109,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
             id: "withdraw",
             label: "Retirar",
             panel: (
-              <ActionForm action={withdrawOwnMaintenanceAction} className="space-y-3">
+              <ActionForm action={withdrawOwnMaintenanceAction} className="flex flex-col items-start gap-3">
                 <input type="hidden" name="id" value={request.id} />
                 <p>¿Ya no hace falta? Quedará descartada y se conserva en el historial.</p>
                 <button
@@ -176,7 +176,7 @@ async function RequestContent({ params }: Pick<PageProps<"/solicitudes/mantencio
                 id: "close",
                 label: "Cerrar definitivamente",
                 panel: (
-                  <ActionForm action={confirmMaintenanceAction} className="space-y-3">
+                  <ActionForm action={confirmMaintenanceAction} className="flex flex-col items-start gap-3">
                     <input type="hidden" name="id" value={request.id} />
                     <input type="hidden" name="ok" value="true" />
                     <p>Queda resuelta sin esperar la confirmación de quien la reportó.</p>
