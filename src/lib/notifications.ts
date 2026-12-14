@@ -260,11 +260,11 @@ export function workPermitRequestedEmail(data: {
     subject,
     text: [
       ...lines,
-      `El permiso ya rige: la vivienda declaró que la obra está autorizada. Si no es así, anúlalo en ${data.url}`,
+      `El permiso ya rige: la vivienda declaró que la administración autorizó la obra y el estacionamiento. Si no es así, anúlalo en ${data.url}`,
     ].join("\n\n"),
     html: layout(data.communityName, escapeHtml(subject), [
       ...lines.map(escapeHtml),
-      `El permiso ya rige: la vivienda declaró que la obra está autorizada. Si no es así, puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">anularlo en la app</a>.`,
+      `El permiso ya rige: la vivienda declaró que la administración autorizó la obra y el estacionamiento. Si no es así, puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">anularlo en la app</a>.`,
     ]),
   };
 }

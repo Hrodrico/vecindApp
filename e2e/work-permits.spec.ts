@@ -26,8 +26,8 @@ test.describe("permiso por obra", () => {
       if (config.parking.workRules) await expect(page.getByText(config.parking.workRules.message)).toBeVisible();
       // * Sin la autorización de la obra no se registra.
       await page.getByRole("button", { name: "Registrar permiso" }).click();
-      await expect(page.getByText("Primero pide la autorización de la obra a la administración.")).toBeVisible();
-      await page.getByRole("checkbox", { name: /ya me autorizó la obra/ }).check();
+      await expect(page.getByText("Primero pide ambas autorizaciones a la administración.")).toBeVisible();
+      await page.getByRole("checkbox", { name: /Declaro que la administración/ }).check();
       await page.getByLabel("En qué consiste la obra").fill(description);
       // * Parte pasado mañana: no se cruza con las reservas de los demás tests, que son de hoy y mañana.
       await page.getByLabel("Primer día").selectOption({ index: 2 });

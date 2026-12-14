@@ -121,7 +121,8 @@ export function WorkPermitForm({
               className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
             />
             <span>
-              Declaro que la administración ya me autorizó la obra por correo y que cumpliré estas normas.
+              Declaro que la administración ya me autorizó por correo la obra y el uso de un estacionamiento de visitas,
+              y que cumpliré estas normas.
               <span className="block text-sm font-normal text-muted">Queda registrado con tu nombre y la fecha.</span>
             </span>
           </label>
