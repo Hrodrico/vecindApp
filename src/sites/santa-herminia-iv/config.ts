@@ -113,7 +113,7 @@ export const config: SiteConfig = {
     spots,
     rules: {
       maxHours: 8,
-      maxActivePerUnit: 4,
+      maxActivePerUnit: 3,
       bookingWindowDays: 1,
       slotMinutes: 60,
     },
