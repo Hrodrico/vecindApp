@@ -12,6 +12,7 @@ import {
   plateSearchText,
   plateUnits,
   assignableRoles,
+  householdName,
   canAssignRole,
   inactiveNeighbors,
   isUnitHolder,
@@ -35,6 +36,25 @@ const person = (over: Partial<Person>): Person => ({
   active: true,
   memberships: [],
   ...over,
+});
+
+describe("householdName", () => {
+  const at = (unitId: string) => [{ unitId, relation: "owner" as const }];
+  const father = person({ id: "a", name: "Juan Andrés Pérez Soto", memberships: at("u1") });
+  const son = person({ id: "b", name: "Juan Pablo Pérez Rojas", memberships: at("u1") });
+
+  it("da el nombre y el primer apellido", () => {
+    expect(householdName(father, [father])).toBe("Juan Pérez");
+  });
+
+  it("da el nombre completo si en la casa vive otra persona con el mismo nombre corto", () => {
+    expect(householdName(father, [father, son])).toBe("Juan Andrés Pérez Soto");
+  });
+
+  it("no cuenta a quien vive en otra casa ni a quien está dado de baja", () => {
+    const elsewhere = { ...son, memberships: at("u2") };
+    expect(householdName(father, [father, elsewhere, { ...son, active: false }])).toBe("Juan Pérez");
+  });
 });
 
 const people: Person[] = [

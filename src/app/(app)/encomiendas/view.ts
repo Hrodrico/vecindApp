@@ -19,7 +19,7 @@ import {
   parcelStatusLabels,
   type ParcelViewer,
 } from "@/lib/parcels";
-import { isUnitHolder } from "@/lib/residents";
+import { householdName, isUnitHolder } from "@/lib/residents";
 import { can } from "@/lib/roles";
 import type { Session } from "@/lib/session";
 import { shortName } from "@/lib/wall";
@@ -72,7 +72,7 @@ export function parcelContacts(parcel: Parcel, people: Person[], late: boolean, 
       term,
     );
     return {
-      name: shortName(person.name),
+      name: householdName(person, people),
       message,
       whatsappHref: person.phone ? whatsappHref(person.phone, message) : undefined,
     };
@@ -111,7 +111,10 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
       ? closeReasonLabels.refused
       : boothText("La conserjería no la recibió, como lo pediste", term)
     : parcel.closeReason && closeReasonLabels[parcel.closeReason];
-  const outsider = parcel.forHolders ? `${parcel.recipientName} (no es de la casa)` : parcel.recipientName;
+  const recipient = people?.find((person) => person.id === parcel.recipientId);
+  const recipientName = recipient && people ? householdName(recipient, people) : shortName(parcel.recipientName);
+  // * Un nombre que no es de la casa va tal como lo dice la etiqueta, para reconocer el paquete.
+  const outsider = parcel.forHolders ? `${parcel.recipientName} (no es de la casa)` : recipientName;
   return {
     id: parcel.id,
     title: people ? unitLabel : packages,
@@ -141,7 +144,7 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
     statusLabel: refused ? "No recibida" : parcelStatusLabels[parcel.status],
     authorizedLabel: authorized && `${authorized.name} (${formatDocument(authorized)})`,
     note: parcel.status === "closed" ? parcel.closeNote : parcel.deliveryNote,
-    recipientName: shortName(parcel.recipientName),
+    recipientName,
     staff: people && {
       fields: {
         unitId: parcel.unitId,
@@ -152,7 +155,7 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
       pickups: [
         ...parcelPickups(parcel, people).map((person) => ({
           value: person.id,
-          label: person.name,
+          label: householdName(person, people),
           hint: person.id === parcel.recipientId ? "Destinatario" : undefined,
           recipient: person.id === parcel.recipientId || parcel.forHolders,
         })),
@@ -180,7 +183,7 @@ export function parcelPeople(people: Person[]): ParcelPersonOption[] {
       person.memberships.map(({ unitId, relation }) => ({
         id: person.id,
         unitId,
-        name: person.name,
+        name: householdName(person, people),
         holder: isUnitHolder(relation),
       })),
     );
@@ -215,7 +218,7 @@ export function instructionItem(
   return {
     id: expected.id,
     unitLabel: unitLabelOf(units, expected.unitId),
-    personName: shortName(person.name),
+    personName: householdName(person, people),
     detail: `${expected.letter ? "Carta certificada de " : ""}${expectedLabel(expected, now)}`,
     note: expected.note,
     reject: expected.instruction === "reject",
@@ -237,8 +240,8 @@ export function expectedHint(expected: ExpectedParcel, people: Person[], now: Da
     note: expected.note,
     label:
       expected.instruction === "reject"
-        ? `${shortName(person.name)} pidió no recibir la de ${expectedLabel(expected, now)}`
-        : `${shortName(person.name)} espera una ${expected.letter ? "carta certificada " : expected.instruction === "important" ? "importante " : ""}de ${expectedLabel(expected, now)}`,
+        ? `${householdName(person, people)} pidió no recibir la de ${expectedLabel(expected, now)}`
+        : `${householdName(person, people)} espera una ${expected.letter ? "carta certificada " : expected.instruction === "important" ? "importante " : ""}de ${expectedLabel(expected, now)}`,
   };
 }
 

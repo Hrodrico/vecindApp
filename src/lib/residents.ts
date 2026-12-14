@@ -9,6 +9,7 @@ import {
 } from "@/lib/form-schemas";
 import { can, requiresUnit, roles } from "@/lib/roles";
 import { normalizeSearch } from "@/lib/search";
+import { shortName } from "@/lib/wall";
 import type {
   Membership,
   Person,
@@ -33,6 +34,23 @@ export const relationLabels: Record<UnitRelation, string> = {
   tenant: "Arrendatario",
   other: "Residente",
 };
+
+/**
+ * Nombre corto de una persona, para elegirla o avisarle. Si en su casa vive otra con el mismo nombre corto (ej:
+ * padre e hijo), va el completo: con el corto no se sabría cuál de las dos es.
+ */
+export function householdName(person: Person, people: Person[]): string {
+  const name = shortName(person.name);
+  const units = new Set(person.memberships.map((m) => m.unitId));
+  const repeated = people.some(
+    (other) =>
+      other.id !== person.id &&
+      other.active &&
+      other.memberships.some((m) => units.has(m.unitId)) &&
+      shortName(other.name) === name,
+  );
+  return repeated ? person.name : name;
+}
 
 export const relations = Object.keys(relationLabels) as UnitRelation[];
 

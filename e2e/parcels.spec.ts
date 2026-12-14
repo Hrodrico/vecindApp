@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { shortName } from "../src/lib/wall";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
 import { config, demo, notification } from "./site";
@@ -9,7 +10,10 @@ import { config, demo, notification } from "./site";
  */
 function fixtureFor(projectName: string, retry: number) {
   const unit = demo.units[projectName === "mobile" ? 32 : 43];
-  const [recipient, other] = demo.residents.filter((resident) => resident.unitId === unit.id);
+  // * La caseta los ve con el nombre corto.
+  const [recipient, other] = demo.residents
+    .filter((resident) => resident.unitId === unit.id)
+    .map((resident) => ({ ...resident, name: shortName(resident.name) }));
   return { unit, recipient, other, description: `${projectName} ${retry + 1}` };
 }
 
