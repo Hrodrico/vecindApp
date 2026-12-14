@@ -140,7 +140,7 @@ export const config: SiteConfig = {
         icon: "card",
         title: "Tarjeta de visita",
         message:
-          "La conserjería le entrega una tarjeta a tu visita. Debe dejarla a la vista en el parabrisas o la luneta trasera y devolverla al salir. Si no la devuelve, se cobrará su reposición a tu vivienda.",
+          "La conserjería entregará una tarjeta a tu visita. Debe dejarla a la vista en el parabrisas o la luneta trasera y devolverla al salir. Si no la devuelve, se cobrará su reposición a tu vivienda.",
       },
     ],
   },
