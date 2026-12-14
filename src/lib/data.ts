@@ -685,6 +685,11 @@ export function markAllNotificationsRead(personId: string): Promise<number> {
   return store.markAllNotificationsRead(personId);
 }
 
+/** Avisos al celular: los dispositivos de la persona de la sesión. */
+export const savePushDevice: DataStore["savePushDevice"] = (device) => store.savePushDevice(device);
+export const hasPushDevice: DataStore["hasPushDevice"] = (id) => store.hasPushDevice(id);
+export const deletePushDevice: DataStore["deletePushDevice"] = (id) => store.deletePushDevice(id);
+
 export function getWallNotifications(personId: string): Promise<boolean> {
   return store.getWallNotifications(personId);
 }

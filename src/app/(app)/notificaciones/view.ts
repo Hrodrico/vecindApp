@@ -41,6 +41,7 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
       parcel: parcelHref,
       frequentReview: FREQUENT_REVIEW_HREF,
       frequentVisitors: FREQUENT_VISITORS_HREF,
+      visitors: moduleHrefs.visitors,
       parking: moduleHrefs.parking,
       profile: PROFILE_HREF,
       cloud: `${ADMIN_HREF}#espacio`,

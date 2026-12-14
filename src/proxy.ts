@@ -32,6 +32,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // * Sin archivos estáticos, imágenes ni íconos: no necesitan sesión.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|robots.txt|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|robots.txt|sw.js|api/push|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
   ],
 };

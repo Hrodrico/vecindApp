@@ -13,7 +13,7 @@ import {
 } from "@/lib/parcels";
 import { addDays, localDate } from "@/lib/datetime";
 import { overstaySlots } from "@/lib/visitors";
-import { BLOCKED_MESSAGE, canBeBlocked } from "@/lib/residents";
+import { BLOCKED_MESSAGE, canBeBlocked, isUnitHolder } from "@/lib/residents";
 import type {
   AppNotification,
   FrequentVisitor,
@@ -1373,6 +1373,21 @@ export const memoryStore: DataStore = {
       ...(shift && { entryConciergeId: shift.conciergeId }),
     };
     store.visitorEntries.push(entry);
+    // * Como notify_frequent_arrived(): a los titulares de la casa.
+    if (entry.frequentVisitorId)
+      notifyPeople(
+        store.people
+          .filter(
+            (person) =>
+              person.active && person.memberships.some((m) => m.unitId === entry.unitId && isUnitHolder(m.relation)),
+          )
+          .map((person) => person.id),
+        {
+          kind: "frequent-arrived",
+          visitorName: [entry.firstName, entry.lastName].filter(Boolean).join(" "),
+          unitLabel: unitLabelOf(entry.unitId) ?? entry.unitId,
+        },
+      );
     return entry;
   },
 
@@ -1720,6 +1735,17 @@ export const memoryStore: DataStore = {
     for (const notification of unread) notification.readAt = now;
     return unread.length;
   },
+
+  // * Sin avisos al celular en el modo demo: pushKeys() no los ofrece.
+  async savePushDevice() {
+    throw new Error("El modo demo no envía avisos al celular.");
+  },
+
+  async hasPushDevice() {
+    return false;
+  },
+
+  async deletePushDevice() {},
 
   async getPets({ unitId }) {
     return store.pets.pets.filter((pet) => pet.active && (unitId === undefined || pet.unitId === unitId));

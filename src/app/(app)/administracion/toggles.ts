@@ -72,6 +72,12 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
     description:
       "Además de la notificación en la app (que siempre llega), envía cada aviso por correo: solicitudes de mantención, visitas frecuentes, reservas canceladas y cambios de contacto. Apagado, solo llegan a la campana. El código de ingreso, el restablecimiento del ingreso seguro y el certificado de residencia siempre van por correo.",
   },
+  pushNotices: {
+    label: "Avisos al celular",
+    subtitle: "Notificaciones push",
+    description:
+      "Cada persona puede activarlos en Mi Perfil para enterarse aunque la app esté cerrada: encomiendas, mascotas perdidas y la llegada de una visita frecuente. No dicen el detalle, porque se ven con el celular bloqueado. La campana sigue igual. Antes de encenderlo, configura las claves en Vercel y Supabase. Parte apagado.",
+  },
   conciergeShift: {
     label: "Conserje de turno",
     description:

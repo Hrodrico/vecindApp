@@ -99,8 +99,8 @@ async function AdminContent() {
   const neighborToggles = (["committeeVehicles", "contactChangeConcierge"] as const)
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
-  // * Avisos por correo: la administración y el super administrador.
-  const noticeToggles = (["emailNotices"] as const)
+  // * Avisos por correo: la administración y el super administrador. Al celular: solo el super administrador.
+  const noticeToggles = (["emailNotices", "pushNotices"] as const)
     .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
   // * Ingreso seguro: solo el super administrador.

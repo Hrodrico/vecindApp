@@ -24,6 +24,8 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   loginTotp: null,
   // * Los correos de avisos son de la app entera; las notificaciones en la app siempre llegan.
   emailNotices: null,
+  // * Avisos al celular (push): copias de algunas notificaciones, en toda la app.
+  pushNotices: null,
   // * Conserje de turno: identifica a quien usa la cuenta compartida de la caseta, en toda la app.
   conciergeShift: null,
   conciergeCommitteeManage: null,
@@ -53,6 +55,7 @@ export const optInFeatures: readonly FeatureKey[] = [
   "conciergeCommitteeManage",
   "conciergeWall",
   "conciergeMaintenance",
+  "pushNotices",
 ];
 
 export function isOptInToggle(key: ToggleKey): boolean {
@@ -71,6 +74,8 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   // * El ingreso depende del dominio y del panel de Supabase: lo decide quien mantiene la app.
   loginPasskey: "security:manage",
   loginTotp: "security:manage",
+  // * Necesitan claves en Vercel y en Supabase: los decide quien mantiene la app.
+  pushNotices: "security:manage",
   // * Los correos de avisos afectan a todos: los decide la administración, no el comité.
   emailNotices: "residents:manage",
   // * Conserje de turno: lo deciden la administración y el super administrador; el comité, solo si lo habilitan.

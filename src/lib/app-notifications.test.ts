@@ -22,6 +22,7 @@ const context: NotificationContext = {
     parcel: (id) => `/encomiendas#encomienda-${id}`,
     frequentReview: "/administracion/visitas-frecuentes",
     frequentVisitors: "/visitas/frecuentes",
+    visitors: "/visitas",
     parking: "/estacionamientos",
     profile: "/perfil",
     cloud: "/administracion#espacio",
@@ -90,6 +91,16 @@ describe("notificationView", () => {
         context,
       ),
     ).toMatchObject({ title: "Encomienda sin retirar hace 5 días", href: "/encomiendas#encomienda-e1" });
+  });
+
+  it("avisa la llegada de una visita frecuente", () => {
+    expect(
+      notificationView({ kind: "frequent-arrived", visitorName: "Marta Rojas", unitLabel: "Casa 4" }, context),
+    ).toEqual({
+      title: "Llegó Marta Rojas",
+      body: "Visita frecuente de la Casa 4. La conserjería registró su ingreso.",
+      href: "/visitas",
+    });
   });
 
   it("arma el cambio de estado de una solicitud con su nota", () => {

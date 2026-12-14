@@ -27,6 +27,7 @@ export type NotificationContext = {
     parcel: (parcelId: string) => string;
     frequentReview: string;
     frequentVisitors: string;
+    visitors: string;
     parking: string;
     profile: string;
     cloud: string;
@@ -108,6 +109,12 @@ export function notificationView(notification: NotificationData, context: Notifi
           notification.note,
         ),
         href: hrefs.frequentVisitors,
+      };
+    case "frequent-arrived":
+      return {
+        title: `Llegó ${notification.visitorName}`,
+        body: `Visita frecuente de la ${notification.unitLabel}. La conserjería registró su ingreso.`,
+        href: hrefs.visitors,
       };
     case "reservation-cancelled":
       return {
@@ -307,6 +314,7 @@ const knownKinds = new Set<string>([
   "frequent-removed",
   "frequent-plate-removed",
   "frequent-reviewed",
+  "frequent-arrived",
   "reservation-cancelled",
   "secure-login-reset",
   "contact-change",

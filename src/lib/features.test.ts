@@ -18,6 +18,7 @@ const contracted = {
     loginPasskey: true,
     loginTotp: true,
     emailNotices: true,
+    pushNotices: true,
     conciergeShift: true,
     conciergeCommitteeManage: true,
     conciergeWall: true,
@@ -52,6 +53,7 @@ describe("resolveToggles", () => {
         loginPasskey: false,
         loginTotp: false,
         emailNotices: true,
+        pushNotices: false,
         conciergeShift: false,
         conciergeCommitteeManage: false,
         conciergeWall: false,
@@ -82,6 +84,7 @@ describe("resolveToggles", () => {
       loginPasskey: false,
       loginTotp: false,
       emailNotices: true,
+      pushNotices: false,
       conciergeShift: false,
       conciergeCommitteeManage: false,
       conciergeWall: false,
@@ -115,8 +118,8 @@ describe("secciones que parten apagadas", () => {
     expect(togglePermission("contactChangeConcierge")).toBe("residents:manage");
   });
 
-  it("el ingreso seguro parte apagado y lo enciende solo el super administrador", () => {
-    for (const key of ["loginPasskey", "loginTotp"] as const) {
+  it("el ingreso seguro y los avisos al celular parten apagados y los enciende solo el super administrador", () => {
+    for (const key of ["loginPasskey", "loginTotp", "pushNotices"] as const) {
       expect(isOptInToggle(key)).toBe(true);
       expect(resolveToggles(contracted, []).features[key]).toBe(false);
       expect(resolveToggles(contracted, [], [key]).features[key]).toBe(true);
