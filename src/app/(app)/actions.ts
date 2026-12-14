@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 import {
   cancelParkingReservation,
   createVisitorOccupancy,
+  deletePushDevice,
   endConciergeShift,
   getBoothTerm,
   extendVisitorStay,
@@ -44,6 +45,7 @@ import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { isContractedToggle, togglePermission } from "@/lib/features";
 import { formatMoment, formatRange, localTime, zonedToUtc } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
+import { PUSH_DEVICE_COOKIE } from "@/lib/push";
 import { CONCIERGE_LAST_COOKIE, CONCIERGE_SHIFT_COOKIE } from "@/lib/concierges";
 import { can, isRole } from "@/lib/roles";
 import { boothText, roleLabel } from "@/lib/booth-terms";
@@ -437,6 +439,12 @@ export async function signOutAction(): Promise<void> {
     await endConciergeShift();
     jar.delete(CONCIERGE_SHIFT_COOKIE);
     jar.delete(CONCIERGE_LAST_COOKIE);
+  }
+  // * Este dispositivo deja de recibir sus avisos: lo puede usar otra persona. Si falla, igual se cierra la sesión.
+  const pushDevice = jar.get(PUSH_DEVICE_COOKIE)?.value;
+  if (pushDevice) {
+    await deletePushDevice(pushDevice).catch((error: unknown) => console.error(error));
+    jar.delete(PUSH_DEVICE_COOKIE);
   }
   await signOut();
   jar.delete(ACTIVE_UNIT_COOKIE);

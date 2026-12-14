@@ -55,6 +55,7 @@ export type FeatureKey =
   | "loginPasskey"
   | "loginTotp"
   | "emailNotices"
+  | "pushNotices"
   | "conciergeShift"
   | "conciergeCommitteeManage"
   | "conciergeWall"

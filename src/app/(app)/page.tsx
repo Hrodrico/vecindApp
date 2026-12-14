@@ -45,6 +45,8 @@ import { reservationListItems } from "./estacionamientos/view";
 import { reservationsFromFor, stayAlerts } from "./visitas/view";
 import { MAINTENANCE_HREF, MAINTENANCE_TITLE, maintenanceAlertLabel } from "./solicitudes/mantencion/view";
 import { maintenanceAlerts } from "@/lib/maintenance";
+import { PushInvite } from "@/components/push/PushInvite";
+import { pushDeviceProps } from "./perfil/push-view";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
 export default function HomePage() {
@@ -138,6 +140,8 @@ async function HomeContent() {
     : `Hola, ${resident.name.split(" ")[0]}`;
   const eyebrow = unit?.label ?? (booth && !shift ? undefined : roleLabel(resident.role, term));
 
+  const push = await pushDeviceProps();
+
   const parkingCard = modules.parking && (
     <AccessCard
       key="parking"
@@ -203,6 +207,8 @@ async function HomeContent() {
       {lostPets.map((pet) => (
         <LostPetNotice key={pet.id} pet={lostPetItem(pet, lostUnits, now)} dismissAction={dismissLostPetAction} />
       ))}
+
+      {push && <PushInvite {...push} />}
 
       {alerts && <StayAlert {...alerts} hint="Revísalas en Visitas." />}
 

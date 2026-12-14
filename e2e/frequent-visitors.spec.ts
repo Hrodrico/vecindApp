@@ -80,6 +80,12 @@ test.describe("visitas frecuentes", () => {
       await expect(row).toContainText("Frecuente");
       await row.getByRole("button", { name: `Registrar salida de ${fullName}` }).click();
       await expect(notification(page, "Salida registrada")).toBeVisible();
+
+      // * A la vivienda le llega el aviso de que entró, sin que la conserjería la llame.
+      await actAs(page, { unitId: unit.id });
+      await page.goto("/notificaciones");
+      await page.getByRole("button", { name: new RegExp(`Llegó ${fullName}`) }).click();
+      await expect(page).toHaveURL(/\/visitas$/);
     },
   );
 

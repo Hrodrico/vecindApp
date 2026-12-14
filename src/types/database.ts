@@ -737,6 +737,32 @@ isOneToOne: false
       referencedColumns: ["community_id","id"]
     }
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"community_id": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"community_id": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"person_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"community_id"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_subscriptions_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"unit_members": {
                   Row: {
                     "community_id": string,"created_at": string,"created_by": string | null,"person_id": string,"relation": Database["public"]['Enums']["unit_relation"],"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -1119,6 +1145,9 @@ isOneToOne: false
 "current_person_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"delete_push_subscription":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "deliver_parcel":
 { Args: { "p_id": string,"p_person_id"?: string }; Returns: undefined
                            },
@@ -1142,6 +1171,9 @@ isOneToOne: false
 "forget_maintenance_photos":
 { Args: { "p_ids": (string)[] }; Returns: number
                            },
+"forget_push_subscriptions":
+{ Args: { "p_endpoints": (string)[] }; Returns: number
+                           },
 "frequent_visitor_actor":
 { Args: { "p_unit_id": string }; Returns: string
                            },
@@ -1153,6 +1185,9 @@ isOneToOne: false
                            },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
+                           },
+"is_push_kind":
+{ Args: { "p_kind": string }; Returns: boolean
                            },
 "is_unit_holder":
 { Args: { "p_unit_id": string }; Returns: boolean
@@ -1352,6 +1387,11 @@ isOneToOne: false
 "purge_old_visitor_entries":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"push_deliveries":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "auth": string,"booth_term": string,"endpoint": string,"kind": string,"letter": boolean,"named": boolean,"notification_id": string,"p256dh": string
+            }[]
+                           },
 "refuse_expected_parcel":
 { Args: { "p_expected_id": string }; Returns: undefined
                            },
@@ -1399,6 +1439,9 @@ isOneToOne: false
                            },
 "review_frequent_visitor":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: string
                            },
 "secure_login_usage":
 { Args: Record<PropertyKey, never>; Returns: {

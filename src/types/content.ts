@@ -544,6 +544,8 @@ export type NotificationData =
   | { kind: "frequent-removed"; unitLabel: string; visitorName: string }
   | { kind: "frequent-plate-removed"; unitLabel: string; visitorName: string; plate: string }
   | { kind: "frequent-reviewed"; unitLabel: string; visitorName: string; approved: boolean; note: string | null }
+  /** A los titulares: la caseta registró el ingreso de una visita frecuente, que entra sin anunciarse. */
+  | { kind: "frequent-arrived"; visitorName: string; unitLabel: string }
   | { kind: "reservation-cancelled"; spotId: string; startsAt: string; endsAt: string }
   | { kind: "secure-login-reset"; totp: boolean; passkeys: number }
   | {

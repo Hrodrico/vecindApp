@@ -1931,6 +1931,30 @@ export const supabaseStore: DataStore = {
     return data.length;
   },
 
+  async savePushDevice({ endpoint, p256dh, auth }) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("save_push_subscription", {
+      p_endpoint: endpoint,
+      p_p256dh: p256dh,
+      p_auth: auth,
+    });
+    if (error) fail("activar los avisos en este dispositivo", error);
+    return data;
+  },
+
+  async hasPushDevice(id) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("push_subscriptions").select("id").eq("id", id).maybeSingle();
+    if (error) fail("leer los avisos de este dispositivo", error);
+    return data !== null;
+  },
+
+  async deletePushDevice(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("delete_push_subscription", { p_id: id });
+    if (error) fail("desactivar los avisos en este dispositivo", error);
+  },
+
   async getPets({ unitId }) {
     const supabase = await createSupabaseClient();
     let query = supabase.from("pets").select(PET_COLUMNS).eq("community_id", communityId).eq("active", true);

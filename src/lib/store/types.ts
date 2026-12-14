@@ -1,3 +1,4 @@
+import type { PushDevice } from "@/lib/push";
 import type { ParcelSettings, ParcelViewer } from "@/lib/parcels";
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
@@ -399,6 +400,14 @@ export type DataStore = {
   markNotificationRead(id: string, personId: string): Promise<AppNotification | null>;
   /** Devuelve cuántas marcó. */
   markAllNotificationsRead(personId: string): Promise<number>;
+  /**
+   * Avisos al celular: guarda este dispositivo para la persona de la sesión y devuelve su id. En el modo demo no
+   * hay avisos: la app no los ofrece.
+   */
+  savePushDevice(device: PushDevice): Promise<string>;
+  /** Si el dispositivo sigue activo para la persona de la sesión. */
+  hasPushDevice(id: string): Promise<boolean>;
+  deletePushDevice(id: string): Promise<void>;
   /**
    * * Censo de mascotas. Con Supabase, RLS decide qué ve cada uno: la vivienda las suyas, el personal todas y el
    * * resto del condominio solo las perdidas. En el modo demo, las páginas filtran con `canViewPet()`.

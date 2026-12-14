@@ -54,6 +54,7 @@ truncate table
   public.blocked_people,
   public.vehicles,
   public.notification_settings,
+  public.push_subscriptions,
   public.unit_members,
   public.people,
   public.units,

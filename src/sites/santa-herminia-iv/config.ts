@@ -92,6 +92,8 @@ export const config: SiteConfig = {
     loginPasskey: true,
     loginTotp: true,
     emailNotices: true,
+    // * Avisos al celular aunque la app esté cerrada (push); parte apagado y lo enciende el super administrador.
+    pushNotices: true,
     // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
     conciergeShift: true,
     conciergeCommitteeManage: true,

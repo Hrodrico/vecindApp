@@ -45,7 +45,11 @@ const nextConfig: NextConfig = {
   // No revelar la tecnología del servidor.
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // * Service worker (avisos al celular): sin caché, para que un cambio llegue a todos.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
+    ];
   },
   // * Mantención pasó a Solicitudes: los enlaces de correos ya enviados (/mantencion/…) siguen funcionando.
   async redirects() {

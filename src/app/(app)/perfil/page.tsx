@@ -26,6 +26,7 @@ import { PasskeyManager } from "@/components/security/PasskeyManager";
 import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
 import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
+import { PushDeviceManager } from "@/components/push/PushDeviceManager";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { addOwnPlateAction, deleteOwnPlateAction, setNoticeSettingAction, updateOwnPhoneAction } from "./actions";
 import {
@@ -38,6 +39,7 @@ import {
   confirmTotpForPasskeysAction,
 } from "./security-actions";
 import { boothText, roleLabel } from "@/lib/booth-terms";
+import { pushDeviceProps } from "./push-view";
 
 export const metadata: Metadata = {
   title: "Mi perfil",
@@ -76,11 +78,12 @@ async function ProfileContent() {
     getBoothTerm(),
   ]);
   const t = (text: string) => boothText(text, term);
-  const [phone, vehicles, wallNotices, petNotices] = await Promise.all([
+  const [phone, vehicles, wallNotices, petNotices, push] = await Promise.all([
     getOwnPhone(resident.id),
     unit ? getVehicles() : [],
     modules.wall ? getWallNotifications(resident.id) : false,
     modules.pets ? getPetNotifications(resident.id) : false,
+    pushDeviceProps(),
   ]);
   const holder = isUnitHolder(resident.relation);
   // * Ingreso seguro: la cuenta compartida de la caseta no usa ninguno de los dos (ver canUsePasskey).
@@ -181,6 +184,16 @@ async function ProfileContent() {
           </span>
           <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
         </Link>
+      )}
+
+      {push && (
+        <section aria-labelledby="avisos-celular" className={sectionClass}>
+          <h2 id="avisos-celular" className="text-lg font-semibold">
+            Avisos en este dispositivo
+          </h2>
+          <p className="text-sm text-muted">{push.description} El aviso no dice el detalle: se ve al abrir la app.</p>
+          <PushDeviceManager {...push} />
+        </section>
       )}
 
       {(modules.wall || modules.pets) && (
