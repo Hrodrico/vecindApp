@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { shortName } from "../src/lib/wall";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
 import { config, demo, notification } from "./site";
@@ -9,12 +10,15 @@ import { config, demo, notification } from "./site";
  */
 function fixtureFor(projectName: string, retry: number) {
   const unit = demo.units[projectName === "mobile" ? 32 : 43];
-  const [recipient, other] = demo.residents.filter((resident) => resident.unitId === unit.id);
+  // * La caseta los ve con el nombre corto.
+  const [recipient, other] = demo.residents
+    .filter((resident) => resident.unitId === unit.id)
+    .map((resident) => ({ ...resident, name: shortName(resident.name) }));
   return { unit, recipient, other, description: `${projectName} ${retry + 1}` };
 }
 
 // * El anuncio usa otra empresa: registrar una de la misma, en otro test a la vez, lo borraría.
-const [courier, expectedCourier] = config.parcels.couriers;
+const [courier, expectedCourier, rejectedCourier] = config.parcels.couriers;
 const card = (page: Page, description: string) => page.getByRole("article").filter({ hasText: description });
 
 /** Elige la casa. El campo siguiente se habilita al elegirla: si no, la página aún no responde y se reintenta. */
@@ -170,5 +174,64 @@ test.describe("encomiendas", () => {
       .click();
     await expect(page.getByLabel("Para quién es").locator("option:checked")).toHaveText(recipient.name);
     await expect(page.getByLabel("Empresa", { exact: true })).toHaveValue(expectedCourier.id);
+  });
+
+  test("el vecino pide no recibir una y la caseta la rechaza, en cualquier turno", async ({ page }, testInfo) => {
+    const { unit, description: base } = fixtureFor(testInfo.project.name, testInfo.retry);
+    const note = `Compra anulada ${base}`;
+    await actAs(page, { unitId: unit.id });
+    await page.goto("/encomiendas");
+    const form = page.getByRole("region", { name: "Avisar que espero una" });
+    await expect(async () => {
+      if (!(await form.getByLabel("Empresa").isVisible())) await form.getByText("Avisar que espero una").click();
+      await form.getByLabel("Empresa").selectOption(rejectedCourier.id);
+      await form.getByRole("radio", { name: /^No recibirla/ }).check();
+      await form.getByLabel(/^Cómo reconocerla/).fill(note);
+      await form.getByRole("button", { name: "Avisar", exact: true }).click();
+      await expect(page.getByRole("list", { name: "Encomiendas que esperas" })).toContainText(note, { timeout: 3000 });
+    }).toPass();
+
+    await actAs(page, { role: "concierge" });
+    await page.goto("/encomiendas");
+    const instruction = page
+      .getByRole("list", { name: /^Indicaciones de los vecinos/ })
+      .getByRole("listitem")
+      .filter({ hasText: note });
+    await expect(instruction.getByText("No recibir", { exact: true })).toBeVisible();
+    const refuse = instruction.getByRole("button", { name: "La rechacé", exact: true });
+    await expect(async () => {
+      if ((await refuse.getAttribute("aria-expanded")) !== "true") await refuse.click();
+      await expect(instruction.getByRole("button", { name: "Sí, la rechacé" })).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await instruction.getByRole("button", { name: "Sí, la rechacé" }).click();
+    await expect(notification(page, "Anotado: no se recibió")).toBeVisible();
+    await expect(instruction).toHaveCount(0);
+    await page.goto("/encomiendas/historial");
+    await expect(card(page, note).getByText("No recibida", { exact: true })).toBeVisible();
+
+    await actAs(page, { unitId: unit.id });
+    await page.goto("/notificaciones");
+    await expect(
+      page
+        .getByText(/no recibió tu encomienda$/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+  });
+
+  test("una carta certificada se avisa como tal aunque nadie la haya anunciado", async ({ page }, testInfo) => {
+    const { unit, recipient, description: base } = fixtureFor(testInfo.project.name, testInfo.retry);
+    const description = `Sobre ${base}`;
+    await actAs(page, { role: "concierge" });
+    await register(page, { unit: unit.label, recipient: recipient.name, description });
+    await page.getByRole("radio", { name: "Carta certificada" }).check();
+    await page.getByRole("button", { name: "Revisar y avisar" }).click();
+    await page.getByRole("button", { name: "Confirmar y avisar" }).click();
+    await expect(notification(page, `Encomienda registrada: ${unit.label}`)).toBeVisible();
+
+    await actAs(page, { unitId: unit.id });
+    await page.goto("/notificaciones");
+    await page.getByText("Llegó una carta certificada para ti").filter({ visible: true }).first().click();
+    await expect(card(page, description).getByText("Carta certificada", { exact: true })).toBeVisible();
   });
 });

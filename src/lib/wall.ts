@@ -106,13 +106,9 @@ export function visibleUpcomingEvents(events: UpcomingEvent[], now: Date, timeZo
 }
 
 /**
- * Extracto del texto para la tarjeta: hasta `max` caracteres, cortado en una palabra completa y con
- * "…". `truncated` indica si quedó texto afuera (la tarjeta ofrece "Ver más").
- */
-/**
- * Nombre corto para el muro: primer nombre y primer apellido. En Chile el nombre completo suele
- * ser "Nombre(s) Apellido1 Apellido2": con cuatro palabras o más se toma la penúltima; con tres,
- * la segunda ("Juan Pérez Soto" → "Juan Pérez").
+ * Nombre corto: primer nombre y primer apellido. Va en toda la app, salvo donde el completo identifica a la
+ * persona (certificado, Vecinos, Equipo). En Chile el nombre completo suele ser "Nombre(s) Apellido1 Apellido2":
+ * con cuatro palabras o más se toma la penúltima; con tres, la segunda ("Juan Pérez Soto" → "Juan Pérez").
  */
 export function shortName(fullName: string): string {
   const words = fullName.trim().split(/\s+/);
@@ -120,6 +116,10 @@ export function shortName(fullName: string): string {
   return `${words[0]} ${words.length === 3 ? words[1] : words[words.length - 2]}`;
 }
 
+/**
+ * Extracto del texto para la tarjeta: hasta `max` caracteres, cortado en una palabra completa y con
+ * "…". `truncated` indica si quedó texto afuera (la tarjeta ofrece "Ver más").
+ */
 export function excerpt(text: string, max: number): { text: string; truncated: boolean } {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return { text: clean, truncated: false };

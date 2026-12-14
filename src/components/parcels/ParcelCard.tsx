@@ -119,7 +119,7 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
         </div>
       </div>
 
-      {(item.late || item.notMine || item.fragile || item.refrigerated || !pending) && (
+      {(item.late || item.notMine || item.fragile || item.refrigerated || item.important || !pending) && (
         <ul aria-label="Estado" className="flex flex-wrap gap-2">
           {item.notMine && (
             <li className={`${badge} bg-danger text-danger-foreground`}>
@@ -127,6 +127,11 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
             </li>
           )}
           {item.late && <li className={`${badge} bg-accent text-accent-foreground`}>Atrasada</li>}
+          {item.important && (
+            <li className={`${badge} bg-primary text-primary-foreground`}>
+              {item.letter ? "Carta certificada" : "Importante"}
+            </li>
+          )}
           {!pending && <li className={`${badge} bg-surface text-muted`}>{item.statusLabel}</li>}
           {item.refrigerated && <li className={`${badge} bg-surface`}>Refrigerada</li>}
           {item.fragile && <li className={`${badge} bg-surface`}>Frágil</li>}

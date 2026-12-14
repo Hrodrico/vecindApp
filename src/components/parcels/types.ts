@@ -1,3 +1,4 @@
+import type { ParcelInstruction } from "@/types/content";
 import type { ParcelFieldErrors, ParcelFormFields } from "@/lib/parcels";
 
 export type Option = { value: string; label: string };
@@ -18,8 +19,23 @@ export type ExpectedHint = {
   personId: string;
   courier: string;
   courierOther?: string;
+  letter: boolean;
+  instruction: ParcelInstruction;
+  note?: string;
   /** "Ana Soto espera una de Paris (mañana)". */
   label: string;
+};
+
+/** Lo que un vecino pide a la caseta para una que aún no llega. */
+export type InstructionItem = {
+  id: string;
+  unitLabel: string;
+  personName: string;
+  /** "Carta certificada de Correos de Chile, mañana". */
+  detail: string;
+  note?: string;
+  /** No recibirla; si no, es importante. */
+  reject: boolean;
 };
 
 /** A quién se puede avisar por WhatsApp; sin celular, por citófono. */
@@ -38,13 +54,15 @@ export type ParcelPickupOption = {
 /** Encomienda ya formateada para mostrarla. */
 export type ParcelItem = {
   id: string;
-  /** Para la caseta, la casa; para el vecino, los bultos y la empresa. */
+  /** Para la caseta, la casa; para el vecino, los paquetes y la empresa. */
   title: string;
   subtitle?: string;
-  /** Datos en líneas aparte: bultos, descripción, cuándo llegó… */
+  /** Datos en líneas aparte: paquetes, descripción, cuándo llegó… */
   lines: string[];
   fragile: boolean;
   refrigerated: boolean;
+  letter: boolean;
+  important: boolean;
   /** Lleva más días de los previstos sin retirar. */
   late: boolean;
   /** El vecino dijo "No es mío". */

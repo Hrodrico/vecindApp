@@ -19,22 +19,24 @@ import {
   noteParcelDelivery,
   registerParcel,
   rejectParcel,
+  refuseExpectedParcel,
   setParcelPhoto,
-  setParcelReminderDays,
+  setParcelSettings,
 } from "@/lib/data";
 import { localDate } from "@/lib/datetime";
 import { sendEmail } from "@/lib/email";
 import { parcelEmail, type ParcelEmailNotice } from "@/lib/notifications";
 import {
   AUTHORIZED_PICKUP,
-  closeReasons,
-  MAX_REMINDER_DAYS,
+  closeReasonLabels,
+  matchExpected,
   parcelRecipients,
   parseAuthorization,
   parseClose,
   parseExpectedParcel,
   parseParcel,
   parseParcelNote,
+  parseParcelSettings,
   parseRecipient,
   type AuthorizationFields,
   type ExpectedParcelFields,
@@ -83,7 +85,12 @@ function changed() {
 }
 
 /** Correo a cada destinatario, en segundo plano, si "Avisos por correo" está encendido. */
-async function email(parcel: Parcel, recipients: Person[], notice: ParcelEmailNotice) {
+async function email(
+  parcel: Pick<Parcel, "packages" | "courier" | "courierOther" | "letter"> &
+    Partial<Pick<Parcel, "forHolders" | "recipientName">>,
+  recipients: Person[],
+  notice: ParcelEmailNotice,
+) {
   const to = recipients.filter((person) => person.email);
   if (!to.length || !(await getEnabledFeatures()).emailNotices) return;
   const term = await getBoothTerm();
@@ -98,6 +105,7 @@ async function email(parcel: Parcel, recipients: Person[], notice: ParcelEmailNo
             residentName: person.name,
             recipientName: parcel.forHolders ? parcel.recipientName : undefined,
             packages: parcelPackages(parcel),
+            letter: parcel.letter,
             url: new URL(PARCELS_HREF, site.url).toString(),
             term,
           }),
@@ -119,12 +127,9 @@ export async function registerParcelAction(fields: ParcelFormFields): Promise<Re
   });
   if (!parsed.ok) return { ...error("Revisa los campos marcados."), fieldErrors: parsed.fieldErrors };
   const { input } = parsed;
-  // * El anuncio que cumple: misma persona, casa y empresa. Al registrarla se borra.
+  // * El anuncio que cumple se borra al registrarla (y, si era importante, la encomienda queda marcada).
   const expected = input.recipientId
-    ? (await getExpectedParcels({ personId: input.recipientId })).find(
-        (item) =>
-          item.unitId === input.unitId && item.courier === input.courier && item.courierOther === input.courierOther,
-      )
+    ? matchExpected(input, await getExpectedParcels({ personId: input.recipientId }))
     : undefined;
   const result = await registerParcel(input, expected?.id);
   if (!result.ok) return error(result.message);
@@ -222,7 +227,7 @@ export async function closeParcelAction(_prev: ActionResult, formData: FormData)
   if (!parcel.notMineAt)
     await email(parcel, parcelRecipients(parcel, await getPeople()), {
       kind: "closed",
-      reason: parsed.note ?? closeReasons[parsed.reason].label,
+      reason: parsed.note ?? closeReasonLabels[parsed.reason],
     });
   changed();
   return { status: "success", message: "Encomienda cerrada sin entregar" };
@@ -302,6 +307,9 @@ export async function expectParcelAction(
       courier: field(formData, "courier"),
       courierOther: field(formData, "courierOther"),
       expectedOn: field(formData, "expectedOn"),
+      letter: field(formData, "letter"),
+      instruction: field(formData, "instruction"),
+      note: field(formData, "note"),
     },
     { couriers: site.parcels.couriers, today: localDate(await getNow(), site.timeZone) },
   );
@@ -321,16 +329,32 @@ export async function cancelExpectedParcelAction(_prev: ActionResult, formData: 
   return { status: "success", message: "Aviso quitado" };
 }
 
-/** Cada cuántos días se recuerda una sin retirar (administración). */
-export async function setReminderDaysAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+/** La caseta no recibió una que el vecino pidió rechazar: queda en el historial y se le avisa. */
+export async function refuseParcelAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { denied } = await staffSession();
+  if (denied) return denied;
+  const expected = (await getExpectedParcels({})).find((item) => item.id === field(formData, "id"));
+  if (!expected || expected.instruction !== "reject") return error("La indicación ya no existe.");
+  const result = await refuseExpectedParcel(expected.id);
+  if (!result.ok) return error(result.message);
+  await email(
+    { ...expected, packages: 1 },
+    (await getPeople()).filter((person) => person.id === expected.personId),
+    { kind: "refused", note: expected.note },
+  );
+  changed();
+  return { status: "success", message: "Anotado: no se recibió" };
+}
+
+/** Cada cuántos días se recuerda una sin retirar y cuándo se avisa a la administración. */
+export async function setParcelSettingsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await parcelSession();
   if (!session) return off;
-  if (!can(session.resident.role, "parcels:settings")) return error("Solo la administración cambia el recordatorio.");
-  const days = Number(field(formData, "days"));
-  if (!Number.isInteger(days) || days < 1 || days > MAX_REMINDER_DAYS)
-    return error(`Escribe un número entre 1 y ${MAX_REMINDER_DAYS}.`);
-  const result = await setParcelReminderDays(days);
+  if (!can(session.resident.role, "parcels:settings")) return error("Solo la administración cambia estos avisos.");
+  const parsed = parseParcelSettings(field(formData, "reminderDays"), field(formData, "adminAlertDays"));
+  if (!parsed.ok) return error(parsed.message);
+  const result = await setParcelSettings(parsed.settings);
   if (!result.ok) return error(result.message);
   changed();
-  return { status: "success", message: days === 1 ? "Recordatorio todos los días" : `Recordatorio cada ${days} días` };
+  return { status: "success", message: "Avisos guardados" };
 }

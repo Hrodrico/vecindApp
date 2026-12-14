@@ -4,11 +4,12 @@ import { activeSite, activeSiteId } from "@/sites";
 import { overlaps, validateReservation } from "@/lib/parking";
 import {
   canViewParcel,
-  DEFAULT_REMINDER_DAYS,
+  DEFAULT_PARCEL_SETTINGS,
   isParcelOwner,
   parcelPickups,
   parcelRecipients,
   pickupName,
+  type ParcelSettings,
 } from "@/lib/parcels";
 import { addDays, localDate } from "@/lib/datetime";
 import { overstaySlots } from "@/lib/visitors";
@@ -150,7 +151,7 @@ type Store = {
     parcels: Parcel[];
     photos: Map<string, StoredPhoto>;
     expected: ExpectedParcel[];
-    reminderDays: number;
+    settings: ParcelSettings;
   };
 };
 
@@ -266,6 +267,19 @@ function demoNotifications(): StoredNotification[] {
           unitLabel: request.scope === "unit" ? labelOf(request.unitId) : null,
         }),
       );
+      // * Como alert_unclaimed_parcels(): las de demo.ts que ya pasaron el plazo.
+      (demo.parcels ?? []).forEach((parcel, i) => {
+        if (parcel.delivered || parcel.daysAgo < DEFAULT_PARCEL_SETTINGS.adminAlertDays) return;
+        const recipient = demo.residents.find((resident) => resident.email === parcel.recipientEmail);
+        add(person.id, 5, false, {
+          kind: "parcel-unclaimed",
+          parcelId: `encomienda-${i + 1}`,
+          recipientName: recipient?.name ?? parcel.recipientName ?? "",
+          unitLabel: labelOf(parcel.unitId) ?? "",
+          days: parcel.daysAgo,
+          letter: parcel.letter,
+        });
+      });
       if (unit)
         add(person.id, 4, false, { kind: "frequent-requested", unitLabel: unit.label, visitorName: "Visita demo" });
       if (neighbor)
@@ -315,6 +329,7 @@ const demoParcels = (): Store["parcels"] => {
         recipientId: recipient?.id,
         recipientName: recipient?.name ?? recipientName ?? "",
         forHolders: !recipient,
+        important: parcel.letter,
         receivedAt: daysAgo(days),
         status: delivered ? "delivered" : "pending",
         ...(delivered && {
@@ -331,7 +346,7 @@ const demoParcels = (): Store["parcels"] => {
       personId: byEmail(personEmail)?.id ?? "",
       expectedOn: addDays(localDate(new Date(), config.timeZone), daysAhead),
     })),
-    reminderDays: DEFAULT_REMINDER_DAYS,
+    settings: DEFAULT_PARCEL_SETTINGS,
   };
 };
 
@@ -526,10 +541,14 @@ function notifyPeople(personIds: readonly (string | undefined)[], data: Notifica
   }
 }
 
-/** Como drop_parcel_reminders(): entregada o cerrada, el recordatorio sobra. */
+/** Como drop_parcel_reminders() y drop_unclaimed_notice(): entregada o cerrada, esos avisos sobran. */
 function dropParcelReminders(parcelId: string) {
   store.notifications = store.notifications.filter(
-    (notification) => !(notification.kind === "parcel-reminder" && notification.parcelId === parcelId),
+    (notification) =>
+      !(
+        (notification.kind === "parcel-reminder" || notification.kind === "parcel-unclaimed") &&
+        notification.parcelId === parcelId
+      ),
   );
 }
 
@@ -590,6 +609,7 @@ const parcelNotice = (parcel: Parcel) => ({
   courier: parcel.courier,
   courierOther: parcel.courierOther ?? null,
   refrigerated: parcel.refrigerated,
+  letter: parcel.letter,
   recipientName: parcel.forHolders ? parcel.recipientName : null,
 });
 
@@ -1847,18 +1867,25 @@ export const memoryStore: DataStore = {
     const recipient = recipientFields(input);
     if (!recipient) return { ok: false, message: "El destinatario no vive en esa casa." };
     const [actor, shift] = [await demoActor(), await demoShift()];
+    // * El anuncio que cumple; el de una que no se debía recibir sigue vigente.
+    const expected = store.parcels.expected.find(
+      (item) =>
+        item.id === expectedId &&
+        item.unitId === input.unitId &&
+        item.personId === input.recipientId &&
+        item.instruction !== "reject",
+    );
     const parcel: Parcel = {
       ...input,
       ...recipient,
+      important: input.letter || expected?.instruction === "important",
       id: crypto.randomUUID(),
       status: "pending",
       receivedAt: new Date().toISOString(),
       receivedConciergeId: shift?.conciergeId,
     };
     store.parcels.parcels.push(parcel);
-    store.parcels.expected = store.parcels.expected.filter(
-      (item) => !(item.id === expectedId && item.unitId === parcel.unitId && item.personId === parcel.recipientId),
-    );
+    store.parcels.expected = store.parcels.expected.filter((item) => item !== expected);
     notifyPeople(parcelRecipientIds(parcel), { kind: "parcel-arrived", ...parcelNotice(parcel) }, actor?.id);
     return { ok: true, id: parcel.id };
   },
@@ -1989,12 +2016,49 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
-  async getParcelReminderDays() {
-    return store.parcels.reminderDays;
+  // * Como refuse_expected_parcel(): solo con el anuncio de quien la espera.
+  async refuseExpectedParcel(id) {
+    const expected = store.parcels.expected.find((item) => item.id === id && item.instruction === "reject");
+    const person = store.people.find((p) => p.id === expected?.personId);
+    if (!expected || !person) return { ok: false, message: "La indicación ya no existe." };
+    const [actor, shift] = [await demoActor(), await demoShift()];
+    const now = new Date().toISOString();
+    const parcel: Parcel = {
+      id: crypto.randomUUID(),
+      unitId: expected.unitId,
+      recipientId: person.id,
+      recipientName: person.name,
+      forHolders: false,
+      packages: 1,
+      courier: expected.courier,
+      courierOther: expected.courierOther,
+      description: expected.note,
+      fragile: false,
+      refrigerated: false,
+      letter: false,
+      important: false,
+      status: "closed",
+      receivedAt: now,
+      receivedConciergeId: shift?.conciergeId,
+      closedAt: now,
+      closeReason: "refused",
+    };
+    store.parcels.expected = store.parcels.expected.filter((item) => item !== expected);
+    store.parcels.parcels.push(parcel);
+    notifyPeople(
+      [person.id],
+      { kind: "parcel-refused", ...parcelNotice(parcel), note: expected.note ?? null },
+      actor?.id,
+    );
+    return { ok: true };
   },
 
-  async setParcelReminderDays(days) {
-    store.parcels.reminderDays = days;
+  async getParcelSettings() {
+    return { ...store.parcels.settings };
+  },
+
+  async setParcelSettings(settings) {
+    store.parcels.settings = { ...settings };
     return { ok: true };
   },
 

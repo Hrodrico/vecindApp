@@ -574,7 +574,17 @@ export type NotificationData =
   | ({ kind: "parcel-reminder"; receivedAt: string; resolved?: "not-yours" } & ParcelNoticeData)
   | ({ kind: "parcel-picked-up"; pickedUpBy: string } & ParcelNoticeData)
   | ({ kind: "parcel-closed"; reason: ParcelCloseReason; note: string | null } & ParcelNoticeData)
-  | { kind: "parcel-not-mine"; parcelId: string; recipientName: string; unitLabel: string };
+  | { kind: "parcel-not-mine"; parcelId: string; recipientName: string; unitLabel: string }
+  | ({ kind: "parcel-refused"; note: string | null } & ParcelNoticeData)
+  /** A la administración: lleva días sin retirar. */
+  | {
+      kind: "parcel-unclaimed";
+      parcelId: string;
+      recipientName: string;
+      unitLabel: string;
+      days: number;
+      letter: boolean;
+    };
 
 /** Lo que llevan los avisos de una encomienda a su destinatario. */
 export type ParcelNoticeData = {
@@ -583,6 +593,8 @@ export type ParcelNoticeData = {
   courier: string;
   courierOther: string | null;
   refrigerated: boolean;
+  /** Carta certificada; no viene en los avisos anteriores a esta opción. */
+  letter?: boolean;
   /** Solo si el nombre no es de nadie de la casa (el aviso va a los titulares). */
   recipientName: string | null;
 };
@@ -693,7 +705,15 @@ export type Pet = PetInput & {
 /** `pending`: por entregar; `closed`: cerrada sin entregar, con su motivo. */
 export type ParcelStatus = "pending" | "delivered" | "closed";
 /** Por qué se cerró sin entregar (mismos valores que `parcels.close_reason`). */
-export type ParcelCloseReason = "returned" | "moved" | "unclaimed" | "administration";
+export type ParcelCloseReason =
+  | "moved"
+  | "unclaimed"
+  | "other"
+  // * No se recibió, a pedido del vecino (la caseta lo registra desde su indicación).
+  | "refused"
+  // * Ya no se ofrecen: solo en registros anteriores.
+  | "returned"
+  | "administration";
 
 /** Para quién es: una persona de la casa o, si el nombre no es de nadie de ahí, el nombre de la etiqueta. */
 export type ParcelRecipient = { unitId: string } & (
@@ -702,7 +722,7 @@ export type ParcelRecipient = { unitId: string } & (
 
 /** Lo que conserjería anota al registrar una encomienda (un registro por destinatario). */
 export type ParcelInput = ParcelRecipient & {
-  /** Bultos. */
+  /** Paquetes (o cartas). */
   packages: number;
   /** Id de `config.parcels.couriers`, u "other" con `courierOther`. */
   courier: string;
@@ -710,6 +730,8 @@ export type ParcelInput = ParcelRecipient & {
   description?: string;
   fragile: boolean;
   refrigerated: boolean;
+  /** Carta certificada: tiene plazos, así que siempre es importante. */
+  letter: boolean;
 };
 
 /** Persona de fuera de la casa autorizada a retirar una encomienda: nombre y un documento. */
@@ -725,6 +747,8 @@ export type Parcel = Omit<ParcelInput, "recipientId" | "recipientName"> & {
   recipientName: string;
   /** El nombre no es de nadie de la casa. */
   forHolders: boolean;
+  /** Carta certificada o anunciada como importante: se recuerda todos los días. */
+  important: boolean;
   photo?: { width: number; height: number };
   status: ParcelStatus;
   /** ISO UTC. */
@@ -745,6 +769,9 @@ export type Parcel = Omit<ParcelInput, "recipientId" | "recipientName"> & {
   closeNote?: string;
 };
 
+/** Qué pide el vecino a la caseta para la que espera. */
+export type ParcelInstruction = "receive" | "important" | "reject";
+
 /** Encomienda que alguien espera: la ven solo quien la anuncia y la caseta. */
 export type ExpectedParcelInput = {
   unitId: string;
@@ -752,5 +779,10 @@ export type ExpectedParcelInput = {
   courierOther?: string;
   /** "AAAA-MM-DD". */
   expectedOn: string;
+  /** Carta certificada: siempre "important". */
+  letter: boolean;
+  instruction: ParcelInstruction;
+  /** Para reconocerla: número de pedido, tienda… */
+  note?: string;
 };
 export type ExpectedParcel = ExpectedParcelInput & { id: string; personId: string };

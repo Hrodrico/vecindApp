@@ -2,7 +2,7 @@ import { petRow } from "./pet-row";
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { createSupabaseClient } from "@/lib/supabase/server";
-import { DEFAULT_REMINDER_DAYS } from "@/lib/parcels";
+import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
 import { parseNotification } from "@/lib/app-notifications";
 import type {
@@ -12,6 +12,7 @@ import type {
   MaintenanceRequest,
   Parcel,
   ParcelCloseReason,
+  ParcelInstruction,
   ParcelStatus,
   AuditEntry,
   ParkingReservation,
@@ -347,7 +348,7 @@ async function downloadPhoto(
 }
 
 const PARCEL_COLUMNS =
-  "id, unit_id, recipient_id, recipient_name, for_holders, packages, courier, courier_other, description, fragile, refrigerated, photo_width, photo_height, status, received_at, received_concierge_id, not_mine_at, authorized_name, authorized_rut, authorized_foreign_id, delivered_at, delivered_to_id, delivered_to_name, delivered_concierge_id, delivery_note, closed_at, close_reason, close_note";
+  "id, unit_id, recipient_id, recipient_name, for_holders, packages, courier, courier_other, description, fragile, refrigerated, letter, important, photo_width, photo_height, status, received_at, received_concierge_id, not_mine_at, authorized_name, authorized_rut, authorized_foreign_id, delivered_at, delivered_to_id, delivered_to_name, delivered_concierge_id, delivery_note, closed_at, close_reason, close_note";
 
 type ParcelRow = Pick<
   Database["public"]["Tables"]["parcels"]["Row"],
@@ -362,6 +363,8 @@ type ParcelRow = Pick<
   | "description"
   | "fragile"
   | "refrigerated"
+  | "letter"
+  | "important"
   | "photo_width"
   | "photo_height"
   | "status"
@@ -393,6 +396,8 @@ const toParcel = (row: ParcelRow): Parcel => ({
   description: row.description ?? undefined,
   fragile: row.fragile,
   refrigerated: row.refrigerated,
+  letter: row.letter,
+  important: row.important,
   photo: row.photo_width && row.photo_height ? { width: row.photo_width, height: row.photo_height } : undefined,
   status: row.status as ParcelStatus,
   receivedAt: iso(row.received_at),
@@ -2075,6 +2080,7 @@ export const supabaseStore: DataStore = {
       p_fragile: input.fragile,
       p_refrigerated: input.refrigerated,
       p_expected_id: expectedId,
+      p_letter: input.letter,
     });
     return error ? changeError("registrar la encomienda", error) : { ok: true, id: data };
   },
@@ -2160,7 +2166,7 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     let query = supabase
       .from("expected_parcels")
-      .select("id, unit_id, person_id, courier, courier_other, expected_on")
+      .select("id, unit_id, person_id, courier, courier_other, expected_on, letter, instruction, note")
       .eq("community_id", communityId);
     if (personId) query = query.eq("person_id", personId);
     const { data, error } = await query;
@@ -2172,6 +2178,9 @@ export const supabaseStore: DataStore = {
       courier: row.courier,
       courierOther: row.courier_other ?? undefined,
       expectedOn: row.expected_on,
+      letter: row.letter,
+      instruction: row.instruction as ParcelInstruction,
+      note: row.note ?? undefined,
     }));
   },
 
@@ -2184,6 +2193,9 @@ export const supabaseStore: DataStore = {
       courier: input.courier,
       courier_other: input.courierOther ?? null,
       expected_on: input.expectedOn,
+      letter: input.letter,
+      instruction: input.instruction,
+      note: input.note ?? null,
     });
     return error ? changeError("anunciar la encomienda", error) : { ok: true };
   },
@@ -2194,25 +2206,33 @@ export const supabaseStore: DataStore = {
     return error ? changeError("quitar el anuncio", error) : { ok: true };
   },
 
-  async getParcelReminderDays() {
+  async refuseExpectedParcel(id) {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase
-      .from("community_settings")
-      .select("parcel_reminder_days")
-      .eq("community_id", communityId)
-      .maybeSingle();
-    if (error) fail("leer los días del recordatorio", error);
-    return data?.parcel_reminder_days ?? DEFAULT_REMINDER_DAYS;
+    const { error } = await supabase.rpc("refuse_expected_parcel", { p_expected_id: id });
+    return error ? changeError("registrar que no se recibió", error) : { ok: true };
   },
 
-  async setParcelReminderDays(days) {
+  async getParcelSettings() {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("community_settings")
-      .update({ parcel_reminder_days: days })
+      .select("parcel_reminder_days, parcel_admin_alert_days")
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer los avisos de encomiendas", error);
+    return data
+      ? { reminderDays: data.parcel_reminder_days, adminAlertDays: data.parcel_admin_alert_days }
+      : DEFAULT_PARCEL_SETTINGS;
+  },
+
+  async setParcelSettings({ reminderDays, adminAlertDays }) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .update({ parcel_reminder_days: reminderDays, parcel_admin_alert_days: adminAlertDays })
       .eq("community_id", communityId)
       .select("community_id");
-    if (error) return changeError("cambiar los días del recordatorio", error);
+    if (error) return changeError("cambiar los avisos de encomiendas", error);
     return data.length ? { ok: true } : notAllowed;
   },
 

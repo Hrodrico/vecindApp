@@ -17,6 +17,7 @@ import {
 import { getUnits } from "@/lib/data";
 import { can, isStaff } from "@/lib/roles";
 import type { Session } from "@/lib/session";
+import { shortName } from "@/lib/wall";
 import type { MaintenancePhoto, MaintenanceRequest, MaintenanceScope, Unit } from "@/types/content";
 import type { MaintenanceViewer } from "@/lib/data";
 import type { MaintenanceListItem } from "@/components/maintenance/MaintenanceList";
@@ -103,7 +104,9 @@ export function maintenanceDetail(request: MaintenanceRequest, units: Unit[], no
     statusLabel: statusLabels[update.status],
     note: update.note,
     // * Sin nombre: lo anotó quien reportó (al retirarla o decir que no quedó resuelta).
-    byLine: [update.authorName ?? "Quien la reportó", moment(update.createdAt, now)].join(" · "),
+    byLine: [update.authorName ? shortName(update.authorName) : "Quien la reportó", moment(update.createdAt, now)].join(
+      " · ",
+    ),
   }));
   return {
     statusLabel: statusLabels[request.status],
@@ -112,7 +115,7 @@ export function maintenanceDetail(request: MaintenanceRequest, units: Unit[], no
     placeLabel: placeLabel(request, units),
     createdLabel: moment(request.createdAt, now),
     // * El nombre de quien reportó lo ve la gestión; el vecino ve "Tú" si fue él.
-    reporterLabel: viewer.manager ? request.reporterName : request.reporterId === viewer.id ? "Tú" : undefined,
+    reporterLabel: viewer.manager ? reporterName(request) : request.reporterId === viewer.id ? "Tú" : undefined,
     costLabel:
       request.cost && (request.cost.provider || request.cost.amount !== undefined)
         ? [request.cost.provider, request.cost.amount !== undefined ? formatAmount(request.cost.amount) : undefined]
@@ -136,6 +139,8 @@ export function maintenanceDetail(request: MaintenanceRequest, units: Unit[], no
   };
 }
 
+const reporterName = (request: MaintenanceRequest) => request.reporterName && shortName(request.reporterName);
+
 /**
  * * Quién escribió: la base guarda el nombre solo si es de la gestión. Lo demás es de quien reportó (su
  * * nombre solo lo ve la gestión) o de otra persona de esa vivienda. Al vecino, la gestión es "Gestión".
@@ -146,9 +151,9 @@ function commentAuthorLabel(
   viewer: MaintenanceViewer,
 ): string {
   if (comment.authorId === viewer.id) return "Tú";
-  if (comment.authorName) return viewer.manager ? comment.authorName : "Gestión";
+  if (comment.authorName) return viewer.manager ? shortName(comment.authorName) : "Gestión";
   if (comment.authorId !== request.reporterId) return "Vecino de la vivienda";
-  return (viewer.manager && request.reporterName) || "Quien la reportó";
+  return (viewer.manager && reporterName(request)) || "Quien la reportó";
 }
 
 function gallery(request: MaintenanceRequest, kind: MaintenancePhoto["kind"], prefix: string) {

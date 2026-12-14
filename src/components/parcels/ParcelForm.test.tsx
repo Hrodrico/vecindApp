@@ -15,7 +15,17 @@ const props = {
     { id: "rosa", unitId: "u5", name: "Rosa Díaz", holder: true },
   ],
   couriers: [{ id: "tienda", label: "Tienda" }],
-  expected: [{ id: "x1", unitId: "u4", personId: "luis", courier: "tienda", label: "Luis Soto espera una de Tienda" }],
+  expected: [
+    {
+      id: "x1",
+      unitId: "u4",
+      personId: "luis",
+      courier: "tienda",
+      letter: false,
+      instruction: "receive" as const,
+      label: "Luis Soto espera una de Tienda",
+    },
+  ],
   photoRules: {
     maxPhotoDimension: 960,
     maxPhotoBytes: 120_000,
@@ -57,7 +67,7 @@ describe("ParcelForm", () => {
 
     expect(registerAction).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Revisa antes de avisar" })).toHaveFocus();
-    expect(screen.getByText("1 bulto de Tienda")).toBeInTheDocument();
+    expect(screen.getByText("1 paquete de Tienda")).toBeInTheDocument();
     expect(screen.getByText("El aviso le llega solo a Ana Soto.")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Confirmar y avisar" }));
@@ -88,6 +98,34 @@ describe("ParcelForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Es esta" }));
     expect(screen.getByLabelText("Para quién es")).toHaveValue("luis");
     expect(screen.getByLabelText("Empresa")).toHaveValue("tienda");
+  });
+
+  it("advierte la que el vecino pidió no recibir, también antes de guardar", async () => {
+    const expected = [
+      { ...props.expected[0], instruction: "reject" as const, label: "Luis Soto pidió no recibir la de Tienda" },
+    ];
+    render(<ParcelForm {...props} expected={expected} />);
+    await chooseUnit("Casa 4");
+    expect(screen.getByText("Luis Soto pidió no recibir la de Tienda")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Es esta" })).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("Para quién es"), "Luis Soto");
+    await userEvent.selectOptions(screen.getByLabelText("Empresa"), "Tienda");
+    await userEvent.click(screen.getByRole("button", { name: "Revisar y avisar" }));
+    expect(screen.getByText("Si es esa, no la recibas. Regístrala solo si es otra.")).toBeInTheDocument();
+  });
+
+  it("registra una carta certificada, sin frágil ni refrigerada", async () => {
+    render(<ParcelForm {...props} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Carta certificada" }));
+    expect(screen.queryByLabelText("Frágil")).toBeNull();
+    expect(screen.getByLabelText("Cartas")).toHaveValue(1);
+    await chooseUnit("Casa 4");
+    await userEvent.selectOptions(screen.getByLabelText("Para quién es"), "Ana Soto");
+    await userEvent.selectOptions(screen.getByLabelText("Empresa"), "Tienda");
+    await userEvent.click(screen.getByRole("button", { name: "Revisar y avisar" }));
+    expect(screen.getByText("1 carta certificada de Tienda")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar y avisar" }));
+    expect(registerAction).toHaveBeenCalledWith(expect.objectContaining({ letter: "on" }));
   });
 
   it("con un nombre que no es de la casa, dice a quién se avisa", async () => {

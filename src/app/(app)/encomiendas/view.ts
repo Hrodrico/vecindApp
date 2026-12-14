@@ -6,8 +6,9 @@ import { formatDocument } from "@/lib/rut";
 import { moduleHrefs } from "@/lib/navigation";
 import {
   AUTHORIZED_PICKUP,
-  closeReasons,
+  closeReasonLabels,
   courierLabel,
+  instructionLabels,
   isParcelLate,
   OTHER_RECIPIENT,
   packagesLabel,
@@ -18,12 +19,18 @@ import {
   parcelStatusLabels,
   type ParcelViewer,
 } from "@/lib/parcels";
-import { isUnitHolder } from "@/lib/residents";
+import { householdName, isUnitHolder } from "@/lib/residents";
 import { can } from "@/lib/roles";
 import type { Session } from "@/lib/session";
 import { shortName } from "@/lib/wall";
 import type { ExpectedParcel, Parcel, Person, Unit } from "@/types/content";
-import type { ExpectedHint, ParcelContact, ParcelItem, ParcelPersonOption } from "@/components/parcels/types";
+import type {
+  ExpectedHint,
+  InstructionItem,
+  ParcelContact,
+  ParcelItem,
+  ParcelPersonOption,
+} from "@/components/parcels/types";
 
 export const PARCELS_HREF = moduleHrefs.parcels;
 
@@ -39,9 +46,9 @@ export function parcelViewer({ resident, unit }: Session): ParcelViewer {
 const courierOf = (parcel: Pick<Parcel, "courier" | "courierOther">) =>
   courierLabel(site.parcels.couriers, parcel.courier, parcel.courierOther);
 
-/** "2 bultos de Falabella". */
-export const parcelPackages = (parcel: Pick<Parcel, "packages" | "courier" | "courierOther">) =>
-  packagesLabel(parcel.packages, courierOf(parcel));
+/** "2 paquetes de Falabella". */
+export const parcelPackages = (parcel: Pick<Parcel, "packages" | "courier" | "courierOther" | "letter">) =>
+  packagesLabel(parcel.packages, courierOf(parcel), parcel.letter);
 
 const unitLabelOf = (units: Unit[], unitId: string) => units.find((unit) => unit.id === unitId)?.label ?? unitId;
 
@@ -59,12 +66,13 @@ export function parcelContacts(parcel: Parcel, people: Person[], late: boolean, 
         recipientName: parcel.forHolders ? parcel.recipientName : undefined,
         packages: parcelPackages(parcel),
         refrigerated: parcel.refrigerated,
+        letter: parcel.letter,
         late,
       }),
       term,
     );
     return {
-      name: shortName(person.name),
+      name: householdName(person, people),
       message,
       whatsappHref: person.phone ? whatsappHref(person.phone, message) : undefined,
     };
@@ -96,7 +104,17 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
     return name ? ` · ${name}` : "";
   };
   const { authorized } = parcel;
-  const outsider = parcel.forHolders ? `${parcel.recipientName} (no es de la casa)` : parcel.recipientName;
+  // * Nunca estuvo en la caseta: se registró al rechazarla, como lo pidió el vecino.
+  const refused = parcel.closeReason === "refused";
+  const closedLabel = refused
+    ? people
+      ? closeReasonLabels.refused
+      : boothText("La conserjería no la recibió, como lo pediste", term)
+    : parcel.closeReason && closeReasonLabels[parcel.closeReason];
+  const recipient = people?.find((person) => person.id === parcel.recipientId);
+  const recipientName = recipient && people ? householdName(recipient, people) : shortName(parcel.recipientName);
+  // * Un nombre que no es de la casa va tal como lo dice la etiqueta, para reconocer el paquete.
+  const outsider = parcel.forHolders ? `${parcel.recipientName} (no es de la casa)` : recipientName;
   return {
     id: parcel.id,
     title: people ? unitLabel : packages,
@@ -105,15 +123,16 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
       people && packages,
       parcel.description,
       showUnit && unitLabel,
-      `Llegó: ${moment(parcel.receivedAt, now)}${by(parcel.receivedConciergeId)}`,
+      !refused && `Llegó: ${moment(parcel.receivedAt, now)}${by(parcel.receivedConciergeId)}`,
       parcel.deliveredAt &&
         `La retiró ${shortName(parcel.deliveredToName ?? "")}: ${moment(parcel.deliveredAt, now)}${by(parcel.deliveredConciergeId)}`,
       parcel.closedAt &&
-        parcel.closeReason &&
-        `${closeReasons[parcel.closeReason].label}: ${moment(parcel.closedAt, now)}`,
+        `${closedLabel}: ${moment(parcel.closedAt, now)}${refused ? by(parcel.receivedConciergeId) : ""}`,
     ].filter((line): line is string => Boolean(line)),
     fragile: parcel.fragile,
     refrigerated: parcel.refrigerated,
+    letter: parcel.letter,
+    important: parcel.important,
     late,
     notMine: parcel.status === "pending" && Boolean(parcel.notMineAt),
     photo: parcel.photo && {
@@ -122,10 +141,10 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
       ...parcel.photo,
     },
     status: parcel.status,
-    statusLabel: parcelStatusLabels[parcel.status],
+    statusLabel: refused ? "No recibida" : parcelStatusLabels[parcel.status],
     authorizedLabel: authorized && `${authorized.name} (${formatDocument(authorized)})`,
     note: parcel.status === "closed" ? parcel.closeNote : parcel.deliveryNote,
-    recipientName: shortName(parcel.recipientName),
+    recipientName,
     staff: people && {
       fields: {
         unitId: parcel.unitId,
@@ -136,7 +155,7 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
       pickups: [
         ...parcelPickups(parcel, people).map((person) => ({
           value: person.id,
-          label: person.name,
+          label: householdName(person, people),
           hint: person.id === parcel.recipientId ? "Destinatario" : undefined,
           recipient: person.id === parcel.recipientId || parcel.forHolders,
         })),
@@ -164,7 +183,7 @@ export function parcelPeople(people: Person[]): ParcelPersonOption[] {
       person.memberships.map(({ unitId, relation }) => ({
         id: person.id,
         unitId,
-        name: person.name,
+        name: householdName(person, people),
         holder: isUnitHolder(relation),
       })),
     );
@@ -174,6 +193,36 @@ export function parcelPeople(people: Person[]): ParcelPersonOption[] {
 export function expectedLabel(expected: ExpectedParcel, now: Date): string {
   const day = dayLabel(expected.expectedOn, localDate(now, site.timeZone), site.locale);
   return `${courierOf(expected)}, ${day.toLowerCase()}`;
+}
+
+/** Lo que pidió el vecino, para su propia lista: "Es importante · Pedido 1234"; nada si se recibe como siempre. */
+export function expectedDetail(expected: ExpectedParcel): string | undefined {
+  const parts = [
+    expected.letter
+      ? "Carta certificada"
+      : expected.instruction !== "receive" && instructionLabels[expected.instruction].label,
+    expected.note,
+  ].filter(Boolean);
+  return parts.join(" · ") || undefined;
+}
+
+/** Indicación de un vecino para toda la caseta, en cualquier turno. */
+export function instructionItem(
+  expected: ExpectedParcel,
+  units: Unit[],
+  people: Person[],
+  now: Date,
+): InstructionItem | null {
+  const person = people.find((p) => p.id === expected.personId);
+  if (!person) return null;
+  return {
+    id: expected.id,
+    unitLabel: unitLabelOf(units, expected.unitId),
+    personName: householdName(person, people),
+    detail: `${expected.letter ? "Carta certificada de " : ""}${expectedLabel(expected, now)}`,
+    note: expected.note,
+    reject: expected.instruction === "reject",
+  };
 }
 
 /** "Ana Soto espera una de Paris, mañana": se muestra a la caseta al elegir su casa. */
@@ -186,18 +235,25 @@ export function expectedHint(expected: ExpectedParcel, people: Person[], now: Da
     personId: expected.personId,
     courier: expected.courier,
     courierOther: expected.courierOther,
-    label: `${shortName(person.name)} espera una de ${expectedLabel(expected, now)}`,
+    letter: expected.letter,
+    instruction: expected.instruction,
+    note: expected.note,
+    label:
+      expected.instruction === "reject"
+        ? `${householdName(person, people)} pidió no recibir la de ${expectedLabel(expected, now)}`
+        : `${householdName(person, people)} espera una ${expected.letter ? "carta certificada " : expected.instruction === "important" ? "importante " : ""}de ${expectedLabel(expected, now)}`,
   };
 }
 
-/** "3 por entregar · 1 atrasada · 1 por revisar". */
-export function pendingSummary(parcels: Parcel[], now: Date): string {
+/** "3 por entregar · 1 atrasada · 1 por revisar · 2 indicaciones de vecinos". */
+export function pendingSummary(parcels: Parcel[], now: Date, instructions = 0): string {
   const review = parcels.filter((parcel) => parcel.notMineAt).length;
   const late = parcels.filter((parcel) => !parcel.notMineAt && isParcelLate(parcel, now)).length;
   return [
     parcels.length ? `${parcels.length} por entregar` : "Ninguna por entregar",
     late > 0 && `${late} ${late === 1 ? "atrasada" : "atrasadas"}`,
     review > 0 && `${review} por revisar`,
+    instructions > 0 && (instructions === 1 ? "1 indicación de un vecino" : `${instructions} indicaciones de vecinos`),
   ]
     .filter(Boolean)
     .join(" · ");

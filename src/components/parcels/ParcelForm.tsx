@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { appendPhoto, compressPhoto } from "@/lib/image-compress";
 import {
   courierLabel,
+  matchRejected,
   MAX_PACKAGES,
   MAX_PARCEL_DESCRIPTION,
   OTHER_COURIER,
@@ -24,6 +25,7 @@ import { notify } from "@/components/ui/notify";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { ContactButtons } from "./ContactButtons";
+import { LetterChoice } from "./LetterChoice";
 import { RecipientFields } from "./RecipientFields";
 import type { ExpectedHint, Option, ParcelContact, ParcelPersonOption, RegisterResult } from "./types";
 
@@ -54,6 +56,7 @@ const emptyParcel = (unitId = ""): ParcelFormFields => ({
   description: "",
   fragile: "",
   refrigerated: "",
+  letter: "",
 });
 
 const optional = (text: string) => (
@@ -90,7 +93,13 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
 
   const unitLabel = (unitId: string) => units.find((unit) => unit.value === unitId)?.label ?? "";
   const person = people.find((option) => option.id === values.recipient && option.unitId === values.unitId);
+  const letter = values.letter === "on";
   const hints = expected.filter((item) => item.unitId === values.unitId);
+  // * Calza con una que su destinatario pidió no recibir: se advierte otra vez antes de guardar.
+  const rejected = matchRejected(
+    { unitId: values.unitId, courier: values.courier, courierOther: values.courierOther, letter },
+    hints.filter((item) => item.personId === values.recipient),
+  );
 
   function update(next: Partial<ParcelFormFields>) {
     const merged = { ...values, ...next };
@@ -206,10 +215,14 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
           <p className="text-3xl font-bold tracking-tight">{unitLabel(values.unitId)}</p>
           <p className="text-xl font-semibold">{person?.name ?? values.recipientName}</p>
           <p>
-            {packagesLabel(Number(values.packages), courierLabel(couriers, values.courier, values.courierOther.trim()))}
+            {packagesLabel(
+              Number(values.packages),
+              courierLabel(couriers, values.courier, values.courierOther.trim()),
+              letter,
+            )}
             {values.description.trim() && ` · ${values.description.trim()}`}
           </p>
-          {(values.fragile || values.refrigerated) && (
+          {!letter && (values.fragile || values.refrigerated) && (
             <p className="font-semibold">
               {[values.fragile && "Frágil", values.refrigerated && "Refrigerada"].filter(Boolean).join(" · ")}
             </p>
@@ -220,6 +233,12 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
               : "La casa no tiene titulares en la app: avísale por citófono."}
           </p>
         </div>
+        {rejected && (
+          <Alert severity="warning">
+            <p className="font-semibold">{rejected.label}</p>
+            <p className="mt-0.5">Si es esa, no la recibas. Regístrala solo si es otra.</p>
+          </Alert>
+        )}
         <FormMessage state={status} reserveSpace />
         <div className="flex flex-col gap-3 sm:flex-row">
           <button type="button" disabled={working} onClick={save} className={buttonClass("primary")}>
@@ -240,6 +259,12 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
 
   return (
     <form onSubmit={review} noValidate className="space-y-5">
+      <LetterChoice
+        legend="Qué llegó"
+        name="letter"
+        letter={letter}
+        onChange={(next) => update({ letter: next ? "on" : "" })}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <RecipientFields
           idPrefix="parcel"
@@ -253,13 +278,22 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
       </div>
 
       {hints.map((hint) => {
+        if (hint.instruction === "reject")
+          return (
+            <Alert key={hint.id} severity="warning" role="status">
+              <p className="font-semibold">{hint.label}</p>
+              {hint.note && <p className="mt-0.5">{hint.note}</p>}
+              <p className="mt-0.5">Si es esa, no la recibas y márcalo arriba, en Indicaciones de los vecinos.</p>
+            </Alert>
+          );
         const used =
           hint.personId === values.recipient &&
-          hint.courier === values.courier &&
-          (hint.courierOther ?? "") === values.courierOther;
+          hint.letter === letter &&
+          (letter || (hint.courier === values.courier && (hint.courierOther ?? "") === values.courierOther));
         return (
           <Alert key={hint.id} severity="info" role="status">
             <p className="font-semibold">{hint.label}</p>
+            {hint.note && <p className="mt-0.5">{hint.note}</p>}
             {used ? (
               <p className="mt-0.5">Coincide con esta encomienda.</p>
             ) : (
@@ -270,6 +304,7 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
                     recipient: hint.personId,
                     courier: hint.courier,
                     courierOther: hint.courierOther ?? "",
+                    letter: hint.letter ? "on" : "",
                   })
                 }
                 className={`${buttonClass("secondary", "sm")} mt-2`}
@@ -308,8 +343,8 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
           inputMode="numeric"
           min={1}
           max={MAX_PACKAGES}
-          label="Bultos"
-          hint={values.recipient === OTHER_RECIPIENT ? undefined : "Los que vienen a ese nombre."}
+          label={letter ? "Cartas" : "Paquetes"}
+          hint={values.recipient === OTHER_RECIPIENT ? undefined : `${letter ? "Las" : "Los"} que vienen a ese nombre.`}
           value={values.packages}
           error={errors.packages}
           onChange={(event) => change("packages", event.target.value)}
@@ -331,7 +366,7 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
           id="parcel-description"
           name="description"
           label={optional("Cómo es")}
-          placeholder="Ej: Caja mediana"
+          placeholder={letter ? "Ej: Sobre de un banco" : "Ej: Caja mediana"}
           autoComplete="off"
           maxLength={MAX_PARCEL_DESCRIPTION}
           className={values.courier === OTHER_COURIER ? undefined : "sm:col-span-2"}
@@ -341,28 +376,32 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
         />
       </div>
 
-      <div className="flex flex-wrap gap-x-6">
-        {(
-          [
-            ["fragile", "Frágil"],
-            ["refrigerated", "Refrigerada"],
-          ] as const
-        ).map(([name, label]) => (
-          <label key={name} className="flex min-h-11 cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              name={name}
-              checked={values[name] === "on"}
-              onChange={(event) => change(name, event.target.checked ? "on" : "")}
-              className="h-5 w-5 accent-primary"
-            />
-            {label}
-          </label>
-        ))}
-      </div>
+      {!letter && (
+        <div className="flex flex-wrap gap-x-6">
+          {(
+            [
+              ["fragile", "Frágil"],
+              ["refrigerated", "Refrigerada"],
+            ] as const
+          ).map(([name, label]) => (
+            <label key={name} className="flex min-h-11 cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                name={name}
+                checked={values[name] === "on"}
+                onChange={(event) => change(name, event.target.checked ? "on" : "")}
+                className="h-5 w-5 accent-primary"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
 
       <fieldset>
-        <legend className="mb-1 text-sm font-semibold">{optional("Foto del paquete")}</legend>
+        <legend className="mb-1 text-sm font-semibold">
+          {optional(letter ? "Foto del sobre" : "Foto del paquete")}
+        </legend>
         <PhotoPicker
           files={files}
           onChange={setFiles}

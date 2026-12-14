@@ -13,6 +13,8 @@ concurrency:
 permissions:
   contents: read
 
+# * En main solo corren lint y unitarios: la protección exige la rama al día antes de mergear, así que el PR ya probó
+# * este mismo código. Repetir todo duplicaba los minutos de GitHub Actions de cada PR.
 jobs:
   quality:
     name: Lint y tests unitarios
@@ -32,6 +34,7 @@ jobs:
 
   e2e:
     name: Build y E2E (${{ matrix.site }}, ${{ matrix.shard }}/2)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -79,6 +82,7 @@ jobs:
   # * reales. Solo en celular y solo esos tests, para no alargar el CI (el set completo corre en modo demo).
   e2e-supabase:
     name: E2E con Supabase (${{ matrix.site }})
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -145,6 +149,7 @@ jobs:
   # * Esquema de Supabase (migraciones) y sus tests pgTAP, contra un Postgres local en Docker.
   db:
     name: Tests de la base de datos
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -160,7 +165,7 @@ jobs:
   # así la base y cada clon exigen los mismos checks.
   ci-complete:
     name: CI completo
-    if: always()
+    if: always() && github.event_name == 'pull_request'
     needs: [quality, e2e, e2e-supabase, db]
     runs-on: ubuntu-latest
     timeout-minutes: 5

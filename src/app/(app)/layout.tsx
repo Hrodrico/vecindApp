@@ -8,6 +8,7 @@ import { buildNavigation, CONCIERGE_SHIFT_HREF, PARKING_OCCUPANCY_HREF, PROFILE_
 import { can, isStaff, roles } from "@/lib/roles";
 import { boothText, roleLabel, type BoothTerm } from "@/lib/booth-terms";
 import { demoMode, getNow, getSession, getVisibleModules } from "@/lib/session";
+import { shortName } from "@/lib/wall";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
 import { HiddenOnPaths } from "@/components/layout/HiddenOnPaths";
@@ -226,7 +227,7 @@ async function Account() {
   const shift = await boothShift(resident.role, term);
   return (
     <AccountMenu
-      name={resident.name}
+      name={shortName(resident.name)}
       subtitle={unit?.label ?? roleLabel(resident.role, term)}
       units={units.map(({ id, label }) => ({ value: id, label }))}
       currentUnitId={unit?.id}

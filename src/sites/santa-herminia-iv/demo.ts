@@ -201,7 +201,7 @@ export const concierges: Site["demo"]["concierges"] = [
 
 /**
  * * Encomiendas de ejemplo en casas que los E2E no usan: una atrasada, una para la cónyuge (el resto de la casa no
- * * la ve), una a nombre de alguien que no vive ahí y una ya retirada.
+ * * la ve), una a nombre de alguien que no vive ahí, una carta certificada y una ya retirada.
  */
 export const parcels: Site["demo"]["parcels"] = [
   {
@@ -212,6 +212,7 @@ export const parcels: Site["demo"]["parcels"] = [
     description: "Cajas medianas",
     fragile: true,
     refrigerated: false,
+    letter: false,
     daysAgo: 0,
   },
   {
@@ -222,6 +223,7 @@ export const parcels: Site["demo"]["parcels"] = [
     description: "Bolsa gris",
     fragile: false,
     refrigerated: false,
+    letter: false,
     daysAgo: 6,
   },
   {
@@ -232,6 +234,7 @@ export const parcels: Site["demo"]["parcels"] = [
     courierOther: "Despacho demo",
     fragile: false,
     refrigerated: true,
+    letter: false,
     daysAgo: 0,
   },
   {
@@ -242,6 +245,7 @@ export const parcels: Site["demo"]["parcels"] = [
     description: "Caja chica",
     fragile: false,
     refrigerated: false,
+    letter: false,
     daysAgo: 1,
   },
   {
@@ -252,11 +256,47 @@ export const parcels: Site["demo"]["parcels"] = [
     description: "Sobre acolchado",
     fragile: false,
     refrigerated: false,
+    letter: false,
     daysAgo: 9,
     delivered: true,
   },
+  {
+    unitId: "casa-45",
+    recipientEmail: "vecino45@demo.invalid",
+    packages: 1,
+    courier: "correos-chile",
+    fragile: false,
+    refrigerated: false,
+    letter: true,
+    daysAgo: 0,
+  },
 ];
 
+/** Una que se recibe como siempre, una que no se debe recibir y una carta certificada. */
 export const expectedParcels: Site["demo"]["expectedParcels"] = [
-  { personEmail: "vecino45@demo.invalid", unitId: "casa-45", courier: "paris", daysAhead: 1 },
+  {
+    personEmail: "vecino45@demo.invalid",
+    unitId: "casa-45",
+    courier: "paris",
+    daysAhead: 1,
+    letter: false,
+    instruction: "receive",
+  },
+  {
+    personEmail: "conyuge44@demo.invalid",
+    unitId: "casa-44",
+    courier: "ripley",
+    daysAhead: 0,
+    letter: false,
+    instruction: "reject",
+    note: "Compra anulada, pedido 1234",
+  },
+  {
+    personEmail: "vecino1@demo.invalid",
+    unitId: "casa-1",
+    courier: "correos-chile",
+    daysAhead: 3,
+    letter: true,
+    instruction: "important",
+  },
 ];

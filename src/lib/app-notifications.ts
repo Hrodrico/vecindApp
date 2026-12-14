@@ -1,5 +1,5 @@
 import { statusLabels } from "@/lib/maintenance";
-import { closeReasons, packagesLabel } from "@/lib/parcels";
+import { closeReasonLabels, packagesLabel } from "@/lib/parcels";
 import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
 import { shortName } from "@/lib/wall";
@@ -180,33 +180,52 @@ export function notificationView(notification: NotificationData, context: Notifi
       return {
         title:
           notification.kind === "parcel-reminder"
-            ? `${parcelOf(notification, "Tu encomienda", "La encomienda")} sigue en la conserjería`
+            ? `${parcelOf(notification, "Tu", "La")} sigue en la conserjería`
             : notification.recipientName
-              ? `Llegó una encomienda a nombre de ${notification.recipientName}`
-              : "Llegó una encomienda para ti",
+              ? `Llegó una ${nounOf(notification)} a nombre de ${notification.recipientName}`
+              : `Llegó una ${nounOf(notification)} para ti`,
         body: join(
           packagesOf(notification, context),
           notification.kind === "parcel-reminder" && `Llegó el ${context.dateLabel(notification.receivedAt)}`,
-          notification.refrigerated ? "Es refrigerada: retírala pronto" : "Retírala en la conserjería",
+          notification.letter
+            ? "Puede tener plazos: retírala pronto"
+            : notification.refrigerated
+              ? "Es refrigerada: retírala pronto"
+              : "Retírala en la conserjería",
         ),
         href: hrefs.parcel(notification.parcelId),
       };
     case "parcel-picked-up":
       return {
-        title: `${notification.pickedUpBy} retiró ${parcelOf(notification, "tu encomienda", "la encomienda")}`,
+        title: `${notification.pickedUpBy} retiró ${parcelOf(notification, "tu", "la")}`,
         body: join(packagesOf(notification, context)),
         href: hrefs.parcel(notification.parcelId),
       };
     case "parcel-closed":
       return {
-        title: `${parcelOf(notification, "Tu encomienda", "La encomienda")} se cerró sin entregar`,
-        body: join(packagesOf(notification, context), notification.note ?? closeReasons[notification.reason].label),
+        title: `${parcelOf(notification, "Tu", "La")} se cerró sin entregar`,
+        body: join(packagesOf(notification, context), notification.note ?? closeReasonLabels[notification.reason]),
         href: hrefs.parcel(notification.parcelId),
       };
     case "parcel-not-mine":
       return {
         title: `Revisa una encomienda de ${notification.unitLabel}`,
         body: join(`${shortName(notification.recipientName)} dice que no es suya`, "Corrige la casa o el destinatario"),
+        href: hrefs.parcel(notification.parcelId),
+      };
+    case "parcel-refused":
+      return {
+        title: `La conserjería no recibió ${parcelOf(notification, "tu", "la")}`,
+        body: join(packagesOf(notification, context), notification.note, "Como lo pediste"),
+        href: hrefs.parcel(notification.parcelId),
+      };
+    case "parcel-unclaimed":
+      return {
+        title: `${notification.letter ? "Carta certificada" : "Encomienda"} sin retirar hace ${notification.days} ${notification.days === 1 ? "día" : "días"}`,
+        body: join(
+          `Es para ${shortName(notification.recipientName)}, ${notification.unitLabel}`,
+          "Sigue en la conserjería",
+        ),
         href: hrefs.parcel(notification.parcelId),
       };
   }
@@ -216,12 +235,14 @@ export function notificationView(notification: NotificationData, context: Notifi
 const petOf = (pet: { species: PetSpecies; unitLabel: string | null }) =>
   [petSpeciesLabels[pet.species], pet.unitLabel].filter(Boolean).join(" de la ");
 
+const nounOf = (parcel: ParcelNoticeData) => (parcel.letter ? "carta certificada" : "encomienda");
+
 /** "Tu encomienda" o, si el nombre no es de la casa, "La encomienda de Rosa Soto". */
-const parcelOf = (parcel: ParcelNoticeData, own: string, others: string) =>
-  parcel.recipientName ? `${others} de ${parcel.recipientName}` : own;
+const parcelOf = (parcel: ParcelNoticeData, own: "Tu" | "tu", others: "La" | "la") =>
+  parcel.recipientName ? `${others} ${nounOf(parcel)} de ${parcel.recipientName}` : `${own} ${nounOf(parcel)}`;
 
 const packagesOf = (parcel: ParcelNoticeData, context: NotificationContext) =>
-  packagesLabel(parcel.packages, context.courierLabel(parcel.courier, parcel.courierOther));
+  packagesLabel(parcel.packages, context.courierLabel(parcel.courier, parcel.courierOther), parcel.letter);
 
 const formatPercent = (value: number) => `${value.toLocaleString("es-CL", { maximumFractionDigits: 1 })} %`;
 
@@ -299,4 +320,6 @@ const knownKinds = new Set<string>([
   "parcel-picked-up",
   "parcel-closed",
   "parcel-not-mine",
+  "parcel-refused",
+  "parcel-unclaimed",
 ] satisfies NotificationData["kind"][]);

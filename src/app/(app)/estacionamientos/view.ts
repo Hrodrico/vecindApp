@@ -1,6 +1,7 @@
 import { site } from "@/lib/site";
 import { dayLabel, formatRange, localDate, localTime } from "@/lib/datetime";
 import { spotLight, spotStatus } from "@/lib/parking";
+import { shortName } from "@/lib/wall";
 import type { ParkingReservation, Resident, Unit } from "@/types/content";
 import type { AllReservationsItem } from "@/components/parking/AllReservationsList";
 import type { ReservationListItem } from "@/components/parking/ReservationList";
@@ -16,7 +17,10 @@ export function spotGridItems(
   residents?: Resident[],
 ): SpotGridItem[] {
   const unitLabel = (id: string) => units.find((unit) => unit.id === id)?.label ?? id;
-  const residentName = (id: string) => residents?.find((resident) => resident.id === id)?.name;
+  const residentName = (id: string) => {
+    const resident = residents?.find((item) => item.id === id);
+    return resident && shortName(resident.name);
+  };
   return site.parking.spots.map((spot) => {
     const status = spotStatus(spot.id, reservations, now);
     const detail =
@@ -68,13 +72,14 @@ export function allReservationsItems(
   now: Date,
 ): AllReservationsItem[] {
   return reservations.map((r) => {
+    const resident = residents.find((item) => item.id === r.residentId);
     const startsAt = new Date(r.startsAt);
     const endsAt = new Date(r.endsAt);
     return {
       id: r.id,
       spotLabel: site.parking.spots.find((spot) => spot.id === r.spotId)?.label ?? r.spotId,
       unitLabel: units.find((unit) => unit.id === r.unitId)?.label ?? r.unitId,
-      residentName: residents.find((resident) => resident.id === r.residentId)?.name ?? "Residente sin registro",
+      residentName: resident ? shortName(resident.name) : "Residente sin registro",
       rangeLabel: formatRange(startsAt, endsAt, now, site.locale, site.timeZone),
       status: endsAt <= now ? "finished" : startsAt <= now ? "ongoing" : "upcoming",
     };
