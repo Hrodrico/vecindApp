@@ -13,7 +13,10 @@ import { passImageFile, qrModules, type PassImage } from "./pass-qr";
 
 export type VisitorPassItem = {
   id: string;
+  /** La visita o la empresa. */
   name: string;
+  /** Encargado, si es una empresa. */
+  contact?: string;
   /** "Hoy", "Mañana" o "sáb 19 dic". */
   dayLabel: string;
   /** "RUT 12.345.678-5 · BBCC-12 · 9 1234 5678". */
@@ -21,9 +24,8 @@ export type VisitorPassItem = {
   skipCall: boolean;
   /** Ya entró: "Entró: Hoy, 15:20". Sin QR ni opciones. */
   usedLabel?: string;
-  image: PassImage;
-  /** Texto que acompaña al QR. */
-  message: string;
+  /** Sin valor (una empresa), se autoriza sin QR. `message`: el texto que lo acompaña. */
+  qr?: { image: PassImage; message: string };
 };
 
 type Props = {
@@ -58,9 +60,10 @@ async function copy(image: PassImage) {
   }
 }
 
-/** Una visita autorizada, para quien la autorizó: enviar o ver su QR, y anularla. */
+/** Una visita autorizada, para quien la autorizó: enviar o ver su QR (una empresa no lleva), y anularla. */
 export function VisitorPassCard({ item, cancelAction }: Props) {
   const titleId = useId();
+  const { qr } = item;
   const qrIcon = <QrIcon aria-hidden className="h-4 w-4 shrink-0" />;
   return (
     <article
@@ -78,43 +81,55 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
               Sin llamar
             </span>
           )}
+          {item.contact && (
+            <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">Empresa</span>
+          )}
         </p>
+        {item.contact && <p className="text-sm text-muted">A cargo de {item.contact}</p>}
         <p className="text-sm text-muted">{item.detail}</p>
         {item.usedLabel && <p className="text-sm text-muted">{item.usedLabel}</p>}
       </div>
       {!item.usedLabel && (
         <>
-          <div className="flex flex-wrap gap-2">
-            <ShareFileButton
-              getFile={() => passImageFile(item.image)}
-              text={item.message}
-              label="Enviar QR"
-              icon={qrIcon}
-              variant="primary"
-              touchOnly
-              fallback={
-                <>
-                  <button type="button" onClick={() => copy(item.image)} className={buttonClass("primary", "sm")}>
-                    {qrIcon}
-                    Copiar QR
-                  </button>
-                  <button type="button" onClick={() => download(item.image)} className={buttonClass("secondary", "sm")}>
-                    Descargar QR
-                  </button>
-                </>
-              }
-            />
-          </div>
-          <details className="group/qr">
-            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-              Ver QR
-              <ChevronDownIcon
-                aria-hidden
-                className="h-5 w-5 transition-transform group-open/qr:rotate-180 motion-reduce:transition-none"
-              />
-            </summary>
-            <PassQr image={item.image} />
-          </details>
+          {qr && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <ShareFileButton
+                  getFile={() => passImageFile(qr.image)}
+                  text={qr.message}
+                  label="Enviar QR"
+                  icon={qrIcon}
+                  variant="primary"
+                  touchOnly
+                  fallback={
+                    <>
+                      <button type="button" onClick={() => copy(qr.image)} className={buttonClass("primary", "sm")}>
+                        {qrIcon}
+                        Copiar QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => download(qr.image)}
+                        className={buttonClass("secondary", "sm")}
+                      >
+                        Descargar QR
+                      </button>
+                    </>
+                  }
+                />
+              </div>
+              <details className="group/qr">
+                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                  Ver QR
+                  <ChevronDownIcon
+                    aria-hidden
+                    className="h-5 w-5 transition-transform group-open/qr:rotate-180 motion-reduce:transition-none"
+                  />
+                </summary>
+                <PassQr image={qr.image} />
+              </details>
+            </>
+          )}
           <ActionMenu
             label={`Opciones de ${item.name}`}
             actions={[
@@ -128,7 +143,9 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
                     <Alert severity="warning">
                       <p className="font-semibold">¿Anular la autorización de {item.name}?</p>
                       <p className="mt-0.5">
-                        Su QR deja de servir de inmediato. Avísale, porque no le llega ningún aviso.
+                        {qr
+                          ? "Su QR deja de servir de inmediato. Avísale, porque no le llega ningún aviso."
+                          : "Sale de la lista de esperadas de inmediato. Avísales, porque no les llega ningún aviso."}
                       </p>
                     </Alert>
                     <button type="submit" className={`${buttonClass("danger")} w-full sm:w-auto sm:justify-self-start`}>

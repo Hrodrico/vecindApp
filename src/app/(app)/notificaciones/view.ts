@@ -19,6 +19,7 @@ import {
 } from "@/lib/navigation";
 import { courierLabel } from "@/lib/parcels";
 import { can } from "@/lib/roles";
+import { passFullDay } from "@/lib/visitor-passes";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import type { AppNotification, ResidentRole } from "@/types/content";
 import type { NotificationItem } from "@/components/notifications/NotificationList";
@@ -34,6 +35,7 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
       formatRange(new Date(startsAt), new Date(endsAt), now, site.locale, site.timeZone),
     courierLabel: (courier, other) => courierLabel(site.parcels.couriers, courier, other),
     dateLabel: notificationDate,
+    dayLabel: (date) => passFullDay(date, site.locale),
     hrefs: {
       maintenance: maintenanceHref,
       wallPost: wallPostHref,

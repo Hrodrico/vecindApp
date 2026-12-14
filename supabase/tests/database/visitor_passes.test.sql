@@ -1,6 +1,6 @@
 -- * Tests del acceso previo (pgTAP): quién autoriza, quién ve, un solo uso, el día y el aviso de llegada.
 begin;
-select plan(29);
+select plan(43);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -11,7 +11,8 @@ insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b1', 'test-condo', 'Rita Vecina', 'rita@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b2', 'test-condo', 'Hijo Vecino', 'hijo@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b3', 'test-condo', 'Otro Vecino', 'otro@demo.invalid', 'committee'),
-  ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Caseta', 'caseta@demo.invalid', 'concierge');
+  ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Caseta', 'caseta@demo.invalid', 'concierge'),
+  ('00000000-0000-0000-0000-0000000000b5', 'test-condo', 'Admin', 'admin@demo.invalid', 'admin');
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 'other'),
@@ -112,7 +113,81 @@ select results_eq(
 );
 select ok(public.is_push_kind('pass-arrived'), 'ese aviso también llega al celular');
 
+-- * Empresas: sin "no llamar", con sus patentes; la administración lo sabe y sirve todo el día.
+create function pg_temp.hire(
+  p_rut text, p_company text default 'Aires Sur', p_skip boolean default false, p_extra text[] default '{DDFF34}'
+) returns uuid language sql as $$
+  select public.create_visitor_pass(
+    '00000000-0000-0000-0000-0000000000a1', pg_temp.today(), 'Luis', 'Rojas', p_rut, '', 'BBCC12', p_skip, '', p_company, p_extra
+  );
+$$;
+create function pg_temp.enter_company(p_pass uuid, p_rut text, p_plate text) returns void language sql as $$
+  insert into public.visitor_entries (
+    community_id, unit_id, kind, company, first_name, last_name, rut, plate, parking, visitor_pass_id
+  ) values (
+    'test-condo', '00000000-0000-0000-0000-0000000000a1', 'contractor', 'Aires Sur', 'Luis', 'Rojas', p_rut, p_plate,
+    'street', p_pass
+  );
+$$;
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');
+select throws_ok($$select pg_temp.hire('44444444-4', 'Aires Sur', true)$$, '23514', null, 'y siempre se llama a la casa');
+select throws_ok(
+  $$select pg_temp.hire('44444444-4', 'Aires Sur', false, '{DDFF34,DDFF35,DDFF36}')$$, '23514', null,
+  'como máximo 3 patentes'
+);
+select throws_ok(
+  $$select pg_temp.hire('44444444-4', 'Aires Sur', false, '{dd-34}')$$, '23514', null, 'todas normalizadas'
+);
+select throws_ok(
+  $$select pg_temp.hire('44444444-4', null)$$, '23514', null, 'una visita trae una sola'
+);
+select lives_ok($$insert into pass select 'empresa', pg_temp.hire('44444444-4')$$, 'la titular autoriza a una empresa');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c4');
+select throws_ok(
+  $$select pg_temp.enter_company((select id from pass where name = 'empresa'), '55555555-5', 'ZZZZ99')$$, '23514', null,
+  'otra persona en otro vehículo no la usa'
+);
+select lives_ok(
+  $$select pg_temp.enter_company((select id from pass where name = 'empresa'), '44444444-4', 'BBCC12')$$,
+  'entra el encargado'
+);
+select lives_ok(
+  $$select pg_temp.enter_company((select id from pass where name = 'empresa'), '55555555-5', 'DDFF34')$$,
+  'y después su otro vehículo, aunque conduzca otra persona'
+);
+select is(
+  (select count(*)::int from public.visitor_entries where company = 'Aires Sur'), 2, 'el registro guarda la empresa'
+);
+select throws_ok(
+  $$insert into public.visitor_entries (community_id, unit_id, kind, company, first_name, last_name, rut, parking)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'visit', 'Aires Sur', 'Luis', 'Rojas', '44444444-4', 'none')$$,
+  '23514', null, 'una visita no viene de una empresa'
+);
+reset role;
+select results_eq(
+  $$select person_id, data ->> 'company', data ->> 'unitLabel', data ->> 'visitorName', data ->> 'visitOn'
+    from public.notifications where community_id = 'test-condo' and kind = 'contractor-authorized'$$,
+  $$values ('00000000-0000-0000-0000-0000000000b5'::uuid, 'Aires Sur', 'Casa 1', 'Luis Rojas', pg_temp.today()::text)$$,
+  'la administración recibe el aviso'
+);
+select ok(not public.is_push_kind('contractor-authorized'), 'que no llega al celular');
+select is(
+  (select count(*)::int from public.notifications where community_id = 'test-condo' and kind = 'pass-arrived'), 1,
+  'a la casa no se le avisa la llegada: la caseta la llamó'
+);
+set local role authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c1');
+select throws_ok(
+  $$select public.cancel_visitor_pass((select id from pass where name = 'empresa'))$$, '23514', null,
+  'ya usada, no se anula'
+);
+reset role;
+delete from public.visitor_entries where company is not null;
+delete from public.visitor_passes where company is not null;
+
 -- * Quien deja la casa deja de dar acceso.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c4');
 update public.people set active = false where id = '00000000-0000-0000-0000-0000000000b1';
 select ok(
   (select cancelled_at is not null from public.visitor_passes where id = (select id from pass where name = 'futura')),

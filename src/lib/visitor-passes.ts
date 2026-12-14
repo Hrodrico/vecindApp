@@ -1,18 +1,22 @@
 import { addDays } from "@/lib/datetime";
 import { documentSchema, MAX_NAME, personNameSchema, plateSchema, REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import { normalizeSearch } from "@/lib/search";
-import { phoneSchema, type VisitorPhoneMode } from "@/lib/visitors";
+import { companySchema, phoneSchema, type VisitorPhoneMode } from "@/lib/visitors";
 import type { VisitorPass, VisitorPassInput } from "@/types/content";
 
 /**
  * Reglas del acceso previo: un titular autoriza a una visita y le envía un QR de un solo uso para un día. El QR no
  * da el paso: completa el formulario de la caseta, que confirma el RUT y llama a la casa, salvo que la vivienda haya
- * pedido que no la llamen.
+ * pedido que no la llamen. Una empresa que hace un trabajo en la casa se autoriza igual para su primer día, sin QR y
+ * llamando siempre; después la caseta la encuentra en el registro de visitas.
  * * La base vuelve a exigir quién autoriza, el día, el máximo y el uso único (create_visitor_pass(), use_visitor_pass()).
  */
 
 /** Se autoriza para hoy y hasta esta cantidad de días más. Debe coincidir con create_visitor_pass(). */
 export const MAX_PASS_DAYS = 7;
+
+/** Patentes de una empresa. Debe coincidir con visitor_passes_contractor_plates_check. */
+export const MAX_PASS_PLATES = 3;
 
 /** Autorizaciones por usar de una vivienda (alcanza para un cumpleaños). Debe coincidir con create_visitor_pass(). */
 export const MAX_ACTIVE_PASSES = 30;
@@ -33,13 +37,20 @@ export function passIdFromCode(text: string): string | null {
 
 export type PassStatus = "upcoming" | "today" | "used" | "cancelled" | "expired";
 
-/** `today`: "AAAA-MM-DD" en la zona del condominio. */
-export function passStatus(pass: Pick<VisitorPass, "visitOn" | "usedAt" | "cancelledAt">, today: string): PassStatus {
+/** `today`: "AAAA-MM-DD" en la zona del condominio. La de una empresa sirve todo su día: llega en varios vehículos. */
+export function passStatus(
+  pass: Pick<VisitorPass, "visitOn" | "usedAt" | "cancelledAt" | "company">,
+  today: string,
+): PassStatus {
   if (pass.cancelledAt) return "cancelled";
-  if (pass.usedAt) return "used";
+  if (pass.usedAt && !(pass.company && pass.visitOn === today)) return "used";
   if (pass.visitOn === today) return "today";
   return pass.visitOn < today ? "expired" : "upcoming";
 }
+
+/** Si es de hoy y aún no llega nadie: la lista de esperadas de la caseta. */
+export const passAwaited = (pass: Parameters<typeof passStatus>[0], today: string) =>
+  !pass.usedAt && passStatus(pass, today) === "today";
 
 /** Por qué un QR no sirve, para la caseta; null si sirve. `day` y `usedAt` ya escritos ("sáb 19 dic", "Hoy, 15:20"). */
 export function passProblem(status: PassStatus, labels: { day: string; usedAt?: string }): string | null {
@@ -60,50 +71,74 @@ export function passProblem(status: PassStatus, labels: { day: string; usedAt?: 
 
 export const passName = (pass: Pick<VisitorPass, "firstName" | "lastName">) => `${pass.firstName} ${pass.lastName}`;
 
+/** "Aires Sur (Luis Rojas)" si es una empresa; si no, el nombre. */
+export const passTitle = (pass: Pick<VisitorPass, "firstName" | "lastName" | "company">) =>
+  pass.company ? `${pass.company} (${passName(pass)})` : passName(pass);
+
+/** Todas las patentes autorizadas. */
+export const passPlates = (pass: Pick<VisitorPass, "plate" | "extraPlates">) =>
+  pass.plate ? [pass.plate, ...(pass.extraPlates ?? [])] : [];
+
 type Identity = { rut?: string; foreignId?: string };
+type Plates = { company?: string; plate?: string; extraPlates?: string[] };
 
 const samePerson = (pass: Identity, visitor: Identity) =>
   (pass.rut !== undefined && pass.rut === visitor.rut) ||
   (pass.foreignId !== undefined && pass.foreignId === visitor.foreignId);
 
-/** La autorización de esa persona: la de esa vivienda o, si va a otra, la que haya (para avisarlo). */
-export function findVisitorPass<T extends Identity & { unitId: string }>(
+/**
+ * La autorización de esa persona: la de esa vivienda o, si va a otra, la que haya (para avisarlo). La de una empresa
+ * vale también por cualquiera de sus patentes, aunque conduzca otra persona.
+ */
+export function findVisitorPass<T extends Identity & Plates & { unitId: string }>(
   passes: T[],
-  visitor: Identity & { unitId?: string },
+  visitor: Identity & { unitId?: string; plate?: string },
 ): T | undefined {
-  const own = passes.filter((pass) => samePerson(pass, visitor));
+  const people = passes.filter((pass) => samePerson(pass, visitor));
+  const own = people.length
+    ? people
+    : passes.filter((pass) => pass.company && visitor.plate && passPlates(pass).includes(visitor.plate));
   return own.find((pass) => pass.unitId === visitor.unitId) ?? own[0];
 }
 
 /**
  * Si lo que está en el formulario calza con lo autorizado. Con otra persona, otra casa u otro vehículo, la caseta
  * llama siempre, aunque la vivienda haya pedido que no.
- * * Sin el documento o la patente aún escritos, no hay nada que objetar: se revisa al completarlos.
+ * * Sin el documento o la patente aún escritos, no hay nada que objetar: se revisa al completarlos. Tampoco si la
+ * * vivienda no sabía en qué vehículo viene la empresa.
  */
 export function passMismatch(
-  pass: Identity & { unitId: string; plate?: string },
+  pass: Identity & Plates & { unitId: string },
   visitor: Identity & { unitId: string; plate?: string },
 ): "person" | "unit" | "plate" | null {
   if ((visitor.rut || visitor.foreignId) && !samePerson(pass, visitor)) return "person";
   if (visitor.unitId && visitor.unitId !== pass.unitId) return "unit";
-  if (visitor.plate && visitor.plate !== pass.plate) return "plate";
+  const plates = passPlates(pass);
+  if (visitor.plate && !plates.includes(visitor.plate) && !(pass.company && !plates.length)) return "plate";
   return null;
 }
 
 /** Texto buscable de una esperada (para `matchesSearch`). */
 export function passSearchText(pass: VisitorPass, unitLabel: string): string {
   return normalizeSearch(
-    [passName(pass), unitLabel, pass.rut?.replace("-", "") ?? "", pass.foreignId ?? "", pass.plate ?? ""].join(" "),
+    [passTitle(pass), unitLabel, pass.rut?.replace("-", "") ?? "", pass.foreignId ?? "", ...passPlates(pass)].join(" "),
   );
 }
 
 export type VisitorPassFields = {
+  /** "company" si es una empresa; si no, una visita. */
+  kind: string;
+  company: string;
   firstName: string;
   lastName: string;
   rut: string;
   /** "on" si es extranjera sin RUT chileno. */
   foreignDocument: string;
   plate: string;
+  /** Otros vehículos de la empresa. */
+  plate2: string;
+  plate3: string;
+  /** "on": vale para todas las patentes. */
   foreignPlate: string;
   phone: string;
   visitOn: string;
@@ -120,6 +155,11 @@ export function parseVisitorPass(
   context: { unitId: string; today: string; phone?: VisitorPhoneMode },
 ): { ok: true; input: VisitorPassInput } | { ok: false; fieldErrors: VisitorPassErrors } {
   const fieldErrors: VisitorPassErrors = {};
+  const isCompany = fields.kind === "company";
+  const company = companySchema.safeParse(isCompany ? fields.company : "");
+  if (!company.success) fieldErrors.company = company.error.issues[0]?.message;
+  else if (isCompany && !company.data) fieldErrors.company = REQUIRED_MESSAGE;
+
   const firstName = personNameSchema("nombre", MAX_NAME).safeParse(fields.firstName);
   const lastName = personNameSchema("apellido", MAX_NAME).safeParse(fields.lastName);
   const document = documentSchema(fields.foreignDocument === "on", true).safeParse(fields.rut);
@@ -127,12 +167,14 @@ export function parseVisitorPass(
   if (!lastName.success) fieldErrors.lastName = lastName.error.issues[0]?.message;
   if (!document.success) fieldErrors.rut = document.error.issues[0]?.message;
 
-  let plate: string | undefined;
-  if (fields.plate.trim()) {
-    const parsed = plateSchema(fields.foreignPlate === "on").safeParse(fields.plate);
-    if (parsed.success) plate = parsed.data;
-    else fieldErrors.plate = parsed.error.issues[0]?.message;
+  const plates = new Set<string>();
+  for (const name of isCompany ? (["plate", "plate2", "plate3"] as const) : (["plate"] as const)) {
+    if (!fields[name].trim()) continue;
+    const parsed = plateSchema(fields.foreignPlate === "on").safeParse(fields[name]);
+    if (parsed.success) plates.add(parsed.data);
+    else fieldErrors[name] = parsed.error.issues[0]?.message;
   }
+  const [plate, ...extraPlates] = plates;
 
   // * Siempre opcional, aunque la caseta deba pedirlo: quien autoriza puede no saberlo. No se guarda si no se usa.
   const phone = phoneSchema.safeParse(context.phone === "hidden" ? "" : fields.phone);
@@ -142,7 +184,13 @@ export function parseVisitorPass(
   else if (!passDays(context.today).includes(fields.visitOn))
     fieldErrors.visitOn = `Elige un día entre hoy y los próximos ${MAX_PASS_DAYS} días.`;
 
-  if (!firstName.success || !lastName.success || !document.success || Object.keys(fieldErrors).length > 0)
+  if (
+    !firstName.success ||
+    !lastName.success ||
+    !document.success ||
+    !company.success ||
+    Object.keys(fieldErrors).length > 0
+  )
     return { ok: false, fieldErrors };
   return {
     ok: true,
@@ -154,7 +202,9 @@ export function parseVisitorPass(
       ...document.data,
       plate,
       phone: phone.data,
-      skipCall: fields.skipCall === "on",
+      ...(isCompany && { company: company.data, extraPlates }),
+      // * A una empresa la recibe alguien de la casa: la caseta siempre llama.
+      skipCall: !isCompany && fields.skipCall === "on",
     },
   };
 }

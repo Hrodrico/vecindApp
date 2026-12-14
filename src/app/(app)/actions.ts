@@ -221,6 +221,7 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       foreignPlate: field("foreignPlate"),
       parking: field("parking"),
       spotId: field("spotId"),
+      company: field("company"),
     },
     { unitIds: units.map((unit) => unit.id), spots: site.parking.spots, phone: site.visitors.phone },
   );
@@ -241,7 +242,8 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
   const now = new Date();
   /**
    * * Autorización previa de esa persona para hoy y esa vivienda: se usa sola, con o sin su QR. Se busca por el
-   * * documento: si llega otra persona con el QR, entra como cualquier visita y la autorización no se gasta.
+   * * documento: si llega otra persona con el QR, entra como cualquier visita y la autorización no se gasta. La de
+   * * una empresa vale también por sus patentes.
    */
   const today = localDate(now, site.timeZone);
   const pass =
@@ -328,6 +330,7 @@ function knownVisitor(last: VisitorEntry): KnownVisitor {
     foreignDocument: Boolean(last.foreignId),
     phone: last.phone ?? "",
     plate: last.plate ? formatPlate(last.plate) : "",
+    company: last.company,
     lastVisit: formatMoment(new Date(last.enteredAt), new Date(), site.locale, site.timeZone),
   };
 }

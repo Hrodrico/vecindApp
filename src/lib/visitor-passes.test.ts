@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { REQUIRED_MESSAGE } from "./form-schemas";
 import {
   findVisitorPass,
   parseVisitorPass,
+  passAwaited,
   passCode,
   passDays,
   passFullDay,
@@ -14,6 +16,7 @@ import {
 } from "./visitor-passes";
 
 const today = "2026-12-14";
+const contractor = { unitId: "a", company: "Aires Sur", rut: "12345678-5", plate: "BBCC12", extraPlates: ["DDFF34"] };
 const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
 describe("código del QR", () => {
@@ -33,6 +36,14 @@ describe("passStatus y passProblem", () => {
     expect(passStatus({ visitOn: "2026-12-13" }, today)).toBe("expired");
     expect(passStatus({ visitOn: today, usedAt: "2026-12-14T12:00:00Z" }, today)).toBe("used");
     expect(passStatus({ visitOn: today, cancelledAt: "2026-12-14T12:00:00Z" }, today)).toBe("cancelled");
+  });
+
+  it("la de una empresa sirve todo su día, pero deja de esperarse al llegar el primero", () => {
+    const used = { visitOn: today, usedAt: "2026-12-14T12:00:00Z", company: "Aires Sur" };
+    expect(passStatus(used, today)).toBe("today");
+    expect(passStatus(used, "2026-12-15")).toBe("used");
+    expect(passAwaited({ ...used, usedAt: undefined }, today)).toBe(true);
+    expect(passAwaited(used, today)).toBe(false);
   });
 
   it("explica a la caseta por qué un QR no sirve", () => {
@@ -65,8 +76,30 @@ describe("findVisitorPass y passMismatch", () => {
   });
 });
 
+describe("empresas", () => {
+  it("se encuentra por cualquiera de sus patentes; una visita, solo por su documento", () => {
+    expect(findVisitorPass([contractor], { unitId: "a", rut: "11111111-1", plate: "DDFF34" })).toBe(contractor);
+    expect(findVisitorPass([contractor], { unitId: "a", plate: "ZZZZ99" })).toBeUndefined();
+    const visit = { ...contractor, company: undefined, extraPlates: undefined };
+    expect(findVisitorPass([visit], { unitId: "a", plate: "BBCC12" })).toBeUndefined();
+  });
+
+  it("avisa si conduce otro o el vehículo no está en la lista, salvo que no hayan anotado patentes", () => {
+    const visitor = { unitId: "a", rut: "12345678-5" };
+    expect(passMismatch(contractor, { ...visitor, plate: "DDFF34" })).toBeNull();
+    expect(passMismatch(contractor, { ...visitor, plate: "ZZZZ99" })).toBe("plate");
+    expect(passMismatch(contractor, { ...visitor, rut: "11111111-1", plate: "DDFF34" })).toBe("person");
+    const unknown = { ...contractor, plate: undefined, extraPlates: [] };
+    expect(passMismatch(unknown, { ...visitor, plate: "ZZZZ99" })).toBeNull();
+  });
+});
+
 describe("parseVisitorPass", () => {
   const fields: VisitorPassFields = {
+    kind: "visit",
+    company: "",
+    plate2: "",
+    plate3: "",
     firstName: " Ana ",
     lastName: "Soto",
     rut: "12.345.678-5",
@@ -106,6 +139,30 @@ describe("parseVisitorPass", () => {
     expect(parseVisitorPass(fields, { ...context, phone: "required" }).ok).toBe(true);
     const hidden = parseVisitorPass({ ...fields, phone: "912345678" }, { ...context, phone: "hidden" });
     expect(hidden).toMatchObject({ ok: true, input: { phone: undefined } });
+  });
+
+  it("una empresa lleva su nombre, hasta 3 patentes y nunca pide que no llamen", () => {
+    const company = { ...fields, kind: "company", skipCall: "on" };
+    expect(parseVisitorPass(company, context)).toMatchObject({ ok: false, fieldErrors: { company: REQUIRED_MESSAGE } });
+    expect(
+      parseVisitorPass(
+        { ...company, company: "  Aires   Sur ", plate: "", plate2: "bbcc-12", plate3: "BBCC12" },
+        context,
+      ),
+    ).toMatchObject({
+      ok: true,
+      // * Sin huecos ni repetidas.
+      input: { company: "Aires Sur", plate: "BBCC12", extraPlates: [], skipCall: false },
+    });
+    expect(parseVisitorPass({ ...company, company: "Aires Sur", plate2: "1" }, context)).toMatchObject({
+      fieldErrors: { plate2: expect.any(String) },
+    });
+  });
+
+  it("lo que quedó escrito como empresa no cuenta si es una visita", () => {
+    const parsed = parseVisitorPass({ ...fields, company: "Aires Sur", plate2: "1" }, context);
+    expect(parsed.ok && parsed.input.company).toBeUndefined();
+    expect(parsed.ok).toBe(true);
   });
 
   it("exige nombre y RUT, y un día entre hoy y 7 días más", () => {

@@ -59,6 +59,7 @@ import {
   getFrequentVisitors,
   cancelVisitorPass,
   createVisitorPass,
+  getNotifications,
   getVisitorPasses,
   requestFrequentVisitor,
   reviewFrequentVisitor,
@@ -771,6 +772,18 @@ describe("visitas autorizadas con QR (almacenamiento en memoria)", () => {
     expect((await getVisitorPasses({ id }))[0].usedAt).toBe(now.toISOString());
     await expect(registerVisitorEntry({ ...entry, visitorPassId: id }, now)).rejects.toThrow();
     expect(await cancelVisitorPass(id ?? "")).toMatchObject({ ok: false });
+  });
+
+  it("una empresa puede llegar en varios vehículos y la administración recibe el aviso", async () => {
+    const admin = await createPerson({ name: "Adela Admin", role: "admin" });
+    const { id } = await createVisitorPass({ ...ana, skipCall: false, company: "Aires Sur" }, "v1", today);
+    const contractor = { ...entry, kind: "contractor" as const, company: "Aires Sur", visitorPassId: id };
+    await registerVisitorEntry(contractor, now);
+    await registerVisitorEntry({ ...contractor, rut: "11111111-1" }, new Date(now.getTime() + 60_000));
+    expect((await getVisitorPasses({ id }))[0].usedAt).toBe(now.toISOString());
+    expect(await getNotifications(admin.id ?? "")).toEqual([
+      expect.objectContaining({ kind: "contractor-authorized", company: "Aires Sur", visitOn: today }),
+    ]);
   });
 
   it("no repite a la persona el mismo día y, anulada, se puede volver a autorizar", async () => {

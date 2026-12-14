@@ -15,8 +15,10 @@ const item: VisitorPassItem = {
   dayLabel: "Hoy",
   detail: "RUT 12.345.678-5 · Sin vehículo",
   skipCall: false,
-  image: { code: "acceso-previo:p1", communityName: "Condominio", name: "Ana Soto", day: "lunes, 14 de diciembre" },
-  message: "Hola, Ana.",
+  qr: {
+    image: { code: "acceso-previo:p1", communityName: "Condominio", name: "Ana Soto", day: "lunes, 14 de diciembre" },
+    message: "Hola, Ana.",
+  },
 };
 
 /** Un equipo que comparte archivos, táctil o no. */
@@ -57,6 +59,20 @@ describe("VisitorPassCard", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Copiar QR" })));
     expect(write).toHaveBeenCalledWith([expect.objectContaining({ data: { "image/png": expect.any(Promise) } })]);
     expect(notify.success).toHaveBeenCalledWith("QR copiado: pégalo en el chat");
+  });
+
+  it("una empresa no lleva QR, pero se puede anular", () => {
+    device(false);
+    render(
+      <VisitorPassCard
+        item={{ ...item, name: "Aires Sur", contact: "Luis Rojas", qr: undefined }}
+        cancelAction={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("A cargo de Luis Rojas")).toBeVisible();
+    expect(screen.queryByText("Ver QR")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Opciones de Aires Sur" })).toBeVisible();
   });
 
   it("ya usada, no ofrece el QR ni anularla", () => {

@@ -1,17 +1,22 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { site } from "@/lib/site";
 import {
   cancelVisitorPass,
   createVisitorPass,
+  getAdministrationEmails,
+  getBoothTerm,
   getEnabledFeatures,
   getPeople,
   getUnits,
   getVisitorPasses,
 } from "@/lib/data";
 import { dayLabel, formatMoment, localDate } from "@/lib/datetime";
+import { sendEmail } from "@/lib/email";
 import { moduleHrefs, VISITOR_PASSES_HREF } from "@/lib/navigation";
+import { contractorAuthorizedEmail } from "@/lib/notifications";
 import { normalizePlate } from "@/lib/plate";
 import { isUnitHolder } from "@/lib/residents";
 import { can } from "@/lib/roles";
@@ -20,7 +25,9 @@ import { getSession, getVisibleModules, type Session } from "@/lib/session";
 import {
   findVisitorPass,
   parseVisitorPass,
+  passFullDay,
   passName,
+  passPlates,
   passProblem,
   passStatus,
   type VisitorPassFields,
@@ -28,6 +35,7 @@ import {
 import type { ActionResult } from "@/components/ui/action-result";
 import type { PassLookup, PassQuery } from "@/components/visitors/VisitorEntryForm";
 import type { VisitorPassFormState } from "@/components/visitors/VisitorPassForm";
+import type { VisitorPassInput } from "@/types/content";
 import { expectedPass } from "./view";
 
 /**
@@ -62,11 +70,15 @@ export async function createVisitorPassAction(
   const fields = Object.fromEntries(
     (
       [
+        "kind",
+        "company",
         "firstName",
         "lastName",
         "rut",
         "foreignDocument",
         "plate",
+        "plate2",
+        "plate3",
         "foreignPlate",
         "phone",
         "visitOn",
@@ -80,7 +92,32 @@ export async function createVisitorPassAction(
   const result = await createVisitorPass(parsed.input, resident.id, today);
   if (!result.ok) return { status: "error", message: result.message };
   changed();
+  if (parsed.input.company) {
+    await emailAdministration(session, { ...parsed.input, company: parsed.input.company });
+    return { status: "success", message: `${parsed.input.company} autorizada: te llamarán al llegar` };
+  }
   return { status: "success", message: `Visita de ${passName(parsed.input)} autorizada: envíale su QR` };
+}
+
+/**
+ * Correo a la administración, si "Avisos por correo" está encendido y no fue ella misma. Solo informa; la
+ * notificación en la app la crea la base.
+ */
+async function emailAdministration({ resident, unit }: Session, pass: VisitorPassInput & { company: string }) {
+  if (can(resident.role, "residents:manage") || !(await getEnabledFeatures()).emailNotices) return;
+  const [to, term] = await Promise.all([getAdministrationEmails(), getBoothTerm()]);
+  if (!to.length) return;
+  const content = contractorAuthorizedEmail({
+    communityName: site.name,
+    unitLabel: unit?.label ?? pass.unitId,
+    company: pass.company,
+    visitorName: passName(pass),
+    day: passFullDay(pass.visitOn, site.locale),
+    term,
+  });
+  after(async () => {
+    await Promise.all(to.map((address) => sendEmail(address, content)));
+  });
 }
 
 export async function cancelVisitorPassAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -94,7 +131,7 @@ export async function cancelVisitorPassAction(_prev: ActionResult, formData: For
   const result = await cancelVisitorPass(pass.id);
   if (!result.ok) return { status: "error", message: result.message };
   changed();
-  return { status: "success", message: `Autorización de ${passName(pass)} anulada` };
+  return { status: "success", message: `Autorización de ${pass.company ?? passName(pass)} anulada` };
 }
 
 /** La caseta busca una autorización de hoy por el QR, el documento o la patente de quien llega. */
@@ -127,7 +164,7 @@ export async function findVisitorPassAction(query: PassQuery): Promise<PassLooku
   );
   if ("plate" in query) {
     const plate = normalizePlate(query.plate) ?? normalizePlate(query.plate, { foreign: true });
-    const pass = plate ? passes.find((p) => p.plate === plate) : undefined;
+    const pass = plate ? passes.find((p) => passPlates(p).includes(plate)) : undefined;
     return pass ? ready(pass) : null;
   }
   const identity =

@@ -21,7 +21,7 @@ import { localDate, startOfLocalDay } from "@/lib/datetime";
 import { ADMIN_HREF, FREQUENT_VISITORS_HREF, VISITOR_HISTORY_HREF, VISITOR_PASSES_HREF } from "@/lib/navigation";
 import { isUnitHolder } from "@/lib/residents";
 import { can } from "@/lib/roles";
-import { passStatus } from "@/lib/visitor-passes";
+import { passAwaited } from "@/lib/visitor-passes";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import {
   MAX_VISITOR_NOTE,
@@ -124,8 +124,8 @@ async function VisitorsContent() {
           {features.visitorsPass && isUnitHolder(resident.relation) && (
             <AccessLink
               href={VISITOR_PASSES_HREF}
-              title="Autorizar una visita"
-              detail={t("Envíale un QR a quien esperas y la conserjería no tendrá que pedirle todos sus datos.")}
+              title="Autorizar una visita o empresa"
+              detail={t("Deja listos los datos de quien esperas y la conserjería no tendrá que pedírselos.")}
             />
           )}
           {features.visitorsFrequent && (
@@ -191,7 +191,7 @@ async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }
   // * Autorizadas para hoy que aún no llegan, por casa, con a quién llamar.
   const day = localDate(now, site.timeZone);
   const passes = features.visitorsPass
-    ? (await getVisitorPasses({ from: day, to: day })).filter((pass) => passStatus(pass, day) === "today")
+    ? (await getVisitorPasses({ from: day, to: day })).filter((pass) => passAwaited(pass, day))
     : [];
   const people = passes.length > 0 ? await getPeople() : [];
   const expected = passes
@@ -208,7 +208,9 @@ async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }
       <PageTools
         label="Herramientas de visitas"
         items={[
-          ...(authorizes ? [{ href: VISITOR_PASSES_HREF, label: "Autorizar una visita", icon: <QrIcon /> }] : []),
+          ...(authorizes
+            ? [{ href: VISITOR_PASSES_HREF, label: "Autorizar una visita o empresa", icon: <QrIcon /> }]
+            : []),
           ...(features.visitorsFrequent
             ? [{ href: FREQUENT_VISITORS_HREF, label: "Libro de visitas frecuentes", icon: <FileTextIcon /> }]
             : []),
@@ -227,6 +229,7 @@ async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }
             hint: visitorKindHints[kind],
             countsTowardLimit: visitorKindCountsTowardLimit[kind],
             allowsUnidentified: visitorKindAllowsUnidentified[kind],
+            asksCompany: kind === "contractor",
           }))}
           parkingOptions={visitorParkingOptions.map((option) => ({
             value: option,

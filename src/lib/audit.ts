@@ -232,7 +232,7 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
       );
     case "visitor_passes":
     case "frequent_visitors":
-      return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
+      return join(text(data.company), `${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
     case "parcels":
       return join(text(data.recipient_name), unit);
     case "expected_parcels":
@@ -284,6 +284,8 @@ const fieldLabels: Record<string, string> = {
   active: "Activo",
   relation: "Relación con la vivienda",
   plate: "Patente",
+  extra_plates: "Otras patentes",
+  company: "Empresa",
   unit_id: "Vivienda",
   person_id: "Persona",
   author_id: "Autor",
@@ -382,7 +384,11 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Sí" : "No";
   if (Array.isArray(value)) {
-    const names = field.endsWith("_toggles") ? value.map((key) => context.toggles.get(String(key)) ?? key) : value;
+    const names = field.endsWith("_toggles")
+      ? value.map((key) => context.toggles.get(String(key)) ?? key)
+      : field === "extra_plates"
+        ? value.map((plate) => formatPlate(String(plate)))
+        : value;
     return names.length ? names.join(", ") : "—";
   }
   if (typeof value === "object") return JSON.stringify(value);

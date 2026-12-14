@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
 import { PhoneIcon } from "@/components/ui/icons";
-import type { passMismatch } from "@/lib/visitor-passes";
+import { passName, passTitle, type passMismatch } from "@/lib/visitor-passes";
 
 /** Una visita autorizada para hoy, como la ve la caseta. */
 export type ExpectedPass = {
@@ -15,9 +16,16 @@ export type ExpectedPass = {
   foreignId?: string;
   /** "RUT 12.345.678-5" o "Documento AAB123456". */
   documentLabel: string;
-  /** Sin separadores; sin valor, no viene en vehículo. */
+  /** Empresa que hace un trabajo en la casa; la persona es su encargado. */
+  company?: string;
+  /** Sin separadores; sin valor, no viene en vehículo (o no se sabe en cuál, si es una empresa). */
   plate?: string;
+  /** Los demás vehículos de la empresa. */
+  extraPlates?: string[];
+  /** Todas, ej: "BBCC-12, DDFF-34". */
   plateLabel?: string;
+  /** Ya entró alguien de la empresa hoy: puede venir otro de sus vehículos. */
+  arrived?: boolean;
   /** El de la visita, si la vivienda lo escribió. */
   phone?: string;
   skipCall: boolean;
@@ -38,13 +46,13 @@ type Props = {
  * haya pedido que no. Si algo no calza, se llama siempre.
  */
 export function PassNotice({ pass, mismatch }: Props) {
-  const name = `${pass.firstName} ${pass.lastName}`;
+  const name = passName(pass);
   const who = pass.authorizedBy ?? "La vivienda";
   if (mismatch === "unit")
     return (
       <Alert severity="warning" data-pass="unit">
         <span className="font-semibold">
-          {name} está en la lista de {pass.unitLabel}, no de esta vivienda.
+          {passTitle(pass)} está en la lista de {pass.unitLabel}, no de esta vivienda.
         </span>{" "}
         Revisa a qué casa va y llama antes de registrar el ingreso.
       </Alert>
@@ -58,6 +66,7 @@ export function PassNotice({ pass, mismatch }: Props) {
   ) : (
     <p className="mt-1">Sin celular registrado: llama por citófono.</p>
   );
+  if (pass.company) return <CompanyNotice pass={pass} mismatch={mismatch} who={who} call={call} />;
   if (mismatch)
     return (
       <Alert severity="warning" data-pass={mismatch}>
@@ -89,6 +98,35 @@ export function PassNotice({ pass, mismatch }: Props) {
         {who} autorizó a {name} para hoy.
       </p>
       <p className="mt-0.5">{confirm} Luego llama y pregunta a quién espera.</p>
+      {call}
+    </Alert>
+  );
+}
+
+/** Una empresa: se llama siempre, y puede traer varios vehículos con otras personas al volante. */
+function CompanyNotice({ pass, mismatch, who, call }: Props & { who: string; call: ReactNode }) {
+  const inCharge = `${passName(pass)} (${pass.documentLabel})`;
+  return mismatch ? (
+    <Alert severity="warning" data-pass={mismatch}>
+      <p className="font-semibold">
+        {mismatch === "person"
+          ? `No es el encargado: ${pass.company} viene a cargo de ${inCharge}.`
+          : `Ese vehículo no está en la lista de ${pass.company} (${pass.plateLabel}).`}
+      </p>
+      <p className="mt-0.5">Llama a la casa y anota el nombre y el RUT de quien conduce.</p>
+      {call}
+    </Alert>
+  ) : (
+    <Alert severity="info" data-pass="company">
+      <p className="font-semibold">
+        {who} autorizó a {pass.company} para hoy.
+      </p>
+      <p className="mt-0.5">
+        A cargo de {inCharge}. {pass.plateLabel ? `Patentes: ${pass.plateLabel}.` : "No anotó patentes."}
+      </p>
+      <p className="mt-0.5">
+        Llama siempre a la casa, para que los reciban. Si conduce otra persona, anota su nombre y su RUT.
+      </p>
       {call}
     </Alert>
   );

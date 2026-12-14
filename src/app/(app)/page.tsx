@@ -26,7 +26,7 @@ import { localDate } from "@/lib/datetime";
 import { parcelInstructions } from "@/lib/parcels";
 import { reservedLaterToday, spotStatus } from "@/lib/parking";
 import { can } from "@/lib/roles";
-import { passStatus } from "@/lib/visitor-passes";
+import { passAwaited } from "@/lib/visitor-passes";
 import { roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -92,8 +92,7 @@ async function HomeContent() {
   const today = localDate(now, site.timeZone);
   const expected =
     insideEntries && features.visitorsPass
-      ? (await getVisitorPasses({ from: today, to: today })).filter((pass) => passStatus(pass, today) === "today")
-          .length
+      ? (await getVisitorPasses({ from: today, to: today })).filter((pass) => passAwaited(pass, today)).length
       : 0;
   const alerts = insideEntries
     ? stayAlerts(insideEntries, await getParkingReservations({ from: reservationsFromFor(insideEntries, now) }), now)

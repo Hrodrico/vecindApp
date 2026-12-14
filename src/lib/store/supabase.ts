@@ -105,12 +105,13 @@ type VisitorRow = Pick<
   | "notes"
   | "frequent_visitor_id"
   | "visitor_pass_id"
+  | "company"
   | "entry_concierge_id"
   | "exit_concierge_id"
 >;
 
 const VISITOR_COLUMNS =
-  "id, unit_id, kind, unidentified, description, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes, frequent_visitor_id, visitor_pass_id, entry_concierge_id, exit_concierge_id";
+  "id, unit_id, kind, unidentified, description, first_name, last_name, rut, foreign_id, phone, plate, parking, spot_id, reservation_id, entered_at, exited_at, notes, frequent_visitor_id, visitor_pass_id, company, entry_concierge_id, exit_concierge_id";
 
 function toVisitorEntry(row: VisitorRow): VisitorEntry {
   return {
@@ -133,13 +134,14 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
     notes: row.notes ?? undefined,
     frequentVisitorId: row.frequent_visitor_id ?? undefined,
     visitorPassId: row.visitor_pass_id ?? undefined,
+    company: row.company ?? undefined,
     entryConciergeId: row.entry_concierge_id ?? undefined,
     exitConciergeId: row.exit_concierge_id ?? undefined,
   };
 }
 
 const PASS_COLUMNS =
-  "id, unit_id, authorized_by, visit_on, first_name, last_name, rut, foreign_id, plate, phone, skip_call, used_at, cancelled_at";
+  "id, unit_id, authorized_by, visit_on, first_name, last_name, rut, foreign_id, company, plate, extra_plates, phone, skip_call, used_at, cancelled_at";
 
 type PassRow = Omit<
   Database["public"]["Tables"]["visitor_passes"]["Row"],
@@ -156,7 +158,9 @@ function toVisitorPass(row: PassRow): VisitorPass {
     lastName: row.last_name,
     rut: row.rut ?? undefined,
     foreignId: row.foreign_id ?? undefined,
+    company: row.company ?? undefined,
     plate: row.plate ?? undefined,
+    ...(row.company && { extraPlates: row.extra_plates }),
     phone: row.phone ?? undefined,
     skipCall: row.skip_call,
     usedAt: row.used_at ? iso(row.used_at) : undefined,
@@ -1275,6 +1279,8 @@ export const supabaseStore: DataStore = {
       p_plate: input.plate ?? "",
       p_skip_call: input.skipCall,
       p_phone: input.phone ?? "",
+      p_company: input.company ?? "",
+      p_extra_plates: input.extraPlates ?? [],
     });
     return error ? frequentError("autorizar la visita", error) : { ok: true, id: data };
   },
@@ -1485,6 +1491,7 @@ export const supabaseStore: DataStore = {
         reservation_id: input.reservationId ?? null,
         frequent_visitor_id: input.frequentVisitorId ?? null,
         visitor_pass_id: input.visitorPassId ?? null,
+        company: input.company ?? null,
       })
       .select(VISITOR_COLUMNS)
       .single();

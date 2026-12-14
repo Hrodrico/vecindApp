@@ -109,7 +109,7 @@ export function visitorEntryItems(
     return {
       id: entry.id,
       name,
-      kindLabel: visitorKindLabels[entry.kind],
+      kindLabel: [visitorKindLabels[entry.kind], entry.company].filter(Boolean).join(" · "),
       unidentified: entry.unidentified,
       frequent: Boolean(entry.frequentVisitorId),
       authorized: Boolean(entry.visitorPassId),
@@ -127,6 +127,7 @@ export function visitorEntryItems(
             [
               name,
               unitLabel,
+              entry.company ?? "",
               entry.plate ?? "",
               entry.rut?.replace("-", "") ?? "",
               entry.rut ?? "",

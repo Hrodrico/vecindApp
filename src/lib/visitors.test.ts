@@ -25,6 +25,7 @@ const fields: VisitorFormFields = {
   kind: "visit",
   unidentified: "",
   description: "",
+  company: "",
   firstName: " Juan ",
   lastName: "Pérez",
   rut: "12.345.678-5",

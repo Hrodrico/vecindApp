@@ -15,6 +15,7 @@ const context: NotificationContext = {
   rangeLabel: () => "mañana, 10:00 – 12:00",
   courierLabel: (courier, other) => other ?? courier,
   dateLabel: () => "10/12/2026",
+  dayLabel: () => "lunes, 14 de diciembre",
   hrefs: {
     maintenance: (id) => `/solicitudes/mantencion/${id}`,
     wallPost: (id) => `/muro/${id}`,
@@ -38,6 +39,21 @@ describe("notificationView", () => {
     const view = notificationView({ kind: "pass-arrived", visitorName: "Ana Soto", unitLabel: "Casa 4" }, context);
     expect(view.title).toContain("Llegó Ana Soto");
     expect(view.href).toBe("/visitas");
+  });
+
+  it("cuenta a la administración qué empresa viene, a dónde y cuándo", () => {
+    const view = notificationView(
+      {
+        kind: "contractor-authorized",
+        unitLabel: "Casa 4",
+        company: "Aires Sur",
+        visitorName: "Luis Rojas",
+        visitOn: "2026-12-14",
+      },
+      context,
+    );
+    expect(view.title).toBe("Casa 4 autorizó a una empresa");
+    expect(view.body).toBe("Aires Sur, a cargo de Luis Rojas. Viene el lunes, 14 de diciembre.");
   });
 
   it("avisa la encomienda al destinatario y deja de enlazar si no era para él", () => {

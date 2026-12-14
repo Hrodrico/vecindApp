@@ -3,7 +3,15 @@ import { dayLabel, formatMoment, localDate } from "@/lib/datetime";
 import { formatPlate } from "@/lib/plate";
 import { formatDocument } from "@/lib/rut";
 import { site } from "@/lib/site";
-import { passCode, passDays, passFullDay, passMessage, passName, passSearchText } from "@/lib/visitor-passes";
+import {
+  passCode,
+  passDays,
+  passFullDay,
+  passMessage,
+  passName,
+  passPlates,
+  passSearchText,
+} from "@/lib/visitor-passes";
 import { shortName } from "@/lib/wall";
 import type { ExpectedPass } from "@/components/visitors/PassNotice";
 import type { VisitorPassItem } from "@/components/visitors/VisitorPassCard";
@@ -15,22 +23,36 @@ const day = (date: string, now: Date) => dayLabel(date, localDate(now, site.time
 export const passDayOptions = (now: Date) =>
   passDays(localDate(now, site.timeZone)).map((date) => ({ value: date, label: day(date, now) }));
 
+/** "BBCC-12, DDFF-34". */
+const platesLabel = (pass: VisitorPass) => passPlates(pass).map(formatPlate).join(", ") || undefined;
+
 /** Autorización → su tarjeta, para quien la autorizó. */
 export function visitorPassItem(pass: VisitorPass, now: Date): VisitorPassItem {
   const fullDay = passFullDay(pass.visitOn, site.locale);
   return {
     id: pass.id,
-    name: passName(pass),
+    name: pass.company ?? passName(pass),
+    contact: pass.company && passName(pass),
     dayLabel: day(pass.visitOn, now),
-    detail: [formatDocument(pass), pass.plate ? formatPlate(pass.plate) : "Sin vehículo", pass.phone]
+    detail: [formatDocument(pass), platesLabel(pass) ?? (pass.company ? "Sin patentes" : "Sin vehículo"), pass.phone]
       .filter(Boolean)
       .join(" · "),
     skipCall: pass.skipCall,
     usedLabel: pass.usedAt
       ? `Entró: ${formatMoment(new Date(pass.usedAt), now, site.locale, site.timeZone)}`
       : undefined,
-    image: { code: passCode(pass.id), communityName: site.name, name: passName(pass), day: fullDay },
-    message: passMessage({ firstName: pass.firstName, day: fullDay, communityName: site.name, plate: pass.plate }),
+    // * Una empresa no lleva QR: la caseta la encuentra en la lista, por su patente o por el RUT del encargado.
+    qr: pass.company
+      ? undefined
+      : {
+          image: { code: passCode(pass.id), communityName: site.name, name: passName(pass), day: fullDay },
+          message: passMessage({
+            firstName: pass.firstName,
+            day: fullDay,
+            communityName: site.name,
+            plate: pass.plate,
+          }),
+        },
   };
 }
 
@@ -47,8 +69,11 @@ export function expectedPass(pass: VisitorPass, units: Unit[], people: Person[])
     rut: pass.rut,
     foreignId: pass.foreignId,
     documentLabel: formatDocument(pass) ?? "",
+    company: pass.company,
     plate: pass.plate,
-    plateLabel: pass.plate && formatPlate(pass.plate),
+    extraPlates: pass.extraPlates,
+    plateLabel: platesLabel(pass),
+    arrived: Boolean(pass.usedAt),
     phone: pass.phone,
     skipCall: pass.skipCall,
     authorizedBy: author && shortName(author.name),

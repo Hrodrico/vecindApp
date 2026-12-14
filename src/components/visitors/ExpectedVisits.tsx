@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { matchesSearch, searchWords } from "@/lib/search";
+import { passTitle } from "@/lib/visitor-passes";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { SearchField } from "@/components/ui/SearchField";
 import type { ExpectedPass } from "./PassNotice";
@@ -53,10 +54,10 @@ export function ExpectedVisits({ passes, onChoose }: Props) {
                 className="flex min-h-14 w-full flex-wrap items-center justify-between gap-x-3 px-4 py-2 text-left transition hover:bg-surface"
               >
                 <span className="font-semibold">
-                  {pass.unitLabel} · {pass.firstName} {pass.lastName}
+                  {pass.unitLabel} · {passTitle(pass)}
                 </span>
                 <span className="text-sm text-muted">
-                  {pass.plateLabel ?? "Sin vehículo"}
+                  {pass.plateLabel ?? (pass.company ? "Sin patentes" : "Sin vehículo")}
                   {pass.skipCall && " · No llamar"}
                 </span>
               </button>
