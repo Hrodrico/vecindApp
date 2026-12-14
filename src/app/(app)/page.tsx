@@ -23,7 +23,7 @@ import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPA
 import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
 import { localDate } from "@/lib/datetime";
 import { parcelInstructions } from "@/lib/parcels";
-import { spotStatus } from "@/lib/parking";
+import { reservedLaterToday, spotStatus } from "@/lib/parking";
 import { can } from "@/lib/roles";
 import { roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
@@ -145,6 +145,7 @@ async function HomeContent() {
       icon={<ParkingIcon />}
       title={site.labels.parking}
       detail={`${freeNow} de ${site.parking.spots.length} libres ahora${unit ? " · Reservar" : " · Ver ocupación"}`}
+      extra={reservedLaterToday(busy, now, site.timeZone)}
       tone={booth ? "default" : "primary"}
     />
   );
@@ -261,12 +262,15 @@ function AccessCard({
   icon,
   title,
   detail,
+  extra,
   tone,
 }: {
   href: string;
   icon: ReactNode;
   title: string;
   detail: string;
+  /** Segundo dato, en su propia línea. */
+  extra?: string;
   tone: keyof typeof cardTones;
 }) {
   const style = cardTones[tone];
@@ -281,6 +285,7 @@ function AccessCard({
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-semibold">{title}</span>
         <span className={`block text-sm ${style.detail}`}>{detail}</span>
+        {extra && <span className={`block text-sm text-balance ${style.detail}`}>{extra}</span>}
       </span>
       <ChevronRightIcon className="h-6 w-6 shrink-0" />
     </Link>

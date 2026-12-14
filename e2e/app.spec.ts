@@ -65,6 +65,33 @@ test.describe("app de vecinos", () => {
     await expect(cancel).toHaveCount(0);
   });
 
+  test("el inicio anticipa lo reservado para más tarde hoy, sin decir quién", async ({ page }, testInfo) => {
+    const index = testInfo.project.name === "mobile" ? 0 : 1;
+    const unit = demo.units[18 + index];
+    const spot = config.parking.spots.filter((item) => !item.accessible)[index];
+    await actAs(page, { unitId: unit.id });
+    await page.goto("/estacionamientos");
+    await expect(page.getByLabel("Desde")).toBeVisible();
+    const today = await page.getByLabel("Día").locator("option", { hasText: "Hoy" }).count();
+    const times = await page.getByLabel("Desde").locator("option").count();
+    // * El primer bloque ya empezó: hace falta otro más tarde hoy.
+    test.skip(!today || times < 3, "Cerca de la medianoche no quedan horarios para más tarde hoy.");
+    await page.getByLabel("Desde").selectOption({ index: times - 1 });
+    await page.getByLabel("Duración").selectOption({ index: 0 });
+    await page.getByRole("radio", { name: spot.label, exact: true }).check({ force: true });
+    await page.getByRole("button", { name: "Reservar" }).click();
+    await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
+
+    const neighbor = demo.units[5 + index];
+    await actAs(page, { unitId: neighbor.id });
+    const line = page.getByRole("main").getByText(/^Hoy: \d+ reservados? (de|desde)/);
+    for (const path of ["/", "/estacionamientos"]) {
+      await page.goto(path);
+      await expect(line).toBeVisible();
+      await expect(page.getByRole("main")).not.toContainText(new RegExp(`\\b${unit.label}\\b`));
+    }
+  });
+
   test("muestra las normas activas del estacionamiento antes de reservar", async ({ page }) => {
     const notices = (config.parking.notices ?? []).filter((notice) => notice.enabled);
     await page.goto("/estacionamientos");

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getBusySlots, getParkingReservations, getBoothTerm } from "@/lib/data";
 import { formatDuration } from "@/lib/datetime";
-import { currentForUnit } from "@/lib/parking";
+import { currentForUnit, reservedLaterToday } from "@/lib/parking";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { boothText, roleLabel } from "@/lib/booth-terms";
@@ -81,6 +81,7 @@ async function ParkingContent() {
     unit ? getParkingReservations({ from: now, unitId: unit.id }) : [],
   ]);
   const { spots, rules, notices = [] } = site.parking;
+  const laterToday = reservedLaterToday(busy, now, site.timeZone);
 
   return (
     <>
@@ -95,9 +96,12 @@ async function ParkingContent() {
       {unit ? (
         <>
           <section aria-labelledby="reservar" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
-            <h2 id="reservar" className="text-lg font-semibold">
-              Reservar
-            </h2>
+            <div>
+              <h2 id="reservar" className="text-lg font-semibold">
+                Reservar
+              </h2>
+              {laterToday && <p className="text-sm text-muted">{laterToday}</p>}
+            </div>
             <NoticeList
               title="Antes de reservar"
               panelId={panelIds.parkingNotices}
