@@ -3,6 +3,13 @@ import { activeSite } from "@/sites";
 import { featureParents, isOptInToggle } from "@/lib/features";
 import type { FeatureKey } from "@/types/site";
 import {
+  createAnnouncement,
+  getAnnouncement,
+  getAnnouncementReadCounts,
+  getAnnouncementReaders,
+  markAnnouncementRead,
+  publishAnnouncement,
+  resolveAnnouncement,
   cancelParkingReservation,
   getEnabledModules,
   getParkingReservations,
@@ -887,5 +894,53 @@ describe("permiso por obra", () => {
     await createWorkPermit(input, { ...holder, personId: owner.id ?? "" }, new Date());
     await setPersonActive(owner.id ?? "", false);
     expect(await slots()).toHaveLength(0);
+  });
+});
+
+describe("avisos (almacenamiento en memoria)", () => {
+  const [home, other] = activeSite.demo.units;
+  const today = "2026-12-14";
+  const base = { title: "Corte", body: "", visibleUntil: today, kind: "works" as const, unitIds: [], push: false };
+  const booth = { id: "caseta", role: "concierge" as const };
+  const neighbor = { personId: "vecino", unitIds: [home.id], publisher: false, today };
+  const publisher = { ...neighbor, personId: "caseta", unitIds: [], publisher: true };
+
+  async function publish(input: Partial<Parameters<typeof createAnnouncement>[0]> = {}) {
+    const created = await createAnnouncement({ ...base, ...input }, booth);
+    if (!created.ok || !created.id) throw new Error("No se creó el aviso.");
+    await publishAnnouncement(created.id);
+    return created.id;
+  }
+
+  beforeEach(resetStoreForTests);
+
+  it("un borrador no se ve hasta publicarlo", async () => {
+    const created = await createAnnouncement(base, booth);
+    expect(await getAnnouncement(created.id!, publisher)).toBeNull();
+    await publishAnnouncement(created.id!);
+    expect(await getAnnouncement(created.id!, neighbor)).toMatchObject({ title: "Corte", read: false });
+  });
+
+  it("el de otra vivienda no lo ve el vecino, sí quien publica", async () => {
+    const id = await publish({ unitIds: [other.id] });
+    expect(await getAnnouncement(id, neighbor)).toBeNull();
+    expect(await getAnnouncement(id, publisher)).not.toBeNull();
+  });
+
+  it("lo perdido deja de verse para el vecino al cerrarse", async () => {
+    const id = await publish({ kind: "lost_found" });
+    await resolveAnnouncement(id, true);
+    expect(await getAnnouncement(id, neighbor)).toBeNull();
+    await resolveAnnouncement(id, false);
+    expect(await getAnnouncement(id, neighbor)).not.toBeNull();
+  });
+
+  it("cuenta viviendas, no personas, y dice quién lo leyó", async () => {
+    const person = activeSite.demo.residents.find((resident) => resident.unitId === home.id)!;
+    const id = await publish({ unitIds: [home.id, other.id] });
+    await markAnnouncementRead(id, person.id);
+    await markAnnouncementRead(id, person.id);
+    expect(await getAnnouncementReadCounts([id])).toEqual({ [id]: { read: 1, total: 2 } });
+    expect(await getAnnouncementReaders(id)).toMatchObject([{ name: person.name, unitLabel: home.label }]);
   });
 });

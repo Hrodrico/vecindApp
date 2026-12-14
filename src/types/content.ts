@@ -595,7 +595,8 @@ export type RetentionKey =
   | "maintenancePhotos"
   | "notifications"
   | "pets"
-  | "parcels";
+  | "parcels"
+  | "announcements";
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
@@ -607,6 +608,7 @@ export type CloudUsage = {
   maintenanceBytes: number;
   petsBytes: number;
   parcelsBytes: number;
+  announcementsBytes: number;
 };
 
 /**
@@ -676,7 +678,18 @@ export type NotificationData =
       unitLabel: string;
       days: number;
       letter: boolean;
-    };
+    }
+  /** Aviso de la conserjería o la administración. `announcement-alert`: además llega al celular. */
+  | ({ kind: "announcement" } & AnnouncementNoticeData)
+  | ({ kind: "announcement-alert" } & AnnouncementNoticeData);
+
+export type AnnouncementNoticeData = {
+  announcementId: string;
+  title: string;
+  type: AnnouncementKind;
+  /** Ya terminó o ya apareció. */
+  resolved?: boolean;
+};
 
 /** Lo que llevan los avisos de una encomienda a su destinatario. */
 export type ParcelNoticeData = {
@@ -793,6 +806,61 @@ export type Pet = PetInput & {
   /** ISO UTC; para ordenar. */
   createdAt: string;
 };
+
+/** Tipos de aviso (mismos valores que `announcements.kind`). */
+export type AnnouncementKind = "works" | "service" | "lost_found" | "notice";
+
+/** Cuándo ocurre: un día y, si se sabe, desde y hasta qué hora ("HH:MM", hora del condominio). */
+export type AnnouncementWhen = {
+  /** "AAAA-MM-DD". */
+  eventOn?: string;
+  fromTime?: string;
+  /** Si es menor que `fromTime`, termina al día siguiente. */
+  toTime?: string;
+};
+
+/** Lo que se corrige después de publicarlo. */
+export type AnnouncementEdit = AnnouncementWhen & {
+  title: string;
+  body: string;
+  /** "AAAA-MM-DD": último día en que se muestra como vigente. */
+  visibleUntil: string;
+};
+
+export type AnnouncementInput = AnnouncementEdit & {
+  kind: AnnouncementKind;
+  /** Viviendas que lo reciben; vacío, todo el condominio. */
+  unitIds: string[];
+  /** También como notificación del celular. */
+  push: boolean;
+};
+
+export type AnnouncementPhoto = { id: string; width: number; height: number; sortOrder: number };
+
+/** Un aviso publicado. */
+export type Announcement = AnnouncementInput & {
+  id: string;
+  /** Perfil de quien lo publicó: al vecino se le muestra el perfil, nunca el nombre. */
+  authorRole: ResidentRole;
+  authorId?: string;
+  /** Conserje de turno que lo publicó (solo lo ve la gestión). */
+  conciergeId?: string;
+  photos: AnnouncementPhoto[];
+  document?: { name: string; bytes: number };
+  /** ISO UTC. */
+  publishedAt: string;
+  /** ISO UTC: ya terminó o ya apareció. */
+  resolvedAt?: string;
+  editedAt?: string;
+  /** Si quien mira ya lo abrió. */
+  read: boolean;
+};
+
+/** Viviendas en que alguien lo abrió, de las que lo recibieron. */
+export type AnnouncementReadCount = { read: number; total: number };
+
+/** Quién lo abrió y cuándo (solo el super administrador). */
+export type AnnouncementReader = { name: string; unitLabel: string | null; readAt: string };
 
 /** `pending`: por entregar; `closed`: cerrada sin entregar, con su motivo. */
 export type ParcelStatus = "pending" | "delivered" | "closed";

@@ -302,3 +302,57 @@ export const expectedParcels: Site["demo"]["expectedParcels"] = [
     instruction: "important",
   },
 ];
+
+/** Avisos ficticios: uno de cada tipo, uno solo para algunas casas y uno que ya pasó. */
+export const announcements: Site["demo"]["announcements"] = [
+  {
+    kind: "works",
+    title: "Vienen a medir la luz",
+    body: "El técnico pasa casa por casa. Deja libre el acceso al medidor.",
+    authorRole: "concierge",
+    daysAgo: 0,
+    eventInDays: 0,
+    fromTime: "10:00",
+    toTime: "13:00",
+    visibleDays: 0,
+  },
+  {
+    kind: "lost_found",
+    title: "Encontramos unas llaves",
+    body: "Tienen un llavero rojo. Están en la conserjería.",
+    authorRole: "concierge",
+    daysAgo: 0,
+    visibleDays: 7,
+  },
+  {
+    kind: "notice",
+    title: "Asamblea de copropietarios",
+    body: "En la sala multiuso. Si no puedes asistir, envía un poder a la administración.",
+    authorRole: "admin",
+    daysAgo: 1,
+    eventInDays: 5,
+    fromTime: "19:30",
+    visibleDays: 5,
+  },
+  {
+    kind: "works",
+    title: "Trabajan en las tapas subterráneas",
+    body: "Puede haber ruido frente a tu casa.",
+    authorRole: "concierge",
+    daysAgo: 0,
+    eventInDays: 1,
+    fromTime: "09:00",
+    visibleDays: 1,
+    unitIds: ["casa-1", "casa-2"],
+  },
+  {
+    kind: "service",
+    title: "Corte de agua",
+    body: "La empresa de agua repara una matriz en la calle.",
+    authorRole: "admin",
+    daysAgo: 4,
+    eventInDays: -4,
+    toTime: "18:00",
+    visibleDays: -4,
+  },
+];

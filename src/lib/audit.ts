@@ -22,6 +22,7 @@ import type {
   VisitorKind,
   VisitorParking,
 } from "@/types/content";
+import { announcementKindLabels, isAnnouncementKind } from "@/lib/announcements";
 import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
 
 /**
@@ -31,7 +32,16 @@ import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
  */
 
 export type AuditArea =
-  "residents" | "parking" | "visitors" | "wall" | "pets" | "parcels" | "community" | "concierges" | "settings";
+  | "residents"
+  | "parking"
+  | "visitors"
+  | "wall"
+  | "pets"
+  | "parcels"
+  | "announcements"
+  | "community"
+  | "concierges"
+  | "settings";
 
 /** `slug`: cómo va en la URL (?area=vecinos), en español como las rutas. */
 export const auditAreas: Record<AuditArea, { slug: string; label: string; tables: string[] }> = {
@@ -57,6 +67,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
   },
   pets: { slug: "mascotas", label: "Mascotas", tables: ["pets", "pet_photos"] },
   parcels: { slug: "encomiendas", label: "Encomiendas", tables: ["parcels", "expected_parcels"] },
+  announcements: { slug: "avisos", label: "Avisos", tables: ["announcements", "announcement_photos"] },
   community: {
     slug: "comunidad",
     label: "Comunidad",
@@ -126,6 +137,8 @@ const nouns: Record<string, string> = {
   pet_photos: "una foto de mascota",
   parcels: "la encomienda de",
   expected_parcels: "el anuncio de una encomienda de",
+  announcements: "el aviso",
+  announcement_photos: "una foto de un aviso",
   directory_groups: "un grupo del directorio",
   directory_contacts: "el contacto",
   directory_bank_accounts: "la cuenta bancaria",
@@ -209,6 +222,11 @@ function verbFor(entry: AuditEntry): string {
       if (after.status === "rejected") return "rechazó";
       if (after.status === "inactive") return "dio de baja";
     }
+  }
+  if (entry.table === "announcements" && entry.action === "UPDATE") {
+    if (!before.published_at && after.published_at) return "publicó";
+    if (!before.resolved_at && after.resolved_at) return "cerró";
+    if (before.resolved_at && !after.resolved_at) return "volvió a mostrar";
   }
   if (entry.table === "parcels" && entry.action === "INSERT" && after.close_reason === "refused") return "no recibió";
   if ((entry.table === "visitor_entries" || entry.table === "parcels") && entry.action === "INSERT") return "registró";
@@ -304,6 +322,9 @@ const hidden = new Set([
   "storage_path",
   "visitor_pass_id",
   "photo_path",
+  "document_path",
+  "document_bytes",
+  "announcement_id",
   "photo_thumb_path",
   "photo_width",
   "photo_height",
@@ -414,6 +435,18 @@ const fieldLabels: Record<string, string> = {
   deactivated_at: "Dada de baja el",
   entry_concierge_id: "Conserje del ingreso",
   exit_concierge_id: "Conserje de la salida",
+  event_on: "Día",
+  from_time: "Desde las",
+  to_time: "Hasta las",
+  visible_until: "Se muestra hasta",
+  all_units: "Para todo el condominio",
+  push: "Avisar al celular",
+  resolved_at: "Cerrado",
+  edited_at: "Corregido",
+  author_role: "Perfil del autor",
+  concierge_id: "Conserje",
+  document_name: "Documento",
+  announcement_retention_months: "Plazo de los avisos (meses)",
   concierge_pin_length: "Largo del PIN de los conserjes",
   concierge_shift_times: "Horarios de cambio de turno",
   booth_term: "Nombre del personal de la caseta",
@@ -438,8 +471,8 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   }
   if (typeof value === "object") return JSON.stringify(value);
   const raw = String(value);
-  if (field.endsWith("_concierge_id")) return context.concierges?.get(raw) ?? "Un conserje ya eliminado";
-  if (field === "role" && isRole(raw)) return roleLabels[raw];
+  if (field.endsWith("concierge_id")) return context.concierges?.get(raw) ?? "Un conserje ya eliminado";
+  if ((field === "role" || field === "author_role") && isRole(raw)) return roleLabels[raw];
   if (field === "booth_term" && isBoothTerm(raw)) return boothTermLabels[raw].label;
   if (field === "relation" && raw in relationLabels) return relationLabels[raw as UnitRelation];
   if (field === "relation" && raw in frequentRelationLabels)
@@ -451,6 +484,7 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   if (field === "close_reason" && raw in closeReasonLabels) return closeReasonLabels[raw as ParcelCloseReason];
   if (field === "instruction" && raw in instructionLabels) return instructionLabels[raw as ParcelInstruction].label;
   if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
+  if (table === "announcements" && field === "kind" && isAnnouncementKind(raw)) return announcementKindLabels[raw];
   if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
   if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
   if (field === "schedule" && isPermitSchedule(raw)) return permitScheduleLabels[raw].label;

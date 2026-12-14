@@ -66,6 +66,7 @@ export const config: SiteConfig = {
     maintenance: true,
     pets: true,
     parcels: true,
+    announcements: true,
   },
   features: {
     // * Conserjería entrega una tarjeta a la visita que estaciona; sin ella, la norma "pass-card" no se muestra.
@@ -105,6 +106,7 @@ export const config: SiteConfig = {
     committeeWall: true,
     committeeMaintenance: true,
     committeePets: true,
+    committeeAnnouncements: true,
     // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
     conciergeShift: true,
     conciergeCommitteeManage: true,
@@ -121,6 +123,7 @@ export const config: SiteConfig = {
     maintenance: "Solicitudes",
     pets: "Mascotas",
     parcels: "Encomiendas",
+    announcements: "Avisos",
   },
   parking: {
     spots,
@@ -244,6 +247,16 @@ export const config: SiteConfig = {
     photoQuality: 0.65,
     thumbDimension: 320,
     thumbMaxBytes: 30_000,
+  },
+  // * Avisos: fotos livianas como las del muro y un PDF (ej: la citación a una asamblea).
+  announcements: {
+    maxPhotos: 3,
+    maxPhotoDimension: 1280,
+    maxPhotoBytes: 300_000,
+    photoQuality: 0.7,
+    thumbDimension: 480,
+    thumbMaxBytes: 60_000,
+    maxDocumentBytes: 2_500_000,
   },
   residenceCertificate: {
     template: [

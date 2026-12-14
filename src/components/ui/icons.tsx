@@ -460,6 +460,14 @@ export const PackageIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Megáfono: los avisos de la conserjería y la administración. */
+export const MegaphoneIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="m3 11 18-5v12L3 14v-3z" />
+    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+  </svg>
+);
+
 // * Código QR: el acceso previo de una visita.
 export const QrIcon = (props: IconProps) => (
   <svg {...base} {...props}>

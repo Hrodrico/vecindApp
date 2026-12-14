@@ -45,7 +45,8 @@ async function purgeOrphans(supabase: Admin): Promise<{ orphans: number; error?:
     const { data: files, error } = await supabase.rpc("orphan_photo_files", { p_limit: BATCH });
     if (error) return { orphans, error: `No se pudieron leer los archivos sin registro: ${error.message}` };
     if (!files?.length) break;
-    for (const bucket of ["wall", "maintenance"]) {
+    // * Los buckets que traiga la base: una lista fija aquí dejaba sin borrar los de módulos nuevos.
+    for (const bucket of new Set(files.map((file) => file.bucket_id))) {
       const names = files.filter((file) => file.bucket_id === bucket).map((file) => file.name);
       if (!names.length) continue;
       const { error: removeError } = await supabase.storage.from(bucket).remove(names);

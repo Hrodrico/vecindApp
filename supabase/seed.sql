@@ -247,6 +247,27 @@ from (values
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code
 join public.people p on p.community_id = 'santa-herminia-iv' and p.email = m.email;
 
+insert into public.announcements (community_id, kind, title, body, event_on, from_time, to_time, visible_until, all_units, published_at, author_id, author_role)
+select 'santa-herminia-iv', m.kind, m.title, m.body, t.today + m.event_in_days, m.from_time, m.to_time, t.today + m.visible_days, m.all_units, now() - make_interval(days => m.days_ago, mins => 30), a.id, a.role
+from (values
+  ('works', 'Vienen a medir la luz', 'El técnico pasa casa por casa. Deja libre el acceso al medidor.', 'concierge', 0, 0, '10:00'::time, '13:00'::time, 0, true),
+  ('lost_found', 'Encontramos unas llaves', 'Tienen un llavero rojo. Están en la conserjería.', 'concierge', 0, null::integer, null::time, null::time, 7, true),
+  ('notice', 'Asamblea de copropietarios', 'En la sala multiuso. Si no puedes asistir, envía un poder a la administración.', 'admin', 1, 5, '19:30'::time, null::time, 5, true),
+  ('works', 'Trabajan en las tapas subterráneas', 'Puede haber ruido frente a tu casa.', 'concierge', 0, 1, '09:00'::time, null::time, 1, false),
+  ('service', 'Corte de agua', 'La empresa de agua repara una matriz en la calle.', 'admin', 4, -4, null::time, '18:00'::time, -4, true)
+) as m (kind, title, body, author_role, days_ago, event_in_days, from_time, to_time, visible_days, all_units)
+cross join (select (now() at time zone 'America/Santiago')::date as today) t
+cross join lateral (select id, role from public.people where community_id = 'santa-herminia-iv' and role::text = m.author_role order by email limit 1) a;
+
+insert into public.announcement_units (announcement_id, unit_id)
+select a.id, u.id
+from (values
+  ('Trabajan en las tapas subterráneas', 'casa-1'),
+  ('Trabajan en las tapas subterráneas', 'casa-2')
+) as m (title, unit_code)
+join public.announcements a on a.community_id = 'santa-herminia-iv' and a.title = m.title
+join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code;
+
 insert into public.parking_spots (community_id, id, label, accessible, sort_order) values
   ('santa-herminia-iv', '1', 'Estacionamiento 1', true, 0),
   ('santa-herminia-iv', '2', 'Estacionamiento 2', true, 1),

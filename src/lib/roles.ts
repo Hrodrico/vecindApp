@@ -4,6 +4,9 @@ import type { FeatureKey } from "@/types/site";
 /** Acciones que dependen del perfil. Al sumar módulos (muro, eventos) se agregan aquí. */
 export type Permission =
   | "admin:open"
+  | "announcements:manage"
+  | "announcements:publish"
+  | "announcements:readers"
   | "audit:view"
   | "cloud:view"
   | "committee:manage"
@@ -46,6 +49,11 @@ export const roleLabels: Record<ResidentRole, string> = {
 const grants: Record<Permission, ResidentRole[]> = {
   // * Entrar a Administración: cada perfil ve ahí solo lo suyo.
   "admin:open": ["admin"],
+  // * Avisos: publicarlos (el canal de la caseta y la administración con la comunidad), corregir o borrar los de
+  // * cualquiera, y ver qué vecinos leyeron cada uno (los demás ven solo el número de viviendas).
+  "announcements:publish": ["concierge", "admin"],
+  "announcements:manage": ["admin"],
+  "announcements:readers": [],
   // * Quiénes son los responsables del comité y qué pueden hacer.
   "committee:manage": ["admin"],
   // * Módulos contratados por el condominio: quien mantiene la app.
@@ -106,6 +114,7 @@ export const committeeFeatures = [
   "committeeWall",
   "committeeMaintenance",
   "committeePets",
+  "committeeAnnouncements",
   "communityCommitteeEdits",
   "committeeVehicles",
   "conciergeCommitteeManage",
@@ -125,6 +134,7 @@ const committeePermissions: Partial<Record<Permission, readonly CommitteeFeature
   "maintenance:manage": ["committeeMaintenance"],
   "pets:view-all": ["committeePets"],
   "pets:report-any": ["committeePets"],
+  "announcements:publish": ["committeeAnnouncements"],
 };
 
 /** Quien actúa: su perfil y, si es del comité, lo que la administración le habilitó. */

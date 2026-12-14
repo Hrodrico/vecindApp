@@ -9,6 +9,7 @@ import {
 import { formatRange, localDate } from "@/lib/datetime";
 import {
   ADMIN_HREF,
+  announcementHref,
   CONCIERGES_HREF,
   FREQUENT_REVIEW_HREF,
   FREQUENT_VISITORS_HREF,
@@ -48,6 +49,7 @@ export function notificationContext(actor: Actor, now: Date): NotificationContex
       wallPost: wallPostHref,
       pet: petHref,
       parcel: parcelHref,
+      announcement: announcementHref,
       frequentReview: FREQUENT_REVIEW_HREF,
       frequentVisitors: FREQUENT_VISITORS_HREF,
       visitors: moduleHrefs.visitors,

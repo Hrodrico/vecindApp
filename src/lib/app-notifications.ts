@@ -1,3 +1,4 @@
+import { announcementKindLabels, resolvedLabel } from "@/lib/announcements";
 import { statusLabels } from "@/lib/maintenance";
 import { closeReasonLabels, packagesLabel } from "@/lib/parcels";
 import { petSpeciesLabels } from "@/lib/pets";
@@ -29,6 +30,7 @@ export type NotificationContext = {
     wallPost: (postId: string) => string;
     pet: (petId: string) => string;
     parcel: (parcelId: string) => string;
+    announcement: (announcementId: string) => string;
     frequentReview: string;
     frequentVisitors: string;
     visitors: string;
@@ -293,6 +295,20 @@ export function notificationView(notification: NotificationData, context: Notifi
           "Sigue en la conserjería",
         ),
         href: hrefs.parcel(notification.parcelId),
+      };
+    case "announcement":
+    case "announcement-alert":
+      return {
+        title: notification.title,
+        body: join(
+          announcementKindLabels[notification.type],
+          notification.resolved && resolvedLabel(notification.type),
+        ),
+        // * Lo perdido que ya apareció deja de verse para los vecinos (puede tener datos de alguien).
+        href:
+          notification.resolved && notification.type === "lost_found"
+            ? null
+            : hrefs.announcement(notification.announcementId),
       };
   }
 }

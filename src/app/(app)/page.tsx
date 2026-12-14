@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import {
+  getAnnouncements,
   getPendingMaintenance,
   getBoothTerm,
   getBusySlots,
@@ -20,6 +21,7 @@ import {
   getVisitorPasses,
   getWorkPermits,
 } from "@/lib/data";
+import { HOME_ANNOUNCEMENTS, homeOrder, isCurrent } from "@/lib/announcements";
 import { awaitsReview } from "@/lib/frequent-visitors";
 import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
@@ -30,14 +32,23 @@ import { can } from "@/lib/roles";
 import { passAwaited } from "@/lib/visitor-passes";
 import { roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
+import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
-import { BadgeIcon, ChevronRightIcon, PackageIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
+import {
+  BadgeIcon,
+  ChevronRightIcon,
+  MegaphoneIcon,
+  PackageIcon,
+  ParkingIcon,
+  WrenchIcon,
+} from "@/components/ui/icons";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { Alert } from "@/components/ui/Alert";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { LostPetNotice } from "@/components/pets/LostPetNotice";
 import { DISMISSED_LOST_PETS_COOKIE } from "@/lib/pets";
+import { announcementItem, announcementViewer } from "./avisos/view";
 import { dismissLostPetAction } from "./mascotas/actions";
 import { lostPetItem } from "./mascotas/view";
 import { parcelViewer, pendingSummary } from "./encomiendas/view";
@@ -126,6 +137,11 @@ async function HomeContent() {
     modules.parcels && handlesParcels
       ? parcelInstructions(await getExpectedParcels({}), localDate(now, site.timeZone)).length
       : 0;
+  // * Avisos vigentes. La caseta, que es quien los publica, ve solo el acceso con cuántos hay.
+  const announcementsViewer = announcementViewer(session, now);
+  const announcements = modules.announcements
+    ? (await getAnnouncements(announcementsViewer)).filter((item) => isCurrent(item, today))
+    : [];
   const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
   const events = modules.wall
     ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
@@ -194,6 +210,17 @@ async function HomeContent() {
     />
   );
 
+  const announcementsCard = booth && modules.announcements && (
+    <AccessCard
+      key="announcements"
+      href={moduleHrefs.announcements}
+      icon={<MegaphoneIcon />}
+      title={site.labels.announcements}
+      detail={`${announcements.length === 1 ? "1 vigente" : `${announcements.length} vigentes`} · Publicar un aviso`}
+      tone="default"
+    />
+  );
+
   return (
     <>
       <header>
@@ -207,6 +234,37 @@ async function HomeContent() {
           <span className="font-semibold">Tu cuenta tiene acceso limitado.</span> Puedes usar lo de tu vivienda, pero no
           comentar, reaccionar ni gestionar. Para más información, escribe a la administración del sistema.
         </Alert>
+      )}
+
+      {!booth && announcements.length > 0 && (
+        <section aria-labelledby="avisos" className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="avisos" className="font-semibold">
+              {site.labels.announcements}
+            </h2>
+            <Link
+              href={moduleHrefs.announcements}
+              className="-my-2 flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            >
+              {announcements.length > HOME_ANNOUNCEMENTS ? `Ver los ${announcements.length}` : "Ver todos"}
+              <span className="sr-only"> los avisos</span>
+              <ChevronRightIcon aria-hidden className="h-4 w-4" />
+            </Link>
+          </div>
+          <ul className="space-y-3">
+            {homeOrder(announcements)
+              .slice(0, HOME_ANNOUNCEMENTS)
+              .map((item) => (
+                <li key={item.id}>
+                  <AnnouncementCard
+                    headingLevel={3}
+                    // * Sin el detalle: en el inicio basta con saber qué pasa y cuándo.
+                    item={{ ...announcementItem(item, { viewer: announcementsViewer, now, term }), excerpt: undefined }}
+                  />
+                </li>
+              ))}
+          </ul>
+        </section>
       )}
 
       {events.map((event) => (
@@ -230,7 +288,7 @@ async function HomeContent() {
        * * queda sola en su fila (la última, si son impares; ej: el vecino solo ve Estacionamientos) usa ambas.
        */}
       <div className="grid gap-4 lg:grid-cols-2">
-        {booth ? [visitorsCard, parcelsCard, parkingCard] : [parkingCard, visitorsCard, parcelsCard]}
+        {booth ? [visitorsCard, parcelsCard, announcementsCard, parkingCard] : [parkingCard, visitorsCard, parcelsCard]}
 
         {(maintenance.urgent > 0 || maintenance.overdue > 0) && (
           <AccessCard

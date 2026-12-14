@@ -1,3 +1,4 @@
+import type { AnnouncementViewer } from "@/lib/announcements";
 import type { PlanKey } from "@/lib/features";
 import type { PushDevice } from "@/lib/push";
 import type { ParcelSettings, ParcelViewer } from "@/lib/parcels";
@@ -52,6 +53,11 @@ import type {
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import type {
+  Announcement,
+  AnnouncementEdit,
+  AnnouncementInput,
+  AnnouncementReadCount,
+  AnnouncementReader,
   CloudUsage,
   Concierge,
   ConciergeInput,
@@ -470,6 +476,38 @@ export type DataStore = {
   /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
   getPetNotifications(personId: string): Promise<boolean>;
   setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
+  /**
+   * * Avisos de la conserjería y la administración. Con Supabase, RLS decide cuáles ve cada persona y las funciones
+   * * quién los escribe; en el modo demo, `viewer` y las Server Actions.
+   */
+  /** Los publicados que ve `viewer`, del más nuevo al más antiguo (como máximo 200). */
+  getAnnouncements(viewer: AnnouncementViewer): Promise<Announcement[]>;
+  /** Un aviso publicado, o null si no existe o no le llega. */
+  getAnnouncement(id: string, viewer: AnnouncementViewer): Promise<Announcement | null>;
+  /** Quién lo escribió, también si es un borrador; null si no existe. */
+  getAnnouncementAuthorId(id: string): Promise<string | null>;
+  /** Crea un borrador: lo ve solo su autor hasta `publishAnnouncement()`. */
+  createAnnouncement(
+    input: AnnouncementInput,
+    author: Pick<Resident, "id" | "role">,
+  ): Promise<ChangeResult & { id?: string }>;
+  addAnnouncementPhoto(id: string, photo: NewPhoto): Promise<ChangeResult>;
+  setAnnouncementDocument(id: string, document: { name: string; bytes: Uint8Array }): Promise<ChangeResult>;
+  /** Lo publica y avisa en la campana (y al celular, con `push`) a quienes les llega. */
+  publishAnnouncement(id: string): Promise<ChangeResult>;
+  updateAnnouncement(id: string, input: AnnouncementEdit): Promise<ChangeResult>;
+  /** Ya terminó o ya apareció; con `false`, vuelve a estar vigente. */
+  resolveAnnouncement(id: string, resolved: boolean): Promise<ChangeResult>;
+  /** Borra el aviso (o el borrador) con sus archivos y sus notificaciones. */
+  deleteAnnouncement(id: string): Promise<ChangeResult>;
+  getAnnouncementPhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
+  getAnnouncementDocument(id: string): Promise<{ bytes: Uint8Array; name: string } | null>;
+  /** Queda como leído por la persona, también en la campana. */
+  markAnnouncementRead(id: string, personId: string): Promise<void>;
+  /** Viviendas que lo leyeron, por aviso (solo quien publica). */
+  getAnnouncementReadCounts(ids: string[]): Promise<Record<string, AnnouncementReadCount>>;
+  /** Quiénes lo leyeron (solo el super administrador). */
+  getAnnouncementReaders(id: string): Promise<AnnouncementReader[]>;
   /**
    * * Encomiendas. Las escriben solo las funciones de la base, que también avisan a quien corresponde; en el modo
    * * demo, cada método repite lo que hacen. Los permisos los revisan las Server Actions y otra vez la base.
