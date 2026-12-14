@@ -104,7 +104,7 @@ export async function createVisitorPassAction(
  * notificación en la app la crea la base.
  */
 async function emailAdministration({ resident, unit }: Session, pass: VisitorPassInput & { company: string }) {
-  if (can(resident.role, "residents:manage") || !(await getEnabledFeatures()).emailNotices) return;
+  if (can(resident, "residents:manage") || !(await getEnabledFeatures()).emailNotices) return;
   const [to, term] = await Promise.all([getAdministrationEmails(), getBoothTerm()]);
   if (!to.length) return;
   const content = contractorAuthorizedEmail({
@@ -137,7 +137,7 @@ export async function cancelVisitorPassAction(_prev: ActionResult, formData: For
 /** La caseta busca una autorización de hoy por el QR, el documento o la patente de quien llega. */
 export async function findVisitorPassAction(query: PassQuery): Promise<PassLookup> {
   const session = await passSession();
-  if (!session || !can(session.resident.role, "visitors:manage")) return null;
+  if (!session || !can(session.resident, "visitors:manage")) return null;
   const now = new Date();
   const today = localDate(now, site.timeZone);
   const ready = async (pass: Parameters<typeof expectedPass>[0]): Promise<PassLookup> => {

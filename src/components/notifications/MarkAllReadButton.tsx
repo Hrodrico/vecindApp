@@ -10,7 +10,8 @@ import { Tooltip } from "@/components/ui/Tooltip";
 export function MarkAllReadButton({ action }: { action: ResultAction }) {
   return (
     <ActionForm action={action}>
-      <Tooltip label="Marcar todas como leídas">
+      {/* * A la izquierda, en el espacio libre de su fila: abajo taparía la primera notificación. */}
+      <Tooltip label="Marcar todas como leídas" side="left">
         <button
           type="submit"
           aria-label="Marcar todas como leídas"

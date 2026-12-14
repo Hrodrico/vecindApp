@@ -89,7 +89,7 @@ async function VisitorsContent() {
     return (
       <Alert severity="info" role="status">
         El registro de visitas está desactivado por la administración.
-        {can(resident.role, "modules:manage") && (
+        {can(resident, "modules:manage") && (
           <>
             {" "}
             <Link href={ADMIN_HREF} className="font-semibold text-primary underline">
@@ -101,7 +101,7 @@ async function VisitorsContent() {
     );
   }
 
-  if (can(resident.role, "visitors:manage"))
+  if (can(resident, "visitors:manage"))
     return (
       <StaffView now={now} authorizes={features.visitorsPass && Boolean(unit) && isUnitHolder(resident.relation)} />
     );
@@ -244,6 +244,7 @@ async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }
           unitVisitorsAction={findUnitVisitorsAction}
           passes={features.visitorsPass ? { expected, findAction: findVisitorPassAction } : undefined}
           phone={site.visitors.phone}
+          intercom={features.intercom}
           frequentVisitors={frequent.map((visitor) => ({
             unitId: visitor.unitId,
             status: visitor.status,

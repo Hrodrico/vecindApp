@@ -4,7 +4,6 @@ import { refresh, revalidatePath } from "next/cache";
 import {
   createConcierge,
   getConcierges,
-  getEnabledFeatures,
   resetConciergePin,
   reviewConcierge,
   setConciergeActive,
@@ -44,8 +43,8 @@ const forbidden = () => failure("No tienes permiso para gestionar a los conserje
 const gone = () => failure("Ese conserje ya no existe. Recarga la página.");
 
 async function allowed(): Promise<boolean> {
-  const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
-  return canManageConcierges(resident.role, features);
+  const { resident } = await getSession();
+  return canManageConcierges(resident);
 }
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");
@@ -114,7 +113,7 @@ export async function resetConciergePinAction(_prev: ActionResult, formData: For
 /** Largo del PIN y horarios de cambio de turno: solo la administración y el super administrador. */
 export async function setConciergeSettingsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const { resident } = await getSession();
-  if (!can(resident.role, CONCIERGE_SETTINGS_PERMISSION))
+  if (!can(resident, CONCIERGE_SETTINGS_PERMISSION))
     return { status: "error", message: "Solo la administración cambia la configuración del turno." };
   const pinLength = Number(field(formData, "pinLength"));
   if (!isPinLength(pinLength)) return { status: "error", message: "Elige un largo de PIN de la lista." };
@@ -127,7 +126,7 @@ export async function setConciergeSettingsAction(_prev: ActionResult, formData: 
 /** Cómo llama el condominio al personal de la caseta: solo la administración y el super administrador. */
 export async function setBoothTermAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const { resident } = await getSession();
-  if (!can(resident.role, CONCIERGE_SETTINGS_PERMISSION))
+  if (!can(resident, CONCIERGE_SETTINGS_PERMISSION))
     return { status: "error", message: "Solo la administración cambia cómo se llama al personal de la caseta." };
   const term = field(formData, "term");
   if (!isBoothTerm(term)) return { status: "error", message: "Elige conserje o guardia." };

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getEnabledFeatures, getUnitShortNames, getUnits, getVehicles } from "@/lib/data";
+import { getUnitShortNames, getUnits, getVehicles } from "@/lib/data";
 import { canManagePlates, plateUnits } from "@/lib/residents";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -34,8 +34,8 @@ export default function PlatesPage() {
 }
 
 async function PlatesContent() {
-  const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
-  if (!canManagePlates(resident.role, features)) notFound();
+  const { resident } = await getSession();
+  if (!canManagePlates(resident)) notFound();
   const [units, names, vehicles] = await Promise.all([getUnits(), getUnitShortNames(), getVehicles()]);
 
   return (

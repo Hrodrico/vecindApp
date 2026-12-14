@@ -25,6 +25,8 @@ import type { Option, ParcelItem, ParcelPersonOption } from "./types";
 export type ParcelStaffActions = {
   units: Option[];
   people: ParcelPersonOption[];
+  /** El condominio usa citófono para avisar a quien no tiene celular. */
+  intercom?: boolean;
   /** Recibe `id` y `pickup`. */
   deliver: ResultAction;
   /** Recibe `id`, `unitId`, `recipient` y `recipientName`. */
@@ -70,7 +72,15 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
       actions.push({
         id: "correct",
         label: "Corregir casa o destinatario",
-        panel: <CorrectForm item={item} units={staff.units} people={staff.people} action={staff.correct} />,
+        panel: (
+          <CorrectForm
+            item={item}
+            units={staff.units}
+            people={staff.people}
+            intercom={staff.intercom}
+            action={staff.correct}
+          />
+        ),
       });
     actions.push({
       id: "close",
@@ -174,13 +184,19 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
               {item.notMine ? "Corregir destinatario" : "Entregar"}
             </button>
             {!item.notMine && item.staff && (
-              <ContactButtons contacts={item.staff.contacts} photoSrc={item.photo?.src} />
+              <ContactButtons contacts={item.staff.contacts} photoSrc={item.photo?.src} intercom={staff.intercom} />
             )}
           </div>
           <div id={panelId} hidden={!staffPanel} className="rounded-2xl bg-surface p-4">
             {staffPanel === "deliver" && <DeliverForm item={item} action={staff.deliver} />}
             {staffPanel === "correct" && (
-              <CorrectForm item={item} units={staff.units} people={staff.people} action={staff.correct} />
+              <CorrectForm
+                item={item}
+                units={staff.units}
+                people={staff.people}
+                intercom={staff.intercom}
+                action={staff.correct}
+              />
             )}
           </div>
         </>

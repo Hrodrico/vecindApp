@@ -2,11 +2,11 @@ import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { site } from "@/lib/site";
 import {
   getBoothTerm,
   getConcierges,
   getConciergeSettings,
+  getContractedToggles,
   getEnabledFeatures,
   getUnidentifiedConciergeActions,
 } from "@/lib/data";
@@ -65,8 +65,13 @@ export default function ConciergesPage() {
 }
 
 async function ConciergesContent() {
-  const [{ resident }, features, now] = await Promise.all([getSession(), getEnabledFeatures(), getNow()]);
-  if (!site.features.conciergeShift || !canManageConcierges(resident.role, features)) notFound();
+  const [{ resident }, features, contracted, now] = await Promise.all([
+    getSession(),
+    getEnabledFeatures(),
+    getContractedToggles(),
+    getNow(),
+  ]);
+  if (!contracted.features.conciergeShift || !canManageConcierges(resident)) notFound();
   const [concierges, settings, unidentified, term] = await Promise.all([
     getConcierges(),
     getConciergeSettings(),
@@ -141,7 +146,7 @@ async function ConciergesContent() {
         />
       </AddDisclosure>
 
-      {can(resident.role, CONCIERGE_SETTINGS_PERMISSION) && (
+      {can(resident, CONCIERGE_SETTINGS_PERMISSION) && (
         <section aria-labelledby="nombre-caseta" className="space-y-4">
           <h2 id="nombre-caseta" className="text-lg font-semibold">
             Nombre del personal
@@ -154,7 +159,7 @@ async function ConciergesContent() {
         </section>
       )}
 
-      {can(resident.role, CONCIERGE_SETTINGS_PERMISSION) && (
+      {can(resident, CONCIERGE_SETTINGS_PERMISSION) && (
         <section aria-labelledby="configuracion-turno" className="space-y-4">
           <h2 id="configuracion-turno" className="text-lg font-semibold">
             Configuración del turno

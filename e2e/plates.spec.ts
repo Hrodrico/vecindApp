@@ -7,7 +7,7 @@ import { config, demo, notification } from "./site";
  * * patente (corren en paralelo contra el mismo almacenamiento).
  * ! El interruptor solo se enciende (nunca se apaga aquí): apagarlo rompería al otro proyecto.
  */
-const SWITCH = "El comité edita patentes";
+const SWITCH = "Editar patentes";
 
 test("el comité agrega y quita patentes cuando la administración lo habilita", async ({ page }, testInfo) => {
   test.skip(!config.features.committeeVehicles, "El condominio no tiene esta sección contratada.");
@@ -16,14 +16,8 @@ test("el comité agrega y quita patentes cuando la administración lo habilita",
   const plate = index === 0 ? "PTMV10" : "PTES10";
   const dashed = `${plate.slice(0, 4)}-${plate.slice(4)}`;
 
-  // * El comité no ve el interruptor: se lo da la administración, junto a Vecinos.
-  await actAs(page, { role: "committee" });
-  await page.goto("/administracion");
-  await expect(page.getByRole("heading", { name: "Módulos" })).toBeVisible();
-  await expect(page.getByRole("switch", { name: SWITCH })).toHaveCount(0);
-
   await actAs(page, { role: "admin" });
-  await page.goto("/administracion");
+  await page.goto("/administracion/comite");
   const toggle = page.getByRole("switch", { name: SWITCH });
   if ((await toggle.getAttribute("aria-checked")) === "false") await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");

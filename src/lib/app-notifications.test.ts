@@ -27,7 +27,7 @@ const context: NotificationContext = {
     parking: "/estacionamientos",
     parkingOccupancy: "/estacionamientos/ocupacion",
     profile: "/perfil",
-    cloud: "/administracion#espacio",
+    cloud: "/administracion#almacenamiento",
     concierges: "/administracion/conserjes",
     contactChange: null,
   },

@@ -59,14 +59,14 @@ export default function NeighborUnitPage({ params }: PageProps<"/administracion/
 
 async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[id]">, "params">) {
   const [{ id }, { resident }] = await Promise.all([params, getSession()]);
-  if (!can(resident.role, "residents:manage")) notFound();
+  if (!can(resident, "residents:manage")) notFound();
   const [units, people, vehicles, secureLogins, blocked] = await Promise.all([
     getUnits(),
     getPeople(),
     getVehicles(),
     getSecureLogins(),
     // * Solo el super administrador sabe quién está bloqueado (al resto le llega vacío).
-    can(resident.role, "people:block") ? getBlockedPeople() : Promise.resolve<string[]>([]),
+    can(resident, "people:block") ? getBlockedPeople() : Promise.resolve<string[]>([]),
   ]);
   const unit = units.find((u) => u.id === id);
   if (!unit) notFound();

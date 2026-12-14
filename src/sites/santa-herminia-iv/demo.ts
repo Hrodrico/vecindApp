@@ -28,6 +28,8 @@ const neighbors: Resident[] = units.map((unit, i) => ({
   unitId: unit.id,
   role: neighborRoles[i + 1] ?? "resident",
   relation: isRented(i + 1) ? "tenant" : "owner",
+  // * El del comité es responsable: la administración puede quitarlo en Administración → Comité.
+  ...(neighborRoles[i + 1] === "committee" && { committeeResponsible: true }),
 }));
 
 /**

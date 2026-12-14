@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { REQUIRED_MESSAGE, requiredText } from "@/lib/form-schemas";
 import { normalizeSearch, searchWords } from "@/lib/search";
-import type { Pet, PetInput, PetPhoto, PetSex, PetSize, PetSpecies, ResidentRole, UnitRelation } from "@/types/content";
-import { can } from "@/lib/roles";
+import type { Pet, PetInput, PetPhoto, PetSex, PetSize, PetSpecies, UnitRelation } from "@/types/content";
+import { can, type Actor } from "@/lib/roles";
 import { isUnitHolder } from "@/lib/residents";
 
 /**
@@ -285,7 +285,7 @@ export function parseLostNote(value: string): { ok: true; note?: string } | { ok
 }
 
 /** Quien mira una mascota: su perfil y sus viviendas (con su relación en cada una). */
-export type PetViewer = { role: ResidentRole; units: { id: string; relation?: UnitRelation }[] };
+export type PetViewer = Actor & { units: { id: string; relation?: UnitRelation }[] };
 
 export type PetAccess = {
   /** Ver la ficha: su vivienda, el personal y el comité o, si está perdida, todo el condominio. */
@@ -299,10 +299,9 @@ export type PetAccess = {
 /** Lo mismo que deciden las políticas de `pets` en la base. */
 export function petAccess(viewer: PetViewer, pet: Pick<Pet, "unitId" | "active" | "lostAt">): PetAccess {
   const membership = viewer.units.find((unit) => unit.id === pet.unitId);
-  const manage = can(viewer.role, "pets:manage-any") || (Boolean(membership) && canManageOwnPets(membership?.relation));
-  const report = pet.active && (manage || can(viewer.role, "pets:report-any"));
-  const view =
-    Boolean(membership) || can(viewer.role, "pets:view-all") || (pet.active && Boolean(pet.lostAt)) || manage;
+  const manage = can(viewer, "pets:manage-any") || (Boolean(membership) && canManageOwnPets(membership?.relation));
+  const report = pet.active && (manage || can(viewer, "pets:report-any"));
+  const view = Boolean(membership) || can(viewer, "pets:view-all") || (pet.active && Boolean(pet.lostAt)) || manage;
   return { view, manage, report };
 }
 

@@ -40,7 +40,7 @@ export default function WallTagsPage() {
 
 async function TagsContent() {
   const [{ resident }, modules] = await Promise.all([getSession(), getVisibleModules()]);
-  if (!modules.wall || !can(resident.role, "wall:publish")) notFound();
+  if (!modules.wall || !can(resident, "wall:publish")) notFound();
   const [tags, usage] = await Promise.all([getWallTags(), getWallTagUsage()]);
 
   return (

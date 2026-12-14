@@ -75,7 +75,7 @@ async function staffSession(): Promise<
 > {
   const session = await parcelSession();
   if (!session) return { denied: off };
-  return can(session.resident.role, "parcels:manage") ? { session } : { denied: forbidden };
+  return can(session.resident, "parcels:manage") ? { session } : { denied: forbidden };
 }
 
 function changed() {
@@ -350,7 +350,7 @@ export async function refuseParcelAction(_prev: ActionResult, formData: FormData
 export async function setParcelSettingsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await parcelSession();
   if (!session) return off;
-  if (!can(session.resident.role, "parcels:settings")) return error("Solo la administración cambia estos avisos.");
+  if (!can(session.resident, "parcels:settings")) return error("Solo la administración cambia estos avisos.");
   const parsed = parseParcelSettings(field(formData, "reminderDays"), field(formData, "adminAlertDays"));
   if (!parsed.ok) return error(parsed.message);
   const result = await setParcelSettings(parsed.settings);

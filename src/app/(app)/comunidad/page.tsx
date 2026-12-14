@@ -52,7 +52,7 @@ async function CommunityContent() {
     );
   }
 
-  const canEdit = directoryAccess(resident.role, features) !== null;
+  const canEdit = directoryAccess(resident) !== null;
 
   return (
     <>

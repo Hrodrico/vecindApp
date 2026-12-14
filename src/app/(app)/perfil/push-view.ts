@@ -20,7 +20,7 @@ export async function pushDeviceProps(): Promise<PushDeviceProps | null> {
   // * Lo que recibe cada perfil: la vivienda, lo suyo; la conserjería y la administración, las encomiendas por revisar.
   const occasions = [
     modules.parcels && unit && "llega una encomienda para ti",
-    modules.parcels && !unit && can(resident.role, "parcels:manage") && "hay que revisar una encomienda",
+    modules.parcels && !unit && can(resident, "parcels:manage") && "hay que revisar una encomienda",
     features.visitorsFrequent && unit && "llega una visita frecuente",
     modules.pets && "se pierde una mascota",
   ].filter((occasion) => typeof occasion === "string");

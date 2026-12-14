@@ -34,7 +34,7 @@ function renderForm(busy: BusySlot[] = []) {
 describe("WorkPermitForm", () => {
   it("envía la obra, los días, el horario, la patente y el estacionamiento", async () => {
     const action = renderForm();
-    await userEvent.click(screen.getByRole("checkbox", { name: /ya me autorizó la obra/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Declaro que la administración/ }));
     await userEvent.type(screen.getByLabelText("En qué consiste la obra"), "Cambio de piso");
     await userEvent.selectOptions(screen.getByLabelText("Primer día"), "2026-12-03");
     await userEvent.selectOptions(screen.getByLabelText("Último día"), "2026-12-10");

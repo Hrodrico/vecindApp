@@ -20,8 +20,11 @@ describe("ContactButtons", () => {
     expect(screen.getByRole("button", { name: "Enviar con foto" })).toBeVisible();
   });
 
-  it("sin celular, dice que avise por citófono", () => {
-    render(<ContactButtons contacts={[{ name: "Ana Soto", message: "Hola Ana" }]} photoSrc="/foto" />);
+  it("sin celular, dice qué hacer según si el condominio usa citófono", () => {
+    const contacts = [{ name: "Ana Soto", message: "Hola Ana" }];
+    const { rerender } = render(<ContactButtons contacts={contacts} photoSrc="/foto" />);
+    expect(screen.getByText("Sin celular: pide a la administración que lo agregue.")).toBeVisible();
+    rerender(<ContactButtons contacts={contacts} photoSrc="/foto" intercom />);
     expect(screen.getByText("Sin celular: avísale por citófono.")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });

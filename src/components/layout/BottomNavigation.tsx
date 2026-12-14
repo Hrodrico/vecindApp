@@ -14,7 +14,22 @@ type Props = {
 };
 
 const tabClass =
-  "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight font-medium transition active:bg-accent/15";
+  "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight transition active:bg-accent/15";
+const tabStateClass = (active: boolean) => (active ? "font-bold text-primary" : "font-medium text-foreground/70");
+
+/** Ícono de una pestaña; en la actual, sobre una pastilla del mismo tono que la barra lateral: el color solo no se nota. */
+function TabIcon({ icon: Icon, active }: { icon: typeof MoreHorizontalIcon; active: boolean }) {
+  return (
+    <span
+      data-active={active}
+      className={`flex h-7 w-14 max-w-full shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none ${
+        active ? "bg-primary/15" : ""
+      }`}
+    >
+      <Icon className="h-6 w-6 shrink-0" />
+    </span>
+  );
+}
 
 /**
  * Barra inferior del celular, al alcance del pulgar: las secciones más usadas (sin el inicio, que es el
@@ -58,8 +73,8 @@ export function BottomNavigation({ items }: Props) {
                   href={item.href}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
-                  className={`-mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 text-base font-medium transition active:bg-accent/15 ${
-                    active ? "text-primary" : ""
+                  className={`-mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 text-base transition active:bg-accent/15 ${
+                    active ? "bg-primary/15 font-bold text-primary" : "font-medium"
                   }`}
                 >
                   <Icon className="h-5 w-5 shrink-0" />
@@ -73,7 +88,6 @@ export function BottomNavigation({ items }: Props) {
       <ul className="flex">
         {tabs.map((item) => {
           const active = isActiveHref(item.href, pathname);
-          const Icon = navIcons[item.icon];
           return (
             <li key={item.href} className="@container min-w-0 flex-1">
               <Link
@@ -82,9 +96,9 @@ export function BottomNavigation({ items }: Props) {
                 aria-current={active ? "page" : undefined}
                 // * El nombre accesible es siempre el completo, aunque se vea el corto.
                 aria-label={item.shortLabel ? item.label : undefined}
-                className={`${tabClass} ${active ? "text-primary" : "text-foreground/70"}`}
+                className={`${tabClass} ${tabStateClass(active)}`}
               >
-                <Icon className="h-6 w-6 shrink-0" />
+                <TabIcon icon={navIcons[item.icon]} active={active} />
                 {item.shortLabel ? (
                   // * Según el ancho real de la pestaña: el completo si cabe en una línea (tablet), si no el corto.
                   <>
@@ -110,9 +124,9 @@ export function BottomNavigation({ items }: Props) {
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
               aria-controls="more-navigation"
-              className={`${tabClass} ${moreActive || open ? "text-primary" : "text-foreground/70"}`}
+              className={`${tabClass} ${tabStateClass(moreActive || open)}`}
             >
-              <MoreHorizontalIcon className="h-6 w-6 shrink-0" />
+              <TabIcon icon={MoreHorizontalIcon} active={moreActive || open} />
               <span>Más</span>
             </button>
           </li>

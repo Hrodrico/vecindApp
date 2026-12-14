@@ -106,6 +106,8 @@ type Props = {
   findAction: (query: { plate?: string; rut?: string; foreignId?: string }) => Promise<KnownVisitor | null>;
   /** Teléfono de la visita: no se pregunta, opcional u obligatorio (`config.visitors.phone`). */
   phone?: VisitorPhoneMode;
+  /** El condominio usa citófono para llamar a quien no tiene celular. */
+  intercom?: boolean;
   /** Libro de visitas frecuentes (solo las aprobadas): avisa si quien llega entra sin anunciarse. */
   frequentVisitors?: FrequentEntryOption[];
   /** Acceso previo (sección encendida): las esperadas hoy y cómo buscar una que se autorizó recién. */
@@ -156,6 +158,7 @@ export function VisitorEntryForm({
   action,
   findAction,
   phone = "optional",
+  intercom,
   frequentVisitors = [],
   passes,
   unitVisitorsAction,
@@ -471,7 +474,7 @@ export function VisitorEntryForm({
           {/* * Una visita frecuente de esta casa entra sin llamar: su aviso, abajo, basta. */}
           <div aria-live="polite" className="space-y-2 empty:hidden">
             {passError && <Alert severity="warning">{passError}</Alert>}
-            {pass && !frequentHere && <PassNotice pass={pass} mismatch={mismatch} />}
+            {pass && !frequentHere && <PassNotice pass={pass} mismatch={mismatch} intercom={intercom} />}
           </div>
         </div>
       )}

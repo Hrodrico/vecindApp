@@ -26,9 +26,6 @@ test("la administración cambia un plazo de conservación", async ({ page }, tes
 
 test("el comité no ve los plazos de conservación", async ({ page }) => {
   await actAs(page, { role: "committee" });
-  await page.goto("/administracion");
-  await expect(page.getByRole("heading", { name: "Módulos" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Plazos de conservación/ })).toHaveCount(0);
   await page.goto("/administracion/plazos");
   await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
 });

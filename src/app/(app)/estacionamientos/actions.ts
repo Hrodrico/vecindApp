@@ -49,7 +49,7 @@ const error = (message: string) => ({ status: "error" as const, message });
 
 async function permitSession() {
   const [session, modules] = await Promise.all([getSession(), getVisibleModules()]);
-  const isAdministration = can(session.resident.role, "parking:work-permits");
+  const isAdministration = can(session.resident, "parking:work-permits");
   return {
     enabled: modules.parking,
     unit: session.unit,

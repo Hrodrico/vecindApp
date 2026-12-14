@@ -158,6 +158,14 @@ function toggleChanges(entry: AuditEntry): { on: string[]; off: string[] } {
   };
 }
 
+/** Módulos y secciones que entraron o salieron del plan (Módulos contratados). */
+function planChanges(entry: AuditEntry): { on: string[]; off: string[] } {
+  if (entry.table !== "community_settings" || entry.action !== "UPDATE") return { on: [], off: [] };
+  const before = keys(entry.oldData?.plan_toggles);
+  const after = keys(entry.newData?.plan_toggles);
+  return { on: after.filter((key) => !before.includes(key)), off: before.filter((key) => !after.includes(key)) };
+}
+
 const verbs: Record<AuditAction, string> = { INSERT: "agregó", UPDATE: "editó", DELETE: "borró" };
 
 /** Verbo del cambio; algunos cambios tienen uno más claro que "editó" (ej: cancelar una reserva). */
@@ -171,6 +179,13 @@ function verbFor(entry: AuditEntry): string {
     if (entry.table === "parking_work_permits" && before.ends_on !== after.ends_on) return "extendió";
     if (entry.table === "people" && before.active === true && after.active === false) return "dio de baja";
     if (entry.table === "people" && before.active === false && after.active === true) return "reactivó";
+    // * Solo con el mismo perfil: quien deja el comité deja de ser responsable, y eso ya es un cambio de perfil.
+    if (
+      entry.table === "people" &&
+      before.role === after.role &&
+      Boolean(before.committee_responsible) !== Boolean(after.committee_responsible)
+    )
+      return after.committee_responsible ? "nombró responsable del comité a" : "quitó como responsable del comité a";
     if (entry.table === "visitor_entries" && !before.exited_at && after.exited_at) return "registró la salida de";
     if (entry.table === "visitor_passes" && !before.cancelled_at && after.cancelled_at) return "anuló";
     if (entry.table === "visitor_passes" && !before.used_at && after.used_at) return "usó";
@@ -199,18 +214,31 @@ function verbFor(entry: AuditEntry): string {
   if ((entry.table === "visitor_entries" || entry.table === "parcels") && entry.action === "INSERT") return "registró";
   if (entry.table === "secure_login") return "restableció";
   if (entry.table === "blocked_people") return entry.action === "DELETE" ? "desbloqueó" : "bloqueó";
+  // * Antes que encender y apagar: cambiar el plan también mueve el interruptor.
+  const plan = planChanges(entry);
+  if (plan.on.length > 0 && plan.off.length === 0) return "contrató";
+  if (plan.off.length > 0 && plan.on.length === 0) return "quitó del plan";
   const toggles = toggleChanges(entry);
   if (toggles.on.length > 0 && toggles.off.length === 0) return "encendió";
   if (toggles.off.length > 0 && toggles.on.length === 0) return "apagó";
   return verbs[entry.action];
 }
 
+/** Verbos que ya dicen qué es: después va directo el nombre. */
+const fullVerbs = new Set([
+  "registró la salida de",
+  "encendió",
+  "apagó",
+  "contrató",
+  "quitó del plan",
+  "nombró responsable del comité a",
+  "quitó como responsable del comité a",
+]);
+
 /** Ej: "borró la patente", "canceló la reserva", "registró el ingreso de". */
 export function auditSentence(entry: AuditEntry): string {
   const verb = verbFor(entry);
-  // * "registró la salida de" ya dice qué es: no se repite "el ingreso de".
-  // * Lo mismo al encender o apagar: el nombre de la opción va en `auditTarget`.
-  if (verb === "registró la salida de" || verb === "encendió" || verb === "apagó") return verb;
+  if (fullVerbs.has(verb)) return verb;
   return `${verb} ${nouns[entry.table] ?? `un registro de ${entry.table}`}`;
 }
 
@@ -255,7 +283,8 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
     case "wall_comments":
       return `"${excerpt(text(data.body), 60).text}"`;
     case "community_settings": {
-      const { on, off } = toggleChanges(entry);
+      const plan = planChanges(entry);
+      const { on, off } = plan.on.length + plan.off.length > 0 ? plan : toggleChanges(entry);
       return [...on, ...off].map((key) => context.toggles.get(key) ?? key).join(", ");
     }
     default:
@@ -322,6 +351,8 @@ const fieldLabels: Record<string, string> = {
   tag_id: "Etiqueta",
   inactive_note: "Nota de mantención",
   disabled_toggles: "Secciones apagadas",
+  plan_toggles: "Módulos contratados",
+  committee_responsible: "Responsable del comité",
   enabled_toggles: "Opciones encendidas",
   link_url: "Enlace",
   location: "Lugar",

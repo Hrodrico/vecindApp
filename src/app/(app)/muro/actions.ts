@@ -57,7 +57,7 @@ function writer({ resident, unit }: Session): WallWriter {
 
 /** Agregar, quitar y ordenar fotos: su autor (si aún publica) o la moderación. */
 function canManagePhotos({ resident }: Session, authorId: string): boolean {
-  return (authorId === resident.id && can(resident.role, "wall:publish")) || can(resident.role, "wall:moderate");
+  return (authorId === resident.id && can(resident, "wall:publish")) || can(resident, "wall:moderate");
 }
 
 const off: FormState = { status: "error", message: "El muro está desactivado por la administración." };
@@ -77,7 +77,7 @@ export async function startWallPostAction(fields: {
 }): Promise<FormState & { postId?: string }> {
   const session = await wallSession();
   if (!session) return off;
-  if (!can(session.resident.role, "wall:publish")) return forbidden;
+  if (!can(session.resident, "wall:publish")) return forbidden;
   if (!Number.isInteger(fields.photoCount) || fields.photoCount < 0 || fields.photoCount > site.wall.maxPhotosPerPost) {
     return { status: "error", message: `Puedes subir hasta ${site.wall.maxPhotosPerPost} fotos por publicación.` };
   }
@@ -92,7 +92,7 @@ export async function startWallPostAction(fields: {
 export async function uploadWallPhotoAction(formData: FormData): Promise<FormState> {
   const session = await wallSession();
   if (!session) return off;
-  if (!can(session.resident.role, "wall:publish")) return forbidden;
+  if (!can(session.resident, "wall:publish")) return forbidden;
   const postId = String(formData.get("postId") ?? "");
   const sortOrder = Number(formData.get("sortOrder"));
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder >= site.wall.maxPhotosPerPost) {
@@ -129,7 +129,7 @@ export async function discardWallDraftAction(postId: string): Promise<void> {
 export async function updateWallPostAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
   if (!session) return off;
-  if (!can(session.resident.role, "wall:publish")) return forbidden;
+  if (!can(session.resident, "wall:publish")) return forbidden;
   const postId = String(formData.get("id") ?? "");
   const post = await getWallPost(postId, session.resident.id);
   if (!post || post.author.id !== session.resident.id)
@@ -223,7 +223,7 @@ export async function deleteWallPostAction(formData: FormData): Promise<void> {
   const postId = String(formData.get("id") ?? "");
   const authorId = await getWallPostAuthorId(postId);
   if (authorId === null) return;
-  if (authorId !== session.resident.id && !can(session.resident.role, "wall:moderate")) return;
+  if (authorId !== session.resident.id && !can(session.resident, "wall:moderate")) return;
   await deleteWallPost(postId);
   // * Se borra desde su propia página: se vuelve al muro, donde se muestra el aviso.
   revalidatePath(moduleHrefs.wall);
@@ -260,7 +260,7 @@ export async function deleteWallCommentAction(_prev: FormState, formData: FormDa
   const commentId = String(formData.get("id") ?? "");
   const authorId = await getWallCommentAuthorId(commentId);
   if (authorId === null) return { status: "error", message: "El comentario ya no existe." };
-  if (authorId !== session.resident.id && !can(session.resident.role, "wall:moderate")) return forbidden;
+  if (authorId !== session.resident.id && !can(session.resident, "wall:moderate")) return forbidden;
   await deleteWallComment(commentId);
   refresh();
   return { status: "success", message: "Comentario borrado." };
@@ -283,7 +283,7 @@ function refreshTags() {
 export async function manageWallTagAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
   if (!session) return off;
-  if (!can(session.resident.role, "wall:publish")) return forbidden;
+  if (!can(session.resident, "wall:publish")) return forbidden;
   const tags = await getWallTags();
   if (formData.get("intent") === "create") {
     const parsed = parseTagName(String(formData.get("name") ?? ""), tags);
@@ -334,7 +334,7 @@ export async function manageWallTagAction(_prev: FormState, formData: FormData):
 export async function createUpcomingEventAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
   if (!session) return off;
-  if (!can(session.resident.role, "wall:publish")) return forbidden;
+  if (!can(session.resident, "wall:publish")) return forbidden;
   const field = (name: string) => String(formData.get(name) ?? "");
   const parsed = parseUpcomingEvent(
     {
@@ -356,7 +356,7 @@ export async function createUpcomingEventAction(_prev: FormState, formData: Form
 export async function deleteUpcomingEventAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
   if (!session) return off;
-  if (!can(session.resident.role, "wall:publish")) return forbidden;
+  if (!can(session.resident, "wall:publish")) return forbidden;
   await deleteUpcomingEvent(String(formData.get("id") ?? ""));
   refresh();
   return { status: "success", message: "Aviso del próximo evento borrado." };

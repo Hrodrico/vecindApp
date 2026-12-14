@@ -8,6 +8,10 @@ import {
   getParkingReservations,
   reserveParkingSpot,
   resetStoreForTests,
+  getContractedToggles,
+  isCommitteeResponsible,
+  setCommitteeResponsible,
+  setPlanToggle,
   setToggleEnabled,
   getEnabledFeatures,
   getBusySlots,
@@ -188,6 +192,38 @@ describe("módulos", () => {
       expect((await getEnabledFeatures()).communityCommitteeEdits).toBe(false);
     },
   );
+});
+
+describe("plan", () => {
+  it.runIf(activeSite.config.modules.wall)(
+    "quitar un módulo lo apaga y contratarlo de nuevo lo deja apagado hasta que lo enciendan",
+    async () => {
+      await setPlanToggle("wall", false);
+      expect((await getContractedToggles()).modules.wall).toBe(false);
+      expect((await getEnabledModules()).wall).toBe(false);
+
+      await setPlanToggle("wall", true);
+      expect((await getContractedToggles()).modules.wall).toBe(true);
+      expect((await getEnabledModules()).wall).toBe(false);
+
+      await setToggleEnabled("wall", true);
+      expect((await getEnabledModules()).wall).toBe(true);
+    },
+  );
+});
+
+describe("responsables del comité", () => {
+  const member = activeSite.demo.residents.find((resident) => resident.role === "committee");
+
+  it.runIf(member)("la administración los marca y los quita; nadie más puede serlo", async () => {
+    const id = member?.id ?? "";
+    expect(await isCommitteeResponsible(id)).toBe(true);
+    expect(await setCommitteeResponsible(id, false)).toEqual({ ok: true });
+    expect(await isCommitteeResponsible(id)).toBe(false);
+
+    const neighbor = activeSite.demo.residents.find((resident) => resident.role === "resident");
+    expect((await setCommitteeResponsible(neighbor?.id ?? "", true)).ok).toBe(false);
+  });
 });
 
 describe("directorio", () => {

@@ -54,7 +54,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
     getEnabledFeatures(),
     searchParams,
   ]);
-  if (!modules.visitors || !can(resident.role, "visitors:manage")) notFound();
+  if (!modules.visitors || !can(resident, "visitors:manage")) notFound();
 
   const today = localDate(now, site.timeZone);
   const param = (name: string) => (typeof params[name] === "string" ? (params[name] as string) : "");

@@ -69,14 +69,14 @@ async function FrequentContent() {
       </Alert>
     );
   }
-  if (can(session.resident.role, "visitors:manage")) return <BookView session={session} />;
+  if (can(session.resident, "visitors:manage")) return <BookView session={session} />;
   if (!session.unit) notFound();
   return <UnitView session={session} unitId={session.unit.id} unitLabel={session.unit.label} />;
 }
 
 /** Libro de todo el condominio: conserjería solo lee las aprobadas; la administración también quita. */
 async function BookView({ session }: { session: Session }) {
-  const admin = can(session.resident.role, "frequent-visitors:review");
+  const admin = can(session.resident, "frequent-visitors:review");
   const [visitors, units] = await Promise.all([
     getFrequentVisitors({ statuses: admin ? ["pending", "approved"] : ["approved"] }),
     getUnits(),

@@ -112,7 +112,7 @@ export function permitDaysLabel({ startsOn, endsOn }: Days, today: string, local
 }
 
 export const permitMessages = {
-  unauthorized: "Primero pide la autorización de la obra a la administración.",
+  unauthorized: "Primero pide ambas autorizaciones a la administración.",
   active: "La vivienda ya tiene un permiso por obra vigente.",
   pause: `Tu último permiso terminó hace menos de ${PERMIT_PAUSE_DAYS} días. Pídele otro a la administración.`,
   full: `Ya hay ${MAX_PERMITS} permisos por obra en esas fechas. Elige otras o habla con la administración.`,

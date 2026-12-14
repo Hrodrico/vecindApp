@@ -22,6 +22,9 @@ insert into public.people (id, community_id, full_name, email, rut, role) values
   ('00000000-0000-0000-0000-0000000000b3', 'test-condo', 'Carla Demo', 'carla@demo.invalid', '3-5', 'committee'),
   ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Conserjería Demo', 'conserje@demo.invalid', null, 'concierge'),
   ('00000000-0000-0000-0000-0000000000b9', 'otro-condo', 'Otra Persona', 'otra@demo.invalid', null, 'admin');
+-- * El comité de estos tests es responsable: los permisos del comité valen solo para ellos.
+update public.people set committee_responsible = true where role = 'committee';
+update public.community_settings set enabled_toggles = array_append(enabled_toggles, 'committeeModules');
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', 'tenant'),

@@ -18,14 +18,13 @@ import {
 
 describe("canManageConcierges", () => {
   it("la administración y el super administrador siempre; el comité solo si lo habilitan", () => {
-    const off = { conciergeCommitteeManage: false };
-    const on = { conciergeCommitteeManage: true };
-    expect(canManageConcierges("admin", off)).toBe(true);
-    expect(canManageConcierges("superadmin", off)).toBe(true);
-    expect(canManageConcierges("committee", off)).toBe(false);
-    expect(canManageConcierges("committee", on)).toBe(true);
-    expect(canManageConcierges("concierge", on)).toBe(false);
-    expect(canManageConcierges("resident", on)).toBe(false);
+    const committeeGrants = ["conciergeCommitteeManage"] as const;
+    expect(canManageConcierges({ role: "admin" })).toBe(true);
+    expect(canManageConcierges({ role: "superadmin" })).toBe(true);
+    expect(canManageConcierges({ role: "committee" })).toBe(false);
+    expect(canManageConcierges({ role: "committee", committeeGrants })).toBe(true);
+    expect(canManageConcierges({ role: "concierge", committeeGrants })).toBe(false);
+    expect(canManageConcierges({ role: "resident", committeeGrants })).toBe(false);
   });
 });
 

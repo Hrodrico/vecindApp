@@ -37,7 +37,7 @@ export default function RetentionPage() {
 
 async function RetentionContent() {
   const { resident } = await getSession();
-  if (!can(resident.role, "retention:manage")) notFound();
+  if (!can(resident, "retention:manage")) notFound();
   const settings = await getRetentionSettings();
 
   return (

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { normalizePhone } from "@/lib/contact";
 import { optionalEmailSchema, REQUIRED_MESSAGE, requiredText, rutSchema } from "@/lib/form-schemas";
-import { can } from "@/lib/roles";
+import { can, committeeCan, type Actor } from "@/lib/roles";
 import { formatRut } from "@/lib/rut";
 import type {
   BankAccount,
@@ -11,9 +11,7 @@ import type {
   ContactBasicsInput,
   ContactGroupInput,
   ContactInput,
-  ResidentRole,
 } from "@/types/content";
-import type { FeatureKey } from "@/types/site";
 
 /**
  * Reglas del directorio de Comunidad (Administración → Directorio). Mismos límites que las tablas
@@ -31,9 +29,9 @@ const ADMINISTRATION_GROUP_KEY = "administration";
  */
 export type DirectoryAccess = "full" | "basic" | null;
 
-export function directoryAccess(role: ResidentRole, features: Record<FeatureKey, boolean>): DirectoryAccess {
-  if (can(role, "directory:manage")) return "full";
-  if (role === "committee" && features.communityCommitteeEdits) return "basic";
+export function directoryAccess(actor: Actor): DirectoryAccess {
+  if (can(actor, "directory:manage")) return "full";
+  if (committeeCan(actor, "communityCommitteeEdits")) return "basic";
   return null;
 }
 

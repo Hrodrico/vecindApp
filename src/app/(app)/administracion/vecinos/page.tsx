@@ -36,13 +36,13 @@ export default function NeighborsPage() {
 
 async function NeighborsContent() {
   const { resident } = await getSession();
-  if (!can(resident.role, "residents:manage")) notFound();
+  if (!can(resident, "residents:manage")) notFound();
   const [units, people, vehicles, blocked] = await Promise.all([
     getUnits(),
     getPeople(),
     getVehicles(),
     // * Solo el super administrador sabe quién está bloqueado (al resto le llega vacío).
-    can(resident.role, "people:block") ? getBlockedPeople() : Promise.resolve<string[]>([]),
+    can(resident, "people:block") ? getBlockedPeople() : Promise.resolve<string[]>([]),
   ]);
   const withoutUnit = peopleWithoutUnit(people);
   const inactive = inactiveNeighbors(people);

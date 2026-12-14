@@ -60,7 +60,7 @@ async function frequentSession(): Promise<Session | null> {
 /** Quién toca las visitas frecuentes de esa vivienda, o null si no puede. */
 function actorFor(session: Session, unitId: string): FrequentVisitorActor | null {
   const personId = session.resident.id;
-  if (can(session.resident.role, "frequent-visitors:review")) return { personId, admin: true };
+  if (can(session.resident, "frequent-visitors:review")) return { personId, admin: true };
   if (session.unit?.id === unitId && canManageFrequentVisitors(session.resident.relation))
     return { personId, admin: false };
   return null;
@@ -209,7 +209,7 @@ export async function removeFrequentVisitorAction(_prev: ActionResult, formData:
 export async function reviewFrequentVisitorAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await frequentSession();
   if (!session) return off;
-  if (!can(session.resident.role, "frequent-visitors:review"))
+  if (!can(session.resident, "frequent-visitors:review"))
     return { status: "error", message: "Solo la administración aprueba las visitas frecuentes." };
   const decision = field(formData, "decision");
   if (decision !== "approve" && decision !== "reject") return { status: "error", message: "Elige aprobar o rechazar." };
@@ -243,7 +243,7 @@ export async function reviewFrequentVisitorAction(_prev: ActionResult, formData:
 export async function setFrequentLimitAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await frequentSession();
   if (!session) return off;
-  if (!can(session.resident.role, "frequent-visitors:review"))
+  if (!can(session.resident, "frequent-visitors:review"))
     return { status: "error", message: "Solo la administración cambia el límite." };
   const limit = Number(field(formData, "limit"));
   if (!Number.isInteger(limit) || limit < 1 || limit > 50)

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { activeSite } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
 import { administrationEmail, committeeEmail } from "@/lib/directory";
-import { resolveToggles } from "@/lib/features";
+import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
   AppNotification,
@@ -634,8 +634,27 @@ export async function getEnabledFeatures(): Promise<Record<FeatureKey, boolean>>
 }
 
 async function getToggles() {
-  const { disabled, enabled } = await store.getToggleState();
-  return resolveToggles(activeSite.config, disabled, enabled);
+  const { disabled, enabled, plan } = await store.getToggleState();
+  return resolveToggles(contractedToggles(activeSite.config, plan), disabled, enabled);
+}
+
+/** Módulos y secciones que el condominio contrató, encendidos o no (ver `contractedToggles`). */
+export async function getContractedToggles(): Promise<Contracted> {
+  return contractedToggles(activeSite.config, (await store.getToggleState()).plan);
+}
+
+/** Contrata o quita un módulo o sección. Solo el super administrador (`plan:manage`). */
+export function setPlanToggle(key: PlanKey, included: boolean): Promise<void> {
+  return store.setPlanToggle(key, included);
+}
+
+/** Solo en modo demo; con Supabase viene en `getCurrentMember()`. */
+export function isCommitteeResponsible(personId: string): Promise<boolean> {
+  return store.isCommitteeResponsible(personId);
+}
+
+export function setCommitteeResponsible(personId: string, responsible: boolean): Promise<ChangeResult> {
+  return store.setCommitteeResponsible(personId, responsible);
 }
 
 /** Enciende o apaga un módulo o una sección. La clave debe venir validada con `isContractedToggle`. */

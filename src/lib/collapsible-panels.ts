@@ -10,6 +10,7 @@ export const PANEL_CLOSED_STORAGE_KEY = "closed-panels";
 export const panelIds = {
   adminDaily: "dia-a-dia",
   adminSettings: "configuracion",
+  adminPlan: "plan-almacenamiento",
   visitorEntry: "registrar-ingreso",
   parcelEntry: "registrar-encomienda",
   parkingNotices: "antes-de-reservar",

@@ -37,13 +37,13 @@ export const maintenanceThumbSrc = (id: string) => `${maintenancePhotoSrc(id)}/m
 
 /** Quién mira: decide qué solicitudes ve (modo demo) y si ve proveedor y costo. */
 export function maintenanceViewer({ resident, units }: Session): MaintenanceViewer {
-  return { id: resident.id, unitIds: units.map((unit) => unit.id), manager: can(resident.role, "maintenance:manage") };
+  return { id: resident.id, unitIds: units.map((unit) => unit.id), manager: can(resident, "maintenance:manage") };
 }
 
 /** Viviendas por las que puede reportar: la suya; el personal y la gestión, cualquiera. */
 export async function reportableUnitIds(session: Session): Promise<string[]> {
   const { resident, units } = session;
-  if (isStaff(resident.role) || can(resident.role, "maintenance:manage")) return (await getUnits()).map((u) => u.id);
+  if (isStaff(resident.role) || can(resident, "maintenance:manage")) return (await getUnits()).map((u) => u.id);
   return units.map((unit) => unit.id);
 }
 

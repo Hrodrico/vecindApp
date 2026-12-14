@@ -7,12 +7,12 @@ import { backend } from "./env";
  * * Directorio editable. Los proyectos corren en paralelo contra el mismo almacenamiento: cada uno edita
  * * su propio contacto (el 1.º en celular, el 2.º en escritorio) y en este archivo van en serie, para que
  * * el comité no pise lo que acaba de guardar la administración.
- * ! "El comité edita el directorio" solo se enciende (nunca se apaga aquí): apagarlo rompería al otro proyecto.
+ * ! "Editar el directorio" solo se enciende (nunca se apaga aquí): apagarlo rompería al otro proyecto.
  */
 test.describe.configure({ mode: "serial" });
 test.skip(!config.modules.community, "El condominio no tiene el módulo de comunidad.");
 
-const COMMITTEE_SWITCH = "El comité edita el directorio";
+const COMMITTEE_SWITCH = "Editar el directorio";
 
 /** Nombre del contacto que edita este proyecto, leído de sus flechas ("Bajar a Ana Demo"). */
 async function contactName(page: Page, index: number) {
@@ -49,16 +49,8 @@ test("el comité edita lo simple solo cuando la administración lo habilita", as
   test.skip(!config.features.communityCommitteeEdits, "El condominio no tiene esta sección contratada.");
   const index = testInfo.project.name === "mobile" ? 0 : 1;
 
-  // * El comité no ve el interruptor: se lo da la administración.
-  await actAs(page, { role: "committee" });
-  await page.goto("/administracion");
-  await openSections(page, config.labels.community);
-  await expect(page.getByRole("switch", { name: "Documentos y formularios" })).toBeVisible();
-  await expect(page.getByRole("switch", { name: COMMITTEE_SWITCH })).toHaveCount(0);
-
   await actAs(page, { role: "admin" });
-  await page.goto("/administracion");
-  await openSections(page, config.labels.community);
+  await page.goto("/administracion/comite");
   const toggle = page.getByRole("switch", { name: COMMITTEE_SWITCH });
   if ((await toggle.getAttribute("aria-checked")) === "false") await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -85,7 +77,7 @@ test("sin correo del comité, Administración avisa hasta que se agrega", async 
   test.skip(testInfo.project.name !== "mobile", "Cambia un dato compartido por los dos proyectos.");
   const notice = (p: Page) => p.getByRole("status").filter({ hasText: "El comité no tiene correo" });
 
-  await actAs(page, { role: "committee" });
+  await actAs(page, { role: "admin" });
   await page.goto("/administracion");
   await openSections(page, config.labels.maintenance);
   const email = page.getByRole("textbox", { name: "Correo del comité" });
@@ -107,7 +99,7 @@ test("sin correo del comité, Administración avisa hasta que se agrega", async 
 
   // * En una sesión nueva vuelve a aparecer.
   const other = await browser.newPage();
-  await actAs(other, { role: "committee" });
+  await actAs(other, { role: "admin" });
   await other.goto("/administracion");
   await expect(notice(other)).toBeVisible();
   await other.close();

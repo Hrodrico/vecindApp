@@ -677,7 +677,9 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("people")
-      .select("id, full_name, email, phone, rut, foreign_id, role, active, unit_members(unit_id, relation)")
+      .select(
+        "id, full_name, email, phone, rut, foreign_id, role, active, committee_responsible, unit_members(unit_id, relation)",
+      )
       .eq("community_id", communityId);
     if (error) fail("leer las personas", error);
     return data.map((person): Person => ({
@@ -689,6 +691,7 @@ export const supabaseStore: DataStore = {
       foreignId: person.foreign_id ?? undefined,
       role: person.role,
       active: person.active,
+      committeeResponsible: person.committee_responsible,
       memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
     }));
   },
@@ -1130,7 +1133,7 @@ export const supabaseStore: DataStore = {
     const [{ data: person, error }, { data: blocked, error: blockedError }] = await Promise.all([
       supabase
         .from("people")
-        .select("id, full_name, email, role, unit_members(relation, units(id, label))")
+        .select("id, full_name, email, role, committee_responsible, unit_members(relation, units(id, label))")
         .eq("auth_user_id", userId)
         .eq("active", true)
         .maybeSingle(),
@@ -1151,6 +1154,7 @@ export const supabaseStore: DataStore = {
         unitId: units[0]?.id,
         role: person.role,
         blocked,
+        committeeResponsible: person.committee_responsible,
       },
       units,
     };
@@ -2015,17 +2019,41 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("community_settings")
-      .select("disabled_toggles, enabled_toggles")
+      .select("disabled_toggles, enabled_toggles, plan_toggles")
       .eq("community_id", communityId)
       .maybeSingle();
     if (error) fail("leer los módulos encendidos", error);
-    return { disabled: data?.disabled_toggles ?? [], enabled: data?.enabled_toggles ?? [] };
+    return { disabled: data?.disabled_toggles ?? [], enabled: data?.enabled_toggles ?? [], plan: data?.plan_toggles };
   },
 
   async setToggleEnabled(key, enabled) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("set_toggle_enabled", { p_key: key, p_enabled: enabled });
     if (error) fail("cambiar el módulo", error);
+  },
+
+  async setPlanToggle(key, included) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_plan_toggle", { p_key: key, p_included: included });
+    if (error) fail("cambiar el plan", error);
+  },
+
+  // * Solo para el modo demo: la sesión con Supabase lo lee en getCurrentMember().
+  async isCommitteeResponsible(personId) {
+    return (await this.getPeople()).some((person) => person.id === personId && person.committeeResponsible);
+  },
+
+  async setCommitteeResponsible(personId, responsible) {
+    const supabase = await createSupabaseClient();
+    // * Con RLS, sin permiso no falla: simplemente no cambia ninguna fila.
+    const { data, error } = await supabase
+      .from("people")
+      .update({ committee_responsible: responsible })
+      .eq("id", personId)
+      .eq("role", "committee")
+      .select("id");
+    if (error) fail("cambiar los responsables del comité", error);
+    return data.length ? { ok: true } : { ok: false, message: "Esa persona no es del comité." };
   },
 
   async setCommitteeEmail(email) {

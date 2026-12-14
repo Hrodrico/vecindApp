@@ -42,7 +42,7 @@ export default function UpcomingEventPage() {
 
 async function UpcomingEventContent() {
   const [{ resident }, now, modules] = await Promise.all([getSession(), getNow(), getVisibleModules()]);
-  if (!modules.wall || !can(resident.role, "wall:publish")) notFound();
+  if (!modules.wall || !can(resident, "wall:publish")) notFound();
   const upcoming = visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone);
 
   return (

@@ -70,7 +70,7 @@ type SaveResult =
 export async function createPetAction(fields: PetFormFields): Promise<SaveResult> {
   const session = await petsSession();
   if (!session) return off;
-  const units = registrableUnits(petViewer(session), await getUnits(), can(session.resident.role, "pets:manage-any"));
+  const units = registrableUnits(petViewer(session), await getUnits(), can(session.resident, "pets:manage-any"));
   if (!units.length) return { status: "error", message: "Solo los titulares de la vivienda registran mascotas." };
   const parsed = parsePet(fields, { unitIds: units.map((unit) => unit.id), now: await getNow() });
   if (!parsed.ok) return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };

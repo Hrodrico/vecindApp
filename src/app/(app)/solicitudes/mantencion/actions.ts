@@ -129,7 +129,7 @@ export async function startMaintenanceAction(
 export async function uploadMaintenancePhotoAction(formData: FormData): Promise<ActionResult> {
   const session = await maintenanceSession();
   if (!session) return off;
-  const manager = can(session.resident.role, "maintenance:manage");
+  const manager = can(session.resident, "maintenance:manage");
   const resolution = field(formData, "kind") === "resolution";
   const rules = site.maintenance;
   const request = await getMaintenanceRequest(field(formData, "requestId"), maintenanceViewer(session));
@@ -155,7 +155,7 @@ export async function uploadMaintenancePhotoAction(formData: FormData): Promise<
 export async function changeMaintenanceStatusAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await maintenanceSession();
   if (!session) return off;
-  if (!can(session.resident.role, "maintenance:manage")) return forbidden;
+  if (!can(session.resident, "maintenance:manage")) return forbidden;
   const request = await getMaintenanceRequest(field(formData, "id"), maintenanceViewer(session));
   if (!request) return { status: "error", message: "La solicitud ya no existe." };
   const parsed = parseStatusChange(
@@ -185,7 +185,7 @@ export async function changeMaintenanceStatusAction(_prev: ActionResult, formDat
 export async function updateMaintenanceDetailsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await maintenanceSession();
   if (!session) return off;
-  if (!can(session.resident.role, "maintenance:manage")) return forbidden;
+  if (!can(session.resident, "maintenance:manage")) return forbidden;
   const request = await getMaintenanceRequest(field(formData, "id"), maintenanceViewer(session));
   if (!request) return { status: "error", message: "La solicitud ya no existe." };
   const scope = field(formData, "scope") as MaintenanceScope;

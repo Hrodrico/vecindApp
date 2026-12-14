@@ -13,7 +13,10 @@ export type ModuleToggleItem = {
   subtitle?: string;
   /** Ícono en un círculo junto al nombre (ej: la huella), como en Mi Perfil. */
   icon?: ReactNode;
+  /** Una frase corta: qué es. */
   description: string;
+  /** El resto de la explicación (qué pasa al apagarla, quién la ve), en el signo de pregunta. */
+  help?: string;
   enabled: boolean;
   /** Si es una sección de un módulo: nombre del módulo, para explicar por qué está bloqueada. */
   parentLabel?: string;
@@ -23,6 +26,10 @@ export type ModuleToggleItem = {
   children?: ReactNode;
   /** Encendido, pide confirmar antes de apagarlo con este aviso (ej: cuántas personas lo usan). */
   confirmOff?: string;
+  /** Botón de esa confirmación; por defecto, "Apagar". */
+  confirmOffLabel?: string;
+  /** Cómo se lee el estado si no es "Encendido" o "Apagado" (ej: "Responsable"). */
+  stateText?: string;
 };
 
 /** Módulo con sus secciones, que se agrupan en un desplegable. */

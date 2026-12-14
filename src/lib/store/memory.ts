@@ -42,7 +42,7 @@ import type {
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
-import { isOptInToggle } from "@/lib/features";
+import { isOptInToggle, planKeys, type PlanKey } from "@/lib/features";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
 import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
@@ -120,6 +120,8 @@ type Store = {
   disabledToggles: ToggleKey[];
   /** Secciones que parten apagadas (optInFeatures) y alguien encendió. */
   enabledToggles: ToggleKey[];
+  /** Módulos y secciones contratados (en la base, community_settings.plan_toggles). */
+  planToggles: PlanKey[];
   /** Copia editable del directorio; se carga la primera vez que se lee (ver loadDirectory). */
   directory?: CommunityDirectory;
   /**
@@ -184,6 +186,7 @@ const demoPeople = (): Person[] =>
     email: resident.email,
     role: resident.role,
     active: true,
+    committeeResponsible: resident.committeeResponsible ?? false,
     memberships: resident.unitId ? [{ unitId: resident.unitId, relation: resident.relation ?? "owner" }] : [],
   }));
 const demoVehicles = (): Vehicle[] =>
@@ -496,6 +499,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   wall: emptyWall(),
   disabledToggles: [],
   enabledToggles: [],
+  planToggles: [...planKeys],
   people: demoPeople(),
   vehicles: demoVehicles(),
   signIns: demoSignIns(),
@@ -812,6 +816,8 @@ export const memoryStore: DataStore = {
       foreignId: undefined,
       ...input,
     });
+    // * Quien deja el comité deja de ser responsable (clear_committee_responsible() en la base).
+    if (input.role !== "committee") findPerson(personId).committeeResponsible = false;
     return { ok: true };
   },
 
@@ -1888,7 +1894,7 @@ export const memoryStore: DataStore = {
   },
 
   async getToggleState() {
-    return { disabled: store.disabledToggles, enabled: store.enabledToggles };
+    return { disabled: store.disabledToggles, enabled: store.enabledToggles, plan: store.planToggles };
   },
 
   async setToggleEnabled(key, enabled) {
@@ -1896,6 +1902,27 @@ export const memoryStore: DataStore = {
     const list = isOptInToggle(key) ? "enabledToggles" : "disabledToggles";
     const add = isOptInToggle(key) ? enabled : !enabled;
     store[list] = add ? [...new Set([...store[list], key])] : store[list].filter((k) => k !== key);
+  },
+
+  async setPlanToggle(key, included) {
+    const others = store.planToggles.filter((k) => k !== key);
+    store.planToggles = included ? [...others, key] : others;
+    // * Como guard_community_plan() en la base: lo que se quita queda apagado, también si se vuelve a contratar.
+    if (!included) await this.setToggleEnabled(key, false);
+  },
+
+  // * El panel "Demo" da el perfil del comité a cualquier vecino: vale como responsable, salvo un integrante de
+  // * verdad al que la administración se lo quitó.
+  async isCommitteeResponsible(personId) {
+    const person = store.people.find((p) => p.id === personId);
+    return person?.role === "committee" ? Boolean(person.committeeResponsible) : true;
+  },
+
+  async setCommitteeResponsible(personId, responsible) {
+    const person = store.people.find((p) => p.id === personId && p.role === "committee");
+    if (!person) return { ok: false, message: "Esa persona no es del comité." };
+    person.committeeResponsible = responsible;
+    return { ok: true };
   },
 
   async setCommitteeEmail(email) {
@@ -2371,7 +2398,9 @@ export const memoryStore: DataStore = {
       createdAt: new Date().toISOString(),
     };
     store.concierges.push(concierge);
-    const committee = store.enabledToggles.includes("conciergeCommitteeManage") ? peopleWithRole("committee") : [];
+    const committee = store.enabledToggles.includes("conciergeCommitteeManage")
+      ? store.people.filter((p) => p.role === "committee" && p.active && p.committeeResponsible).map((p) => p.id)
+      : [];
     notifyPeople([...peopleWithRole("admin"), ...committee], {
       kind: "concierge-pending",
       name: conciergeName(concierge),

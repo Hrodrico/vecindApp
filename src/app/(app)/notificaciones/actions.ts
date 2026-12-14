@@ -18,7 +18,7 @@ export async function openNotificationAction(formData: FormData): Promise<void> 
   // * La campana del header (en el layout) baja su número.
   refresh();
   if (!notification) return;
-  const { href } = notificationView(notification, notificationContext(resident.role, new Date()));
+  const { href } = notificationView(notification, notificationContext(resident, new Date()));
   if (href) redirect(href);
 }
 

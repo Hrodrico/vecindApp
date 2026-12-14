@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
-import { addVehicle, deleteVehicle, getEnabledFeatures, getUnits, getVehicles, type ChangeResult } from "@/lib/data";
+import { addVehicle, deleteVehicle, getUnits, getVehicles, type ChangeResult } from "@/lib/data";
 import { plateSchema } from "@/lib/form-schemas";
 import { formatPlate } from "@/lib/plate";
 import { canManagePlates } from "@/lib/residents";
@@ -18,8 +18,8 @@ import { PLATES_HREF } from "./view";
 const forbidden: ResidentFormState = { status: "error", message: "Tu perfil no puede cambiar patentes." };
 
 async function allowed(): Promise<boolean> {
-  const [{ resident }, features] = await Promise.all([getSession(), getEnabledFeatures()]);
-  return canManagePlates(resident.role, features);
+  const { resident } = await getSession();
+  return canManagePlates(resident);
 }
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");

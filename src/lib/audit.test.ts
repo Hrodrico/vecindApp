@@ -194,6 +194,31 @@ describe("interruptores de Administración", () => {
     expect(auditTarget(wall, context)).toBe("Muro");
   });
 
+  it("cambiar el plan no se confunde con encender o apagar", () => {
+    const added = settings({ plan_toggles: [] }, { plan_toggles: ["wall"] });
+    expect(auditSentence(added)).toBe("contrató");
+    expect(auditTarget(added, context)).toBe("Muro");
+    const removed = settings(
+      { plan_toggles: ["wall"], disabled_toggles: [] },
+      { plan_toggles: [], disabled_toggles: ["wall"] },
+    );
+    expect(auditSentence(removed)).toBe("quitó del plan");
+    expect(auditTarget(removed, context)).toBe("Muro");
+  });
+
+  it("nombrar o quitar a un responsable del comité se lee con su nombre", () => {
+    const change = (responsible: boolean) =>
+      entry({
+        table: "people",
+        action: "UPDATE",
+        oldData: { full_name: "Ana Pérez", role: "committee", committee_responsible: !responsible },
+        newData: { full_name: "Ana Pérez", role: "committee", committee_responsible: responsible },
+      });
+    expect(auditSentence(change(true))).toBe("nombró responsable del comité a");
+    expect(auditSentence(change(false))).toBe("quitó como responsable del comité a");
+    expect(auditTarget(change(true), context)).toBe("Ana Pérez");
+  });
+
   it("otro cambio de la configuración sigue siendo una edición", () => {
     const other = settings({ audit_retention_months: 24 }, { audit_retention_months: 12 });
     expect(auditSentence(other)).toBe("editó la configuración");

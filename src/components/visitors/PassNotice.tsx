@@ -31,7 +31,7 @@ export type ExpectedPass = {
   skipCall: boolean;
   /** Nombre corto de quien la autorizó. */
   authorizedBy?: string;
-  /** Para llamar a quien la autorizó; sin celular, por citófono. */
+  /** Para llamar a quien la autorizó; sin celular, por citófono si el condominio lo usa. */
   callHref?: string;
   searchText: string;
 };
@@ -39,13 +39,14 @@ export type ExpectedPass = {
 type Props = {
   pass: ExpectedPass;
   mismatch: ReturnType<typeof passMismatch>;
+  intercom?: boolean;
 };
 
 /**
  * Qué hace la caseta con una visita autorizada: confirmar el RUT de palabra y llamar a quien la autorizó, salvo que
  * haya pedido que no. Si algo no calza, se llama siempre.
  */
-export function PassNotice({ pass, mismatch }: Props) {
+export function PassNotice({ pass, mismatch, intercom = false }: Props) {
   const name = passName(pass);
   const who = pass.authorizedBy ?? "La vivienda";
   if (mismatch === "unit")
@@ -64,7 +65,9 @@ export function PassNotice({ pass, mismatch }: Props) {
       Llamar a {pass.authorizedBy}
     </a>
   ) : (
-    <p className="mt-1">Sin celular registrado: llama por citófono.</p>
+    <p className="mt-1">
+      Sin celular registrado: {intercom ? "llama por citófono" : "pide a la administración que lo agregue"}.
+    </p>
   );
   if (pass.company) return <CompanyNotice pass={pass} mismatch={mismatch} who={who} call={call} />;
   if (mismatch)

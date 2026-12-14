@@ -39,7 +39,7 @@ const notFound: ResidentFormState = { status: "error", message: "La persona ya n
 
 async function manager(): Promise<Resident | null> {
   const { resident } = await getSession();
-  return can(resident.role, "residents:manage") ? resident : null;
+  return can(resident, "residents:manage") ? resident : null;
 }
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");

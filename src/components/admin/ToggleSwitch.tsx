@@ -1,12 +1,17 @@
 import type { ButtonHTMLAttributes } from "react";
+import { HelpTip } from "@/components/ui/HelpTip";
 import type { ModuleToggleItem } from "./ModuleToggleList";
 
 /** Nombre, descripción y estado de un interruptor; el nombre es el nombre accesible del interruptor. */
 export function ToggleText({ item }: { item: ModuleToggleItem }) {
+  // * El signo de pregunta va fuera del nombre: si no, sería parte del nombre accesible del interruptor.
   const name = (
-    <p id={`modulo-${item.key}`} className="leading-tight font-semibold">
-      {item.label}
-    </p>
+    <div className="flex items-center">
+      <p id={`modulo-${item.key}`} className="leading-tight font-semibold">
+        {item.label}
+      </p>
+      {item.help && <HelpTip about={item.label} text={item.help} />}
+    </div>
   );
   return (
     <div className="min-w-0">
@@ -28,7 +33,9 @@ export function ToggleText({ item }: { item: ModuleToggleItem }) {
       )}
       <p className="text-sm text-muted">{item.description}</p>
       <p className="text-sm font-medium" data-state={item.enabled ? "on" : "off"}>
-        {item.locked ? `Apagada porque ${item.parentLabel} está apagado` : item.enabled ? "Encendido" : "Apagado"}
+        {item.locked
+          ? `Apagada porque ${item.parentLabel} está apagado`
+          : (item.stateText ?? (item.enabled ? "Encendido" : "Apagado"))}
       </p>
     </div>
   );

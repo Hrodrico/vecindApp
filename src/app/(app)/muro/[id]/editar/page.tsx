@@ -37,7 +37,7 @@ export default function EditWallPostPage({ params }: PageProps<"/muro/[id]/edita
 
 async function EditContent({ params }: Pick<PageProps<"/muro/[id]/editar">, "params">) {
   const [{ id }, { resident }, modules] = await Promise.all([params, getSession(), getVisibleModules()]);
-  if (!modules.wall || !can(resident.role, "wall:publish")) notFound();
+  if (!modules.wall || !can(resident, "wall:publish")) notFound();
   const [post, tags] = await Promise.all([getWallPost(id, resident.id), getWallTags()]);
   if (!post || post.author.id !== resident.id) notFound();
 

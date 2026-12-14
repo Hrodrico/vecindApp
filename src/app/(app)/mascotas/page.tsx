@@ -52,7 +52,7 @@ async function PetsContent() {
       </Alert>
     );
   const [units, lost, now] = await Promise.all([getUnits(), getLostPets(), getNow()]);
-  const viewAll = can(session.resident.role, "pets:view-all");
+  const viewAll = can(session.resident, "pets:view-all");
   // * Las de la propia vivienda ya salen en su lista; el censo las muestra todas primero.
   const otherLost = lost.filter((pet) => pet.unitId !== session.unit?.id);
 
@@ -120,7 +120,7 @@ async function UnitPets({ session, unit, units, now }: { session: Session; unit:
 /** Censo de todo el condominio, con buscador; la administración también registra por cualquier vivienda. */
 async function Census({ session, units, now }: { session: Session; units: Unit[]; now: Date }) {
   const pets = sortPets(await getPets({}), (pet) => unitLabelOf(units, pet.unitId));
-  const manageAny = can(session.resident.role, "pets:manage-any");
+  const manageAny = can(session.resident, "pets:manage-any");
   const summary = censusSummary(pets);
   return (
     <section aria-labelledby="censo" className="space-y-3">

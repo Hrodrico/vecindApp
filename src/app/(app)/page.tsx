@@ -92,7 +92,7 @@ async function HomeContent() {
     : [[], [], []];
   // * Conserjería ve en el inicio cuántas visitas siguen dentro y cuántas tienen el plazo vencido o por vencer.
   const insideEntries =
-    modules.visitors && can(resident.role, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
+    modules.visitors && can(resident, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
   const inside = insideEntries?.length;
   const today = localDate(now, site.timeZone);
   const expected =
@@ -105,7 +105,7 @@ async function HomeContent() {
   // * Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado.
   // * La gestión ve en el inicio las solicitudes de mantención urgentes y las vencidas (pasó su plazo).
   const maintenance =
-    modules.maintenance && can(resident.role, "maintenance:manage")
+    modules.maintenance && can(resident, "maintenance:manage")
       ? maintenanceAlerts(
           await getPendingMaintenance({ id: resident.id, unitIds: [], manager: true }),
           now,
@@ -114,11 +114,11 @@ async function HomeContent() {
       : { urgent: 0, overdue: 0 };
   // * La administración ve cuántas visitas frecuentes (o patentes nuevas) esperan su visto bueno.
   const frequentToReview =
-    features.visitorsFrequent && can(resident.role, "frequent-visitors:review")
+    features.visitorsFrequent && can(resident, "frequent-visitors:review")
       ? (await getFrequentVisitors({ statuses: ["pending", "approved"] })).filter(awaitsReview).length
       : 0;
   // * Encomiendas: la caseta ve cuántas hay por entregar; el vecino, solo las suyas y si tiene alguna por retirar.
-  const handlesParcels = can(resident.role, "parcels:manage");
+  const handlesParcels = can(resident, "parcels:manage");
   const parcels = modules.parcels
     ? await getParcels({ viewer: parcelViewer(session), status: "pending", own: !handlesParcels })
     : [];
@@ -157,7 +157,7 @@ async function HomeContent() {
   const parkingCard = modules.parking && (
     <AccessCard
       key="parking"
-      href={!unit && can(resident.role, "parking:view-all") ? PARKING_OCCUPANCY_HREF : moduleHrefs.parking}
+      href={!unit && can(resident, "parking:view-all") ? PARKING_OCCUPANCY_HREF : moduleHrefs.parking}
       icon={<ParkingIcon />}
       title={site.labels.parking}
       detail={`${freeNow} de ${site.parking.spots.length} libres ahora${unit ? " · Reservar" : " · Ver ocupación"}`}

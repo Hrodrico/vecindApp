@@ -33,7 +33,7 @@ export function wallPostItems(
   now: Date,
   term: BoothTerm = DEFAULT_BOOTH_TERM,
 ): WallPostItem[] {
-  const moderator = can(viewer.role, "wall:moderate");
+  const moderator = can(viewer, "wall:moderate");
   return posts.map((post) => ({
     id: post.id,
     title: post.title,
@@ -57,8 +57,8 @@ export function wallPostItems(
       canDelete: moderator || comment.author.id === viewer.id,
     })),
     canDelete: moderator || post.author.id === viewer.id,
-    canManagePhotos: moderator || (post.author.id === viewer.id && can(viewer.role, "wall:publish")),
-    editHref: post.author.id === viewer.id && can(viewer.role, "wall:publish") ? wallPostEditHref(post.id) : undefined,
+    canManagePhotos: moderator || (post.author.id === viewer.id && can(viewer, "wall:publish")),
+    editHref: post.author.id === viewer.id && can(viewer, "wall:publish") ? wallPostEditHref(post.id) : undefined,
   }));
 }
 

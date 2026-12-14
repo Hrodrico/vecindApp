@@ -43,7 +43,7 @@ describe("ParcelCard en la caseta", () => {
   it("entrega a quien la retira y avisa si no es el destinatario", async () => {
     const staff = staffActions();
     render(<ParcelCard item={item} staff={staff} />);
-    expect(screen.getByText("Sin celular: avísale por citófono.")).toBeInTheDocument();
+    expect(screen.getByText("Sin celular: pide a la administración que lo agregue.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Entregar" }));
     expect(screen.getByRole("button", { name: "Confirmar entrega" })).toBeDisabled();
 

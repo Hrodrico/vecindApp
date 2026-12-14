@@ -24,6 +24,7 @@ import { CheckCircleIcon } from "@/components/ui/icons";
 import { notify } from "@/components/ui/notify";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
+import { noResidentsText } from "@/lib/intercom";
 import { ContactButtons } from "./ContactButtons";
 import { LetterChoice } from "./LetterChoice";
 import { RecipientFields } from "./RecipientFields";
@@ -36,6 +37,8 @@ type Props = {
   /** Lo que los vecinos anunciaron: al elegir su casa se sugiere el destinatario. */
   expected: ExpectedHint[];
   photoRules: PhotoRules;
+  /** El condominio usa citófono para avisar a quien no tiene celular. */
+  intercom?: boolean;
   registerAction: (fields: ParcelFormFields) => Promise<RegisterResult>;
   /** Recibe `parcelId` y la foto ya comprimida. */
   uploadAction: (formData: FormData) => Promise<ActionResult>;
@@ -70,7 +73,16 @@ const optional = (text: string) => (
  * aviso le llega a una persona y equivocarse de casa cuesta una corrección. Al terminar ofrece avisar por WhatsApp y
  * registrar otra para la misma casa.
  */
-export function ParcelForm({ units, people, couriers, expected, photoRules, registerAction, uploadAction }: Props) {
+export function ParcelForm({
+  units,
+  people,
+  couriers,
+  expected,
+  photoRules,
+  intercom = false,
+  registerAction,
+  uploadAction,
+}: Props) {
   const [step, setStep] = useState<Step>({ name: "edit" });
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState<Status>({ status: "idle" });
@@ -182,13 +194,13 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
             <p className="text-sm text-muted">
               {step.contacts.length
                 ? `${step.contacts.map((contact) => contact.name).join(" y ")} ya tiene${step.contacts.length > 1 ? "n" : ""} el aviso en la app. Si quieres, avísale también por WhatsApp.`
-                : "Nadie de la casa recibió el aviso en la app: avísale por citófono."}
+                : `Nadie de la casa recibió el aviso en la app: ${noResidentsText(intercom)}.`}
             </p>
           </div>
         </div>
         {step.contacts.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            <ContactButtons contacts={step.contacts} photoSrc={step.photoSrc} />
+            <ContactButtons contacts={step.contacts} photoSrc={step.photoSrc} intercom={intercom} />
           </div>
         )}
         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row">
@@ -230,7 +242,7 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
           <p className="pt-2 text-sm text-muted">
             {notified.length
               ? `El aviso le llega solo a ${notified.map((option) => option.name).join(" y ")}.`
-              : "La casa no tiene titulares en la app: avísale por citófono."}
+              : `La casa no tiene titulares en la app: ${noResidentsText(intercom)}.`}
           </p>
         </div>
         {rejected && (
@@ -267,6 +279,7 @@ export function ParcelForm({ units, people, couriers, expected, photoRules, regi
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <RecipientFields
+          intercom={intercom}
           idPrefix="parcel"
           units={units}
           people={people}

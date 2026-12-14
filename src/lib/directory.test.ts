@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { FeatureKey } from "@/types/site";
 import {
   administrationEmail,
   committeeEmail,
@@ -11,22 +10,22 @@ import {
   parseNoteText,
 } from "./directory";
 
-const features = (on: boolean) => ({ communityCommitteeEdits: on }) as Record<FeatureKey, boolean>;
+const committeeGrants = ["communityCommitteeEdits"] as const;
 
 describe("directoryAccess", () => {
   it("la administración y el super administrador editan todo", () => {
-    expect(directoryAccess("admin", features(false))).toBe("full");
-    expect(directoryAccess("superadmin", features(false))).toBe("full");
+    expect(directoryAccess({ role: "admin" })).toBe("full");
+    expect(directoryAccess({ role: "superadmin" })).toBe("full");
   });
 
   it("el comité solo lo simple, y solo si la administración lo habilitó", () => {
-    expect(directoryAccess("committee", features(false))).toBeNull();
-    expect(directoryAccess("committee", features(true))).toBe("basic");
+    expect(directoryAccess({ role: "committee" })).toBeNull();
+    expect(directoryAccess({ role: "committee", committeeGrants })).toBe("basic");
   });
 
   it("nadie más", () => {
     for (const role of ["resident", "events", "concierge"] as const) {
-      expect(directoryAccess(role, features(true))).toBeNull();
+      expect(directoryAccess({ role, committeeGrants })).toBeNull();
     }
   });
 });

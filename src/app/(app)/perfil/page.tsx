@@ -95,7 +95,7 @@ async function ProfileContent() {
     .map((vehicle) => ({ value: vehicle.id, label: formatPlate(vehicle.plate) }));
   // * A quién le avisamos (como en notifyChange de actions.ts): nadie se avisa a sí mismo.
   const notified = [
-    !can(resident.role, "residents:manage") && "la administración",
+    !can(resident, "residents:manage") && "la administración",
     features.contactChangeConcierge && resident.role !== "concierge" && t("la conserjería"),
   ].filter(Boolean);
   const notice = notified.length ? `le avisamos a ${notified.join(" y a ")}` : "";

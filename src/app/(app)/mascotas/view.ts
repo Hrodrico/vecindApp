@@ -31,6 +31,7 @@ export const petThumbSrc = (id: string) => `${petPhotoSrc(id)}/miniatura`;
 export function petViewer({ resident, units }: Session): PetViewer {
   return {
     role: resident.role,
+    committeeGrants: resident.committeeGrants,
     units: units.map((unit) => ({
       id: unit.id,
       relation:

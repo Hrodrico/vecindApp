@@ -1,3 +1,4 @@
+import type { PlanKey } from "@/lib/features";
 import type { PushDevice } from "@/lib/push";
 import type { ParcelSettings, ParcelViewer } from "@/lib/parcels";
 import type { ReservationError, ReservationRequest } from "@/lib/parking";
@@ -410,6 +411,11 @@ export type DataStore = {
   /** Apagados (lo contratado parte encendido) y encendidos (las secciones que parten apagadas). */
   getToggleState(): Promise<ToggleState>;
   setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void>;
+  /** Contrata un módulo (queda apagado hasta que la administración lo encienda) o lo quita (se apaga). */
+  setPlanToggle(key: PlanKey, included: boolean): Promise<void>;
+  /** Modo demo: si a esa persona le valen los permisos del comité. Con Supabase lo trae `getCurrentMember()`. */
+  isCommitteeResponsible(personId: string): Promise<boolean>;
+  setCommitteeResponsible(personId: string, responsible: boolean): Promise<ChangeResult>;
   /**
    * Correo del grupo del comité en el directorio (null lo borra). Lo cambian el comité, la administración
    * y el super administrador; con Supabase, set_committee_email() exige el perfil.
@@ -539,4 +545,9 @@ export type DataStore = {
 
 export type ConciergeShiftResult = { ok: true; shiftId: string; name: string } | { ok: false; message: string };
 
-export type ToggleState = { disabled: readonly string[]; enabled: readonly string[] };
+export type ToggleState = {
+  disabled: readonly string[];
+  enabled: readonly string[];
+  /** Módulos y secciones contratados (`planKeys`); sin valor, todo lo de la config. */
+  plan?: readonly string[];
+};

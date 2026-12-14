@@ -7,8 +7,10 @@ import {
   getCloudUsage,
   getCommitteeEmail,
   getConcierges,
+  getContractedToggles,
   getEnabledFeatures,
   getEnabledModules,
+  getParcelSettings,
   getSecureLoginUsage,
   getBoothTerm,
 } from "@/lib/data";
@@ -16,21 +18,26 @@ import { panelIds } from "@/lib/collapsible-panels";
 import { cloudMeters, formatCloudBytes } from "@/lib/cloud-usage";
 import { canManageConcierges } from "@/lib/concierges";
 import { directoryAccess } from "@/lib/directory";
-import { featureParents, togglePermission } from "@/lib/features";
+import { featureParents, isContractedToggle, togglePermission } from "@/lib/features";
+import { retentionLabels } from "@/lib/retention";
 import { secureLoginOffNotice } from "@/lib/residents";
-import { CONCIERGES_HREF, FREQUENT_REVIEW_HREF } from "@/lib/navigation";
-import { can } from "@/lib/roles";
+import { COMMITTEE_HREF, CONCIERGES_HREF, FREQUENT_REVIEW_HREF, PLAN_HREF } from "@/lib/navigation";
+import { can, committeeCan, committeeFeatures } from "@/lib/roles";
 import { boothText, roleLabel } from "@/lib/booth-terms";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
+import { AdminSearch, type AdminSearchEntry } from "@/components/admin/AdminSearch";
 import { CloudUsageMeters } from "@/components/admin/CloudUsageMeters";
 import { CommitteeEmailForm } from "@/components/admin/CommitteeEmailForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
+import { ParcelSettingsForm } from "@/components/parcels/ParcelPanels";
 import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
+import { HelpTip } from "@/components/ui/HelpTip";
 import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
+import { setParcelSettingsAction } from "../encomiendas/actions";
 import { setCommitteeEmailAction } from "./actions";
 import { AUDIT_HREF } from "./auditoria/view";
 import { STAFF_HREF } from "./personal/view";
@@ -38,26 +45,14 @@ import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { PLATES_HREF } from "./patentes/view";
 import { RETENTION_HREF } from "./plazos/view";
-import { boothFeatures } from "./toggles";
+import { boothFeatures, boothModules } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+
+/** Lo que se busca de un interruptor. */
+type ToggleText = { key: string; label: string; subtitle?: string; description: string; help?: string };
 
 export const metadata: Metadata = {
   title: "Administración",
-};
-
-/** Qué pasa al apagar cada módulo, para que quien lo apaga sepa el efecto. */
-const moduleDescriptions: Record<ModuleKey, string> = {
-  parking: "Apagado, desaparece del menú y nadie puede reservar. Las reservas hechas se conservan.",
-  wall: "Publicaciones de la comunidad con fotos, me gusta y comentarios, y el aviso del próximo evento. Apagado, se conservan.",
-  visitors:
-    "Conserjería registra quién entra, a qué vivienda y dónde estaciona; cada vivienda ve sus visitas. Apagado, se conserva el registro.",
-  community:
-    "Contactos del comité, la administración y conserjería, y datos para pagos. Apagado, también se apagan sus secciones.",
-  maintenance:
-    "Solicitudes: vecinos y personal reportan problemas de mantención (luminarias, portones, aseo…) que el comité y la administración siguen, y piden certificados. Apagado, se conservan.",
-  pets: "Censo de mascotas: cada vivienda registra las suyas con foto y avisa a todos si una se pierde. Lo ven conserjería, el comité y la administración. Apagado, se conserva el censo.",
-  parcels:
-    "Reemplaza el libro de la caseta: conserjería registra las encomiendas y solo el destinatario recibe el aviso. Apagado, no hay avisos ni recordatorios y se conserva lo registrado.",
 };
 
 export default function AdminPage() {
@@ -75,8 +70,9 @@ export default function AdminPage() {
 }
 
 async function AdminContent() {
-  const [{ resident }, enabled, enabledFeatures, committeeEmail, term] = await Promise.all([
+  const [{ resident }, contracted, enabled, enabledFeatures, committeeEmail, term] = await Promise.all([
     getSession(),
+    getContractedToggles(),
     getEnabledModules(),
     getEnabledFeatures(),
     getCommitteeEmail(),
@@ -85,27 +81,34 @@ async function AdminContent() {
   // * Los textos dicen conserje o guardia, según cómo llame el condominio al personal de la caseta.
   const t = (text: string) => boothText(text, term);
   const features = boothFeatures(term);
-  if (!can(resident.role, "modules:manage")) notFound();
-  const cloudUsage = can(resident.role, "cloud:view") ? await getCloudUsage() : null;
+  const modules = boothModules(term);
+  if (!can(resident, "admin:open")) notFound();
+  const managesModules = can(resident, "modules:manage");
+  const cloudUsage = can(resident, "cloud:view") ? await getCloudUsage() : null;
 
   // * Solo los módulos contratados: los demás los activa quien mantiene la app, en la config.
-  const keys = (Object.keys(site.modules) as ModuleKey[]).filter((key) => site.modules[key]);
-  // * Lo que este perfil puede encender (ej: "El comité edita el directorio" solo la administración).
-  const featureKeys = (Object.keys(site.features) as FeatureKey[]).filter(
-    (key) => site.features[key] && can(resident.role, togglePermission(key)),
+  const keys = (Object.keys(contracted.modules) as ModuleKey[]).filter((key) => contracted.modules[key]);
+  // * Lo que este perfil puede encender. Los permisos del comité van en su propia página.
+  const featureKeys = (Object.keys(contracted.features) as FeatureKey[]).filter(
+    (key) =>
+      contracted.features[key] &&
+      can(resident, togglePermission(key)) &&
+      !(committeeFeatures as readonly FeatureKey[]).includes(key),
   );
-  const directory = site.modules.community ? directoryAccess(resident.role, enabledFeatures) : null;
+  const directory = contracted.modules.community ? directoryAccess(resident) : null;
   // * Interruptores sin módulo: van junto a Vecinos, solo para quien puede encenderlos (la administración).
-  const neighborToggles = (["committeeVehicles", "contactChangeConcierge"] as const)
-    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
+  const neighborToggles = (["contactChangeConcierge"] as const)
+    .filter((key) => contracted.features[key] && can(resident, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
-  // * Avisos por correo: la administración y el super administrador. Al celular: solo el super administrador.
-  const noticeToggles = (["emailNotices", "pushNotices"] as const)
-    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
+  // * Avisos por correo y citófono: la administración y el super administrador. Al celular: solo el super administrador.
+  const noticeToggles = (["emailNotices", "pushNotices", "intercom"] as const)
+    .filter((key) => contracted.features[key] && can(resident, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+  // * Recordatorios de las encomiendas que nadie retira, con su módulo encendido.
+  const parcelSettings = can(resident, "parcels:settings") && enabled.parcels ? await getParcelSettings() : null;
   // * Ingreso seguro: solo el super administrador.
   const securityKeys = (["loginPasskey", "loginTotp"] as const).filter(
-    (key) => site.features[key] && can(resident.role, togglePermission(key)),
+    (key) => contracted.features[key] && can(resident, togglePermission(key)),
   );
   // * Antes de apagarla, cuántas personas la usan: dejan de pedírsela hasta que se vuelva a encender.
   const usage = securityKeys.length > 0 ? await getSecureLoginUsage() : null;
@@ -120,22 +123,24 @@ async function AdminContent() {
    * * Conserje de turno: lo gestionan la administración y el super administrador (el comité, si lo habilitan).
    * * Los interruptores los ve solo quien puede encenderlos.
    */
-  const showConcierges = site.features.conciergeShift && canManageConcierges(resident.role, enabledFeatures);
-  const conciergeToggles = (["conciergeShift", "conciergeCommitteeManage"] as const)
-    .filter((key) => site.features[key] && can(resident.role, togglePermission(key)))
+  const showConcierges = contracted.features.conciergeShift && canManageConcierges(resident);
+  const conciergeToggles = (["conciergeShift"] as const)
+    .filter((key) => contracted.features[key] && can(resident, togglePermission(key)))
     .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
   const pendingConcierges = showConcierges
     ? (await getConcierges()).filter((concierge) => concierge.status === "pending").length
     : 0;
   // * "Copia al comité" encendida sin correo: las solicitudes llegan solo a la administración.
-  const missingCommitteeEmail = enabledFeatures.requestsCommitteeCopy && !committeeEmail;
+  const missingCommitteeEmail = managesModules && enabledFeatures.requestsCommitteeCopy && !committeeEmail;
 
-  const showFrequent = can(resident.role, "frequent-visitors:review") && enabledFeatures.visitorsFrequent;
-  const showNeighbors = can(resident.role, "residents:manage");
-  const showPlates = resident.role === "committee" && enabledFeatures.committeeVehicles;
-  const showTeam = can(resident.role, "staff:manage");
-  const showRetention = can(resident.role, "retention:manage");
-  const showAudit = can(resident.role, "audit:view");
+  const showFrequent = can(resident, "frequent-visitors:review") && enabledFeatures.visitorsFrequent;
+  const showNeighbors = can(resident, "residents:manage");
+  const showPlates = committeeCan(resident, "committeeVehicles");
+  const showTeam = can(resident, "staff:manage");
+  const showCommittee = can(resident, "committee:manage");
+  const showPlan = can(resident, "plan:manage");
+  const showRetention = can(resident, "retention:manage");
+  const showAudit = can(resident, "audit:view");
   // * Lo que muestra cada grupo cerrado, en el mismo orden que sus secciones.
   const dailySections = [
     showFrequent && "Visitas frecuentes",
@@ -146,13 +151,131 @@ async function AdminContent() {
     showTeam && "Equipo",
   ].filter((label): label is string => typeof label === "string");
   const configSections = [
-    "Módulos",
+    managesModules && "Módulos",
+    showCommittee && "Comité",
     noticeToggles.length > 0 && "Avisos",
+    parcelSettings && site.labels.parcels,
     securityToggles.length > 0 && "Ingreso",
     showRetention && "Privacidad",
     showAudit && "Auditoría",
-    cloudUsage && "Espacio en la nube",
   ].filter((label): label is string => typeof label === "string");
+
+  // * Lo que encuentra el buscador: solo lo que este perfil ve, con el menú donde está. Los textos de `keywords` son
+  // * otras palabras con que se suele buscar (ej: "pin" para los conserjes).
+  const daily = "Día a día";
+  const settings = "Configuración";
+  const toggleEntries = (path: string, items: ToggleText[]): AdminSearchEntry[] =>
+    items.map(({ key, label, subtitle, description, help }) => ({
+      label,
+      path,
+      description,
+      keywords: [subtitle, help].join(" "),
+      href: `#modulo-${key}`,
+    }));
+  const entries: AdminSearchEntry[] = [
+    showFrequent && {
+      label: "Visitas frecuentes",
+      path: daily,
+      description: "Aprobar, agregar y límite por vivienda.",
+      href: FREQUENT_REVIEW_HREF,
+    },
+    showNeighbors && {
+      label: "Vecinos",
+      path: daily,
+      description: "Personas, viviendas y patentes.",
+      keywords: "residentes arrendadas mudanza dar de baja correo celular rut perfil casa exterior propietario",
+      href: NEIGHBORS_HREF,
+    },
+    ...toggleEntries(`${daily} › Vecinos`, neighborToggles),
+    showPlates && { label: "Patentes", path: daily, description: "De cada vivienda.", href: PLATES_HREF },
+    showConcierges && {
+      label: t("Conserjes"),
+      path: daily,
+      description: t("Agregar conserjes, aprobar reemplazos y restablecer su PIN."),
+      keywords: "horarios de turno largo del pin nombre del personal guardia conserje caseta",
+      href: CONCIERGES_HREF,
+    },
+    ...toggleEntries(`${daily} › ${t("Conserjes")}`, conciergeToggles),
+    directory && {
+      label: "Directorio",
+      path: daily,
+      description: directory === "full" ? "Contactos, cuenta y documentos." : "Contactos e información útil.",
+      keywords: "teléfonos enlaces cuenta bancaria información útil comunidad",
+      href: DIRECTORY_HREF,
+    },
+    showTeam && {
+      label: "Equipo",
+      path: daily,
+      description: t("Cuentas de conserjería y administración."),
+      keywords: "personal último ingreso",
+      href: STAFF_HREF,
+    },
+    ...(managesModules
+      ? keys.flatMap((key) => [
+          ...toggleEntries(`${settings} › Módulos`, [{ key, label: site.labels[key], ...modules[key] }]),
+          ...toggleEntries(
+            `${settings} › Módulos › ${site.labels[key]}`,
+            featureKeys
+              .filter((feature) => featureParents[feature] === key)
+              .map((feature) => ({ key: feature, ...features[feature] })),
+          ),
+        ])
+      : []),
+    showCommittee && {
+      label: "Comité",
+      path: settings,
+      description: "Sus responsables y qué pueden hacer.",
+      keywords: "permisos presidente",
+      href: COMMITTEE_HREF,
+    },
+    ...(showCommittee
+      ? toggleEntries(
+          `${settings} › Comité`,
+          committeeFeatures
+            .filter((key) => isContractedToggle(contracted, key))
+            .map((key) => ({ key, ...features[key] })),
+        ).map((entry) => ({ ...entry, href: COMMITTEE_HREF + entry.href }))
+      : []),
+    ...toggleEntries(`${settings} › Avisos`, noticeToggles),
+    parcelSettings && {
+      label: `${site.labels.parcels} sin retirar`,
+      path: settings,
+      description: "Cada cuánto se recuerdan las que nadie retira.",
+      keywords: "recordatorio días aviso a la administración",
+      href: "#encomiendas",
+    },
+    ...toggleEntries(`${settings} › Ingreso`, securityToggles),
+    showRetention && {
+      label: "Plazos de conservación",
+      path: `${settings} › Privacidad`,
+      description: "Cuánto se guardan los datos antes de borrarse solos.",
+      keywords: Object.values(retentionLabels)
+        .map(({ label }) => label)
+        .join(" "),
+      href: RETENTION_HREF,
+    },
+    showAudit && {
+      label: "Auditoría",
+      path: settings,
+      description: "Quién cambió o borró qué.",
+      keywords: "historial de cambios",
+      href: AUDIT_HREF,
+    },
+    showPlan && {
+      label: "Módulos contratados",
+      path: "Plan y almacenamiento",
+      description: "Qué incluye el plan.",
+      keywords: "activar pago",
+      href: PLAN_HREF,
+    },
+    cloudUsage && {
+      label: "Almacenamiento",
+      path: "Plan y almacenamiento",
+      description: "Espacio usado en la nube.",
+      keywords: "fotos base de datos supabase",
+      href: "#almacenamiento",
+    },
+  ].filter((entry): entry is AdminSearchEntry => Boolean(entry));
 
   /**
    * * Orden por uso: primero lo del día a día (lo que espera respuesta, como las visitas frecuentes por
@@ -173,166 +296,209 @@ async function AdminContent() {
           </p>
         </DismissibleNotice>
       )}
-      {dailySections.length > 0 && (
-        <CollapsiblePanel id={panelIds.adminDaily} title="Día a día" description={dailySections.join(" · ")}>
-          {showFrequent && (
-            <AdminSection id="visitas-frecuentes" title="Visitas frecuentes">
-              <AdminLink
-                href={FREQUENT_REVIEW_HREF}
-                title="Aprobar, agregar y límite por vivienda"
-                description={t(
-                  "Las que piden las viviendas esperan tu visto bueno antes de llegar al libro de conserjería.",
+      <AdminSearch entries={entries}>
+        {dailySections.length > 0 && (
+          <CollapsiblePanel id={panelIds.adminDaily} title="Día a día" description={dailySections.join(" · ")}>
+            {showFrequent && (
+              <AdminSection id="visitas-frecuentes" title="Visitas frecuentes">
+                <AdminLink
+                  href={FREQUENT_REVIEW_HREF}
+                  title="Aprobar, agregar y límite por vivienda"
+                  description={t(
+                    "Las que piden las viviendas esperan tu visto bueno antes de llegar al libro de conserjería.",
+                  )}
+                />
+              </AdminSection>
+            )}
+            {showNeighbors && (
+              <AdminSection id="vecinos" title="Vecinos">
+                <AdminLink
+                  href={NEIGHBORS_HREF}
+                  title="Personas, viviendas y patentes"
+                  description="Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas."
+                />
+                {neighborToggles.length > 0 && (
+                  <ModuleToggleList items={neighborToggles} toggleAction={setModuleEnabledAction} />
                 )}
-              />
-            </AdminSection>
-          )}
-          {showNeighbors && (
-            <AdminSection id="vecinos" title="Vecinos">
-              <AdminLink
-                href={NEIGHBORS_HREF}
-                title="Personas, viviendas y patentes"
-                description="Agrega, edita, muda o da de baja a vecinos; ve las casas arrendadas."
-              />
-              {neighborToggles.length > 0 && (
-                <ModuleToggleList items={neighborToggles} toggleAction={setModuleEnabledAction} />
-              )}
-            </AdminSection>
-          )}
-          {/* * El comité no ve Vecinos: sus patentes ocupan ese mismo lugar. */}
-          {showPlates && (
-            <AdminSection id="patentes" title="Patentes">
-              <AdminLink
-                href={PLATES_HREF}
-                title="Patentes de cada vivienda"
-                description="La administración te habilitó para agregar o quitar patentes de cualquier vivienda."
-              />
-            </AdminSection>
-          )}
-          {showConcierges && (
-            <AdminSection id="conserjes" title={t("Conserjes")}>
-              <AdminLink
-                href={CONCIERGES_HREF}
-                title={
-                  pendingConcierges > 0
-                    ? `${pendingConcierges} ${pendingConcierges === 1 ? "reemplazo por aprobar" : "reemplazos por aprobar"}`
-                    : t("Conserjes de la caseta")
-                }
-                description={t(
-                  "Quién usa la cuenta de conserjería: agrega conserjes, aprueba reemplazos y restablece su PIN.",
+              </AdminSection>
+            )}
+            {/* * El comité no ve Vecinos: sus patentes ocupan ese mismo lugar. */}
+            {showPlates && (
+              <AdminSection id="patentes" title="Patentes">
+                <AdminLink
+                  href={PLATES_HREF}
+                  title="Patentes de cada vivienda"
+                  description="La administración te habilitó para agregar o quitar patentes de cualquier vivienda."
+                />
+              </AdminSection>
+            )}
+            {showConcierges && (
+              <AdminSection id="conserjes" title={t("Conserjes")}>
+                <AdminLink
+                  href={CONCIERGES_HREF}
+                  title={
+                    pendingConcierges > 0
+                      ? `${pendingConcierges} ${pendingConcierges === 1 ? "reemplazo por aprobar" : "reemplazos por aprobar"}`
+                      : t("Conserjes de la caseta")
+                  }
+                  description={t(
+                    "Quién usa la cuenta de conserjería: agrega conserjes, aprueba reemplazos y restablece su PIN.",
+                  )}
+                />
+                {conciergeToggles.length > 0 && (
+                  <ModuleToggleList items={conciergeToggles} toggleAction={setModuleEnabledAction} />
                 )}
-              />
-              {conciergeToggles.length > 0 && (
-                <ModuleToggleList items={conciergeToggles} toggleAction={setModuleEnabledAction} />
-              )}
-            </AdminSection>
-          )}
-          {directory && (
-            <AdminSection id="directorio" title="Directorio">
-              <AdminLink
-                href={DIRECTORY_HREF}
-                title={`Contactos, cuenta y documentos de ${site.labels.community}`}
-                description={
-                  directory === "full"
-                    ? "Edita contactos, la cuenta del condominio, documentos e información útil."
-                    : "Cambia teléfonos, cargos, el orden de los contactos y el texto de la información útil."
-                }
-              />
-            </AdminSection>
-          )}
-          {showTeam && (
-            <AdminSection id="equipo" title="Equipo">
-              <AdminLink
-                href={STAFF_HREF}
-                title={t("Conserjería, administración y comité")}
-                description="Agrega o da de baja cuentas del equipo y ve quiénes ya ingresan a la app."
-              />
-            </AdminSection>
-          )}
-        </CollapsiblePanel>
-      )}
-      <CollapsiblePanel id={panelIds.adminSettings} title="Configuración" description={configSections.join(" · ")}>
-        <AdminSection id="modulos" title="Módulos">
-          <ModuleToggleList
-            items={keys.map((key) => ({
-              key,
-              label: site.labels[key],
-              description: t(moduleDescriptions[key]),
-              enabled: enabled[key],
-              // * El desplegable parte abierto si tiene algo pendiente (hoy, el correo del comité).
-              open: key === featureParents.requestsCommitteeCopy && missingCommitteeEmail,
-              sections: featureKeys
-                .filter((feature) => featureParents[feature] === key)
-                .map((feature) => ({
-                  key: feature,
-                  ...features[feature],
-                  enabled: enabledFeatures[feature],
-                  parentLabel: site.labels[key],
-                  locked: !enabled[key],
-                  // * El correo va con su interruptor; se puede dejar listo aunque la copia esté apagada.
-                  children:
-                    feature === "requestsCommitteeCopy" ? (
-                      <CommitteeEmailForm
-                        email={committeeEmail}
-                        copyEnabled={enabledFeatures.requestsCommitteeCopy}
-                        action={setCommitteeEmailAction}
-                      />
-                    ) : undefined,
-                })),
-            }))}
-            toggleAction={setModuleEnabledAction}
-          />
-        </AdminSection>
-        {noticeToggles.length > 0 && (
-          <AdminSection id="avisos" title="Avisos">
-            <ModuleToggleList items={noticeToggles} toggleAction={setModuleEnabledAction} />
-          </AdminSection>
+              </AdminSection>
+            )}
+            {directory && (
+              <AdminSection id="directorio" title="Directorio">
+                <AdminLink
+                  href={DIRECTORY_HREF}
+                  title={`Contactos, cuenta y documentos de ${site.labels.community}`}
+                  description={
+                    directory === "full"
+                      ? "Edita contactos, la cuenta del condominio, documentos e información útil."
+                      : "Cambia teléfonos, cargos, el orden de los contactos y el texto de la información útil."
+                  }
+                />
+              </AdminSection>
+            )}
+            {showTeam && (
+              <AdminSection id="equipo" title="Equipo">
+                <AdminLink
+                  href={STAFF_HREF}
+                  title={t("Conserjería, administración y comité")}
+                  description="Agrega o da de baja cuentas del equipo y ve quiénes ya ingresan a la app."
+                />
+              </AdminSection>
+            )}
+          </CollapsiblePanel>
         )}
-        {securityToggles.length > 0 && (
-          <AdminSection
-            id="ingreso"
-            title="Ingreso"
-            description="El código al correo siempre está. Estas opciones suman rapidez o seguridad; cada persona decide si las usa."
+        {configSections.length > 0 && (
+          <CollapsiblePanel id={panelIds.adminSettings} title="Configuración" description={configSections.join(" · ")}>
+            {managesModules && (
+              <AdminSection id="modulos" title="Módulos">
+                <ModuleToggleList
+                  items={keys.map((key) => ({
+                    key,
+                    label: site.labels[key],
+                    ...modules[key],
+                    enabled: enabled[key],
+                    // * El desplegable parte abierto si tiene algo pendiente (hoy, el correo del comité).
+                    open: key === featureParents.requestsCommitteeCopy && missingCommitteeEmail,
+                    sections: featureKeys
+                      .filter((feature) => featureParents[feature] === key)
+                      .map((feature) => ({
+                        key: feature,
+                        ...features[feature],
+                        enabled: enabledFeatures[feature],
+                        parentLabel: site.labels[key],
+                        locked: !enabled[key],
+                        // * El correo va con su interruptor; se puede dejar listo aunque la copia esté apagada.
+                        children:
+                          feature === "requestsCommitteeCopy" ? (
+                            <CommitteeEmailForm
+                              email={committeeEmail}
+                              copyEnabled={enabledFeatures.requestsCommitteeCopy}
+                              action={setCommitteeEmailAction}
+                            />
+                          ) : undefined,
+                      })),
+                  }))}
+                  toggleAction={setModuleEnabledAction}
+                />
+              </AdminSection>
+            )}
+            {showCommittee && (
+              <AdminSection id="comite" title="Comité">
+                <AdminLink
+                  href={COMMITTEE_HREF}
+                  title="Responsables y permisos"
+                  description="Quiénes son los responsables del comité y qué pueden hacer."
+                />
+              </AdminSection>
+            )}
+            {noticeToggles.length > 0 && (
+              <AdminSection id="avisos" title="Avisos">
+                <ModuleToggleList items={noticeToggles} toggleAction={setModuleEnabledAction} />
+              </AdminSection>
+            )}
+            {parcelSettings && (
+              <AdminSection
+                id="encomiendas"
+                title={`${site.labels.parcels} sin retirar`}
+                description="Cada cuánto se recuerdan las que nadie retira."
+                help="El destinatario recibe un recordatorio en la app desde el día siguiente a su llegada. Las refrigeradas, las importantes y las cartas certificadas se recuerdan todos los días. La administración recibe un solo aviso por cada una."
+              >
+                <div className="rounded-2xl border border-border bg-background p-4">
+                  <ParcelSettingsForm settings={parcelSettings} action={setParcelSettingsAction} />
+                </div>
+              </AdminSection>
+            )}
+            {securityToggles.length > 0 && (
+              <AdminSection
+                id="ingreso"
+                title="Ingreso"
+                description="Opciones además del código al correo."
+                help="El código al correo siempre está. Estas opciones suman rapidez o seguridad, y cada persona decide si las usa."
+              >
+                <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
+              </AdminSection>
+            )}
+            {showRetention && (
+              <AdminSection id="privacidad" title="Privacidad">
+                <AdminLink
+                  href={RETENTION_HREF}
+                  title="Plazos de conservación"
+                  description="Cuánto se guardan los datos antes de borrarse solos."
+                />
+              </AdminSection>
+            )}
+            {showAudit && (
+              <AdminSection id="auditoria" title="Auditoría">
+                <AdminLink
+                  href={AUDIT_HREF}
+                  title="Quién cambió o borró qué"
+                  description="Cada cambio con su autor y fecha. Solo tú la ves."
+                />
+              </AdminSection>
+            )}
+          </CollapsiblePanel>
+        )}
+        {/* * Lo de quien mantiene la app, al final y aparte: no es configuración del condominio. */}
+        {cloudUsage && showPlan && (
+          <CollapsiblePanel
+            id={panelIds.adminPlan}
+            title="Plan y almacenamiento"
+            description="Módulos contratados · Almacenamiento"
           >
-            <ModuleToggleList items={securityToggles} toggleAction={setModuleEnabledAction} />
-          </AdminSection>
+            <AdminSection id="plan" title="Módulos contratados">
+              <AdminLink
+                href={PLAN_HREF}
+                title="Qué incluye el plan"
+                description="Activa un módulo antes de que la administración lo vea. Solo tú lo cambias."
+              />
+            </AdminSection>
+            <AdminSection
+              id="almacenamiento"
+              title="Almacenamiento"
+              description="Lo usado frente al plan gratis de Supabase."
+              help="Lo que se llena son las fotos: a los 80 % de uso te llega un aviso. La transferencia mensual se ve en el panel de Supabase (Usage)."
+            >
+              <CloudUsageMeters
+                items={cloudMeters(cloudUsage).map((meter) => ({
+                  label: meter.label,
+                  used: formatCloudBytes(meter.usedBytes),
+                  limit: formatCloudBytes(meter.limitBytes),
+                  percent: meter.percent,
+                  warning: meter.warning,
+                  detail: meter.detail,
+                }))}
+              />
+            </AdminSection>
+          </CollapsiblePanel>
         )}
-        {showRetention && (
-          <AdminSection id="privacidad" title="Privacidad">
-            <AdminLink
-              href={RETENTION_HREF}
-              title="Plazos de conservación"
-              description="Cuánto se guardan las visitas, las reservas, las notificaciones y la auditoría antes de borrarse solas."
-            />
-          </AdminSection>
-        )}
-        {showAudit && (
-          <AdminSection id="auditoria" title="Auditoría">
-            <AdminLink
-              href={AUDIT_HREF}
-              title="Quién cambió o borró qué"
-              description="Cada cambio con su autor, la fecha y el antes y el después. Solo tú la ves."
-            />
-          </AdminSection>
-        )}
-        {cloudUsage && (
-          <AdminSection
-            id="espacio"
-            title="Espacio en la nube"
-            description="Lo usado frente al plan gratis de Supabase. La transferencia mensual se ve en su panel (Usage)."
-          >
-            <CloudUsageMeters
-              items={cloudMeters(cloudUsage).map((meter) => ({
-                label: meter.label,
-                used: formatCloudBytes(meter.usedBytes),
-                limit: formatCloudBytes(meter.limitBytes),
-                percent: meter.percent,
-                warning: meter.warning,
-                detail: meter.detail,
-              }))}
-            />
-          </AdminSection>
-        )}
-      </CollapsiblePanel>
+      </AdminSearch>
     </div>
   );
 }
@@ -341,19 +507,27 @@ function AdminSection({
   id,
   title,
   description,
+  help,
   children,
 }: {
   id: string;
   title: string;
   description?: string;
+  /** El resto de la explicación, en el signo de pregunta junto al título. */
+  help?: string;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h3 id={id} className="text-lg font-semibold">
-        {title}
-      </h3>
-      {description && <p className="text-sm text-muted">{description}</p>}
+      <div>
+        <div className="flex items-center">
+          <h3 id={id} className="text-lg font-semibold">
+            {title}
+          </h3>
+          {help && <HelpTip about={title} text={help} />}
+        </div>
+        {description && <p className="text-sm text-muted">{description}</p>}
+      </div>
       {children}
     </section>
   );

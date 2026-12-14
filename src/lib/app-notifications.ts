@@ -140,7 +140,7 @@ export function notificationView(notification: NotificationData, context: Notifi
     case "work-permit-requested":
       return {
         title: `${notification.unitLabel} registró un permiso por obra`,
-        body: `${context.spotLabel(notification.spotId)}, ${permitDays(notification, context)}. Declaró que la obra está autorizada; si no es así, anúlalo.`,
+        body: `${context.spotLabel(notification.spotId)}, ${permitDays(notification, context)}. Declaró que autorizaste la obra y el estacionamiento; si no es así, anúlalo.`,
         href: hrefs.parkingOccupancy,
       };
     case "work-permit-granted":
@@ -193,7 +193,7 @@ export function notificationView(notification: NotificationData, context: Notifi
       };
     case "cloud-usage":
       return {
-        title: "El espacio en la nube pasó el 80 %",
+        title: "El almacenamiento pasó el 80 %",
         body: `Base de datos: ${formatPercent(notification.databasePercent)} · Fotos: ${formatPercent(notification.photosPercent)} del plan gratis.`,
         href: hrefs.cloud,
       };

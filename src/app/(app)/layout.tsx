@@ -146,9 +146,9 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
   const items = buildNavigation(
     { ...site, modules },
     {
-      admin: can(resident.role, "modules:manage"),
+      admin: can(resident, "admin:open"),
       // * Quien no reserva (sin vivienda) pero ve las de todos, entra directo a la ocupación.
-      hrefs: !unit && can(resident.role, "parking:view-all") ? { parking: PARKING_OCCUPANCY_HREF } : undefined,
+      hrefs: !unit && can(resident, "parking:view-all") ? { parking: PARKING_OCCUPANCY_HREF } : undefined,
     },
   );
   return <AppNavigation items={items} variant={variant} />;
@@ -175,7 +175,7 @@ async function Bell() {
   const unread = notificationItems(
     await getNotifications(resident.id),
     "unread",
-    notificationContext(resident.role, now),
+    notificationContext(resident, now),
     await getBoothTerm(),
   );
   return (

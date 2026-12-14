@@ -98,6 +98,13 @@ export const config: SiteConfig = {
     emailNotices: true,
     // * Avisos al celular aunque la app esté cerrada (push); parte apagado y lo enciende el super administrador.
     pushNotices: true,
+    // * Citófono para avisar a quien no tiene celular: este condominio no lo usa; parte apagado.
+    intercom: true,
+    // * Permisos del comité: valen solo para sus responsables (Administración → Comité).
+    committeeModules: true,
+    committeeWall: true,
+    committeeMaintenance: true,
+    committeePets: true,
     // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
     conciergeShift: true,
     conciergeCommitteeManage: true,
@@ -158,16 +165,14 @@ export const config: SiteConfig = {
           "La conserjería entregará una tarjeta a tu visita. Debe dejarla a la vista en el parabrisas o la luneta trasera y devolverla al salir. Si no la devuelve, se cobrará su reposición a tu vivienda.",
       },
     ],
-    // * Reglamento interno (artículos 15, 17, 18 y 22) y de copropiedad (artículo 12, G).
+    // * Reglamento interno (artículos 7, 15, 17, 18 y 22).
     workRules: {
       title: "Primero pide la autorización de tu obra",
       message:
-        "Escribe a la administración con los datos técnicos: qué vas a hacer, medidas, materiales y el plano o proyecto. La administración revisa que cumpla el reglamento y puede aprobarla, pedirte cambios o rechazarla. Registra el estacionamiento solo cuando te responda que está aprobada.",
+        "Escribe a la administración con los datos técnicos: qué vas a hacer, medidas, materiales y el plano o proyecto. Pide también usar un estacionamiento de visitas y di por cuántos días. La administración revisa que cumpla el reglamento y puede aprobarla, pedirte cambios o rechazarla. Registra el estacionamiento solo cuando te responda que autoriza ambas cosas.",
       points: [
         "Trabajos con ruido: lunes a viernes de 8:30 a 18:00 y sábado de 9:00 a 14:00. Domingos y festivos, no se permiten.",
         "Escombros: retíralos a más tardar 3 días después de terminar.",
-        "Pavimento del estacionamiento: solo adoquín, hormigón estampado o pastelones de hormigón con gravilla.",
-        "Lo que el reglamento no menciona, ej: una ventana nueva, su material o un cortafuego, lo decide el comité y puede exigirlo.",
       ],
     },
   },

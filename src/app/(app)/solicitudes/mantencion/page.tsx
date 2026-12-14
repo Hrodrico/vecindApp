@@ -72,7 +72,7 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
     return (
       <Alert severity="info" role="status">
         {MAINTENANCE_TITLE} está desactivada por la administración.
-        {can(session.resident.role, "modules:manage") && (
+        {can(session.resident, "modules:manage") && (
           <>
             {" "}
             <Link href={ADMIN_HREF} className="font-semibold text-primary underline">
