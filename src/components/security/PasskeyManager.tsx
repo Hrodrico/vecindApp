@@ -148,7 +148,6 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
           disabled={pending}
           className={`${buttonClass("primary")} w-full sm:w-auto`}
         >
-          <FingerprintIcon className="h-7 w-7" />
           {pending ? "Esperando la huella…" : "Agregar passkey"}
         </button>
       )}
