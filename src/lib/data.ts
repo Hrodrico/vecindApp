@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { activeSite } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
-import { committeeEmail } from "@/lib/directory";
+import { administrationEmail, committeeEmail } from "@/lib/directory";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
@@ -646,6 +646,11 @@ export function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void
 /** Correo del grupo del comité en el directorio: copia de las solicitudes si "Copia al comité" está encendida. */
 export async function getCommitteeEmail(): Promise<string | null> {
   return committeeEmail(await store.getCommunityDirectory());
+}
+
+/** Correo de la administración en el directorio, el que ya ven los vecinos en Comunidad. */
+export async function getAdministrationContactEmail(): Promise<string | null> {
+  return administrationEmail(await store.getCommunityDirectory());
 }
 
 export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {

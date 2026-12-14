@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FeatureKey } from "@/types/site";
 import {
+  administrationEmail,
   committeeEmail,
   directoryAccess,
   parseBankAccount,
@@ -86,5 +87,21 @@ describe("validación", () => {
     expect(parseBankAccount({ ...fields, taxId: "11.111.111-2" }).ok).toBe(false);
     const parsed = parseBankAccount({ ...fields, taxId: "111111111" });
     expect(parsed.ok && parsed.input.taxId).toBe("11.111.111-1");
+  });
+});
+
+describe("administrationEmail", () => {
+  it("es el del grupo o, si no tiene, el de su primer contacto con correo", () => {
+    const contacts = [
+      { id: "1", name: "Ana" },
+      { id: "2", name: "Luis", email: "luis@example.com" },
+    ];
+    const group = { id: "1", key: "administration", title: "Administración", contacts };
+    const directory = { groups: [group], links: [], notes: [] };
+    expect(administrationEmail(directory)).toBe("luis@example.com");
+    expect(administrationEmail({ ...directory, groups: [{ ...group, email: "adm@example.com" }] })).toBe(
+      "adm@example.com",
+    );
+    expect(administrationEmail({ ...directory, groups: [] })).toBeNull();
   });
 });

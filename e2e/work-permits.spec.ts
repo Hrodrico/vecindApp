@@ -23,6 +23,7 @@ test.describe("permiso por obra", () => {
       await actAs(page, { unitId: unit.id });
       await page.goto("/estacionamientos");
       await page.getByRole("heading", { name: "¿Tienes una obra en tu casa?" }).click();
+      if (config.parking.workRules) await expect(page.getByText(config.parking.workRules.message)).toBeVisible();
       await page.getByLabel("En qué consiste la obra").fill(description);
       // * Parte pasado mañana: no se cruza con las reservas de los demás tests, que son de hoy y mañana.
       await page.getByLabel("Primer día").selectOption({ index: 2 });

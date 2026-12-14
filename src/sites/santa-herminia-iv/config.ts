@@ -158,6 +158,17 @@ export const config: SiteConfig = {
           "La conserjería entregará una tarjeta a tu visita. Debe dejarla a la vista en el parabrisas o la luneta trasera y devolverla al salir. Si no la devuelve, se cobrará su reposición a tu vivienda.",
       },
     ],
+    // * Reglamento interno (artículos 15, 17, 18 y 22) y de copropiedad (artículo 12, G).
+    workRules: {
+      title: "Antes de empezar, envía tu obra a la administración",
+      message:
+        "Escríbele con los datos técnicos: qué vas a hacer, medidas, materiales y el plano o proyecto. El comité puede aprobarla, pedir cambios o rechazarla. Este permiso es solo para estacionar: no autoriza la obra.",
+      points: [
+        "Trabajos con ruido: lunes a viernes de 8:30 a 18:00 y sábado de 9:00 a 14:00. Domingos y festivos, no se permiten.",
+        "Escombros: retíralos a más tardar 3 días después de terminar.",
+        "Pavimento del estacionamiento: solo adoquín, hormigón estampado o pastelones de hormigón con gravilla.",
+      ],
+    },
   },
   // * Plazo de las visitas en estacionamientos de visitas: aviso 30 min antes y cuánto se puede extender.
   visitors: {

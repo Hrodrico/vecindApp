@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
+  getAdministrationContactEmail,
   getBusySlots,
   getEnabledFeatures,
   getParkingReservations,
@@ -25,6 +26,7 @@ import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
 import { WorkPermitCard } from "@/components/parking/WorkPermitCard";
 import { WorkPermitForm } from "@/components/parking/WorkPermitForm";
+import { WorkRulesNotice } from "@/components/parking/WorkRulesNotice";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { NoticeList } from "@/components/ui/NoticeList";
 import { CarIcon, CardIcon, InfoIcon, MoneyIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
@@ -199,6 +201,15 @@ async function WorkPermitSection({
   const holder = isUnitHolder(resident.relation);
   const permits = await getWorkPermits({ unitId: unit.id });
   const [active] = activePermits(permits, now);
+  const { workRules } = site.parking;
+  // * Para quien hace la obra: antes de registrar el permiso y mientras dura.
+  const rulesNotice = workRules && holder && (active || enabled) && (
+    <WorkRulesNotice
+      rules={workRules}
+      email={await getAdministrationContactEmail()}
+      subject={`Obra en ${unit.label}`}
+    />
+  );
   if (active)
     return (
       <section aria-labelledby="permiso-obra" className="space-y-3">
@@ -211,6 +222,7 @@ async function WorkPermitSection({
           pauseDays={PERMIT_PAUSE_DAYS}
           maxReasonLength={MAX_PERMIT_REASON}
         />
+        {rulesNotice}
       </section>
     );
   if (!enabled || !holder) return null;
@@ -227,6 +239,7 @@ async function WorkPermitSection({
         cuenta como una de tus {site.parking.rules.maxActivePerUnit} reservas. Al terminar, pasan {PERMIT_PAUSE_DAYS}{" "}
         días antes de poder registrar otro; si la obra se alarga, la administración puede extenderlo.
       </p>
+      {rulesNotice}
       {!startDays.length && pauseEnd ? (
         <Alert severity="info">
           Podrás registrar otro permiso desde el {dayLabel(pauseEnd, today, site.locale)}. Si lo necesitas antes, pídelo

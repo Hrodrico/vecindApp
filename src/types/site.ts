@@ -184,6 +184,14 @@ export type ParkingNotice = {
   message: string;
 };
 
+/** Lo que el reglamento pide a quien hace una obra en su casa; se muestra junto al permiso por obra. */
+export type WorkRules = {
+  title: string;
+  message: string;
+  /** Normas que debe cumplir, ej: el horario de los trabajos con ruido. */
+  points: string[];
+};
+
 export type SiteConfig = {
   /** Nombre completo, ej: "Condominio Santa Herminia IV". */
   name: string;
@@ -237,6 +245,7 @@ export type SiteConfig = {
     rules: ParkingRules;
     /** Avisos sobre el formulario de reserva, en este orden. */
     notices?: ParkingNotice[];
+    workRules?: WorkRules;
   };
   wall: WallRules;
   visitors: VisitorRules;
