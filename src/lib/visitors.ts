@@ -251,7 +251,8 @@ export function parseVisitorEntry(
 
 /**
  * Reserva de la vivienda en ese estacionamiento que la visita viene a usar: en curso o que empieza
- * dentro de `EARLY_ARRIVAL_MINUTES`. Se vincula al ingreso para liberarla cuando la visita salga.
+ * dentro de `EARLY_ARRIVAL_MINUTES`. Se vincula al ingreso para liberarla cuando la visita salga. La de un permiso
+ * por obra no: es del auto de la casa.
  */
 export function findReservationForVisitor(
   reservations: ParkingReservation[],
@@ -264,6 +265,7 @@ export function findReservationForVisitor(
     .filter(
       (r) =>
         !r.cancelledAt &&
+        !r.permitId &&
         r.unitId === unitId &&
         r.spotId === spotId &&
         new Date(r.endsAt) > now &&

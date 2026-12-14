@@ -1,6 +1,7 @@
 import { petRow } from "./pet-row";
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
+import { permitMessages } from "@/lib/work-permits";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
@@ -27,6 +28,7 @@ import type {
   Vehicle,
   VisitorEntry,
   VisitorPass,
+  WorkPermitSchedule,
   WallAuthor,
   WallComment,
   WallPost,
@@ -62,10 +64,11 @@ type ReservationRow = Pick<
   | "created_at"
   | "cancelled_at"
   | "counts_toward_limit"
+  | "permit_id"
 >;
 
 const RESERVATION_COLUMNS =
-  "id, spot_id, unit_id, person_id, starts_at, ends_at, created_at, cancelled_at, counts_toward_limit";
+  "id, spot_id, unit_id, person_id, starts_at, ends_at, created_at, cancelled_at, counts_toward_limit, permit_id";
 
 // * Postgres devuelve "2026-12-01 16:00:00+00"; la app trabaja con ISO en UTC ("…Z").
 const iso = (value: string) => new Date(value).toISOString();
@@ -81,6 +84,7 @@ function toReservation(row: ReservationRow): ParkingReservation {
     createdAt: iso(row.created_at),
     cancelledAt: row.cancelled_at ? iso(row.cancelled_at) : undefined,
     ...(row.counts_toward_limit ? {} : { countsTowardLimit: false }),
+    ...(row.permit_id && { permitId: row.permit_id }),
   };
 }
 
@@ -138,6 +142,16 @@ function toVisitorEntry(row: VisitorRow): VisitorEntry {
     entryConciergeId: row.entry_concierge_id ?? undefined,
     exitConciergeId: row.exit_concierge_id ?? undefined,
   };
+}
+
+/**
+ * Error de un permiso por obra → mensaje. Las funciones de la base ya lo traen en español; 23P01: el estacionamiento
+ * ya está reservado en alguno de esos horarios.
+ */
+function permitError(what: string, error: { code?: string; message: string }): ChangeResult {
+  if (error.code === "23P01") return { ok: false, message: permitMessages.taken };
+  if (error.code === "23514" && !error.message.includes("violates check")) return { ok: false, message: error.message };
+  return changeError(what, error);
 }
 
 const PASS_COLUMNS =
@@ -1289,6 +1303,57 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("cancel_visitor_pass", { p_id: id });
     return error ? frequentError("anular la autorización", error) : { ok: true };
+  },
+
+  async getWorkPermits({ unitId }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("parking_work_permits")
+      .select("id, unit_id, spot_id, plate, description, starts_on, ends_on, schedule, closed_at, close_reason")
+      .eq("community_id", communityId)
+      .order("starts_on");
+    if (unitId !== undefined) query = query.eq("unit_id", unitId);
+    const { data, error } = await query;
+    if (error) fail("leer los permisos por obra", error);
+    return data.map((row) => ({
+      id: row.id,
+      unitId: row.unit_id,
+      spotId: row.spot_id,
+      plate: row.plate,
+      description: row.description,
+      startsOn: row.starts_on,
+      endsOn: row.ends_on,
+      schedule: row.schedule as WorkPermitSchedule,
+      closedAt: row.closed_at ? iso(row.closed_at) : undefined,
+      closeReason: row.close_reason ?? undefined,
+    }));
+  },
+
+  // * Quién, los plazos y los máximos los revisa la base con su propia fecha.
+  async createWorkPermit(input) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("create_work_permit", {
+      p_unit_id: input.unitId,
+      p_spot_id: input.spotId,
+      p_plate: input.plate,
+      p_description: input.description,
+      p_starts_on: input.startsOn,
+      p_ends_on: input.endsOn,
+      p_schedule: input.schedule,
+    });
+    return error ? permitError("registrar el permiso", error) : { ok: true };
+  },
+
+  async closeWorkPermit(id, reason) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("close_work_permit", { p_id: id, p_reason: reason });
+    return error ? permitError("terminar el permiso", error) : { ok: true };
+  },
+
+  async extendWorkPermit(id, until) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("extend_work_permit", { p_id: id, p_until: until });
+    return error ? permitError("extender el permiso", error) : { ok: true };
   },
 
   async getFrequentVisitors({ unitId, statuses }) {

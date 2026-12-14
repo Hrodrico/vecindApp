@@ -31,6 +31,7 @@ export type NotificationContext = {
     frequentVisitors: string;
     visitors: string;
     parking: string;
+    parkingOccupancy: string;
     profile: string;
     cloud: string;
     concierges: string;
@@ -54,6 +55,12 @@ const contactChangeTitles = {
   "plate-added": "agregó una patente",
   "plate-removed": "quitó una patente",
 } as const;
+
+/** "el lunes, 14 de diciembre" o "del lunes, 14 de diciembre al domingo, 27 de diciembre". */
+function permitDays({ startsOn, endsOn }: { startsOn: string; endsOn: string }, context: NotificationContext): string {
+  const { dayLabel } = context;
+  return startsOn === endsOn ? `el ${dayLabel(startsOn)}` : `del ${dayLabel(startsOn)} al ${dayLabel(endsOn)}`;
+}
 
 /** Título, texto y enlace de una notificación. */
 export function notificationView(notification: NotificationData, context: NotificationContext): NotificationView {
@@ -129,6 +136,33 @@ export function notificationView(notification: NotificationData, context: Notifi
         title: `${notification.unitLabel} autorizó a una empresa`,
         body: `${notification.company}, a cargo de ${notification.visitorName}. Viene el ${context.dayLabel(notification.visitOn)}.`,
         href: hrefs.visitors,
+      };
+    case "work-permit-requested":
+      return {
+        title: `${notification.unitLabel} registró un permiso por obra`,
+        body: `${context.spotLabel(notification.spotId)}, ${permitDays(notification, context)}. Declaró que la obra está autorizada; si no es así, anúlalo.`,
+        href: hrefs.parkingOccupancy,
+      };
+    case "work-permit-granted":
+      return {
+        title: "La administración te dio un permiso por obra",
+        body: `${context.spotLabel(notification.spotId)}, ${permitDays(notification, context)}.`,
+        href: hrefs.parking,
+      };
+    case "work-permit-extended":
+      return {
+        title: "Se extendió tu permiso por obra",
+        body: `${context.spotLabel(notification.spotId)}, hasta el ${context.dayLabel(notification.endsOn)}.`,
+        href: hrefs.parking,
+      };
+    case "work-permit-cancelled":
+      return {
+        title: "Se anuló tu permiso por obra",
+        body: join(
+          `Retira tu vehículo del ${context.spotLabel(notification.spotId)}`,
+          `Motivo: ${notification.reason}`,
+        ),
+        href: hrefs.parking,
       };
     case "reservation-cancelled":
       return {
@@ -331,6 +365,10 @@ const knownKinds = new Set<string>([
   "frequent-arrived",
   "pass-arrived",
   "contractor-authorized",
+  "work-permit-requested",
+  "work-permit-granted",
+  "work-permit-extended",
+  "work-permit-cancelled",
   "reservation-cancelled",
   "secure-login-reset",
   "contact-change",

@@ -5,12 +5,12 @@ import { dayLabel, formatDuration, localDate, zonedToUtc } from "@/lib/datetime"
 import { availableSpots, bookingDays, durationOptions, startTimeOptions } from "@/lib/parking";
 import type { ParkingReservation } from "@/types/content";
 import type { ParkingRules, ParkingSpot } from "@/types/site";
-import { AccessibleIcon } from "@/components/ui/icons";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { FieldError } from "@/components/ui/FormField";
 import { useRequiredField } from "@/components/ui/useRequiredField";
 import type { ActionResult } from "@/components/ui/action-result";
 import { Select } from "@/components/ui/Select";
+import { SpotPicker } from "./SpotPicker";
 
 /** Resultado de reservar (ver `ActionResult`). */
 export type ReservationFormState = ActionResult;
@@ -130,39 +130,13 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
         </div>
       </div>
 
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">
-          Estacionamiento <span className="font-normal text-muted">({free.length} libres en ese horario)</span>
-        </legend>
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-7 lg:grid-cols-13">
-          {spots.map((spot) => {
-            const available = freeIds.has(spot.id);
-            return (
-              <label
-                key={spot.id}
-                className={`relative flex h-12 items-center justify-center rounded-xl border text-base font-bold transition has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary ${
-                  available
-                    ? "cursor-pointer border-border bg-background active:scale-95"
-                    : "cursor-not-allowed border-dashed border-border bg-surface text-muted line-through"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="spotId"
-                  value={spot.id}
-                  checked={spot.id === spotId}
-                  disabled={!available}
-                  onChange={() => setSpot(spot.id)}
-                  aria-label={`${spot.label}${spot.accessible ? " (para personas con discapacidad)" : ""}${available ? "" : ", ocupado"}`}
-                  className="sr-only"
-                />
-                {spot.id}
-                {spot.accessible && <AccessibleIcon className="absolute top-1 right-1 h-3.5 w-3.5" />}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <SpotPicker
+        detail={`(${free.length} libres en ese horario)`}
+        spots={spots}
+        freeIds={freeIds}
+        value={spotId}
+        onChange={setSpot}
+      />
 
       {selectedSpot?.accessible && (
         <div>

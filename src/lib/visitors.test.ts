@@ -207,6 +207,11 @@ describe("findReservationForVisitor", () => {
     expect(findReservationForVisitor(reservations, "casa-1", "2", now)?.id).toBe("en-curso");
   });
 
+  it("no usa el estacionamiento de un permiso por obra", () => {
+    const permit = reservation("obra", "2026-12-01T11:00:00Z", "2026-12-01T23:00:00Z", { permitId: "p1" });
+    expect(findReservationForVisitor([permit], "casa-1", "2", now)).toBeUndefined();
+  });
+
   it("acepta que la visita llegue un poco antes, pero no horas antes", () => {
     const soon = [reservation("pronto", "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z")];
     const later = [reservation("tarde", "2026-12-01T18:00:00Z", "2026-12-01T19:00:00Z")];

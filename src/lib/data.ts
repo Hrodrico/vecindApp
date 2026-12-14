@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { activeSite } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
-import { committeeEmail } from "@/lib/directory";
+import { administrationEmail, committeeEmail } from "@/lib/directory";
 import { resolveToggles } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
@@ -37,6 +37,8 @@ import type {
   VisitorEntry,
   VisitorEntryInput,
   VisitorPass,
+  WorkPermit,
+  WorkPermitInput,
   VisitorPassInput,
   WallPost,
   WallTag,
@@ -69,6 +71,7 @@ import type {
   ReserveResult,
   VisitorEntryQuery,
   VisitorPassQuery,
+  WorkPermitActor,
   WallPostQuery,
   WallWriter,
 } from "./store/types";
@@ -399,6 +402,29 @@ export function cancelVisitorPass(id: string): Promise<ChangeResult> {
   return store.cancelVisitorPass(id);
 }
 
+// * Permiso por obra. Las reglas viven en lib/work-permits.ts; quién ve y quién puede, en la base.
+
+export function getWorkPermits(query: { unitId?: string } = {}): Promise<WorkPermit[]> {
+  return store.getWorkPermits(query);
+}
+
+export function createWorkPermit(input: WorkPermitInput, actor: WorkPermitActor, now: Date): Promise<ChangeResult> {
+  return store.createWorkPermit(input, actor, now);
+}
+
+export function closeWorkPermit(
+  id: string,
+  reason: string | undefined,
+  actor: WorkPermitActor,
+  now: Date,
+): Promise<ChangeResult> {
+  return store.closeWorkPermit(id, reason, actor, now);
+}
+
+export function extendWorkPermit(id: string, until: string, actor: WorkPermitActor, now: Date): Promise<ChangeResult> {
+  return store.extendWorkPermit(id, until, actor, now);
+}
+
 // * Visitas frecuentes (libro rojo). Las reglas viven en lib/frequent-visitors.ts; quién ve qué, en RLS.
 
 export function getFrequentVisitors(query: FrequentVisitorQuery): Promise<FrequentVisitor[]> {
@@ -620,6 +646,11 @@ export function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void
 /** Correo del grupo del comité en el directorio: copia de las solicitudes si "Copia al comité" está encendida. */
 export async function getCommitteeEmail(): Promise<string | null> {
   return committeeEmail(await store.getCommunityDirectory());
+}
+
+/** Correo de la administración en el directorio, el que ya ven los vecinos en Comunidad. */
+export async function getAdministrationContactEmail(): Promise<string | null> {
+  return administrationEmail(await store.getCommunityDirectory());
 }
 
 export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {

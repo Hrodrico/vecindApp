@@ -58,6 +58,10 @@ import {
   setCommitteeEmail,
   getFrequentVisitors,
   cancelVisitorPass,
+  closeWorkPermit,
+  createWorkPermit,
+  extendWorkPermit,
+  getWorkPermits,
   createVisitorPass,
   getNotifications,
   getVisitorPasses,
@@ -799,5 +803,53 @@ describe("visitas autorizadas con QR (almacenamiento en memoria)", () => {
     const { id } = await createVisitorPass(ana, owner.id ?? "", today);
     await setPersonActive(owner.id ?? "", false);
     expect((await getVisitorPasses({ id }))[0].cancelledAt).toBeDefined();
+  });
+});
+
+describe("permiso por obra", () => {
+  const spot = activeSite.config.parking.spots.filter((item) => !item.accessible)[0];
+  const input = {
+    unitId: unitA.id,
+    spotId: spot.id,
+    plate: "BBCC12",
+    description: "Cambio de piso",
+    startsOn: "2026-12-03",
+    endsOn: "2026-12-05",
+    schedule: "daytime" as const,
+  };
+  const holder = { personId: "v1", isHolder: true, isAdministration: false };
+  const admin = { personId: "a1", isHolder: false, isAdministration: true };
+  const from = new Date(now);
+  const slots = async () => (await getBusySlots(from)).filter((slot) => slot.spotId === spot.id);
+
+  it("ocupa su estacionamiento, se extiende y al terminar lo libera entero", async () => {
+    expect(await createWorkPermit(input, holder, now)).toEqual({ ok: true });
+    expect(await slots()).toHaveLength(3);
+    const [permit] = await getWorkPermits({ unitId: unitA.id });
+    expect(await extendWorkPermit(permit.id, "2026-12-07", admin, now)).toEqual({ ok: true });
+    expect(await slots()).toHaveLength(5);
+    expect(await closeWorkPermit(permit.id, undefined, holder, now)).toEqual({ ok: true });
+    expect(await slots()).toHaveLength(0);
+    expect(await closeWorkPermit(permit.id, undefined, holder, now)).toMatchObject({ ok: false });
+  });
+
+  it("un día suelto no se cancela ni se libera", async () => {
+    await createWorkPermit(input, holder, now);
+    const [slot] = await getParkingReservations({ from, unitId: unitA.id });
+    expect(await cancelParkingReservation(slot.id, unitA.id, now)).toBe(false);
+    expect(await staffCancelParkingReservation(slot.id, now)).toBeNull();
+  });
+
+  it("no ocupa un estacionamiento ya tomado ni da dos a la misma casa", async () => {
+    await createWorkPermit(input, holder, now);
+    expect(await createWorkPermit({ ...input, unitId: unitB.id }, holder, now)).toMatchObject({ ok: false });
+    expect(await createWorkPermit({ ...input, startsOn: "2026-12-10" }, admin, now)).toMatchObject({ ok: false });
+  });
+
+  it("termina si quien lo registró deja la vivienda", async () => {
+    const owner = await createPerson({ name: "Dueña", role: "resident" }, { unitId: unitA.id, relation: "owner" });
+    await createWorkPermit(input, { ...holder, personId: owner.id ?? "" }, new Date());
+    await setPersonActive(owner.id ?? "", false);
+    expect(await slots()).toHaveLength(0);
   });
 });

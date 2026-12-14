@@ -42,6 +42,7 @@ export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "mainten
  */
 export type FeatureKey =
   | "parkingPassCard"
+  | "parkingWorkPermit"
   | "communityDocuments"
   | "communityInfo"
   | "communityCommitteeEdits"
@@ -165,7 +166,7 @@ export type WallRules = PhotoRules & {
 };
 
 /** Ícono de un aviso; la página lo traduce a un SVG. */
-export type ParkingNoticeIcon = "visitors" | "fine" | "card" | "info";
+export type ParkingNoticeIcon = "visitors" | "works" | "fine" | "card" | "info";
 
 /**
  * Norma que el vecino debe conocer antes de reservar (ej: solo visitas, multas, tarjeta de
@@ -181,6 +182,15 @@ export type ParkingNotice = {
   icon: ParkingNoticeIcon;
   title: string;
   message: string;
+};
+
+/** Lo que el reglamento pide a quien hace una obra en su casa; se muestra junto al permiso por obra. */
+export type WorkRules = {
+  title: string;
+  /** Qué enviar y a quién para que la autoricen. */
+  message: string;
+  /** Normas que debe cumplir, ej: el horario de los trabajos con ruido. */
+  points: string[];
 };
 
 export type SiteConfig = {
@@ -236,6 +246,7 @@ export type SiteConfig = {
     rules: ParkingRules;
     /** Avisos sobre el formulario de reserva, en este orden. */
     notices?: ParkingNotice[];
+    workRules?: WorkRules;
   };
   wall: WallRules;
   visitors: VisitorRules;

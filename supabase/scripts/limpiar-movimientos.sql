@@ -1,7 +1,7 @@
 -- ! LIMPIEZA NIVEL 1: MOVIMIENTOS. Borra para siempre lo que se genera al usar la app.
 -- ! Se ejecuta a mano en el SQL Editor (nunca va en supabase/migrations). Antes, respalda la base.
 --
--- * Borra: reservas y su historial mensual, visitas y sus autorizaciones, muro (publicaciones, fotos, me gusta, comentarios),
+-- * Borra: reservas y su historial mensual, permisos por obra, visitas y sus autorizaciones, muro (publicaciones, fotos, me gusta, comentarios),
 -- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos),
 -- * encomiendas y sus anuncios, notificaciones, turnos de conserjería y la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
@@ -29,6 +29,7 @@ truncate table
   public.visitor_entries,
   public.visitor_passes,
   public.parking_reservations,
+  public.parking_work_permits,
   public.parking_usage_monthly,
   public.wall_comments,
   public.wall_likes,

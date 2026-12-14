@@ -22,6 +22,7 @@ import type { FeatureKey } from "@/types/site";
 
 /** Clave del grupo del comité: su correo recibe la copia de las solicitudes. */
 export const COMMITTEE_GROUP_KEY = "committee";
+const ADMINISTRATION_GROUP_KEY = "administration";
 
 /**
  * Qué puede editar cada perfil: la administración y el super administrador todo (`full`); el comité, si
@@ -39,6 +40,12 @@ export function directoryAccess(role: ResidentRole, features: Record<FeatureKey,
 /** Correo del grupo del comité, o null si no hay grupo o no tiene correo. */
 export function committeeEmail(directory: CommunityDirectory): string | null {
   return directory.groups.find((group) => group.key === COMMITTEE_GROUP_KEY)?.email ?? null;
+}
+
+/** Correo público de la administración: el del grupo o el de su primer contacto que tenga uno. */
+export function administrationEmail(directory: CommunityDirectory): string | null {
+  const group = directory.groups.find((item) => item.key === ADMINISTRATION_GROUP_KEY);
+  return group?.email ?? group?.contacts.find((contact) => contact.email)?.email ?? null;
 }
 
 const optionalText = (max: number) =>

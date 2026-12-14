@@ -8,6 +8,7 @@ import type { FeatureKey, ModuleKey, SiteConfig, ToggleKey } from "@/types/site"
  */
 export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   parkingPassCard: "parking",
+  parkingWorkPermit: "parking",
   communityDocuments: "community",
   communityInfo: "community",
   communityCommitteeEdits: "community",
@@ -85,6 +86,8 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   // * Lo que ve la caseta lo decide la administración.
   conciergeWall: "residents:manage",
   conciergeMaintenance: "residents:manage",
+  // * Que un residente use un estacionamiento de visitas lo decide la administración.
+  parkingWorkPermit: "residents:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {

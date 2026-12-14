@@ -70,6 +70,8 @@ export const config: SiteConfig = {
   features: {
     // * Conserjería entrega una tarjeta a la visita que estaciona; sin ella, la norma "pass-card" no se muestra.
     parkingPassCard: true,
+    // * Permiso por obra: un residente usa un estacionamiento de visitas mientras hay obras en su casa.
+    parkingWorkPermit: true,
     communityDocuments: true,
     communityInfo: true,
     // * El comité edita lo simple del directorio (teléfonos, cargos); parte apagado y lo enciende la administración.
@@ -131,6 +133,15 @@ export const config: SiteConfig = {
           "Los estacionamientos son para tus visitas: los residentes no pueden usarlos. Estaciona solo en los espacios permitidos.",
       },
       {
+        id: "work-permit",
+        enabled: true,
+        feature: "parkingWorkPermit",
+        icon: "works",
+        title: "Excepción por obra",
+        message:
+          "Si una obra ya autorizada por la administración no te deja usar tu estacionamiento, registra un permiso más abajo en esta página.",
+      },
+      {
         id: "fine",
         enabled: true,
         icon: "fine",
@@ -147,6 +158,18 @@ export const config: SiteConfig = {
           "La conserjería entregará una tarjeta a tu visita. Debe dejarla a la vista en el parabrisas o la luneta trasera y devolverla al salir. Si no la devuelve, se cobrará su reposición a tu vivienda.",
       },
     ],
+    // * Reglamento interno (artículos 15, 17, 18 y 22) y de copropiedad (artículo 12, G).
+    workRules: {
+      title: "Primero pide la autorización de tu obra",
+      message:
+        "Escribe a la administración con los datos técnicos: qué vas a hacer, medidas, materiales y el plano o proyecto. La administración revisa que cumpla el reglamento y puede aprobarla, pedirte cambios o rechazarla. Registra el estacionamiento solo cuando te responda que está aprobada.",
+      points: [
+        "Trabajos con ruido: lunes a viernes de 8:30 a 18:00 y sábado de 9:00 a 14:00. Domingos y festivos, no se permiten.",
+        "Escombros: retíralos a más tardar 3 días después de terminar.",
+        "Pavimento del estacionamiento: solo adoquín, hormigón estampado o pastelones de hormigón con gravilla.",
+        "Lo que el reglamento no menciona, ej: una ventana nueva, su material o un cortafuego, lo decide el comité y puede exigirlo.",
+      ],
+    },
   },
   // * Plazo de las visitas en estacionamientos de visitas: aviso 30 min antes y cuánto se puede extender.
   visitors: {

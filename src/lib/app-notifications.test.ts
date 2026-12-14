@@ -25,6 +25,7 @@ const context: NotificationContext = {
     frequentVisitors: "/visitas/frecuentes",
     visitors: "/visitas",
     parking: "/estacionamientos",
+    parkingOccupancy: "/estacionamientos/ocupacion",
     profile: "/perfil",
     cloud: "/administracion#espacio",
     concierges: "/administracion/conserjes",
@@ -54,6 +55,28 @@ describe("notificationView", () => {
     );
     expect(view.title).toBe("Casa 4 autorizó a una empresa");
     expect(view.body).toBe("Aires Sur, a cargo de Luis Rojas. Viene el lunes, 14 de diciembre.");
+  });
+
+  it("cuenta el permiso por obra a la administración y su anulación, con el motivo, a la vivienda", () => {
+    const requested = notificationView(
+      {
+        kind: "work-permit-requested",
+        unitLabel: "Casa 4",
+        spotId: "3",
+        startsOn: "2026-12-14",
+        endsOn: "2026-12-14",
+      },
+      context,
+    );
+    expect(requested.title).toBe("Casa 4 registró un permiso por obra");
+    expect(requested.body).toContain("Estacionamiento 3, el lunes, 14 de diciembre.");
+    expect(requested.href).toBe("/estacionamientos/ocupacion");
+    const cancelled = notificationView(
+      { kind: "work-permit-cancelled", spotId: "3", reason: "Llega un evento" },
+      context,
+    );
+    expect(cancelled.body).toBe("Retira tu vehículo del Estacionamiento 3. Motivo: Llega un evento.");
+    expect(cancelled.href).toBe("/estacionamientos");
   });
 
   it("avisa la encomienda al destinatario y deja de enlazar si no era para él", () => {

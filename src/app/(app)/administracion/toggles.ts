@@ -12,6 +12,11 @@ export const features: Record<FeatureKey, { label: string; subtitle?: string; de
     description:
       "Conserjería entrega una tarjeta a la visita que estaciona, para dejarla a la vista en el parabrisas o la luneta trasera. Apagado, la norma de la tarjeta no aparece antes de reservar.",
   },
+  parkingWorkPermit: {
+    label: "Permiso por obra",
+    description:
+      "Una vivienda en obras registra su auto en un estacionamiento de visitas, hasta 2 semanas y máximo 2 a la vez en el condominio. La administración recibe un aviso y puede anularlo o extenderlo. Apagado, nadie registra permisos nuevos y los vigentes siguen hasta su término.",
+  },
   communityDocuments: {
     label: "Documentos y formularios",
     description: "Enlaces al reglamento, censos y formularios.",

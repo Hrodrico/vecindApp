@@ -14,6 +14,7 @@ import {
   FREQUENT_VISITORS_HREF,
   moduleHrefs,
   parcelHref,
+  PARKING_OCCUPANCY_HREF,
   petHref,
   PROFILE_HREF,
 } from "@/lib/navigation";
@@ -45,6 +46,7 @@ export function notificationContext(role: ResidentRole, now: Date): Notification
       frequentVisitors: FREQUENT_VISITORS_HREF,
       visitors: moduleHrefs.visitors,
       parking: moduleHrefs.parking,
+      parkingOccupancy: PARKING_OCCUPANCY_HREF,
       profile: PROFILE_HREF,
       cloud: `${ADMIN_HREF}#espacio`,
       concierges: CONCIERGES_HREF,
