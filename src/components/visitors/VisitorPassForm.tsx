@@ -175,7 +175,7 @@ export function VisitorPassForm({ action, unitId, days, term = DEFAULT_BOOTH_TER
         {skipCall && (
           <Alert severity="warning" id="pass-skip-call">
             {boothText(
-              "La conserjería la dejará pasar sin preguntarte y te avisaremos cuando entre. Envía el QR solo a esa persona: quien autoriza se hace responsable.",
+              "La conserjería revisará su RUT y la dejará entrar sin llamarte; solo te llamará si llega otra persona u otro vehículo. Cuando ya esté adentro, te avisaremos en la app. Eres responsable de a quién le envías el QR.",
               term,
             )}
           </Alert>
