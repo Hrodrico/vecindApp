@@ -45,6 +45,18 @@ async function download(image: PassImage) {
   }
 }
 
+/** Copia solo la imagen, para pegarla en el chat (ej: WhatsApp Web). */
+async function copy(image: PassImage) {
+  try {
+    // ! Safari exige entregar la promesa: si se espera la imagen antes, el toque ya no cuenta y rechaza la copia.
+    const png: Promise<Blob> = passImageFile(image);
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    notify.success("QR copiado: pégalo en el chat");
+  } catch {
+    notify.error("No se pudo copiar el QR. Descárgalo y adjúntalo en el chat.");
+  }
+}
+
 /** Una visita autorizada, para quien la autorizó: enviar o ver su QR, y anularla. */
 export function VisitorPassCard({ item, cancelAction }: Props) {
   const titleId = useId();
@@ -78,11 +90,17 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
               label="Enviar QR"
               icon={qrIcon}
               variant="primary"
+              touchOnly
               fallback={
-                <button type="button" onClick={() => download(item.image)} className={buttonClass("primary", "sm")}>
-                  {qrIcon}
-                  Descargar QR
-                </button>
+                <>
+                  <button type="button" onClick={() => copy(item.image)} className={buttonClass("primary", "sm")}>
+                    {qrIcon}
+                    Copiar QR
+                  </button>
+                  <button type="button" onClick={() => download(item.image)} className={buttonClass("secondary", "sm")}>
+                    Descargar QR
+                  </button>
+                </>
               }
             />
           </div>

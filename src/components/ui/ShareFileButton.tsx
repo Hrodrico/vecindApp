@@ -12,6 +12,11 @@ type Props = {
   label: string;
   icon: ReactNode;
   variant?: "primary" | "secondary";
+  /**
+   * Solo en pantallas táctiles: el menú Compartir de un computador no ofrece WhatsApp y, en macOS, su "Copiar" pega
+   * la imagen dos veces. Ahí va el `fallback`.
+   */
+  touchOnly?: boolean;
   /** Lo que se muestra donde no se pueden compartir archivos (casi todo computador). Sin él, nada. */
   fallback?: ReactNode;
 };
@@ -24,12 +29,22 @@ function canShareFiles(): boolean {
   return navigator.canShare({ files: [new File([""], "foto.jpg", { type: "image/jpeg" })] });
 }
 
+const canShareByTouch = () => canShareFiles() && window.matchMedia("(pointer: coarse)").matches;
+
 /**
  * Comparte una imagen con un mensaje por el menú Compartir del celular: un enlace a un chat de WhatsApp solo lleva
  * texto, así que el contacto lo elige quien la envía.
  */
-export function ShareFileButton({ getFile, text, label, icon, variant = "secondary", fallback = null }: Props) {
-  const available = useSyncExternalStore(noChange, canShareFiles, () => false);
+export function ShareFileButton({
+  getFile,
+  text,
+  label,
+  icon,
+  variant = "secondary",
+  touchOnly = false,
+  fallback = null,
+}: Props) {
+  const available = useSyncExternalStore(noChange, touchOnly ? canShareByTouch : canShareFiles, () => false);
   const file = useRef<Promise<File> | null>(null);
   const [working, setWorking] = useState(false);
   if (!available) return fallback;
