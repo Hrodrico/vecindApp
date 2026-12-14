@@ -70,6 +70,8 @@ export const config: SiteConfig = {
   features: {
     // * Conserjería entrega una tarjeta a la visita que estaciona; sin ella, la norma "pass-card" no se muestra.
     parkingPassCard: true,
+    // * Permiso por obra: un residente usa un estacionamiento de visitas mientras hay obras en su casa.
+    parkingWorkPermit: true,
     communityDocuments: true,
     communityInfo: true,
     // * El comité edita lo simple del directorio (teléfonos, cargos); parte apagado y lo enciende la administración.
@@ -129,6 +131,15 @@ export const config: SiteConfig = {
         title: "Solo para visitas",
         message:
           "Los estacionamientos son para tus visitas: los residentes no pueden usarlos. Estaciona solo en los espacios permitidos.",
+      },
+      {
+        id: "work-permit",
+        enabled: true,
+        feature: "parkingWorkPermit",
+        icon: "works",
+        title: "Excepción por obra",
+        message:
+          "Si una obra en tu casa no te deja usar tu estacionamiento, registra un permiso por obra más abajo en esta página.",
       },
       {
         id: "fine",

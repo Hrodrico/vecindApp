@@ -601,14 +601,14 @@ isOneToOne: false
                   ]
                 },"parking_reservations": {
                   Row: {
-                    "cancelled_at": string | null,"cancelled_by": string | null,"community_id": string,"counts_toward_limit": boolean,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"person_id": string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "cancelled_at": string | null,"cancelled_by": string | null,"community_id": string,"counts_toward_limit": boolean,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"permit_id": string | null,"person_id": string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id": string,"counts_toward_limit"?: boolean,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"person_id"?: string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id": string,"counts_toward_limit"?: boolean,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"permit_id"?: string | null,"person_id"?: string | null,"spot_id": string,"starts_at": string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id"?: string,"counts_toward_limit"?: boolean,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"person_id"?: string | null,"spot_id"?: string,"starts_at"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "cancelled_at"?: string | null,"cancelled_by"?: string | null,"community_id"?: string,"counts_toward_limit"?: boolean,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"permit_id"?: string | null,"person_id"?: string | null,"spot_id"?: string,"starts_at"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -623,6 +623,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "units"
       referencedColumns: ["community_id","id"]
+    },{
+      foreignKeyName: "parking_reservations_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "parking_work_permits"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "parking_reservations_person_id_fkey"
       columns: ["person_id"]
@@ -669,6 +675,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "units"
       referencedColumns: ["community_id","id"]
+    }
+                  ]
+                },"parking_work_permits": {
+                  Row: {
+                    "close_reason": string | null,"closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"description": string,"ends_on": string,"id": string,"plate": string,"requested_by": string | null,"schedule": string,"spot_id": string,"starts_on": string,"unit_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "close_reason"?: string | null,"closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"description": string,"ends_on": string,"id"?: string,"plate": string,"requested_by"?: string | null,"schedule": string,"spot_id": string,"starts_on": string,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "close_reason"?: string | null,"closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"ends_on"?: string,"id"?: string,"plate"?: string,"requested_by"?: string | null,"schedule"?: string,"spot_id"?: string,"starts_on"?: string,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parking_work_permits_community_id_spot_id_fkey"
+      columns: ["community_id","spot_id"]
+isOneToOne: false
+      referencedRelation: "parking_spots"
+      referencedColumns: ["community_id","id"]
+    },{
+      foreignKeyName: "parking_work_permits_community_id_unit_id_fkey"
+      columns: ["community_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["community_id","id"]
+    },{
+      foreignKeyName: "parking_work_permits_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
     }
                   ]
                 },"people": {
@@ -1079,6 +1117,9 @@ isOneToOne: false
 "add_frequent_visitor_plate":
 { Args: { "p_id": string,"p_plate": string }; Returns: undefined
                            },
+"add_work_permit_slots":
+{ Args: { "p_from": string,"p_id": string }; Returns: number
+                           },
 "administration_people":
 { Args: { "p_community": string }; Returns: (string)[]
                            },
@@ -1127,6 +1168,12 @@ isOneToOne: false
 "close_parcel":
 { Args: { "p_id": string,"p_note"?: string,"p_reason": string }; Returns: undefined
                            },
+"close_work_permit":
+{ Args: { "p_id": string,"p_reason"?: string }; Returns: undefined
+                           },
+"close_work_permits_of":
+{ Args: { "p_person_id": string,"p_unit_id": string }; Returns: undefined
+                           },
 "cloud_usage":
 { Args: Record<PropertyKey, never>; Returns: {
               "database_bytes": number,"maintenance_bytes": number,"parcels_bytes": number,"pets_bytes": number,"wall_bytes": number
@@ -1165,6 +1212,9 @@ isOneToOne: false
                            },
 "create_visitor_pass":
 { Args: { "p_company"?: string,"p_extra_plates"?: (string)[],"p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_phone"?: string,"p_plate": string,"p_rut": string,"p_skip_call": boolean,"p_unit_id": string,"p_visit_on": string }; Returns: string
+                           },
+"create_work_permit":
+{ Args: { "p_description": string,"p_ends_on": string,"p_plate": string,"p_schedule": string,"p_spot_id": string,"p_starts_on": string,"p_unit_id": string }; Returns: string
                            },
 "current_community_id":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1208,6 +1258,9 @@ isOneToOne: false
                            },
 "extend_visitor_stay":
 { Args: { "p_id": string,"p_note"?: string,"p_until": string }; Returns: boolean
+                           },
+"extend_work_permit":
+{ Args: { "p_id": string,"p_until": string }; Returns: undefined
                            },
 "forget_maintenance_photos":
 { Args: { "p_ids": (string)[] }; Returns: number
@@ -1451,6 +1504,9 @@ isOneToOne: false
 "reject_parcel":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"release_work_permit_slots":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "remind_parcels":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1528,6 +1584,9 @@ isOneToOne: false
 "unidentified_concierge_actions":
 { Args: { "p_days": number }; Returns: number
                            },
+"unit_holders":
+{ Args: { "p_unit_id": string }; Returns: (string)[]
+                           },
 "unit_household":
 { Args: { "p_unit_id": string }; Returns: {
               "foreign_id": string,"full_name": string,"id": string,"rut": string
@@ -1561,6 +1620,9 @@ isOneToOne: false
                            },
 "withdraw_own_maintenance":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"work_permit_last_day":
+{ Args: { "p": Omit<Database["public"]['Tables']["parking_work_permits"]['Row'], Database["public"]['Tables']["parking_work_permits"]['ComputedFields']>,"p_time_zone": string }; Returns: string
                            }
           }
           Enums: {

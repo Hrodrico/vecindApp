@@ -12,6 +12,7 @@ import {
   type ParcelSettings,
 } from "@/lib/parcels";
 import { addDays, localDate } from "@/lib/datetime";
+import { permitActive, permitLimit, permitMessages, permitRanges, permitSpots } from "@/lib/work-permits";
 import { overstaySlots } from "@/lib/visitors";
 import { BLOCKED_MESSAGE, canBeBlocked, isUnitHolder } from "@/lib/residents";
 import type {
@@ -34,6 +35,7 @@ import type {
   Vehicle,
   VisitorEntry,
   VisitorPass,
+  WorkPermit,
   WallComment,
   WallPost,
   WallTag,
@@ -100,6 +102,7 @@ type Store = {
   frequentVisitors: FrequentVisitor[];
   /** Acceso previo (todas, también las usadas y las anuladas). */
   visitorPasses: VisitorPass[];
+  workPermits: (WorkPermit & { requestedBy: string })[];
   /** Cupos por vivienda (en la base, community_settings.frequent_visitors_per_unit). */
   frequentVisitorLimit: number;
   /** Plazos de conservación (en la base, community_settings.*_retention_months). */
@@ -414,6 +417,52 @@ function cancelVisitorPassesOf(personId: string, unitId?: string) {
   }
 }
 
+/** Como add_work_permit_slots(): ocupa el estacionamiento o, si choca con otra reserva, no hace nada. */
+function addPermitSlots(permit: WorkPermit & { requestedBy: string }, from: string, now: Date): ChangeResult {
+  const ranges = permitRanges({ ...permit, startsOn: from }, now, config.timeZone);
+  const spots = config.parking.spots.filter((spot) => spot.id === permit.spotId);
+  if (!permitSpots(spots, current({ from: now }), ranges).length) return { ok: false, message: permitMessages.taken };
+  for (const range of ranges)
+    store.reservations.push({
+      id: crypto.randomUUID(),
+      spotId: permit.spotId,
+      unitId: permit.unitId,
+      residentId: permit.requestedBy,
+      startsAt: range.startsAt.toISOString(),
+      endsAt: range.endsAt.toISOString(),
+      createdAt: now.toISOString(),
+      permitId: permit.id,
+    });
+  return { ok: true };
+}
+
+/** Como release_work_permit_slots(): lo que ya ocupó queda en el historial. */
+function closePermit(permit: WorkPermit, reason: string | undefined, now: Date) {
+  permit.closedAt = now.toISOString();
+  permit.closeReason = reason;
+  store.reservations = store.reservations.filter((r) => r.permitId !== permit.id || new Date(r.startsAt) < now);
+  for (const r of store.reservations)
+    if (r.permitId === permit.id && new Date(r.endsAt) > now) r.endsAt = now.toISOString();
+}
+
+/** Como close_work_permits_of() en la base: quien deja la vivienda no sigue estacionando. */
+function closeWorkPermitsOf(personId: string, unitId?: string) {
+  const now = new Date();
+  for (const permit of store.workPermits)
+    if (
+      permit.requestedBy === personId &&
+      (unitId === undefined || permit.unitId === unitId) &&
+      permitActive(permit, localDate(now, config.timeZone))
+    )
+      closePermit(permit, undefined, now);
+}
+
+/** Como unit_holders() en la base. */
+const unitHolders = (unitId: string) =>
+  store.people
+    .filter((p) => p.active && p.memberships.some((m) => m.unitId === unitId && isUnitHolder(m.relation)))
+    .map((p) => p.id);
+
 function findActiveFrequent(id: string): FrequentVisitor | undefined {
   return store.frequentVisitors.find((visitor) => visitor.id === id && isActiveFrequent(visitor));
 }
@@ -441,6 +490,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   visitorEntries: [],
   frequentVisitors: [],
   visitorPasses: [],
+  workPermits: [],
   frequentVisitorLimit: DEFAULT_FREQUENT_LIMIT,
   retention: defaultRetention(),
   wall: emptyWall(),
@@ -465,6 +515,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
 store.visitorEntries ??= [];
 store.frequentVisitors ??= [];
 store.visitorPasses ??= [];
+store.workPermits ??= [];
 store.frequentVisitorLimit ??= DEFAULT_FREQUENT_LIMIT;
 store.retention ??= defaultRetention();
 store.wall ??= emptyWall();
@@ -782,6 +833,7 @@ export const memoryStore: DataStore = {
     if (person.active && !active) {
       removeFrequentVisitorsOf(personId);
       cancelVisitorPassesOf(personId);
+      closeWorkPermitsOf(personId);
     }
     person.active = active;
     return { ok: true };
@@ -817,6 +869,7 @@ export const memoryStore: DataStore = {
     person.memberships = person.memberships.filter((m) => m.unitId !== unitId);
     removeFrequentVisitorsOf(personId, unitId);
     cancelVisitorPassesOf(personId, unitId);
+    closeWorkPermitsOf(personId, unitId);
     return { ok: true };
   },
 
@@ -846,6 +899,7 @@ export const memoryStore: DataStore = {
     for (const visitor of moving) visitor.unitId = move.toUnitId;
     removeFrequentVisitorsOf(personId, move.fromUnitId);
     cancelVisitorPassesOf(personId, move.fromUnitId);
+    closeWorkPermitsOf(personId, move.fromUnitId);
     person.memberships = person.memberships.map((m) =>
       m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
     );
@@ -1156,7 +1210,7 @@ export const memoryStore: DataStore = {
 
   async cancelParkingReservation(id, unitId, now) {
     const reservation = store.reservations.find((r) => r.id === id);
-    if (!reservation || reservation.unitId !== unitId || reservation.cancelledAt) return false;
+    if (!reservation || reservation.unitId !== unitId || reservation.cancelledAt || reservation.permitId) return false;
     if (new Date(reservation.endsAt) <= now) return false;
 
     if (new Date(reservation.startsAt) > now) reservation.cancelledAt = now.toISOString();
@@ -1166,7 +1220,8 @@ export const memoryStore: DataStore = {
 
   async staffCancelParkingReservation(id, now) {
     const reservation = store.reservations.find((r) => r.id === id);
-    if (!reservation || reservation.cancelledAt || new Date(reservation.endsAt) <= now) return null;
+    if (!reservation || reservation.cancelledAt || reservation.permitId || new Date(reservation.endsAt) <= now)
+      return null;
     const before = { ...reservation };
     if (new Date(reservation.startsAt) > now) {
       reservation.cancelledAt = now.toISOString();
@@ -1246,6 +1301,64 @@ export const memoryStore: DataStore = {
     const pass = store.visitorPasses.find((p) => p.id === id);
     if (!pass || !pendingPass(pass)) return { ok: false, message: "Esa autorización ya se usó o se anuló." };
     pass.cancelledAt = new Date().toISOString();
+    return { ok: true };
+  },
+
+  async getWorkPermits({ unitId }) {
+    return store.workPermits
+      .filter((permit) => unitId === undefined || permit.unitId === unitId)
+      .map((permit) => ({ ...permit }))
+      .toSorted((a, b) => a.startsOn.localeCompare(b.startsOn));
+  },
+
+  async createWorkPermit(input, actor, now) {
+    const today = localDate(now, config.timeZone);
+    const limit = permitLimit(input, store.workPermits, { ...actor, today, timeZone: config.timeZone });
+    if (limit) return { ok: false, message: limit };
+    const permit = { ...input, id: crypto.randomUUID(), requestedBy: actor.personId };
+    const added = addPermitSlots(permit, permit.startsOn, now);
+    if (!added.ok) return added;
+    store.workPermits.push(permit);
+    notifyPeople(
+      actor.isHolder ? peopleWithRole("admin") : unitHolders(input.unitId),
+      {
+        kind: actor.isHolder ? "work-permit-requested" : "work-permit-granted",
+        unitLabel: unitLabelOf(input.unitId) ?? input.unitId,
+        spotId: input.spotId,
+        startsOn: input.startsOn,
+        endsOn: input.endsOn,
+      },
+      actor.personId,
+    );
+    return { ok: true };
+  },
+
+  async closeWorkPermit(id, reason, actor, now) {
+    const permit = store.workPermits.find((p) => p.id === id);
+    if (!permit || !permitActive(permit, localDate(now, config.timeZone)))
+      return { ok: false, message: permitMessages.ended };
+    closePermit(permit, reason, now);
+    if (reason)
+      notifyPeople(
+        unitHolders(permit.unitId),
+        { kind: "work-permit-cancelled", spotId: permit.spotId, reason },
+        actor.personId,
+      );
+    return { ok: true };
+  },
+
+  async extendWorkPermit(id, until, actor, now) {
+    const permit = store.workPermits.find((p) => p.id === id);
+    if (!permit || !permitActive(permit, localDate(now, config.timeZone)))
+      return { ok: false, message: permitMessages.ended };
+    const added = addPermitSlots({ ...permit, endsOn: until }, addDays(permit.endsOn, 1), now);
+    if (!added.ok) return added;
+    permit.endsOn = until;
+    notifyPeople(
+      unitHolders(permit.unitId),
+      { kind: "work-permit-extended", spotId: permit.spotId, endsOn: until },
+      actor.personId,
+    );
     return { ok: true };
   },
 
@@ -2413,6 +2526,7 @@ export function resetMemoryStore() {
   store.visitorEntries = [];
   store.frequentVisitors = [];
   store.visitorPasses = [];
+  store.workPermits = [];
   store.frequentVisitorLimit = DEFAULT_FREQUENT_LIMIT;
   store.retention = defaultRetention();
   store.wall = emptyWall();

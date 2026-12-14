@@ -2,15 +2,27 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getParkingReservations, getResidents, getUnits } from "@/lib/data";
-import { startOfLocalDay } from "@/lib/datetime";
+import {
+  getBusySlots,
+  getEnabledFeatures,
+  getParkingReservations,
+  getResidents,
+  getUnits,
+  getWorkPermits,
+} from "@/lib/data";
+import { localDate, startOfLocalDay } from "@/lib/datetime";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
+import { MAX_PERMIT_REASON, MAX_PERMITS, PERMIT_PAUSE_DAYS, permitStartDays } from "@/lib/work-permits";
 import { Container } from "@/components/layout/Container";
 import { AllReservationsList } from "@/components/parking/AllReservationsList";
 import { SpotGrid } from "@/components/parking/SpotGrid";
+import { WorkPermitCard } from "@/components/parking/WorkPermitCard";
+import { WorkPermitForm } from "@/components/parking/WorkPermitForm";
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { staffReservationAction } from "../../actions";
-import { allReservationsItems, spotGridItems } from "../view";
+import { cancelWorkPermitAction, createWorkPermitAction, extendWorkPermitAction } from "../actions";
+import { activePermits, allReservationsItems, spotGridItems, workPermitItem } from "../view";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
 
@@ -47,11 +59,17 @@ async function OccupancyContent() {
     );
   }
 
-  const [reservations, units, residents] = await Promise.all([
+  const [reservations, units, residents, allPermits, features, busy] = await Promise.all([
     getParkingReservations({ from: startOfLocalDay(now, site.timeZone) }),
     getUnits(),
     getResidents(),
+    getWorkPermits(),
+    getEnabledFeatures(),
+    getBusySlots(now),
   ]);
+  const permits = activePermits(allPermits, now);
+  const managesPermits = can(resident.role, "parking:work-permits");
+  const grantsPermits = managesPermits && features.parkingWorkPermit;
   const current = reservations.filter((r) => new Date(r.endsAt) > now);
 
   return (
@@ -60,8 +78,52 @@ async function OccupancyContent() {
         <h2 id="ahora" className="text-lg font-semibold">
           Ahora
         </h2>
-        <SpotGrid items={spotGridItems(current, units, now, residents)} />
+        <SpotGrid items={spotGridItems(current, units, now, residents, permits)} />
       </section>
+
+      {(permits.length > 0 || grantsPermits) && (
+        <section aria-labelledby="permisos-obra" className="space-y-3">
+          <h2 id="permisos-obra" className="text-lg font-semibold">
+            Permisos por obra {permits.length > 0 && <span className="font-normal text-muted">({permits.length})</span>}
+          </h2>
+          <p className="max-w-prose text-sm text-muted">
+            Autos de residentes con una obra en su casa. No se registran como visitas ni se les pide tarjeta.
+          </p>
+          {permits.length > 0 && (
+            <div className="grid items-start gap-3 lg:grid-cols-2">
+              {permits.map((permit) => (
+                <WorkPermitCard
+                  key={permit.id}
+                  item={workPermitItem(permit, now, units)}
+                  extendAction={managesPermits ? extendWorkPermitAction : undefined}
+                  cancelAction={managesPermits ? cancelWorkPermitAction : undefined}
+                  pauseDays={PERMIT_PAUSE_DAYS}
+                  maxReasonLength={MAX_PERMIT_REASON}
+                />
+              ))}
+            </div>
+          )}
+          {grantsPermits && (
+            <AddDisclosure id="dar-permiso" label="Dar un permiso por obra">
+              <p className="max-w-prose text-sm text-muted">
+                Cada vivienda registra el suyo. Desde aquí puedes dar otro aunque no hayan pasado los{" "}
+                {PERMIT_PAUSE_DAYS} días o ya haya {MAX_PERMITS} en el condominio.
+              </p>
+              <WorkPermitForm
+                action={createWorkPermitAction}
+                unit={{ options: units.map((unit) => ({ value: unit.id, label: unit.label })) }}
+                spots={site.parking.spots}
+                busy={busy}
+                startDays={permitStartDays(localDate(now, site.timeZone))}
+                now={now.toISOString()}
+                locale={site.locale}
+                timeZone={site.timeZone}
+                submitLabel="Dar permiso"
+              />
+            </AddDisclosure>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="reservas-del-dia" className="space-y-3">
         <h2 id="reservas-del-dia" className="text-lg font-semibold">

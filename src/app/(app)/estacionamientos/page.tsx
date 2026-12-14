@@ -3,23 +3,38 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBusySlots, getEnabledFeatures, getParkingReservations, getBoothTerm } from "@/lib/data";
-import { formatDuration } from "@/lib/datetime";
+import {
+  getBusySlots,
+  getEnabledFeatures,
+  getParkingReservations,
+  getBoothTerm,
+  getVehicles,
+  getWorkPermits,
+} from "@/lib/data";
+import { dayLabel, formatDuration, localDate } from "@/lib/datetime";
 import { activeNotices, currentForUnit, reservedLaterToday } from "@/lib/parking";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
+import { formatPlate } from "@/lib/plate";
+import { isUnitHolder } from "@/lib/residents";
 import { can } from "@/lib/roles";
 import { boothText, roleLabel } from "@/lib/booth-terms";
-import { getNow, getSession, getVisibleModules } from "@/lib/session";
+import { getNow, getSession, getVisibleModules, type Session } from "@/lib/session";
+import { MAX_PERMIT_REASON, PERMIT_PAUSE_DAYS, permitPauseEnd, permitStartDays } from "@/lib/work-permits";
 import { Container } from "@/components/layout/Container";
 import { ReservationForm } from "@/components/parking/ReservationForm";
 import { ReservationList } from "@/components/parking/ReservationList";
+import { WorkPermitCard } from "@/components/parking/WorkPermitCard";
+import { WorkPermitForm } from "@/components/parking/WorkPermitForm";
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { NoticeList } from "@/components/ui/NoticeList";
-import { CarIcon, CardIcon, InfoIcon, MoneyIcon, ParkingIcon } from "@/components/ui/icons";
+import { CarIcon, CardIcon, InfoIcon, MoneyIcon, ParkingIcon, WrenchIcon } from "@/components/ui/icons";
 import { PageTools } from "@/components/ui/PageTools";
 import { panelIds } from "@/lib/collapsible-panels";
+import type { BusySlot, ParkingReservation } from "@/types/content";
 import type { ParkingNoticeIcon } from "@/types/site";
 import { cancelReservationAction, reserveParkingAction } from "../actions";
-import { reservationListItems } from "./view";
+import { createWorkPermitAction, endWorkPermitAction } from "./actions";
+import { activePermits, ownPermitSpots, reservationListItems, unitLimitMessage, workPermitItem } from "./view";
 import { Skeleton, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
 
@@ -48,12 +63,13 @@ export default function ParkingPage() {
 }
 
 async function ParkingContent() {
-  const [{ resident, unit }, now, modules, term] = await Promise.all([
+  const [session, now, modules, term] = await Promise.all([
     getSession(),
     getNow(),
     getVisibleModules(),
     getBoothTerm(),
   ]);
+  const { resident, unit } = session;
   // * Sin vivienda no se reserva: el personal trabaja en la ocupación (la navegación ya lo lleva ahí).
   if (!unit && can(resident.role, "parking:view-all")) redirect(PARKING_OCCUPANCY_HREF);
   if (!modules.parking) {
@@ -82,6 +98,7 @@ async function ParkingContent() {
     getEnabledFeatures(),
   ]);
   const { spots, rules, notices = [] } = site.parking;
+  const withPermit = mine.some((reservation) => reservation.permitId);
   const laterToday = reservedLaterToday(busy, now, site.timeZone);
 
   return (
@@ -129,6 +146,8 @@ async function ParkingContent() {
             />
           </section>
 
+          <WorkPermitSection session={session} busy={busy} mine={mine} now={now} enabled={features.parkingWorkPermit} />
+
           <section aria-labelledby="mis-reservas" className="space-y-3">
             <h2 id="mis-reservas" className="text-lg font-semibold">
               Reservas de {unit.label}{" "}
@@ -140,8 +159,12 @@ async function ParkingContent() {
             <ReservationList
               items={reservationListItems(mine, now)}
               cancelAction={cancelReservationAction}
-              emptyText="Tu vivienda no tiene reservas vigentes."
-              emptyHint="Cuando reserves un estacionamiento de visitas, aparecerá aquí."
+              emptyText={withPermit ? "Solo tienes el permiso por obra." : "Tu vivienda no tiene reservas vigentes."}
+              emptyHint={
+                withPermit
+                  ? "Cuenta como una de tus reservas. Las de tus visitas aparecerán aquí."
+                  : "Cuando reserves un estacionamiento de visitas, aparecerá aquí."
+              }
             />
           </section>
         </>
@@ -155,8 +178,84 @@ async function ParkingContent() {
   );
 }
 
+/**
+ * Permiso por obra de la vivienda: el vigente (lo ve toda la casa) o, para un titular, el formulario plegado. Si hoy
+ * no puede registrar uno, dice por qué en vez de mostrarlo.
+ */
+async function WorkPermitSection({
+  session: { resident, unit },
+  busy,
+  mine,
+  now,
+  enabled,
+}: {
+  session: Session;
+  busy: BusySlot[];
+  mine: ParkingReservation[];
+  now: Date;
+  enabled: boolean;
+}) {
+  if (!unit) return null;
+  const holder = isUnitHolder(resident.relation);
+  const permits = await getWorkPermits({ unitId: unit.id });
+  const [active] = activePermits(permits, now);
+  if (active)
+    return (
+      <section aria-labelledby="permiso-obra" className="space-y-3">
+        <h2 id="permiso-obra" className="text-lg font-semibold">
+          Permiso por obra
+        </h2>
+        <WorkPermitCard
+          item={workPermitItem(active, now)}
+          endAction={holder ? endWorkPermitAction : undefined}
+          pauseDays={PERMIT_PAUSE_DAYS}
+          maxReasonLength={MAX_PERMIT_REASON}
+        />
+      </section>
+    );
+  if (!enabled || !holder) return null;
+
+  const today = localDate(now, site.timeZone);
+  const pauseEnd = permitPauseEnd(permits, site.timeZone);
+  const startDays = permitStartDays(today, pauseEnd);
+  const full = currentForUnit(mine, unit.id, now).length >= site.parking.rules.maxActivePerUnit;
+  const plate = (await getVehicles()).find((vehicle) => vehicle.unitId === unit.id)?.plate;
+  return (
+    <AddDisclosure id="permiso-obra" label="¿Tienes una obra en tu casa?">
+      <p className="max-w-prose text-sm text-muted">
+        Si la obra no te deja usar tu estacionamiento, registra uno de visitas hasta por 2 semanas. Rige de inmediato y
+        cuenta como una de tus {site.parking.rules.maxActivePerUnit} reservas. Al terminar, pasan {PERMIT_PAUSE_DAYS}{" "}
+        días antes de poder registrar otro; si la obra se alarga, la administración puede extenderlo.
+      </p>
+      {!startDays.length && pauseEnd ? (
+        <Alert severity="info">
+          Podrás registrar otro permiso desde el {dayLabel(pauseEnd, today, site.locale)}. Si lo necesitas antes, pídelo
+          a la administración.
+        </Alert>
+      ) : full ? (
+        <Alert severity="warning">{unitLimitMessage()}</Alert>
+      ) : (
+        <WorkPermitForm
+          key={unit.id}
+          action={createWorkPermitAction}
+          unit={{ id: unit.id }}
+          spots={ownPermitSpots()}
+          busy={busy}
+          startDays={startDays}
+          defaultPlate={plate && formatPlate(plate)}
+          now={now.toISOString()}
+          locale={site.locale}
+          timeZone={site.timeZone}
+          submitLabel="Registrar permiso"
+        />
+      )}
+    </AddDisclosure>
+  );
+}
+
 const noticeIcons: Record<ParkingNoticeIcon, typeof CarIcon> = {
   visitors: CarIcon,
+  works: WrenchIcon,
   fine: MoneyIcon,
   card: CardIcon,
   info: InfoIcon,

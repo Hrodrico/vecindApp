@@ -167,6 +167,12 @@ function stayItem(
   return { status: stay.status, label: labels[audience][stay.status] };
 }
 
+/** "18:00" o, si un permiso por obra lo ocupa día y noche, "el fin de la obra". */
+function busyUntil(reservation: ParkingReservation): string {
+  const time = localTime(new Date(reservation.endsAt), site.timeZone);
+  return reservation.permitId && time === "00:00" ? "el fin de la obra" : time;
+}
+
 /**
  * Estado de cada estacionamiento de visitas ahora, para el formulario de ingreso: qué viviendas lo
  * tienen reservado (en curso o por empezar) y, si está ocupado, hasta qué hora.
@@ -181,8 +187,9 @@ export function spotOptions(reservations: ParkingReservation[], now: Date, insid
     return {
       value: spot.id,
       label: spot.label,
-      reservedFor: active.filter((r) => new Date(r.startsAt).getTime() <= soon).map((r) => r.unitId),
-      busyUntil: current ? localTime(new Date(current.endsAt), site.timeZone) : undefined,
+      // * El de un permiso por obra lo usa el auto de la casa, no sus visitas.
+      reservedFor: active.filter((r) => !r.permitId && new Date(r.startsAt).getTime() <= soon).map((r) => r.unitId),
+      busyUntil: current && busyUntil(current),
       overstayed: overstayed.has(spot.id),
     };
   });

@@ -158,6 +158,15 @@ describe("currentForUnit", () => {
     ];
     expect(currentForUnit(list, "casa-1", now)).toHaveLength(1);
   });
+
+  it("un permiso por obra cuenta como una, aunque ocupe varios días", () => {
+    const day = (n: number) => ({
+      ...reservation("2", "casa-1", `2026-12-0${n}T11:00:00Z`, `2026-12-0${n}T23:00:00Z`),
+      permitId: "obra",
+    });
+    const visit = reservation("3", "casa-1", "2026-12-02T15:00:00Z", "2026-12-02T16:00:00Z");
+    expect(currentForUnit([day(2), visit, day(3), day(4)], "casa-1", now)).toHaveLength(2);
+  });
 });
 
 describe("availableSpots", () => {

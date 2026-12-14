@@ -157,7 +157,7 @@ test.describe("conserjería cancela reservas", () => {
     const { unit, spot } = fixtureFor(testInfo.project.name);
     await actAs(page, { unitId: unit.id });
     await page.goto("/estacionamientos");
-    await page.getByLabel("Día").selectOption({ label: "Mañana" });
+    await page.getByLabel("Día", { exact: true }).selectOption({ label: "Mañana" });
     const from = page.getByLabel("Desde");
     const startTime = await from.locator("option").first().getAttribute("value");
     if (!startTime) throw new Error("No hay horarios disponibles para mañana.");

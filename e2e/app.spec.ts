@@ -36,7 +36,7 @@ test.describe("app de vecinos", () => {
      * * Mañana a la primera hora ofrecida, por 1 hora: siempre en el futuro y dentro de la ventana,
      * * aunque la anticipación sea de solo 1 día (una hora fija queda fuera según cuándo corra el test).
      */
-    await page.getByLabel("Día").selectOption({ label: "Mañana" });
+    await page.getByLabel("Día", { exact: true }).selectOption({ label: "Mañana" });
     const from = page.getByLabel("Desde");
     const startTime = await from.locator("option").first().getAttribute("value");
     if (!startTime) throw new Error("No hay horarios disponibles para mañana.");
@@ -73,7 +73,7 @@ test.describe("app de vecinos", () => {
     await actAs(page, { unitId: unit.id });
     await page.goto("/estacionamientos");
     await expect(page.getByLabel("Desde")).toBeVisible();
-    const today = await page.getByLabel("Día").locator("option", { hasText: "Hoy" }).count();
+    const today = await page.getByLabel("Día", { exact: true }).locator("option", { hasText: "Hoy" }).count();
     const times = await page.getByLabel("Desde").locator("option").count();
     // * El primer bloque ya empezó: hace falta otro más tarde hoy.
     test.skip(!today || times < 3, "Cerca de la medianoche no quedan horarios para más tarde hoy.");

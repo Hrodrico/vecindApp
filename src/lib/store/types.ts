@@ -41,6 +41,8 @@ import type {
   VisitorEntry,
   VisitorEntryInput,
   VisitorPass,
+  WorkPermit,
+  WorkPermitInput,
   VisitorPassInput,
   Vehicle,
   WallAuthor,
@@ -144,6 +146,9 @@ export type PersonMove = {
 
 /** Visitas frecuentes de una vivienda (o de todas, para el personal), en los estados pedidos. */
 export type FrequentVisitorQuery = { unitId?: string; statuses: FrequentVisitorStatus[] };
+
+/** Quién maneja un permiso por obra (modo demo; la base lo sabe por la sesión). */
+export type WorkPermitActor = { personId: string; isHolder: boolean; isAdministration: boolean };
 
 /** Autorizaciones previas: de una vivienda o de todas (el personal), por id o por día ("AAAA-MM-DD"). */
 export type VisitorPassQuery = { id?: string; unitId?: string; from?: string; to?: string };
@@ -299,6 +304,14 @@ export type DataStore = {
   /** `today`: "AAAA-MM-DD" (la base usa el suyo). El QR se arma con el id. */
   createVisitorPass(input: VisitorPassInput, personId: string, today: string): Promise<ChangeResult & { id?: string }>;
   cancelVisitorPass(id: string): Promise<ChangeResult>;
+  /** Permisos por obra, también los terminados. Con Supabase, RLS: los de la propia vivienda o, el personal, todos. */
+  getWorkPermits(query: { unitId?: string }): Promise<WorkPermit[]>;
+  /** "taken" se responde como un mensaje: otro reservó el estacionamiento entretanto. La base revisa los máximos. */
+  createWorkPermit(input: WorkPermitInput, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
+  /** Sin motivo, lo termina un titular; con motivo, lo anula la administración. */
+  closeWorkPermit(id: string, reason: string | undefined, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
+  /** Solo la administración. `until`: "AAAA-MM-DD". */
+  extendWorkPermit(id: string, until: string, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
   /** Cupos de visitas frecuentes por vivienda (lo ajusta la administración). */
   getFrequentVisitorLimit(): Promise<number>;
   setFrequentVisitorLimit(limit: number): Promise<ChangeResult>;

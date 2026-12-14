@@ -37,6 +37,8 @@ import type {
   VisitorEntry,
   VisitorEntryInput,
   VisitorPass,
+  WorkPermit,
+  WorkPermitInput,
   VisitorPassInput,
   WallPost,
   WallTag,
@@ -69,6 +71,7 @@ import type {
   ReserveResult,
   VisitorEntryQuery,
   VisitorPassQuery,
+  WorkPermitActor,
   WallPostQuery,
   WallWriter,
 } from "./store/types";
@@ -397,6 +400,29 @@ export function createVisitorPass(
 
 export function cancelVisitorPass(id: string): Promise<ChangeResult> {
   return store.cancelVisitorPass(id);
+}
+
+// * Permiso por obra. Las reglas viven en lib/work-permits.ts; quién ve y quién puede, en la base.
+
+export function getWorkPermits(query: { unitId?: string } = {}): Promise<WorkPermit[]> {
+  return store.getWorkPermits(query);
+}
+
+export function createWorkPermit(input: WorkPermitInput, actor: WorkPermitActor, now: Date): Promise<ChangeResult> {
+  return store.createWorkPermit(input, actor, now);
+}
+
+export function closeWorkPermit(
+  id: string,
+  reason: string | undefined,
+  actor: WorkPermitActor,
+  now: Date,
+): Promise<ChangeResult> {
+  return store.closeWorkPermit(id, reason, actor, now);
+}
+
+export function extendWorkPermit(id: string, until: string, actor: WorkPermitActor, now: Date): Promise<ChangeResult> {
+  return store.extendWorkPermit(id, until, actor, now);
 }
 
 // * Visitas frecuentes (libro rojo). Las reglas viven en lib/frequent-visitors.ts; quién ve qué, en RLS.

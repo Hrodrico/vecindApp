@@ -78,6 +78,8 @@ export type ParkingReservation = {
    * que conserjería registra sin reserva). Sin valor, cuenta.
    */
   countsTowardLimit?: boolean;
+  /** Es un horario de un permiso por obra: se termina con el permiso y todos los suyos cuentan como una reserva. */
+  permitId?: string;
 };
 
 /**
@@ -188,6 +190,31 @@ export type FrequentVisitor = Omit<FrequentVisitorInput, "plates"> & {
   reviewedAt?: string;
   /** Lo que la administración le dijo al aprobar o rechazar. */
   reviewNote?: string;
+};
+
+/** Día y noche, o solo de 8:00 a 20:00. */
+export type WorkPermitSchedule = "all-day" | "daytime";
+
+/** Permiso por obra, ya validado: un residente usa un estacionamiento de visitas mientras hay obras en su casa. */
+export type WorkPermitInput = {
+  unitId: string;
+  spotId: string;
+  /** Sin separadores, en mayúsculas. */
+  plate: string;
+  /** En qué consiste la obra. */
+  description: string;
+  /** "AAAA-MM-DD" en la zona del condominio, ambos incluidos. */
+  startsOn: string;
+  endsOn: string;
+  schedule: WorkPermitSchedule;
+};
+
+/** Ocupa su estacionamiento con reservas (`permitId`). Lo ven la vivienda y el personal. */
+export type WorkPermit = WorkPermitInput & {
+  id: string;
+  /** ISO 8601 en UTC: lo terminó la vivienda o, con un motivo, lo anuló la administración. */
+  closedAt?: string;
+  closeReason?: string;
 };
 
 /** Lo que la vivienda autoriza por adelantado (ya validado y normalizado). Los datos son los del conductor. */
@@ -591,6 +618,12 @@ export type NotificationData =
   | { kind: "pass-arrived"; visitorName: string; unitLabel: string }
   /** A la administración: una vivienda autorizó a una empresa (solo para que lo sepa). `visitOn`: "AAAA-MM-DD". */
   | { kind: "contractor-authorized"; unitLabel: string; company: string; visitorName: string; visitOn: string }
+  /** A la administración: una vivienda registró un permiso por obra, que rige sin su visto bueno. */
+  | { kind: "work-permit-requested"; unitLabel: string; spotId: string; startsOn: string; endsOn: string }
+  /** A los titulares: la administración les dio uno, lo extendió o lo anuló. */
+  | { kind: "work-permit-granted"; unitLabel: string; spotId: string; startsOn: string; endsOn: string }
+  | { kind: "work-permit-extended"; spotId: string; endsOn: string }
+  | { kind: "work-permit-cancelled"; spotId: string; reason: string }
   | { kind: "reservation-cancelled"; spotId: string; startsAt: string; endsAt: string }
   | { kind: "secure-login-reset"; totp: boolean; passkeys: number }
   | {

@@ -7,6 +7,7 @@ import { relationLabels } from "@/lib/residents";
 import { isRole, roleLabels } from "@/lib/roles";
 import { formatRut } from "@/lib/rut";
 import { visitorKindLabels, visitorParkingLabels } from "@/lib/visitors";
+import { isPermitSchedule, permitScheduleLabels } from "@/lib/work-permits";
 import { excerpt } from "@/lib/wall";
 import type {
   AuditAction,
@@ -39,7 +40,11 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
     label: "Vecinos",
     tables: ["people", "unit_members", "vehicles", "units", "secure_login", "blocked_people"],
   },
-  parking: { slug: "estacionamientos", label: "Estacionamientos", tables: ["parking_reservations", "parking_spots"] },
+  parking: {
+    slug: "estacionamientos",
+    label: "Estacionamientos",
+    tables: ["parking_reservations", "parking_work_permits", "parking_spots"],
+  },
   visitors: {
     slug: "visitas",
     label: "Visitas",
@@ -107,6 +112,7 @@ const nouns: Record<string, string> = {
   units: "la vivienda",
   parking_reservations: "la reserva",
   parking_spots: "el estacionamiento",
+  parking_work_permits: "el permiso por obra",
   visitor_entries: "el ingreso de",
   visitor_passes: "la autorización de",
   frequent_visitors: "la visita frecuente",
@@ -160,6 +166,9 @@ function verbFor(entry: AuditEntry): string {
   const after = entry.newData ?? {};
   if (entry.action === "UPDATE") {
     if (entry.table === "parking_reservations" && !before.cancelled_at && after.cancelled_at) return "canceló";
+    if (entry.table === "parking_work_permits" && !before.closed_at && after.closed_at)
+      return after.close_reason ? "anuló" : "terminó";
+    if (entry.table === "parking_work_permits" && before.ends_on !== after.ends_on) return "extendió";
     if (entry.table === "people" && before.active === true && after.active === false) return "dio de baja";
     if (entry.table === "people" && before.active === false && after.active === true) return "reactivó";
     if (entry.table === "visitor_entries" && !before.exited_at && after.exited_at) return "registró la salida de";
@@ -225,6 +234,8 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
         unit,
         data.starts_at ? moment(text(data.starts_at), context) : undefined,
       );
+    case "parking_work_permits":
+      return join(context.spots.get(text(data.spot_id)), unit);
     case "visitor_entries":
       return join(
         `${text(data.first_name)} ${text(data.last_name)}`.trim() || text(data.description) || "Sin identificar",
@@ -292,6 +303,9 @@ const fieldLabels: Record<string, string> = {
   spot_id: "Estacionamiento",
   starts_at: "Desde",
   ends_at: "Hasta",
+  starts_on: "Desde",
+  ends_on: "Hasta",
+  schedule: "Horario",
   cancelled_at: "Cancelada",
   cancelled_by: "Cancelada por",
   counts_toward_limit: "Cuenta para el límite",
@@ -408,6 +422,7 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
   if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
   if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
+  if (field === "schedule" && isPermitSchedule(raw)) return permitScheduleLabels[raw].label;
   if (field === "plate") return formatPlate(raw);
   if (field === "rut" || field === "authorized_rut") return formatRut(raw);
   if (field === "unit_id") return context.units.get(raw) ?? raw;

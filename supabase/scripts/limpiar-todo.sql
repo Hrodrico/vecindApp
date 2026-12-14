@@ -27,6 +27,7 @@ truncate table
   public.visitor_entries,
   public.visitor_passes,
   public.parking_reservations,
+  public.parking_work_permits,
   public.parking_usage_monthly,
   public.wall_comments,
   public.wall_likes,

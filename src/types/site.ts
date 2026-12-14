@@ -42,6 +42,7 @@ export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "mainten
  */
 export type FeatureKey =
   | "parkingPassCard"
+  | "parkingWorkPermit"
   | "communityDocuments"
   | "communityInfo"
   | "communityCommitteeEdits"
@@ -165,7 +166,7 @@ export type WallRules = PhotoRules & {
 };
 
 /** Ícono de un aviso; la página lo traduce a un SVG. */
-export type ParkingNoticeIcon = "visitors" | "fine" | "card" | "info";
+export type ParkingNoticeIcon = "visitors" | "works" | "fine" | "card" | "info";
 
 /**
  * Norma que el vecino debe conocer antes de reservar (ej: solo visitas, multas, tarjeta de

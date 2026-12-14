@@ -18,6 +18,7 @@ import {
   getUpcomingEvents,
   getVisitorEntries,
   getVisitorPasses,
+  getWorkPermits,
 } from "@/lib/data";
 import { awaitsReview } from "@/lib/frequent-visitors";
 import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
@@ -43,7 +44,7 @@ import { parcelViewer, pendingSummary } from "./encomiendas/view";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
-import { reservationListItems } from "./estacionamientos/view";
+import { activePermits, permitListItem, reservationListItems } from "./estacionamientos/view";
 import { reservationsFromFor, stayAlerts } from "./visitas/view";
 import { MAINTENANCE_HREF, MAINTENANCE_TITLE, maintenanceAlertLabel } from "./solicitudes/mantencion/view";
 import { maintenanceAlerts } from "@/lib/maintenance";
@@ -82,9 +83,13 @@ async function HomeContent() {
   )
     redirect(CONCIERGE_SHIFT_HREF);
   // * Del resto de las viviendas solo se sabe qué horarios están ocupados (privacidad).
-  const [busy, mine] = modules.parking
-    ? await Promise.all([getBusySlots(now), unit ? getParkingReservations({ from: now, unitId: unit.id }) : []])
-    : [[], []];
+  const [busy, mine, permits] = modules.parking
+    ? await Promise.all([
+        getBusySlots(now),
+        unit ? getParkingReservations({ from: now, unitId: unit.id }) : [],
+        unit ? getWorkPermits({ unitId: unit.id }) : [],
+      ])
+    : [[], [], []];
   // * Conserjería ve en el inicio cuántas visitas siguen dentro y cuántas tienen el plazo vencido o por vencer.
   const insideEntries =
     modules.visitors && can(resident.role, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
@@ -254,7 +259,10 @@ async function HomeContent() {
             Tus reservas
           </h2>
           <ReservationList
-            items={reservationListItems(mine, now)}
+            items={[
+              ...activePermits(permits, now).map((permit) => permitListItem(permit, now)),
+              ...reservationListItems(mine, now),
+            ]}
             emptyText="Tu vivienda no tiene reservas vigentes."
           />
         </section>

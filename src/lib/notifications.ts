@@ -236,6 +236,75 @@ export function contractorAuthorizedEmail(data: {
   };
 }
 
+/** A la administración, solo para que lo sepa: una vivienda registró un permiso por obra y ya rige. */
+export function workPermitRequestedEmail(data: {
+  communityName: string;
+  unitLabel: string;
+  spotLabel: string;
+  /** "lunes, 14 de diciembre". */
+  from: string;
+  to: string;
+  /** "De 8:00 a 20:00". */
+  schedule: string;
+  plate: string;
+  description: string;
+  /** Página para anularlo o extenderlo. */
+  url: string;
+}): EmailContent {
+  const subject = `${data.unitLabel} registró un permiso por obra`;
+  const lines = [
+    `Usará el ${data.spotLabel} desde el ${data.from} hasta el ${data.to}. ${data.schedule}, patente ${data.plate}.`,
+    `Obra: ${data.description}`,
+  ];
+  return {
+    subject,
+    text: [...lines, `Ya rige y no tienes que aprobarlo. Si hace falta, anúlalo o extiéndelo en ${data.url}`].join(
+      "\n\n",
+    ),
+    html: layout(data.communityName, escapeHtml(subject), [
+      ...lines.map(escapeHtml),
+      `Ya rige y no tienes que aprobarlo. Si hace falta, puedes <a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">anularlo o extenderlo en la app</a>.`,
+    ]),
+  };
+}
+
+/** Días ya escritos: "lunes, 14 de diciembre". */
+export type WorkPermitChange =
+  | { kind: "granted"; from: string; to: string }
+  | { kind: "extended"; to: string }
+  | { kind: "cancelled"; reason: string };
+
+/** A los titulares: la administración les dio un permiso por obra, lo extendió o lo anuló. */
+export function workPermitChangedEmail(
+  data: { communityName: string; spotLabel: string; url: string },
+  change: WorkPermitChange,
+): EmailContent {
+  let subject: string;
+  let lines: string[];
+  switch (change.kind) {
+    case "granted":
+      subject = "La administración te dio un permiso por obra";
+      lines = [`Puedes usar el ${data.spotLabel} desde el ${change.from} hasta el ${change.to}.`];
+      break;
+    case "extended":
+      subject = "Se extendió tu permiso por obra";
+      lines = [`Puedes seguir usando el ${data.spotLabel} hasta el ${change.to}.`];
+      break;
+    case "cancelled":
+      subject = "Se anuló tu permiso por obra";
+      lines = [`La administración lo anuló: retira tu vehículo del ${data.spotLabel}.`, `Motivo: ${change.reason}`];
+      break;
+  }
+  return {
+    subject,
+    text: [...lines, `Ver en la app: ${data.url}`].join("\n\n"),
+    html: layout(data.communityName, subject, [
+      ...lines.map(escapeHtml),
+      `<a href="${escapeHtml(data.url)}" style="color: #18181b; font-weight: 600">Ver en la app</a>`,
+    ]),
+  };
+}
+
 /** Cambio que hace una persona en Mi Perfil: celular nuevo o patente agregada o quitada. */
 export type ContactChangeNotice =
   { kind: "phone"; phone: string } | { kind: "plate-added"; plate: string } | { kind: "plate-removed"; plate: string };

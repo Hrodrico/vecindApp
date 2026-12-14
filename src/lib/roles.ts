@@ -16,6 +16,7 @@ export type Permission =
   | "pets:report-any"
   | "pets:view-all"
   | "parking:cancel-any"
+  | "parking:work-permits"
   | "residents:manage"
   | "retention:manage"
   | "security:manage"
@@ -69,6 +70,8 @@ const grants: Record<Permission, ResidentRole[]> = {
   "pets:view-all": ["concierge", "committee", "admin"],
   // * Cancelar o liberar la reserva de cualquier vivienda (ej: la visita no vino o el residente llamó).
   "parking:cancel-any": ["concierge", "admin"],
+  // * Permisos por obra de cualquier vivienda: darlos, extenderlos y anularlos. La caseta solo los ve.
+  "parking:work-permits": ["admin"],
   // * Mantención de vecinos: personas, viviendas, perfiles de vecinos y patentes (datos personales: solo administración).
   "residents:manage": ["admin"],
   // * Plazos de conservación de los datos personales: la administración (y el super administrador, por si la
