@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ParkingReservation } from "@/types/content";
-import type { ParkingRules, ParkingSpot } from "@/types/site";
+import type { FeatureKey, ParkingNotice, ParkingRules, ParkingSpot } from "@/types/site";
 import {
+  activeNotices,
   availableSpots,
   bookingDays,
   currentForUnit,
@@ -224,6 +225,29 @@ describe("opciones del formulario", () => {
     expect(options[0]).toBe(30);
     expect(options.at(-1)).toBe(480);
     expect(options).toHaveLength(16);
+  });
+});
+
+describe("activeNotices", () => {
+  const notice = (id: string, over: Partial<ParkingNotice> = {}): ParkingNotice => ({
+    id,
+    enabled: true,
+    icon: "info",
+    title: id,
+    message: id,
+    ...over,
+  });
+  const notices = [
+    notice("multa"),
+    notice("suspendida", { enabled: false }),
+    notice("tarjeta", { feature: "parkingPassCard" }),
+  ];
+  const ids = (parkingPassCard: boolean) =>
+    activeNotices(notices, { parkingPassCard } as Record<FeatureKey, boolean>).map(({ id }) => id);
+
+  it("muestra la norma de una sección solo si está encendida", () => {
+    expect(ids(true)).toEqual(["multa", "tarjeta"]);
+    expect(ids(false)).toEqual(["multa"]);
   });
 });
 

@@ -4,6 +4,7 @@ import { isContractedToggle, isOptInToggle, resolveToggles, togglePermission, vi
 const contracted = {
   modules: { parking: true, wall: true, visitors: true, community: true, maintenance: true, pets: true, parcels: true },
   features: {
+    parkingPassCard: true,
     communityDocuments: true,
     communityInfo: false,
     communityCommitteeEdits: true,
@@ -37,6 +38,7 @@ describe("resolveToggles", () => {
         parcels: true,
       },
       features: {
+        parkingPassCard: true,
         communityDocuments: true,
         communityInfo: false,
         communityCommitteeEdits: false,
@@ -66,6 +68,7 @@ describe("resolveToggles", () => {
 
   it("apagar el módulo apaga sus secciones", () => {
     expect(resolveToggles(contracted, ["community"]).features).toEqual({
+      parkingPassCard: true,
       communityDocuments: false,
       communityInfo: false,
       communityCommitteeEdits: false,

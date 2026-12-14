@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { activeNotices } from "../src/lib/parking";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
 import { config, demo, goToSection, openNavigation, openSections, notification } from "./site";
@@ -93,7 +94,7 @@ test.describe("app de vecinos", () => {
   });
 
   test("muestra las normas activas del estacionamiento antes de reservar", async ({ page }) => {
-    const notices = (config.parking.notices ?? []).filter((notice) => notice.enabled);
+    const notices = activeNotices(config.parking.notices ?? [], config.features);
     await page.goto("/estacionamientos");
     const region = page.getByRole("complementary", { name: "Antes de reservar" });
     if (notices.length === 0) await expect(region).toHaveCount(0);

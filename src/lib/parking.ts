@@ -1,6 +1,6 @@
 import { addDays, localDate, localTime, zonedToUtc } from "@/lib/datetime";
 import type { ParkingReservation } from "@/types/content";
-import type { ParkingRules, ParkingSpot } from "@/types/site";
+import type { FeatureKey, ParkingNotice, ParkingRules, ParkingSpot } from "@/types/site";
 
 /**
  * Reglas de reserva de estacionamientos. Funciones puras: reciben las reservas y el "ahora"
@@ -130,6 +130,11 @@ export function reservedLaterToday(slots: Slot[], now: Date, timeZone: string): 
     ? `de ${from} a ${localTime(first.end, timeZone)}`
     : `desde ${from.startsWith("01") ? "la" : "las"} ${from}`;
   return `Hoy: ${spots} ${spots === 1 ? "reservado" : "reservados"} ${range}`;
+}
+
+/** Normas que se muestran antes de reservar: las activas cuya sección, si dependen de una, está encendida. */
+export function activeNotices(notices: ParkingNotice[], features: Record<FeatureKey, boolean>): ParkingNotice[] {
+  return notices.filter((notice) => notice.enabled && (!notice.feature || features[notice.feature]));
 }
 
 /** Valida una reserva contra las reglas del condominio. Devuelve el primer error o null. */

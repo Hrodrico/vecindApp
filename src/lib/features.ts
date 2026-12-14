@@ -7,6 +7,7 @@ import type { FeatureKey, ModuleKey, SiteConfig, ToggleKey } from "@/types/site"
  * ningún módulo (ej: que el comité edite patentes, que sirven a estacionamientos y a visitas).
  */
 export const featureParents: Record<FeatureKey, ModuleKey | null> = {
+  parkingPassCard: "parking",
   communityDocuments: "community",
   communityInfo: "community",
   communityCommitteeEdits: "community",

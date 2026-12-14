@@ -68,6 +68,8 @@ export const config: SiteConfig = {
     parcels: true,
   },
   features: {
+    // * Conserjería entrega una tarjeta a la visita que estaciona; sin ella, la norma "pass-card" no se muestra.
+    parkingPassCard: true,
     communityDocuments: true,
     communityInfo: true,
     // * El comité edita lo simple del directorio (teléfonos, cargos); parte apagado y lo enciende la administración.
@@ -134,6 +136,7 @@ export const config: SiteConfig = {
       {
         id: "pass-card",
         enabled: true,
+        feature: "parkingPassCard",
         icon: "card",
         title: "Devolución de la tarjeta",
         message:
