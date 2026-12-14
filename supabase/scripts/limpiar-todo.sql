@@ -25,6 +25,7 @@ $$;
 truncate table
   -- Movimientos (lo mismo que limpiar-movimientos.sql).
   public.visitor_entries,
+  public.visitor_passes,
   public.parking_reservations,
   public.parking_usage_monthly,
   public.wall_comments,
