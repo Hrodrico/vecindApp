@@ -61,6 +61,9 @@ export const parcelHref = (id: string) => `${moduleHrefs.parcels}#encomienda-${i
 /** Visitas frecuentes: la vivienda pide las suyas; conserjería y administración ven el libro. */
 export const FREQUENT_VISITORS_HREF = "/visitas/frecuentes";
 
+/** Acceso previo: los titulares autorizan a una visita y le envían su QR. */
+export const VISITOR_PASSES_HREF = "/visitas/autorizadas";
+
 /** Visto bueno de las visitas frecuentes y su límite. Para la administración. */
 export const FREQUENT_REVIEW_HREF = "/administracion/visitas-frecuentes";
 

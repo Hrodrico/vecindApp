@@ -47,6 +47,7 @@ export type FeatureKey =
   | "communityCommitteeEdits"
   | "visitorsIdScan"
   | "visitorsFrequent"
+  | "visitorsPass"
   | "maintenanceSupport"
   | "residenceCertificate"
   | "requestsCommitteeCopy"

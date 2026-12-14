@@ -43,7 +43,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
   visitors: {
     slug: "visitas",
     label: "Visitas",
-    tables: ["visitor_entries", "frequent_visitors", "frequent_visitor_plates"],
+    tables: ["visitor_entries", "visitor_passes", "frequent_visitors", "frequent_visitor_plates"],
   },
   wall: {
     slug: "muro",
@@ -108,6 +108,7 @@ const nouns: Record<string, string> = {
   parking_reservations: "la reserva",
   parking_spots: "el estacionamiento",
   visitor_entries: "el ingreso de",
+  visitor_passes: "la autorización de",
   frequent_visitors: "la visita frecuente",
   frequent_visitor_plates: "la patente de una visita frecuente",
   wall_posts: "la publicación",
@@ -162,6 +163,8 @@ function verbFor(entry: AuditEntry): string {
     if (entry.table === "people" && before.active === true && after.active === false) return "dio de baja";
     if (entry.table === "people" && before.active === false && after.active === true) return "reactivó";
     if (entry.table === "visitor_entries" && !before.exited_at && after.exited_at) return "registró la salida de";
+    if (entry.table === "visitor_passes" && !before.cancelled_at && after.cancelled_at) return "anuló";
+    if (entry.table === "visitor_passes" && !before.used_at && after.used_at) return "usó";
     if (entry.table === "frequent_visitors" && before.status !== after.status) {
       if (after.status === "approved") return "aprobó";
       if (after.status === "rejected") return "rechazó";
@@ -227,6 +230,7 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
         `${text(data.first_name)} ${text(data.last_name)}`.trim() || text(data.description) || "Sin identificar",
         unit,
       );
+    case "visitor_passes":
     case "frequent_visitors":
       return join(`${text(data.first_name)} ${text(data.last_name)}`.trim(), unit);
     case "parcels":
@@ -258,6 +262,7 @@ const hidden = new Set([
   "updated_by",
   "auth_user_id",
   "storage_path",
+  "visitor_pass_id",
   "photo_path",
   "photo_thumb_path",
   "photo_width",
@@ -316,6 +321,10 @@ const fieldLabels: Record<string, string> = {
   removed_at: "Dada de baja",
   removed_by: "Dada de baja por",
   frequent_visitor_id: "Visita frecuente",
+  authorized_by: "Autorizó",
+  visit_on: "Día de la visita",
+  skip_call: "Sin llamar a la casa",
+  used_at: "Usada",
   frequent_visitors_per_unit: "Visitas frecuentes por vivienda",
   reservation_retention_months: "Plazo de las reservas (meses)",
   visitor_retention_months: "Plazo del registro de visitas (meses)",
@@ -403,6 +412,7 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
       "author_id",
       "cancelled_by",
       "requested_by",
+      "authorized_by",
       "reviewed_by",
       "removed_by",
       "recipient_id",

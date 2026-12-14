@@ -20,6 +20,7 @@ import {
   getUnit,
   getUnits,
   getVisitorEntries,
+  getVisitorPasses,
   registerVisitorEntry,
   registerVisitorExit,
   reserveParkingSpot,
@@ -40,10 +41,11 @@ import {
 } from "@/lib/visitors";
 import { currentForUnit } from "@/lib/parking";
 import { findFrequentVisitor } from "@/lib/frequent-visitors";
+import { findVisitorPass, passStatus } from "@/lib/visitor-passes";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { isContractedToggle, togglePermission } from "@/lib/features";
-import { formatMoment, formatRange, localTime, zonedToUtc } from "@/lib/datetime";
+import { formatMoment, formatRange, localDate, localTime, zonedToUtc } from "@/lib/datetime";
 import { signOut } from "@/lib/auth";
 import { PUSH_DEVICE_COOKIE } from "@/lib/push";
 import { CONCIERGE_LAST_COOKIE, CONCIERGE_SHIFT_COOKIE } from "@/lib/concierges";
@@ -63,6 +65,7 @@ import {
   getVisibleModules,
 } from "@/lib/session";
 import type { ActionResult } from "@/components/ui/action-result";
+import type { VisitorEntry } from "@/types/content";
 import { toggleLabel } from "./administracion/toggles";
 
 const MINUTE = 60_000;
@@ -225,8 +228,9 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
 
   const { input } = parsed;
   // * Visita frecuente aprobada de esa vivienda (por su documento o patente): el ingreso queda marcado.
+  const features = await getEnabledFeatures();
   const frequent =
-    !input.unidentified && (await getEnabledFeatures()).visitorsFrequent
+    !input.unidentified && features.visitorsFrequent
       ? findFrequentVisitor(await getFrequentVisitors({ unitId: input.unitId, statuses: ["approved"] }), {
           unitId: input.unitId,
           rut: input.rut,
@@ -235,6 +239,20 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
         })
       : undefined;
   const now = new Date();
+  /**
+   * * Autorización previa de esa persona para hoy y esa vivienda: se usa sola, con o sin su QR. Se busca por el
+   * * documento: si llega otra persona con el QR, entra como cualquier visita y la autorización no se gasta.
+   */
+  const today = localDate(now, site.timeZone);
+  const pass =
+    !input.unidentified && features.visitorsPass
+      ? findVisitorPass(
+          (await getVisitorPasses({ unitId: input.unitId, from: today, to: today })).filter(
+            (candidate) => passStatus(candidate, today) === "today",
+          ),
+          input,
+        )
+      : undefined;
   const unitLabel = units.find((unit) => unit.id === input.unitId)?.label ?? input.unitId;
   const time = (date: Date) => localTime(date, site.timeZone);
   let reservationId: string | undefined;
@@ -281,16 +299,56 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
 
   let entryId: string;
   try {
-    entryId = (await registerVisitorEntry({ ...input, reservationId, frequentVisitorId: frequent?.id }, now)).id;
+    entryId = (
+      await registerVisitorEntry(
+        { ...input, reservationId, frequentVisitorId: frequent?.id, visitorPassId: pass?.id },
+        now,
+      )
+    ).id;
   } catch {
     return { status: "error", message: "No se pudo registrar el ingreso. Inténtalo de nuevo." };
   }
   refresh();
   return {
     status: "success",
-    message: `Ingreso registrado: ${visitorName(input)} a ${unitLabel}${frequent ? " (visita frecuente)" : ""}.${note}`,
+    message: `Ingreso registrado: ${visitorName(input)} a ${unitLabel}${frequent ? " (visita frecuente)" : pass ? " (autorizada)" : ""}.${note}`,
     entryId,
   };
+}
+
+/** Un ingreso anterior → los datos que completan el formulario. */
+function knownVisitor(last: VisitorEntry): KnownVisitor {
+  return {
+    kind: last.kind,
+    unitId: last.unitId,
+    firstName: last.firstName ?? "",
+    lastName: last.lastName ?? "",
+    // * Un extranjero vuelve con su documento en el mismo campo y la casilla marcada.
+    rut: last.rut ? formatRut(last.rut) : (last.foreignId ?? ""),
+    foreignDocument: Boolean(last.foreignId),
+    phone: last.phone ?? "",
+    plate: last.plate ? formatPlate(last.plate) : "",
+    lastVisit: formatMoment(new Date(last.enteredAt), new Date(), site.locale, site.timeZone),
+  };
+}
+
+/** Ingresos que se revisan para encontrar a una visita por su nombre. */
+const UNIT_VISITORS_LIMIT = 200;
+
+/**
+ * Quiénes ya vinieron a esa vivienda, cada persona una vez (su último ingreso): la caseta se acuerda de la casa y el
+ * nombre, no del RUT.
+ */
+export async function findUnitVisitorsAction(unitId: string): Promise<KnownVisitor[]> {
+  const { resident } = await getSession();
+  if (!can(resident.role, "visitors:manage") || !(await getVisibleModules()).visitors) return [];
+  const entries = await getVisitorEntries({ unitId, limit: UNIT_VISITORS_LIMIT });
+  const people = new Map<string, VisitorEntry>();
+  for (const entry of entries) {
+    const document = entry.rut ?? entry.foreignId;
+    if (document && !people.has(document)) people.set(document, entry);
+  }
+  return [...people.values()].map(knownVisitor);
 }
 
 /** Datos del último ingreso con esa patente, ese RUT o ese documento, para no volver a escribirlos (visitas frecuentes). */
@@ -308,19 +366,7 @@ export async function findVisitorAction(query: {
   const foreignId = query.foreignId ? (normalizeForeignId(query.foreignId) ?? undefined) : undefined;
   if (!plate && !rut && !foreignId) return null;
   const last = await findLastVisitor({ plate, rut, foreignId });
-  if (!last) return null;
-  return {
-    kind: last.kind,
-    unitId: last.unitId,
-    firstName: last.firstName ?? "",
-    lastName: last.lastName ?? "",
-    // * Un extranjero vuelve con su documento en el mismo campo y la casilla marcada.
-    rut: last.rut ? formatRut(last.rut) : (last.foreignId ?? ""),
-    foreignDocument: Boolean(last.foreignId),
-    phone: last.phone ?? "",
-    plate: last.plate ? formatPlate(last.plate) : "",
-    lastVisit: formatMoment(new Date(last.enteredAt), new Date(), site.locale, site.timeZone),
-  };
+  return last && knownVisitor(last);
 }
 
 /** Registra la salida de una visita y libera la reserva en curso que ocupaba. */

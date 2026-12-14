@@ -139,6 +139,8 @@ export type VisitorEntry = VisitorEntryInput & {
   notes?: string;
   /** Visita frecuente aprobada de esa vivienda: conserjería no la anunció. */
   frequentVisitorId?: string;
+  /** Autorización previa de la vivienda que usó al entrar (acceso previo). */
+  visitorPassId?: string;
   /** Conserje de turno que registró el ingreso y la salida (solo lo ven la gestión y conserjería). */
   entryConciergeId?: string;
   exitConciergeId?: string;
@@ -184,6 +186,35 @@ export type FrequentVisitor = Omit<FrequentVisitorInput, "plates"> & {
   reviewedAt?: string;
   /** Lo que la administración le dijo al aprobar o rechazar. */
   reviewNote?: string;
+};
+
+/** Lo que la vivienda autoriza por adelantado (ya validado y normalizado). Los datos son los del conductor. */
+export type VisitorPassInput = {
+  unitId: string;
+  /** Día en que sirve, "AAAA-MM-DD" en la zona del condominio. */
+  visitOn: string;
+  firstName: string;
+  lastName: string;
+  /** RUT sin puntos y con guion, o `foreignId` si es extranjera: siempre uno de los dos. */
+  rut?: string;
+  foreignId?: string;
+  /** Sin separadores, en mayúsculas. Sin valor, no viene en vehículo. */
+  plate?: string;
+  /** La caseta no llama a la casa: quien autoriza asume el riesgo (ej: un cumpleaños). */
+  skipCall: boolean;
+};
+
+/**
+ * Acceso previo: visita autorizada por un titular, con un QR de un solo uso que le completa el formulario a la
+ * caseta. El QR lleva solo el `id`. La ven los titulares de la vivienda y el personal.
+ */
+export type VisitorPass = VisitorPassInput & {
+  id: string;
+  /** Quién la autorizó: a quien llama la caseta. Sin valor, esa persona ya no está en el condominio. */
+  authorizedBy?: string;
+  /** ISO 8601 en UTC. */
+  usedAt?: string;
+  cancelledAt?: string;
 };
 
 /** Autor de una publicación o comentario del muro: se muestra con su perfil y su vivienda. */
@@ -546,6 +577,8 @@ export type NotificationData =
   | { kind: "frequent-reviewed"; unitLabel: string; visitorName: string; approved: boolean; note: string | null }
   /** A los titulares: la caseta registró el ingreso de una visita frecuente, que entra sin anunciarse. */
   | { kind: "frequent-arrived"; visitorName: string; unitLabel: string }
+  /** A quien autorizó una visita y pidió que no lo llamen: la caseta registró su ingreso. */
+  | { kind: "pass-arrived"; visitorName: string; unitLabel: string }
   | { kind: "reservation-cancelled"; spotId: string; startsAt: string; endsAt: string }
   | { kind: "secure-login-reset"; totp: boolean; passkeys: number }
   | {

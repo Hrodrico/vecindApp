@@ -78,6 +78,8 @@ export const config: SiteConfig = {
     visitorsIdScan: true,
     // * Visitas frecuentes ("libro rojo"): las pide la vivienda, las aprueba la administración y conserjería no las anuncia.
     visitorsFrequent: true,
+    // * Acceso previo: la vivienda autoriza a una visita y le envía un QR de un solo uso; la caseta no escribe sus datos.
+    visitorsPass: true,
     // * Mantención: correos de aviso y "A mí también me pasa" (se apagan desde Administración).
     maintenanceSupport: true,
     // * Solicitudes: pedir el certificado de residencia desde la app (correo a la administración).

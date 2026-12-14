@@ -57,6 +57,9 @@ import {
   updateDirectoryNoteText,
   setCommitteeEmail,
   getFrequentVisitors,
+  cancelVisitorPass,
+  createVisitorPass,
+  getVisitorPasses,
   requestFrequentVisitor,
   reviewFrequentVisitor,
   removeFrequentVisitor,
@@ -738,5 +741,50 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
       ["12345678-5", "approved"],
       ["22222222-2", "approved"],
     ]);
+  });
+});
+
+describe("visitas autorizadas con QR (almacenamiento en memoria)", () => {
+  beforeEach(() => resetStoreForTests());
+  const today = "2026-12-01";
+  const ana = {
+    unitId: unitA.id,
+    visitOn: today,
+    firstName: "Ana",
+    lastName: "Pérez",
+    rut: "12345678-5",
+    skipCall: true,
+  };
+  const entry = {
+    unitId: unitA.id,
+    kind: "visit" as const,
+    firstName: "Ana",
+    lastName: "Pérez",
+    rut: "12345678-5",
+    parking: "none" as const,
+    registeredBy: "conserjeria",
+  };
+
+  it("sirve una sola vez", async () => {
+    const { id } = await createVisitorPass(ana, "v1", today);
+    await registerVisitorEntry({ ...entry, visitorPassId: id }, now);
+    expect((await getVisitorPasses({ id }))[0].usedAt).toBe(now.toISOString());
+    await expect(registerVisitorEntry({ ...entry, visitorPassId: id }, now)).rejects.toThrow();
+    expect(await cancelVisitorPass(id ?? "")).toMatchObject({ ok: false });
+  });
+
+  it("no repite a la persona el mismo día y, anulada, se puede volver a autorizar", async () => {
+    const { id } = await createVisitorPass(ana, "v1", today);
+    expect(await createVisitorPass(ana, "v1", today)).toMatchObject({ ok: false });
+    expect(await createVisitorPass({ ...ana, visitOn: "2026-12-02" }, "v1", today)).toMatchObject({ ok: true });
+    await cancelVisitorPass(id ?? "");
+    expect(await createVisitorPass(ana, "v1", today)).toMatchObject({ ok: true });
+  });
+
+  it("deja de servir si quien la pidió deja la vivienda", async () => {
+    const owner = await createPerson({ name: "Dueña", role: "resident" }, { unitId: unitA.id, relation: "owner" });
+    const { id } = await createVisitorPass(ana, owner.id ?? "", today);
+    await setPersonActive(owner.id ?? "", false);
+    expect((await getVisitorPasses({ id }))[0].cancelledAt).toBeDefined();
   });
 });

@@ -116,6 +116,12 @@ export function notificationView(notification: NotificationData, context: Notifi
         body: `Visita frecuente de la ${notification.unitLabel}. La conserjería registró su ingreso.`,
         href: hrefs.visitors,
       };
+    case "pass-arrived":
+      return {
+        title: `Llegó ${notification.visitorName}`,
+        body: `La autorizaste para la ${notification.unitLabel} sin que te llamen. La conserjería registró su ingreso.`,
+        href: hrefs.visitors,
+      };
     case "reservation-cancelled":
       return {
         title: "Te cancelaron una reserva",
@@ -315,6 +321,7 @@ const knownKinds = new Set<string>([
   "frequent-plate-removed",
   "frequent-reviewed",
   "frequent-arrived",
+  "pass-arrived",
   "reservation-cancelled",
   "secure-login-reset",
   "contact-change",

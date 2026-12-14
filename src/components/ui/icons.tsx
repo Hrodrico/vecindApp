@@ -452,3 +452,13 @@ export const PackageIcon = (props: IconProps) => (
     <path d="m7.5 4.27 9 5.15" />
   </svg>
 );
+
+// * Código QR: el acceso previo de una visita.
+export const QrIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <path d="M14 14h3v3h-3zM21 14v.01M21 18v3h-4M14 21v.01" />
+  </svg>
+);

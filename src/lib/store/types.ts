@@ -40,6 +40,8 @@ import type {
   UpcomingEvent,
   VisitorEntry,
   VisitorEntryInput,
+  VisitorPass,
+  VisitorPassInput,
   Vehicle,
   WallAuthor,
   WallPost,
@@ -112,6 +114,7 @@ export const duplicateMessages = {
   plate: "Esa patente ya está registrada en una vivienda.",
   membership: "La persona ya está en esa vivienda.",
   frequentVisitor: "Esa persona ya está en las visitas frecuentes de la vivienda.",
+  visitorPass: "Esa persona ya está autorizada para ese día.",
   concierge: "Ya hay un conserje con ese RUT.",
 } as const;
 
@@ -141,6 +144,9 @@ export type PersonMove = {
 
 /** Visitas frecuentes de una vivienda (o de todas, para el personal), en los estados pedidos. */
 export type FrequentVisitorQuery = { unitId?: string; statuses: FrequentVisitorStatus[] };
+
+/** Autorizaciones previas: de una vivienda o de todas (el personal), por id o por día ("AAAA-MM-DD"). */
+export type VisitorPassQuery = { id?: string; unitId?: string; from?: string; to?: string };
 
 /** Quién toca el libro: la administración (lo suyo queda aprobado) o una persona de la vivienda (pendiente). */
 export type FrequentVisitorActor = { personId: string; admin: boolean };
@@ -264,7 +270,7 @@ export type DataStore = {
   staffCancelParkingReservation(id: string, now: Date): Promise<ParkingReservation | null>;
   getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]>;
   registerVisitorEntry(
-    input: VisitorEntryInput & { reservationId?: string; frequentVisitorId?: string },
+    input: VisitorEntryInput & { reservationId?: string; frequentVisitorId?: string; visitorPassId?: string },
     now: Date,
   ): Promise<VisitorEntry>;
   /**
@@ -288,6 +294,11 @@ export type DataStore = {
     note: string | undefined,
     actor: FrequentVisitorActor,
   ): Promise<ChangeResult>;
+  /** Acceso previo, también las usadas y las anuladas. Con Supabase, RLS: los titulares y el personal. */
+  getVisitorPasses(query: VisitorPassQuery): Promise<VisitorPass[]>;
+  /** `today`: "AAAA-MM-DD" (la base usa el suyo). El QR se arma con el id. */
+  createVisitorPass(input: VisitorPassInput, personId: string, today: string): Promise<ChangeResult & { id?: string }>;
+  cancelVisitorPass(id: string): Promise<ChangeResult>;
   /** Cupos de visitas frecuentes por vivienda (lo ajusta la administración). */
   getFrequentVisitorLimit(): Promise<number>;
   setFrequentVisitorLimit(limit: number): Promise<ChangeResult>;

@@ -36,6 +36,8 @@ import type {
   Vehicle,
   VisitorEntry,
   VisitorEntryInput,
+  VisitorPass,
+  VisitorPassInput,
   WallPost,
   WallTag,
 } from "@/types/content";
@@ -66,6 +68,7 @@ import type {
   PersonMove,
   ReserveResult,
   VisitorEntryQuery,
+  VisitorPassQuery,
   WallPostQuery,
   WallWriter,
 } from "./store/types";
@@ -372,10 +375,28 @@ export function getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEn
 
 /** Registra el ingreso de una visita. `reservationId`: la reserva que ocupa, para liberarla al salir. */
 export function registerVisitorEntry(
-  input: VisitorEntryInput & { reservationId?: string; frequentVisitorId?: string },
+  input: VisitorEntryInput & { reservationId?: string; frequentVisitorId?: string; visitorPassId?: string },
   now: Date,
 ): Promise<VisitorEntry> {
   return store.registerVisitorEntry(input, now);
+}
+
+// * Acceso previo. Las reglas viven en lib/visitor-passes.ts; quién ve y quién autoriza, en la base.
+
+export function getVisitorPasses(query: VisitorPassQuery): Promise<VisitorPass[]> {
+  return store.getVisitorPasses(query);
+}
+
+export function createVisitorPass(
+  input: VisitorPassInput,
+  personId: string,
+  today: string,
+): Promise<ChangeResult & { id?: string }> {
+  return store.createVisitorPass(input, personId, today);
+}
+
+export function cancelVisitorPass(id: string): Promise<ChangeResult> {
+  return store.cancelVisitorPass(id);
 }
 
 // * Visitas frecuentes (libro rojo). Las reglas viven en lib/frequent-visitors.ts; quién ve qué, en RLS.
