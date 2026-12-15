@@ -14,6 +14,7 @@ export const panelIds = {
   visitorEntry: "registrar-ingreso",
   parcelEntry: "registrar-encomienda",
   parkingNotices: "antes-de-reservar",
+  logbookEntry: "anotar-en-el-libro",
 } as const;
 
 export type PanelId = (typeof panelIds)[keyof typeof panelIds];

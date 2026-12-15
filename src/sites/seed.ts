@@ -71,6 +71,12 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       (item) =>
         `  (${c}, ${quote(item.kind)}, ${quote(item.title)}, ${quote(item.body)}, ${item.visibleDays}, ${item.push})`,
     );
+    const logbook = (demo.logbook ?? []).map(
+      (item) =>
+        `  (${quote(item.kind)}, ${quote(item.activity)}, ${quote(item.notes ?? "")}, ${sqlOrNull(item.unitId)}, ` +
+        `${item.hoursAgo}, ${sqlOrNull(item.response)}, ${item.closed ?? false})`,
+    );
+    const phrases = (demo.logbookPhrases ?? []).map((text) => `  (${c}, ${quote(text)})`);
     const announcementUnits = (demo.announcements ?? []).flatMap((item) =>
       (item.unitIds ?? []).map((unitId) => `  (${quote(item.title)}, ${quote(unitId)})`),
     );
@@ -186,6 +192,26 @@ export function buildSeedSql(sites: Record<string, Site>): string {
             `${templates.join(",\n")};`,
             "",
           ]
+        : []),
+      ...(logbook.length
+        ? [
+            "-- * Libro de novedades: lo anota la cuenta de conserjería; lo respondido, la administración.",
+            "insert into public.logbook_entries (community_id, kind, occurred_at, activity, notes, unit_id, status, response, responded_at, responder_id, responder_role, author_id, author_role)",
+            `select ${c}, m.kind, now() - make_interval(hours => m.hours_ago), m.activity, m.notes, u.id,`,
+            "  case when m.kind = 'complaint' then case when m.closed then 'closed' else 'open' end end,",
+            "  m.response, case when m.response is not null then now() - make_interval(hours => m.hours_ago) end,",
+            "  case when m.response is not null then r.id end, case when m.response is not null then r.role end, a.id, a.role",
+            "from (values",
+            `${logbook.join(",\n")}`,
+            ") as m (kind, activity, notes, unit_code, hours_ago, response, closed)",
+            `left join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
+            `cross join lateral (select id, role from public.people where community_id = ${c} and role = 'concierge' order by email limit 1) a`,
+            `cross join lateral (select id, role from public.people where community_id = ${c} and role = 'admin' order by email limit 1) r;`,
+            "",
+          ]
+        : []),
+      ...(phrases.length
+        ? ["insert into public.logbook_phrases (community_id, text) values", `${phrases.join(",\n")};`, ""]
         : []),
       "insert into public.parking_spots (community_id, id, label, accessible, sort_order) values",
       `${spots.join(",\n")};`,

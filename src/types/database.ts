@@ -203,14 +203,14 @@ isOneToOne: true
                   ]
                 },"community_settings": {
                   Row: {
-                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"pet_retention_months": number,"plan_toggles": (string)[],"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"logbook_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"pet_retention_months": number,"plan_toggles": (string)[],"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -468,6 +468,116 @@ isOneToOne: false
       columns: ["requested_by"]
 isOneToOne: false
       referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"logbook_entries": {
+                  Row: {
+                    "activity": string,"author_id": string | null,"author_role": Database["public"]['Enums']["app_role"],"community_id": string,"concierge_id": string | null,"created_at": string,"created_by": string | null,"edited_at": string | null,"id": string,"kind": string,"notes": string,"occurred_at": string,"responded_at": string | null,"responder_id": string | null,"responder_role": Database["public"]['Enums']["app_role"] | null,"response": string | null,"status": string | null,"unit_id": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activity": string,"author_id"?: string | null,"author_role": Database["public"]['Enums']["app_role"],"community_id": string,"concierge_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"edited_at"?: string | null,"id"?: string,"kind": string,"notes"?: string,"occurred_at": string,"responded_at"?: string | null,"responder_id"?: string | null,"responder_role"?: Database["public"]['Enums']["app_role"] | null,"response"?: string | null,"status"?: string | null,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "activity"?: string,"author_id"?: string | null,"author_role"?: Database["public"]['Enums']["app_role"],"community_id"?: string,"concierge_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"edited_at"?: string | null,"id"?: string,"kind"?: string,"notes"?: string,"occurred_at"?: string,"responded_at"?: string | null,"responder_id"?: string | null,"responder_role"?: Database["public"]['Enums']["app_role"] | null,"response"?: string | null,"status"?: string | null,"unit_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "logbook_entries_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "logbook_entries_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "logbook_entries_concierge_id_fkey"
+      columns: ["concierge_id"]
+isOneToOne: false
+      referencedRelation: "concierges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "logbook_entries_responder_id_fkey"
+      columns: ["responder_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "logbook_entries_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"logbook_entry_versions": {
+                  Row: {
+                    "activity": string,"entry_id": string,"id": string,"notes": string,"replaced_at": string,"unit_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activity": string,"entry_id": string,"id"?: string,"notes": string,"replaced_at"?: string,"unit_id"?: string | null
+                  }
+                  Update: {
+                    "activity"?: string,"entry_id"?: string,"id"?: string,"notes"?: string,"replaced_at"?: string,"unit_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "logbook_entry_versions_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "logbook_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "logbook_entry_versions_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"logbook_photos": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"entry_id": string,"height": number,"id": string,"sort_order": number,"storage_path": string,"thumb_path": string | null,"updated_at": string,"updated_by": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"entry_id": string,"height": number,"id"?: string,"sort_order"?: number,"storage_path": string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"entry_id"?: string,"height"?: number,"id"?: string,"sort_order"?: number,"storage_path"?: string,"thumb_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "logbook_photos_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "logbook_entries"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"logbook_phrases": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"id": string,"text": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"text": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"text"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "logbook_phrases_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
       referencedColumns: ["id"]
     }
                   ]
@@ -1241,6 +1351,9 @@ isOneToOne: false
 "add_frequent_visitor_plate":
 { Args: { "p_id": string,"p_plate": string }; Returns: undefined
                            },
+"add_logbook_entry":
+{ Args: { "p_activity": string,"p_kind": string,"p_notes": string,"p_occurred_at": string,"p_unit_id": string }; Returns: string
+                           },
 "add_work_permit_slots":
 { Args: { "p_from": string,"p_id": string }; Returns: number
                            },
@@ -1260,6 +1373,9 @@ isOneToOne: false
               "person_name": string,"read_at": string,"unit_label": string
             }[]
                            },
+"answer_logbook_complaint":
+{ Args: { "p_close": boolean,"p_id": string,"p_response": string }; Returns: undefined
+                           },
 "assert_can_manage_concierges":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1271,6 +1387,9 @@ isOneToOne: false
                            },
 "authorize_parcel":
 { Args: { "p_foreign_id": string,"p_id": string,"p_name": string,"p_rut": string }; Returns: undefined
+                           },
+"can_answer_logbook":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "can_edit_directory_basics":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1293,6 +1412,9 @@ isOneToOne: false
 "can_publish_wall":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"can_read_logbook":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "can_report_for_any_unit":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1300,6 +1422,9 @@ isOneToOne: false
 { Args: { "p_person": Omit<Database["public"]['Tables']["people"]['Row'], Database["public"]['Tables']["people"]['ComputedFields']> }; Returns: boolean
                            },
 "can_view_pets":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"can_write_logbook":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "cancel_parking_reservation":
@@ -1320,6 +1445,9 @@ isOneToOne: false
 "check_frequent_visitor_limit":
 { Args: { "p_adding": number,"p_unit_id": string }; Returns: undefined
                            },
+"check_logbook_unit":
+{ Args: { "p_kind": string,"p_unit_id": string }; Returns: undefined
+                           },
 "close_parcel":
 { Args: { "p_id": string,"p_note"?: string,"p_reason": string }; Returns: undefined
                            },
@@ -1331,7 +1459,7 @@ isOneToOne: false
                            },
 "cloud_usage":
 { Args: Record<PropertyKey, never>; Returns: {
-              "announcements_bytes": number,"database_bytes": number,"maintenance_bytes": number,"parcels_bytes": number,"pets_bytes": number,"wall_bytes": number
+              "announcements_bytes": number,"database_bytes": number,"logbook_bytes": number,"maintenance_bytes": number,"parcels_bytes": number,"pets_bytes": number,"wall_bytes": number
             }[]
                            },
 "committee_can":
@@ -1364,6 +1492,9 @@ isOneToOne: false
                            },
 "contact_change_concierge_emails":
 { Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"correct_logbook_entry":
+{ Args: { "p_activity": string,"p_id": string,"p_notes": string,"p_unit_id": string }; Returns: undefined
                            },
 "correct_parcel":
 { Args: { "p_id": string,"p_recipient_id": string,"p_recipient_name": string,"p_unit_id": string }; Returns: undefined
@@ -1490,6 +1621,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"first_name": string,"has_pin": boolean,"id": string,"last_name": string,"locked_until": string,"rut": string,"status": string
             }[]
+                           },
+"logbook_enabled":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"logbook_readers":
+{ Args: { "p_community": string }; Returns: (string)[]
                            },
 "login_passkey_enabled":
 { Args: { "p_community_id": string }; Returns: boolean
@@ -1675,6 +1812,9 @@ isOneToOne: false
 "purge_old_frequent_visitors":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"purge_old_logbook":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "purge_old_notifications":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1789,6 +1929,9 @@ isOneToOne: false
                            },
 "set_toggle_enabled":
 { Args: { "p_enabled": boolean,"p_key": string }; Returns: undefined
+                           },
+"shift_end_after":
+{ Args: { "p_at": string,"p_community": string }; Returns: string
                            },
 "short_name":
 { Args: { "p_full_name": string }; Returns: string

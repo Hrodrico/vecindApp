@@ -11,6 +11,7 @@ export type NavIcon =
   | "pets"
   | "parcels"
   | "announcements"
+  | "logbook"
   | "settings";
 
 export type NavItem = {
@@ -31,6 +32,7 @@ export const moduleHrefs: Record<ModuleKey, string> = {
   pets: "/mascotas",
   parcels: "/encomiendas",
   announcements: "/avisos",
+  logbook: "/libro",
 };
 
 const moduleIcons: Record<ModuleKey, NavIcon> = {
@@ -42,6 +44,7 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   pets: "pets",
   parcels: "parcels",
   announcements: "announcements",
+  logbook: "logbook",
 };
 
 /**
@@ -50,12 +53,14 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
  */
 const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
   parking: "Estacionar",
+  logbook: "Libro",
 };
 
-// * Orden del menú: lo más usado primero (visitas, encomiendas, estacionamientos, muro…).
+// * Orden del menú: lo más usado primero (visitas, encomiendas, el libro de la caseta, estacionamientos, muro…).
 const moduleOrder: ModuleKey[] = [
   "visitors",
   "parcels",
+  "logbook",
   "parking",
   "wall",
   "announcements",
@@ -112,6 +117,10 @@ export const NEW_ANNOUNCEMENT_HREF = `${moduleHrefs.announcements}/nuevo`;
 export const ANNOUNCEMENT_TEMPLATES_HREF = `${moduleHrefs.announcements}/rapidos`;
 /** Publicar con un aviso rápido: el formulario parte lleno. */
 export const templateAnnouncementHref = (id: string) => `${NEW_ANNOUNCEMENT_HREF}?rapido=${encodeURIComponent(id)}`;
+
+/** Un registro del libro de novedades y las frases rápidas de la caseta. */
+export const logbookHref = (id: string) => `${moduleHrefs.logbook}/${id}`;
+export const LOGBOOK_PHRASES_HREF = `${moduleHrefs.logbook}/frases`;
 
 /** Ficha de una mascota del censo (también la de una perdida, que ve todo el condominio). */
 export const petHref = (id: string) => `${moduleHrefs.pets}/${id}`;

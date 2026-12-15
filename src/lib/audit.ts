@@ -23,6 +23,7 @@ import type {
   VisitorParking,
 } from "@/types/content";
 import { announcementKindLabels, isAnnouncementKind } from "@/lib/announcements";
+import { isLogbookKind, isLogbookStatus, logbookKindLabels, logbookStatusLabels } from "@/lib/logbook";
 import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
 
 /**
@@ -39,6 +40,7 @@ export type AuditArea =
   | "pets"
   | "parcels"
   | "announcements"
+  | "logbook"
   | "community"
   | "concierges"
   | "settings";
@@ -67,7 +69,16 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
   },
   pets: { slug: "mascotas", label: "Mascotas", tables: ["pets", "pet_photos"] },
   parcels: { slug: "encomiendas", label: "Encomiendas", tables: ["parcels", "expected_parcels"] },
-  announcements: { slug: "avisos", label: "Avisos", tables: ["announcements", "announcement_photos"] },
+  announcements: {
+    slug: "avisos",
+    label: "Avisos",
+    tables: ["announcements", "announcement_photos", "announcement_templates"],
+  },
+  logbook: {
+    slug: "libro",
+    label: "Libro de novedades",
+    tables: ["logbook_entries", "logbook_photos", "logbook_phrases"],
+  },
   community: {
     slug: "comunidad",
     label: "Comunidad",
@@ -139,6 +150,10 @@ const nouns: Record<string, string> = {
   expected_parcels: "el anuncio de una encomienda de",
   announcements: "el aviso",
   announcement_photos: "una foto de un aviso",
+  announcement_templates: "el aviso rápido",
+  logbook_entries: "en el libro de novedades",
+  logbook_photos: "una foto del libro de novedades",
+  logbook_phrases: "la frase rápida",
   directory_groups: "un grupo del directorio",
   directory_contacts: "el contacto",
   directory_bank_accounts: "la cuenta bancaria",
@@ -223,6 +238,12 @@ function verbFor(entry: AuditEntry): string {
       if (after.status === "inactive") return "dio de baja";
     }
   }
+  if (entry.table === "logbook_entries" && entry.action === "UPDATE") {
+    if (before.status !== after.status) return after.status === "closed" ? "cerró un reclamo" : "reabrió un reclamo";
+    if (before.response !== after.response) return "respondió un reclamo";
+    return "corrigió";
+  }
+  if (entry.table === "logbook_entries" && entry.action === "INSERT") return "anotó";
   if (entry.table === "announcements" && entry.action === "UPDATE") {
     if (!before.published_at && after.published_at) return "publicó";
     if (!before.resolved_at && after.resolved_at) return "cerró";
@@ -298,6 +319,10 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
       return `${text(data.first_name)} ${text(data.last_name)}`.trim();
     case "frequent_visitor_plates":
       return formatPlate(text(data.plate));
+    case "logbook_entries":
+      return join(`"${excerpt(text(data.activity), 60).text}"`, unit);
+    case "logbook_phrases":
+      return `"${text(data.text)}"`;
     case "wall_comments":
       return `"${excerpt(text(data.body), 60).text}"`;
     case "community_settings": {
@@ -325,6 +350,7 @@ const hidden = new Set([
   "document_path",
   "document_bytes",
   "announcement_id",
+  "entry_id",
   "photo_thumb_path",
   "photo_width",
   "photo_height",
@@ -443,10 +469,18 @@ const fieldLabels: Record<string, string> = {
   push: "Avisar al celular",
   resolved_at: "Cerrado",
   edited_at: "Corregido",
+  occurred_at: "Hora",
+  activity: "Actividad",
+  response: "Respuesta",
+  responded_at: "Respondido",
+  responder_role: "Perfil de quien respondió",
+  visible_days: "Días a la vista",
+  responder_id: "Respondió",
   author_role: "Perfil del autor",
   concierge_id: "Conserje",
   document_name: "Documento",
   announcement_retention_months: "Plazo de los avisos (meses)",
+  logbook_retention_months: "Plazo del libro de novedades (meses)",
   concierge_pin_length: "Largo del PIN de los conserjes",
   concierge_shift_times: "Horarios de cambio de turno",
   booth_term: "Nombre del personal de la caseta",
@@ -472,7 +506,8 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   if (typeof value === "object") return JSON.stringify(value);
   const raw = String(value);
   if (field.endsWith("concierge_id")) return context.concierges?.get(raw) ?? "Un conserje ya eliminado";
-  if ((field === "role" || field === "author_role") && isRole(raw)) return roleLabels[raw];
+  if ((field === "role" || field === "author_role" || field === "responder_role") && isRole(raw))
+    return roleLabels[raw];
   if (field === "booth_term" && isBoothTerm(raw)) return boothTermLabels[raw].label;
   if (field === "relation" && raw in relationLabels) return relationLabels[raw as UnitRelation];
   if (field === "relation" && raw in frequentRelationLabels)
@@ -484,7 +519,10 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   if (field === "close_reason" && raw in closeReasonLabels) return closeReasonLabels[raw as ParcelCloseReason];
   if (field === "instruction" && raw in instructionLabels) return instructionLabels[raw as ParcelInstruction].label;
   if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
-  if (table === "announcements" && field === "kind" && isAnnouncementKind(raw)) return announcementKindLabels[raw];
+  if ((table === "announcements" || table === "announcement_templates") && field === "kind" && isAnnouncementKind(raw))
+    return announcementKindLabels[raw];
+  if (table === "logbook_entries" && field === "kind" && isLogbookKind(raw)) return logbookKindLabels[raw];
+  if (table === "logbook_entries" && field === "status" && isLogbookStatus(raw)) return logbookStatusLabels[raw];
   if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
   if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
   if (field === "schedule" && isPermitSchedule(raw)) return permitScheduleLabels[raw].label;
@@ -496,6 +534,7 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
     [
       "person_id",
       "author_id",
+      "responder_id",
       "cancelled_by",
       "requested_by",
       "authorized_by",

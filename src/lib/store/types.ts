@@ -1,4 +1,5 @@
 import type { AnnouncementViewer } from "@/lib/announcements";
+import type { LogbookCorrection } from "@/lib/logbook";
 import type { PlanKey } from "@/lib/features";
 import type { PushDevice } from "@/lib/push";
 import type { ParcelSettings, ParcelViewer } from "@/lib/parcels";
@@ -60,6 +61,9 @@ import type {
   AnnouncementReader,
   AnnouncementTemplate,
   AnnouncementTemplateInput,
+  LogbookEntry,
+  LogbookInput,
+  LogbookPhrase,
   CloudUsage,
   Concierge,
   ConciergeInput,
@@ -128,6 +132,7 @@ export const duplicateMessages = {
   visitorPass: "Esa persona ya está autorizada para ese día.",
   concierge: "Ya hay un conserje con ese RUT.",
   announcementTemplate: "Ya hay un aviso rápido con ese título.",
+  logbookPhrase: "Ya hay una frase rápida con ese texto.",
 } as const;
 
 /** Página de la auditoría, del cambio más reciente al más antiguo. */
@@ -516,6 +521,32 @@ export type DataStore = {
   /** Crea uno o, con `id`, lo corrige. El título no se repite en el condominio. */
   saveAnnouncementTemplate(input: AnnouncementTemplateInput, id?: string): Promise<ChangeResult>;
   deleteAnnouncementTemplate(id: string): Promise<ChangeResult>;
+  /**
+   * * Libro de novedades de la caseta. Con Supabase, RLS decide quién lo lee y las funciones quién escribe, corrige o
+   * * responde; en el modo demo, las Server Actions, y cada método repite lo que hace la base (versiones y avisos).
+   */
+  /** Los registros que pasaron entre `from` y `to` (ISO UTC), del más reciente al más antiguo. */
+  getLogbookEntries(range: { from: string; to: string }): Promise<LogbookEntry[]>;
+  /** Los reclamos abiertos, de cualquier día: esperan respuesta. */
+  getOpenLogbookComplaints(): Promise<LogbookEntry[]>;
+  getLogbookEntry(id: string): Promise<LogbookEntry | null>;
+  /** Anota y, si es un reclamo, avisa en la campana a quienes lo responden. */
+  addLogbookEntry(input: LogbookInput, author: Pick<Resident, "id" | "role">): Promise<ChangeResult & { id?: string }>;
+  addLogbookPhoto(id: string, photo: NewPhoto): Promise<ChangeResult>;
+  /** Lo que decía queda como una versión anterior. */
+  correctLogbookEntry(id: string, input: LogbookCorrection): Promise<ChangeResult>;
+  /** Responde y, con `close`, lo cierra (y se va el aviso de la campana); sin cerrar, queda o vuelve a abierto. */
+  answerLogbookComplaint(
+    id: string,
+    answer: { response: string; close: boolean },
+    responder: Pick<Resident, "id" | "role">,
+  ): Promise<ChangeResult>;
+  getLogbookPhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Frases rápidas, en orden alfabético. */
+  getLogbookPhrases(): Promise<LogbookPhrase[]>;
+  /** Crea una o, con `id`, la corrige. No se repiten en el condominio. */
+  saveLogbookPhrase(text: string, id?: string): Promise<ChangeResult>;
+  deleteLogbookPhrase(id: string): Promise<ChangeResult>;
   /**
    * * Encomiendas. Las escriben solo las funciones de la base, que también avisan a quien corresponde; en el modo
    * * demo, cada método repite lo que hacen. Los permisos los revisan las Server Actions y otra vez la base.

@@ -1,5 +1,4 @@
-import type { Permission } from "@/lib/roles";
-import type { ResidentRole } from "@/types/content";
+import { can, type Actor, type Permission } from "@/lib/roles";
 import type { FeatureKey, ModuleKey, SiteConfig, ToggleKey } from "@/types/site";
 
 /**
@@ -25,6 +24,7 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   committeeMaintenance: "maintenance",
   committeePets: "pets",
   committeeAnnouncements: "announcements",
+  committeeLogbook: "logbook",
   // * Avisos de Mi Perfil, que no es un módulo.
   contactChangeConcierge: null,
   // * Ingreso seguro: es de la app entera, no de un módulo.
@@ -60,6 +60,7 @@ export const optInFeatures: readonly FeatureKey[] = [
   "committeeVehicles",
   "committeeModules",
   "committeeAnnouncements",
+  "committeeLogbook",
   "contactChangeConcierge",
   "loginPasskey",
   "loginTotp",
@@ -87,6 +88,7 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   committeeMaintenance: "committee:manage",
   committeePets: "committee:manage",
   committeeAnnouncements: "committee:manage",
+  committeeLogbook: "committee:manage",
   // * Enviar datos de los vecinos a más personas lo decide la administración.
   contactChangeConcierge: "residents:manage",
   // * El ingreso depende del dominio y del panel de Supabase: lo decide quien mantiene la app.
@@ -128,6 +130,7 @@ export const planKeys = [
   "pets",
   "parcels",
   "announcements",
+  "logbook",
   "visitorsIdScan",
   "visitorsPass",
   "conciergeShift",
@@ -203,11 +206,15 @@ const conciergeOptIn: Partial<Record<ModuleKey, FeatureKey>> = {
   maintenance: "conciergeMaintenance",
 };
 
-/** Módulos que usa este perfil: los encendidos, salvo los que la caseta no ve sin su interruptor. */
-export function visibleModules(role: ResidentRole, toggles: EnabledToggles): Record<ModuleKey, boolean> {
-  if (role !== "concierge") return toggles.modules;
+/**
+ * Módulos que usa esta persona: los encendidos, salvo los que la caseta no ve sin su interruptor y el libro de
+ * novedades, que es de la caseta, la administración y los responsables del comité (los vecinos ni lo ven).
+ */
+export function visibleModules(actor: Actor, toggles: EnabledToggles): Record<ModuleKey, boolean> {
+  const modules = { ...toggles.modules, logbook: toggles.modules.logbook && can(actor, "logbook:view") };
+  if (actor.role !== "concierge") return modules;
   return Object.fromEntries(
-    Object.entries(toggles.modules).map(([key, on]) => {
+    Object.entries(modules).map(([key, on]) => {
       const feature = conciergeOptIn[key as ModuleKey];
       return [key, on && (!feature || toggles.features[feature])];
     }),

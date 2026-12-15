@@ -13,6 +13,10 @@ export type Permission =
   | "committee:manage"
   | "directory:manage"
   | "frequent-visitors:review"
+  | "logbook:answer"
+  | "logbook:phrases"
+  | "logbook:view"
+  | "logbook:write"
   | "maintenance:manage"
   | "modules:manage"
   | "parcels:manage"
@@ -103,6 +107,12 @@ const grants: Record<Permission, ResidentRole[]> = {
   "security:manage": [],
   // * Sección Personal: cuentas de conserjería y administración, y cuándo ingresó cada una y el comité.
   "staff:manage": [],
+  // * Libro de novedades: lo escribe la caseta y lo leen la administración y los responsables del comité habilitados,
+  // * que responden y cierran los reclamos. Las frases rápidas las escriben la caseta y la administración.
+  "logbook:write": ["concierge"],
+  "logbook:view": ["concierge", "admin"],
+  "logbook:answer": ["admin"],
+  "logbook:phrases": ["concierge", "admin"],
   // * Registrar ingresos y salidas de visitas y ver las de todas las viviendas.
   "visitors:manage": ["concierge", "admin"],
   // * Publicar en el muro y manejar sus etiquetas y el próximo evento.
@@ -118,6 +128,7 @@ export const committeeFeatures = [
   "committeeMaintenance",
   "committeePets",
   "committeeAnnouncements",
+  "committeeLogbook",
   "communityCommitteeEdits",
   "committeeVehicles",
   "conciergeCommitteeManage",
@@ -138,6 +149,8 @@ const committeePermissions: Partial<Record<Permission, readonly CommitteeFeature
   "pets:view-all": ["committeePets"],
   "pets:report-any": ["committeePets"],
   "announcements:publish": ["committeeAnnouncements"],
+  "logbook:view": ["committeeLogbook"],
+  "logbook:answer": ["committeeLogbook"],
 };
 
 /** Quien actúa: su perfil y, si es del comité, lo que la administración le habilitó. */

@@ -10,6 +10,7 @@ select results_eq(
     ('purge-old-audit-log', '45 4 * * 0'),
     ('purge-old-concierge-data', '58 4 * * 0'),
     ('purge-old-frequent-visitors', '50 4 * * 0'),
+    ('purge-old-logbook', '15 5 * * 0'),
     ('purge-old-notifications', '55 4 * * 0'),
     ('purge-old-parcels', '5 5 * * 0'),
     ('purge-old-parking-reservations', '30 4 * * 0'),

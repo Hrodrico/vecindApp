@@ -1,6 +1,7 @@
 import type { NavIcon } from "@/lib/navigation";
 import {
   BadgeIcon,
+  BookIcon,
   ClipboardIcon,
   HomeIcon,
   MegaphoneIcon,
@@ -23,5 +24,6 @@ export const navIcons: Record<NavIcon, typeof HomeIcon> = {
   pets: PawIcon,
   parcels: PackageIcon,
   announcements: MegaphoneIcon,
+  logbook: BookIcon,
   settings: SettingsIcon,
 };

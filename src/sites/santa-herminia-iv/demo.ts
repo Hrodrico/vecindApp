@@ -374,3 +374,38 @@ export const announcementTemplates: Site["demo"]["announcementTemplates"] = [
     push: false,
   },
 ];
+
+/** Libro de novedades ficticio: lo que anota la caseta en sus turnos. */
+export const logbook: Site["demo"]["logbook"] = [
+  { kind: "novelty", activity: "Recibo el turno sin novedades", hoursAgo: 2 },
+  { kind: "novelty", activity: "Monitoreo de CCTV sin observaciones", hoursAgo: 1 },
+  {
+    kind: "complaint",
+    activity: "Ruidos molestos",
+    notes: "Vecinos de la casa del lado llaman por música fuerte después de las 23:00. Se habló por citófono.",
+    unitId: "casa-14",
+    hoursAgo: 10,
+  },
+  {
+    kind: "novelty",
+    activity: "Portón vehicular queda abierto",
+    notes: "Se cierra a mano y se avisa a la administración para revisar el motor.",
+    hoursAgo: 12,
+  },
+  {
+    kind: "complaint",
+    activity: "Auto mal estacionado frente al acceso",
+    unitId: "casa-7",
+    hoursAgo: 30,
+    response: "Se habló con la vivienda: no volverá a pasar.",
+    closed: true,
+  },
+];
+
+/** Frases rápidas ficticias del libro de novedades. */
+export const logbookPhrases: Site["demo"]["logbookPhrases"] = [
+  "Recibo el turno sin novedades",
+  "Entrego el turno sin novedades",
+  "Monitoreo de CCTV sin observaciones",
+  "Ronda perimetral sin novedades",
+];

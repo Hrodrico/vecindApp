@@ -22,6 +22,7 @@ const context: NotificationContext = {
     wallPost: (id) => `/muro/${id}`,
     pet: (id) => `/mascotas/${id}`,
     announcement: (id) => `/avisos/${id}`,
+    logbook: (id) => `/libro/${id}`,
     parcel: (id) => `/encomiendas#encomienda-${id}`,
     frequentReview: "/administracion/visitas-frecuentes",
     frequentVisitors: "/visitas/frecuentes",
@@ -349,6 +350,28 @@ describe("parseNotification", () => {
     expect(notificationView(responsible, { ...context, committeeCan: [] }).body).toBe(
       "La administración decide qué puedes hacer en la app.",
     );
+  });
+
+  it("lee los avisos y los reclamos del libro de novedades", () => {
+    const row = { created_at: "2026-12-01T12:00:00.000Z", read_at: null };
+    const announcement = parseNotification({
+      ...row,
+      id: "n3",
+      kind: "announcement-alert",
+      data: { announcementId: "a1", title: "Corte de agua", type: "service" },
+    });
+    expect(announcement && notificationView(announcement, context).href).toBe("/avisos/a1");
+    const complaint = parseNotification({
+      ...row,
+      id: "n4",
+      kind: "logbook-complaint",
+      data: { entryId: "l1", activity: "Ruidos molestos", unitLabel: "Casa 4" },
+    });
+    expect(complaint && notificationView(complaint, context)).toEqual({
+      title: "Reclamo en la caseta: Ruidos molestos",
+      body: "Casa 4. Quedó en el libro de novedades.",
+      href: "/libro/l1",
+    });
   });
 
   it("descarta un tipo desconocido o datos que no son un objeto", () => {

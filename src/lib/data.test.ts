@@ -4,7 +4,16 @@ import { featureParents, isOptInToggle } from "@/lib/features";
 import type { FeatureKey } from "@/types/site";
 import {
   createAnnouncement,
+  addLogbookEntry,
+  answerLogbookComplaint,
+  correctLogbookEntry,
   deleteAnnouncementTemplate,
+  deleteLogbookPhrase,
+  getLogbookEntries,
+  getLogbookEntry,
+  getLogbookPhrases,
+  getOpenLogbookComplaints,
+  saveLogbookPhrase,
   getAnnouncementTemplates,
   saveAnnouncementTemplate,
   getAnnouncement,
@@ -963,5 +972,58 @@ describe("avisos rápidos (almacenamiento en memoria)", () => {
     expect(await deleteAnnouncementTemplate(saved.id)).toEqual({ ok: true });
     expect(await getAnnouncementTemplates()).toHaveLength(before);
     expect((await deleteAnnouncementTemplate(saved.id)).ok).toBe(false);
+  });
+});
+
+describe("libro de novedades (almacenamiento en memoria)", () => {
+  const booth = activeSite.demo.residents.find((resident) => resident.role === "concierge")!;
+  const admin = activeSite.demo.residents.find((resident) => resident.role === "admin")!;
+  const [home] = activeSite.demo.units;
+  const complaint = {
+    kind: "complaint" as const,
+    occurredAt: new Date().toISOString(),
+    activity: "Ruidos molestos",
+    notes: "",
+    unitId: home.id,
+  };
+
+  beforeEach(resetStoreForTests);
+
+  it("un reclamo queda abierto y avisa a la administración, que lo cierra y se va el aviso", async () => {
+    const added = await addLogbookEntry(complaint, booth);
+    if (!added.ok || !added.id) throw new Error("No se anotó.");
+    expect((await getOpenLogbookComplaints()).map((entry) => entry.id)).toContain(added.id);
+    const notice = (await getNotifications(admin.id)).find((item) => item.kind === "logbook-complaint");
+    expect(notice).toMatchObject({ entryId: added.id, activity: "Ruidos molestos", unitLabel: home.label });
+
+    await answerLogbookComplaint(added.id, { response: "Se habló con la casa.", close: true }, admin);
+    expect(await getLogbookEntry(added.id)).toMatchObject({
+      status: "closed",
+      response: "Se habló con la casa.",
+      responderRole: "admin",
+    });
+    expect((await getNotifications(admin.id)).some((item) => item.kind === "logbook-complaint")).toBe(false);
+  });
+
+  it("una novedad no lleva vivienda ni estado; corregirla deja lo que decía", async () => {
+    const added = await addLogbookEntry({ ...complaint, kind: "novelty", activity: "Ronda" }, booth);
+    const id = added.ok ? added.id! : "";
+    expect(await getLogbookEntry(id)).toMatchObject({ unitId: null, status: null });
+    await correctLogbookEntry(id, { activity: "Ronda perimetral", notes: "", unitId: null });
+    const entry = await getLogbookEntry(id);
+    expect(entry).toMatchObject({ activity: "Ronda perimetral", versions: [{ activity: "Ronda" }] });
+    expect(entry?.editedAt).toBeTruthy();
+    const hour = 3_600_000;
+    const range = { from: new Date(Date.now() - hour).toISOString(), to: new Date(Date.now() + hour).toISOString() };
+    expect((await getLogbookEntries(range)).map((item) => item.id)).toContain(id);
+  });
+
+  it("frases rápidas: no se repiten y se borran", async () => {
+    const before = (await getLogbookPhrases()).length;
+    expect(await saveLogbookPhrase("Portón revisado")).toEqual({ ok: true });
+    expect((await saveLogbookPhrase("PORTÓN REVISADO")).ok).toBe(false);
+    const saved = (await getLogbookPhrases()).find((phrase) => phrase.text === "Portón revisado")!;
+    expect(await deleteLogbookPhrase(saved.id)).toEqual({ ok: true });
+    expect(await getLogbookPhrases()).toHaveLength(before);
   });
 });

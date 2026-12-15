@@ -4,6 +4,7 @@ import type {
   ConciergeInput,
   DirectoryFile,
   ExpectedParcelInput,
+  LogbookKind,
   MaintenanceInput,
   MaintenanceStatus,
   ParcelInput,
@@ -43,6 +44,20 @@ export type DemoAnnouncement = {
   unitIds?: string[];
 };
 
+/**
+ * Registro ficticio del libro de novedades: anotado por la conserjería hace `hoursAgo` horas. Un reclamo con
+ * `response` ya lo respondió la administración y, con `closed`, lo cerró.
+ */
+export type DemoLogbookEntry = {
+  kind: LogbookKind;
+  activity: string;
+  notes?: string;
+  hoursAgo: number;
+  unitId?: string;
+  response?: string;
+  closed?: boolean;
+};
+
 export type Site = {
   config: SiteConfig;
   /** Viviendas y residentes ficticios para el modo demo (sin base de datos). */
@@ -63,6 +78,9 @@ export type Site = {
     announcements?: DemoAnnouncement[];
     /** Avisos rápidos ficticios (los que la caseta repite). */
     announcementTemplates?: AnnouncementTemplateInput[];
+    logbook?: DemoLogbookEntry[];
+    /** Frases rápidas ficticias del libro. */
+    logbookPhrases?: string[];
     /** Anuncio de una encomienda que alguien espera, en `daysAhead` días más. */
     expectedParcels?: (Omit<ExpectedParcelInput, "expectedOn" | "courierOther"> & {
       personEmail: string;

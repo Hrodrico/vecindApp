@@ -914,3 +914,18 @@ export const saveAnnouncementTemplate: DataStore["saveAnnouncementTemplate"] = (
   store.saveAnnouncementTemplate(input, id);
 export const deleteAnnouncementTemplate: DataStore["deleteAnnouncementTemplate"] = (id) =>
   store.deleteAnnouncementTemplate(id);
+
+// * Libro de novedades de la caseta.
+export const getLogbookEntries: DataStore["getLogbookEntries"] = (range) => store.getLogbookEntries(range);
+export const getOpenLogbookComplaints: DataStore["getOpenLogbookComplaints"] = () => store.getOpenLogbookComplaints();
+export const getLogbookEntry: DataStore["getLogbookEntry"] = (id) => store.getLogbookEntry(id);
+export const addLogbookEntry: DataStore["addLogbookEntry"] = (input, author) => store.addLogbookEntry(input, author);
+export const addLogbookPhoto: DataStore["addLogbookPhoto"] = (id, photo) => store.addLogbookPhoto(id, photo);
+export const correctLogbookEntry: DataStore["correctLogbookEntry"] = (id, input) =>
+  store.correctLogbookEntry(id, input);
+export const answerLogbookComplaint: DataStore["answerLogbookComplaint"] = (id, answer, responder) =>
+  store.answerLogbookComplaint(id, answer, responder);
+export const getLogbookPhoto: DataStore["getLogbookPhoto"] = (photoId, thumb) => store.getLogbookPhoto(photoId, thumb);
+export const getLogbookPhrases: DataStore["getLogbookPhrases"] = () => store.getLogbookPhrases();
+export const saveLogbookPhrase: DataStore["saveLogbookPhrase"] = (text, id) => store.saveLogbookPhrase(text, id);
+export const deleteLogbookPhrase: DataStore["deleteLogbookPhrase"] = (id) => store.deleteLogbookPhrase(id);

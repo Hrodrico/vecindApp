@@ -117,5 +117,5 @@ export const getVisibleModules = cache(async (): Promise<Record<ModuleKey, boole
     getEnabledModules(),
     getEnabledFeatures(),
   ]);
-  return visibleModules(resident.role, { modules, features });
+  return visibleModules(resident, { modules, features });
 });
