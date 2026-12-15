@@ -20,6 +20,7 @@ const contracted = {
     pets: true,
     parcels: true,
     announcements: true,
+    logbook: true,
   },
   features: {
     parkingPassCard: true,
@@ -45,6 +46,7 @@ const contracted = {
     committeeMaintenance: true,
     committeePets: true,
     committeeAnnouncements: true,
+    committeeLogbook: true,
     conciergeShift: true,
     conciergeCommitteeManage: true,
     conciergeWall: true,
@@ -64,6 +66,7 @@ describe("resolveToggles", () => {
         pets: true,
         parcels: true,
         announcements: true,
+        logbook: true,
       },
       features: {
         parkingPassCard: true,
@@ -89,6 +92,7 @@ describe("resolveToggles", () => {
         committeeMaintenance: true,
         committeePets: true,
         committeeAnnouncements: false,
+        committeeLogbook: false,
         conciergeShift: false,
         conciergeCommitteeManage: false,
         conciergeWall: false,
@@ -128,6 +132,7 @@ describe("resolveToggles", () => {
       committeeMaintenance: true,
       committeePets: true,
       committeeAnnouncements: false,
+      committeeLogbook: false,
       conciergeShift: false,
       conciergeCommitteeManage: false,
       conciergeWall: false,
@@ -252,6 +257,7 @@ describe("isContractedToggle", () => {
             pets: false,
             parcels: false,
             announcements: false,
+            logbook: false,
           },
         },
         "communityDocuments",
@@ -268,7 +274,7 @@ describe("visibleModules", () => {
     expect(isOptInToggle("conciergeWall")).toBe(true);
     expect(isOptInToggle("conciergeMaintenance")).toBe(true);
     expect(togglePermission("conciergeWall")).toBe("residents:manage");
-    expect(visibleModules("concierge", all)).toEqual({
+    expect(visibleModules({ role: "concierge" }, all)).toEqual({
       parking: true,
       wall: false,
       visitors: true,
@@ -278,9 +284,10 @@ describe("visibleModules", () => {
       pets: true,
       parcels: true,
       announcements: true,
+      logbook: true,
     });
     const on = resolveToggles(contracted, [], ["conciergeWall", "conciergeMaintenance"]);
-    expect(visibleModules("concierge", on)).toMatchObject({
+    expect(visibleModules({ role: "concierge" }, on)).toMatchObject({
       wall: true,
       maintenance: true,
       pets: true,
@@ -290,12 +297,20 @@ describe("visibleModules", () => {
   });
 
   it("al resto le muestra los módulos encendidos", () => {
-    for (const role of ["resident", "committee", "admin", "superadmin"] as const)
-      expect(visibleModules(role, all)).toEqual(all.modules);
+    for (const role of ["admin", "superadmin"] as const) expect(visibleModules({ role }, all)).toEqual(all.modules);
+  });
+
+  it("el libro de novedades lo ven la caseta, la administración y el comité habilitado; los vecinos nunca", () => {
+    for (const role of ["resident", "events", "committee"] as const) {
+      expect(visibleModules({ role }, all)).toEqual({ ...all.modules, logbook: false });
+    }
+    expect(visibleModules({ role: "committee", committeeGrants: ["committeeLogbook"] }, all).logbook).toBe(true);
+    const off = resolveToggles(contracted, ["logbook"]);
+    expect(visibleModules({ role: "admin" }, off).logbook).toBe(false);
   });
 
   it("apagar el módulo lo apaga también para la caseta", () => {
     const off = resolveToggles(contracted, ["wall"], ["conciergeWall"]);
-    expect(visibleModules("concierge", off).wall).toBe(false);
+    expect(visibleModules({ role: "concierge" }, off).wall).toBe(false);
   });
 });

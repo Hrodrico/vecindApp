@@ -596,7 +596,8 @@ export type RetentionKey =
   | "notifications"
   | "pets"
   | "parcels"
-  | "announcements";
+  | "announcements"
+  | "logbook";
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
@@ -609,6 +610,7 @@ export type CloudUsage = {
   petsBytes: number;
   parcelsBytes: number;
   announcementsBytes: number;
+  logbookBytes: number;
 };
 
 /**
@@ -681,7 +683,9 @@ export type NotificationData =
     }
   /** Aviso de la conserjería o la administración. `announcement-alert`: además llega al celular. */
   | ({ kind: "announcement" } & AnnouncementNoticeData)
-  | ({ kind: "announcement-alert" } & AnnouncementNoticeData);
+  | ({ kind: "announcement-alert" } & AnnouncementNoticeData)
+  /** A quienes leen el libro de novedades: la caseta anotó un reclamo. */
+  | { kind: "logbook-complaint"; entryId: string; activity: string; unitLabel: string | null };
 
 export type AnnouncementNoticeData = {
   announcementId: string;
@@ -874,6 +878,46 @@ export type AnnouncementTemplateInput = {
 };
 
 export type AnnouncementTemplate = AnnouncementTemplateInput & { id: string };
+
+/** Libro de novedades de la caseta: una novedad del turno o un reclamo (mismos valores que la base). */
+export type LogbookKind = "novelty" | "complaint";
+/** Solo un reclamo tiene estado. */
+export type LogbookStatus = "open" | "closed";
+
+/** Lo que anota la caseta. `unitId`, solo en un reclamo (ej: ruidos en la Casa 14). */
+export type LogbookInput = {
+  kind: LogbookKind;
+  /** ISO UTC: cuándo pasó. */
+  occurredAt: string;
+  activity: string;
+  notes: string;
+  unitId: string | null;
+};
+
+/** Lo que decía antes de una corrección. */
+export type LogbookVersion = { activity: string; notes: string; unitId: string | null; replacedAt: string };
+
+export type LogbookPhoto = { id: string; width: number; height: number; sortOrder: number };
+
+export type LogbookEntry = LogbookInput & {
+  id: string;
+  status: LogbookStatus | null;
+  response: string | null;
+  respondedAt: string | null;
+  responderRole: ResidentRole | null;
+  authorId: string | null;
+  authorRole: ResidentRole;
+  /** Conserje de turno que lo escribió; sin él, lo firma "Conserjería". */
+  conciergeId: string | null;
+  /** ISO UTC: cuándo se anotó (la corrección se permite hasta el fin de ese turno). */
+  createdAt: string;
+  editedAt: string | null;
+  versions: LogbookVersion[];
+  photos: LogbookPhoto[];
+};
+
+/** Frase rápida: lo que se anota en cada turno (ej: "Ronda perimetral sin novedades"). */
+export type LogbookPhrase = { id: string; text: string };
 
 /** `pending`: por entregar; `closed`: cerrada sin entregar, con su motivo. */
 export type ParcelStatus = "pending" | "delivered" | "closed";

@@ -13,6 +13,7 @@ describe("cloudMeters", () => {
         petsBytes: 30_000_000,
         parcelsBytes: 20_000_000,
         announcementsBytes: 0,
+        logbookBytes: 0,
       },
       limits,
     );
@@ -30,6 +31,7 @@ describe("cloudMeters", () => {
         petsBytes: 0,
         parcelsBytes: 0,
         announcementsBytes: 0,
+        logbookBytes: 0,
       },
       limits,
     );

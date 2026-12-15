@@ -13,6 +13,7 @@ describe("buildNavigation", () => {
         pets: true,
         parcels: true,
         announcements: true,
+        logbook: true,
       },
       labels: {
         parking: "Parking visitas",
@@ -23,12 +24,14 @@ describe("buildNavigation", () => {
         pets: "Mascotas",
         parcels: "Encomiendas",
         announcements: "Avisos",
+        logbook: "Libro de novedades",
       },
     });
     expect(items.map((item) => item.label)).toEqual([
       "Inicio",
       "Visitas",
       "Encomiendas",
+      "Libro de novedades",
       "Parking visitas",
       "Muro",
       "Avisos",
@@ -49,6 +52,7 @@ describe("buildNavigation", () => {
         pets: false,
         parcels: false,
         announcements: false,
+        logbook: false,
       },
       labels: {
         parking: "Parking",
@@ -59,6 +63,7 @@ describe("buildNavigation", () => {
         pets: "Mascotas",
         parcels: "Encomiendas",
         announcements: "Avisos",
+        logbook: "Libro de novedades",
       },
     });
     expect(items.map((item) => item.href)).toEqual(["/"]);
@@ -75,6 +80,7 @@ describe("buildNavigation", () => {
         pets: false,
         parcels: false,
         announcements: false,
+        logbook: false,
       },
       labels: {
         parking: "Parking",
@@ -85,6 +91,7 @@ describe("buildNavigation", () => {
         pets: "Mascotas",
         parcels: "Encomiendas",
         announcements: "Avisos",
+        logbook: "Libro de novedades",
       },
     };
     expect(buildNavigation(config).map((item) => item.href)).not.toContain("/administracion");
@@ -104,6 +111,7 @@ describe("buildNavigation con destinos por perfil", () => {
         pets: false,
         parcels: false,
         announcements: false,
+        logbook: false,
       },
       labels: {
         parking: "Parking",
@@ -114,6 +122,7 @@ describe("buildNavigation con destinos por perfil", () => {
         pets: "Mascotas",
         parcels: "Encomiendas",
         announcements: "Avisos",
+        logbook: "Libro de novedades",
       },
     };
     const items = buildNavigation(config, { hrefs: { parking: "/estacionamientos/ocupacion" } });
@@ -172,6 +181,7 @@ describe("nombres cortos", () => {
         pets: false,
         parcels: false,
         announcements: false,
+        logbook: false,
       },
       labels: {
         parking: "Estacionamientos",
@@ -182,6 +192,7 @@ describe("nombres cortos", () => {
         pets: "Mascotas",
         parcels: "Encomiendas",
         announcements: "Avisos",
+        logbook: "Libro de novedades",
       },
     });
     expect(items.find((item) => item.icon === "parking")).toMatchObject({

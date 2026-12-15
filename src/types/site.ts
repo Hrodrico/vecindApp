@@ -35,7 +35,7 @@ export type ThemeColors = {
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
 export type ModuleKey =
-  "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels" | "announcements";
+  "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels" | "announcements" | "logbook";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
@@ -65,6 +65,7 @@ export type FeatureKey =
   | "committeeMaintenance"
   | "committeePets"
   | "committeeAnnouncements"
+  | "committeeLogbook"
   | "conciergeShift"
   | "conciergeCommitteeManage"
   | "conciergeWall"
@@ -171,6 +172,12 @@ export type AnnouncementRules = PhotoRules & {
   maxDocumentBytes: number;
 };
 
+/** Libro de novedades: fotos de cada registro (ej: el daño en el portón). */
+export type LogbookRules = PhotoRules & {
+  /** Fotos por registro, de 0 a 3. */
+  maxPhotos: number;
+};
+
 export type WallRules = PhotoRules & {
   /** Fotos por publicación. */
   maxPhotosPerPost: number;
@@ -269,5 +276,6 @@ export type SiteConfig = {
   pets: PetRules;
   parcels: ParcelRules;
   announcements: AnnouncementRules;
+  logbook: LogbookRules;
   residenceCertificate: ResidenceCertificateRules;
 };

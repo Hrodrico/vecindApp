@@ -54,6 +54,11 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     description: "Ej: la citación a una asamblea, con su documento.",
     help: "Corrige y borra los que publicó. Ve cuántas viviendas leyeron cada aviso, no cuáles.",
   },
+  committeeLogbook: {
+    label: "Leer el libro de novedades",
+    description: "Lo que anota la caseta en cada turno, y responder y cerrar los reclamos.",
+    help: "Los reclamos le llegan a la campana. No escribe en el libro: eso lo hace la conserjería.",
+  },
   communityCommitteeEdits: {
     label: "Editar el directorio",
     description: "Teléfonos, cargos y el texto de la información útil.",
@@ -182,6 +187,10 @@ export const modules: Record<ModuleKey, { description: string; help: string }> =
   announcements: {
     description: "Conserjería y la administración informan a la comunidad.",
     help: "Trabajos, cortes, algo perdido o comunicados, con foto o documento, para todos o para algunas casas. Llegan a la campana y, si quien publica lo marca, al celular. Apagado, se conservan.",
+  },
+  logbook: {
+    description: "Lo que la conserjería anota en cada turno, en vez del libro de papel.",
+    help: "Novedades y reclamos con la hora, por turno. Lo leen la administración y los responsables del comité habilitados; los vecinos no. Los reclamos llegan a la campana. Apagado, se conserva lo anotado.",
   },
 };
 

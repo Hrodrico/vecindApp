@@ -31,6 +31,7 @@ export type NotificationContext = {
     pet: (petId: string) => string;
     parcel: (parcelId: string) => string;
     announcement: (announcementId: string) => string;
+    logbook: (entryId: string) => string;
     frequentReview: string;
     frequentVisitors: string;
     visitors: string;
@@ -310,6 +311,12 @@ export function notificationView(notification: NotificationData, context: Notifi
             ? null
             : hrefs.announcement(notification.announcementId),
       };
+    case "logbook-complaint":
+      return {
+        title: `Reclamo en la caseta: ${notification.activity}`,
+        body: join(notification.unitLabel, "Quedó en el libro de novedades"),
+        href: hrefs.logbook(notification.entryId),
+      };
   }
 }
 
@@ -380,36 +387,41 @@ export function parseNotification(row: {
   } as AppNotification;
 }
 
-const knownKinds = new Set<string>([
-  "maintenance-status",
-  "maintenance-reply",
-  "maintenance-urgent",
-  "frequent-requested",
-  "frequent-plate-requested",
-  "frequent-removed",
-  "frequent-plate-removed",
-  "frequent-reviewed",
-  "frequent-arrived",
-  "pass-arrived",
-  "contractor-authorized",
-  "work-permit-requested",
-  "work-permit-granted",
-  "work-permit-extended",
-  "work-permit-cancelled",
-  "reservation-cancelled",
-  "secure-login-reset",
-  "contact-change",
-  "wall-post",
-  "cloud-usage",
-  "concierge-pending",
-  "committee-responsible",
-  "pet-lost",
-  "pet-found",
-  "parcel-arrived",
-  "parcel-reminder",
-  "parcel-picked-up",
-  "parcel-closed",
-  "parcel-not-mine",
-  "parcel-refused",
-  "parcel-unclaimed",
-] satisfies NotificationData["kind"][]);
+/** ! Un `Record` con cada tipo: si falta uno, no compila (antes los avisos quedaban fuera de la campana). */
+const kindRegistry: Record<NotificationData["kind"], true> = {
+  "maintenance-status": true,
+  "maintenance-reply": true,
+  "maintenance-urgent": true,
+  "frequent-requested": true,
+  "frequent-plate-requested": true,
+  "frequent-removed": true,
+  "frequent-plate-removed": true,
+  "frequent-reviewed": true,
+  "frequent-arrived": true,
+  "pass-arrived": true,
+  "contractor-authorized": true,
+  "work-permit-requested": true,
+  "work-permit-granted": true,
+  "work-permit-extended": true,
+  "work-permit-cancelled": true,
+  "reservation-cancelled": true,
+  "secure-login-reset": true,
+  "contact-change": true,
+  "wall-post": true,
+  "cloud-usage": true,
+  "concierge-pending": true,
+  "committee-responsible": true,
+  "pet-lost": true,
+  "pet-found": true,
+  "parcel-arrived": true,
+  "parcel-reminder": true,
+  "parcel-picked-up": true,
+  "parcel-closed": true,
+  "parcel-not-mine": true,
+  "parcel-refused": true,
+  "parcel-unclaimed": true,
+  "logbook-complaint": true,
+  announcement: true,
+  "announcement-alert": true,
+};
+const knownKinds = new Set<string>(Object.keys(kindRegistry));

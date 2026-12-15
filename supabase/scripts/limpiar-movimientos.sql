@@ -3,12 +3,13 @@
 --
 -- * Borra: reservas y su historial mensual, permisos por obra, visitas y sus autorizaciones, muro (publicaciones, fotos, me gusta, comentarios),
 -- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos),
--- * encomiendas y sus anuncios, avisos (con quién los leyó), notificaciones, turnos de conserjería y la auditoría.
+-- * encomiendas y sus anuncios, avisos (con quién los leyó), el libro de novedades (con sus fotos y correcciones),
+-- * notificaciones, turnos de conserjería y la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
 -- * estacionamientos, directorio, etiquetas del muro, visitas frecuentes (el libro de conserjería) y los
--- * conserjes de la caseta con su PIN, el censo de mascotas y los avisos rápidos.
+-- * conserjes de la caseta con su PIN, el censo de mascotas, los avisos rápidos y las frases del libro de novedades.
 -- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall`,
--- * `maintenance`, `parcels` y `announcements` en el panel de Supabase (Storage → bucket → Empty bucket).
+-- * `maintenance`, `parcels`, `announcements` y `logbook` en el panel de Supabase (Storage → bucket → Empty bucket).
 -- * Uso: tras pruebas con datos de ejemplo, o al partir de cero con los mismos vecinos.
 
 begin;
@@ -44,6 +45,9 @@ truncate table
   public.maintenance_requests,
   public.expected_parcels,
   public.parcels,
+  public.logbook_photos,
+  public.logbook_entry_versions,
+  public.logbook_entries,
   public.announcement_reads,
   public.announcement_photos,
   public.announcement_units,
@@ -61,5 +65,6 @@ union all select 'muro', count(*) from public.wall_posts
 union all select 'mantención', count(*) from public.maintenance_requests
 union all select 'encomiendas', count(*) from public.parcels
 union all select 'avisos', count(*) from public.announcements
+union all select 'libro de novedades', count(*) from public.logbook_entries
 union all select 'notificaciones', count(*) from public.notifications
 union all select 'auditoría', count(*) from public.audit_log;

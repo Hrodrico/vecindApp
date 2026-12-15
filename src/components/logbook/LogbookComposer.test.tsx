@@ -1,0 +1,58 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { LogbookFields } from "@/lib/logbook";
+import { LogbookComposer } from "./LogbookComposer";
+
+const rules = {
+  maxPhotos: 3,
+  maxPhotoDimension: 960,
+  maxPhotoBytes: 120_000,
+  photoQuality: 0.65,
+  thumbDimension: 320,
+  thumbMaxBytes: 30_000,
+};
+
+type Add = (fields: LogbookFields, photoCount: number) => Promise<{ status: "success"; message: string; id: string }>;
+
+function setup() {
+  const addAction = vi.fn<Add>(async () => ({ status: "success", message: "Novedad anotada.", id: "l1" }));
+  const uploadAction = vi.fn(async () => ({ status: "success" as const, message: "" }));
+  render(
+    <LogbookComposer
+      addAction={addAction}
+      uploadAction={uploadAction}
+      phrases={["Ronda perimetral sin novedades"]}
+      units={[{ value: "casa-14", label: "Casa 14" }]}
+      rules={rules}
+      timeZone="America/Santiago"
+    />,
+  );
+  return { addAction };
+}
+
+describe("LogbookComposer", () => {
+  it("sin actividad no anota; una frase rápida la llena y se anota con la hora de ahora", async () => {
+    const { addAction } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Anotar novedad" }));
+    expect(addAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Actividad" })).toHaveAttribute("aria-invalid", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ronda perimetral sin novedades" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anotar novedad" }));
+    await waitFor(() => expect(addAction).toHaveBeenCalled());
+    expect(addAction.mock.calls[0]).toEqual([
+      { kind: "novelty", time: "", activity: "Ronda perimetral sin novedades", notes: "", unitId: "" },
+      0,
+    ]);
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Actividad" })).toHaveValue(""));
+  });
+
+  it("un reclamo pide la vivienda (opcional) y no ofrece las frases", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("radio", { name: "Reclamo" }));
+    expect(screen.getByRole("combobox", { name: "Vivienda (opcional)" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Frases rápidas" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Anotar reclamo" })).toBeInTheDocument();
+  });
+});

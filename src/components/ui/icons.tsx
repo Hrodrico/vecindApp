@@ -477,3 +477,15 @@ export const QrIcon = (props: IconProps) => (
     <path d="M14 14h3v3h-3zM21 14v.01M21 18v3h-4M14 21v.01" />
   </svg>
 );
+
+/** Libro abierto (libro de novedades de la caseta), estilo Lucide "book-open-text". */
+export const BookIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M12 7v14" />
+    <path d="M16 12h2" />
+    <path d="M16 8h2" />
+    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+    <path d="M6 12h2" />
+    <path d="M6 8h2" />
+  </svg>
+);

@@ -272,6 +272,29 @@ insert into public.announcement_templates (community_id, kind, title, body, visi
   ('santa-herminia-iv', 'service', 'Sala de basura cerrada', 'Se llenó: abre mañana, cuando pase el camión. Guarda tus bolsas en casa y no las dejes en el piso.', 1, false),
   ('santa-herminia-iv', 'works', 'Fumigación de jardines', 'Mantén a tus mascotas y a los niños lejos de las áreas verdes hasta mañana.', 0, false);
 
+-- * Libro de novedades: lo anota la cuenta de conserjería; lo respondido, la administración.
+insert into public.logbook_entries (community_id, kind, occurred_at, activity, notes, unit_id, status, response, responded_at, responder_id, responder_role, author_id, author_role)
+select 'santa-herminia-iv', m.kind, now() - make_interval(hours => m.hours_ago), m.activity, m.notes, u.id,
+  case when m.kind = 'complaint' then case when m.closed then 'closed' else 'open' end end,
+  m.response, case when m.response is not null then now() - make_interval(hours => m.hours_ago) end,
+  case when m.response is not null then r.id end, case when m.response is not null then r.role end, a.id, a.role
+from (values
+  ('novelty', 'Recibo el turno sin novedades', '', null, 2, null, false),
+  ('novelty', 'Monitoreo de CCTV sin observaciones', '', null, 1, null, false),
+  ('complaint', 'Ruidos molestos', 'Vecinos de la casa del lado llaman por música fuerte después de las 23:00. Se habló por citófono.', 'casa-14', 10, null, false),
+  ('novelty', 'Portón vehicular queda abierto', 'Se cierra a mano y se avisa a la administración para revisar el motor.', null, 12, null, false),
+  ('complaint', 'Auto mal estacionado frente al acceso', '', 'casa-7', 30, 'Se habló con la vivienda: no volverá a pasar.', true)
+) as m (kind, activity, notes, unit_code, hours_ago, response, closed)
+left join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code
+cross join lateral (select id, role from public.people where community_id = 'santa-herminia-iv' and role = 'concierge' order by email limit 1) a
+cross join lateral (select id, role from public.people where community_id = 'santa-herminia-iv' and role = 'admin' order by email limit 1) r;
+
+insert into public.logbook_phrases (community_id, text) values
+  ('santa-herminia-iv', 'Recibo el turno sin novedades'),
+  ('santa-herminia-iv', 'Entrego el turno sin novedades'),
+  ('santa-herminia-iv', 'Monitoreo de CCTV sin observaciones'),
+  ('santa-herminia-iv', 'Ronda perimetral sin novedades');
+
 insert into public.parking_spots (community_id, id, label, accessible, sort_order) values
   ('santa-herminia-iv', '1', 'Estacionamiento 1', true, 0),
   ('santa-herminia-iv', '2', 'Estacionamiento 2', true, 1),

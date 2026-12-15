@@ -7,6 +7,7 @@
 :global(html[data-closed-panels~="plan-almacenamiento"]) .panel[data-panel="plan-almacenamiento"] .body,
 :global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .body,
 :global(html[data-closed-panels~="registrar-encomienda"]) .panel[data-panel="registrar-encomienda"] .body,
+:global(html[data-closed-panels~="anotar-en-el-libro"]) .panel[data-panel="anotar-en-el-libro"] .body,
 :global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .body {
   display: none;
 }
@@ -16,6 +17,7 @@
 :global(html[data-closed-panels~="plan-almacenamiento"]) .panel[data-panel="plan-almacenamiento"] .chevron,
 :global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .chevron,
 :global(html[data-closed-panels~="registrar-encomienda"]) .panel[data-panel="registrar-encomienda"] .chevron,
+:global(html[data-closed-panels~="anotar-en-el-libro"]) .panel[data-panel="anotar-en-el-libro"] .chevron,
 :global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .chevron {
   rotate: none;
 }

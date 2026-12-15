@@ -16,6 +16,8 @@ import { overstaySlots } from "@/lib/visitors";
 import { BLOCKED_MESSAGE, canBeBlocked, isUnitHolder } from "@/lib/residents";
 import type {
   AnnouncementTemplate,
+  LogbookEntry,
+  LogbookPhrase,
   AppNotification,
   FrequentVisitor,
   NotificationData,
@@ -176,6 +178,12 @@ type Store = {
     documents: Map<string, Uint8Array>;
     reads: { announcementId: string; personId: string; readAt: string }[];
     templates: AnnouncementTemplate[];
+  };
+  /** Libro de novedades: registros (con sus versiones), sus fotos y las frases rápidas. */
+  logbook: {
+    entries: LogbookEntry[];
+    photos: Map<string, StoredPhoto & { entryId: string }>;
+    phrases: LogbookPhrase[];
   };
 };
 
@@ -360,6 +368,38 @@ const demoAnnouncements = (): Store["announcements"] => {
     documents: new Map(),
     reads: [],
     templates: demoTemplates(),
+  };
+};
+
+/** Libro de demo.ts, anotado por la cuenta de conserjería; los reclamos respondidos, por la administración. */
+const demoLogbook = (): Store["logbook"] => {
+  const authorId = demo.residents.find((resident) => resident.role === "concierge")?.id ?? null;
+  return {
+    entries: (demo.logbook ?? []).map(({ hoursAgo, response, closed, ...item }, i) => {
+      const at = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+      const complaint = item.kind === "complaint";
+      return {
+        id: `libro-${i + 1}`,
+        kind: item.kind,
+        occurredAt: at,
+        activity: item.activity,
+        notes: item.notes ?? "",
+        unitId: complaint ? (item.unitId ?? null) : null,
+        status: complaint ? (closed ? "closed" : "open") : null,
+        response: response ?? null,
+        respondedAt: response ? at : null,
+        responderRole: response ? "admin" : null,
+        authorId,
+        authorRole: "concierge",
+        conciergeId: null,
+        createdAt: at,
+        editedAt: null,
+        versions: [],
+        photos: [],
+      };
+    }),
+    photos: new Map(),
+    phrases: (demo.logbookPhrases ?? []).map((text, i) => ({ id: `frase-${i + 1}`, text })),
   };
 };
 
@@ -556,6 +596,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   pets: demoPets(),
   parcels: demoParcels(),
   announcements: demoAnnouncements(),
+  logbook: demoLogbook(),
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -582,6 +623,7 @@ store.pets ??= demoPets();
 store.parcels ??= demoParcels();
 store.announcements ??= demoAnnouncements();
 store.announcements.templates ??= demoTemplates();
+store.logbook ??= demoLogbook();
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -701,6 +743,20 @@ function withRead({ publishedAt, ...item }: StoredAnnouncement, personId: string
 
 const peopleWithRole = (role: ResidentRole) =>
   store.people.filter((person) => person.role === role && person.active).map((person) => person.id);
+
+/** Como logbook_readers(): la administración y los responsables del comité habilitados (sin bloquear). */
+const logbookReaders = () => [
+  ...peopleWithRole("admin"),
+  ...(store.enabledToggles.includes("committeeLogbook")
+    ? store.people
+        .filter((p) => p.role === "committee" && p.active && p.committeeResponsible && !store.blocked.includes(p.id))
+        .map((p) => p.id)
+    : []),
+];
+
+const findLogbookEntry = (id: string) => store.logbook.entries.find((entry) => entry.id === id);
+const logbookGone = { ok: false, message: "El registro ya no existe." } as const;
+const byNewest = (a: LogbookEntry, b: LogbookEntry) => b.occurredAt.localeCompare(a.occurredAt);
 
 const unitLabelOf = (unitId: string | undefined) => demo.units.find((unit) => unit.id === unitId)?.label ?? null;
 
@@ -1592,6 +1648,7 @@ export const memoryStore: DataStore = {
       announcementsBytes:
         size(store.announcements.photos) +
         [...store.announcements.documents.values()].reduce((total, bytes) => total + bytes.length, 0),
+      logbookBytes: size(store.logbook.photos),
     };
   },
 
@@ -2226,6 +2283,136 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getLogbookEntries({ from, to }) {
+    return store.logbook.entries
+      .filter((entry) => entry.occurredAt >= from && entry.occurredAt < to)
+      .toSorted(byNewest)
+      .map((entry) => structuredClone(entry));
+  },
+
+  async getOpenLogbookComplaints() {
+    return store.logbook.entries
+      .filter((entry) => entry.status === "open")
+      .toSorted((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+      .map((entry) => structuredClone(entry));
+  },
+
+  async getLogbookEntry(id) {
+    const entry = findLogbookEntry(id);
+    return entry ? structuredClone(entry) : null;
+  },
+
+  async addLogbookEntry(input, author) {
+    const id = crypto.randomUUID();
+    const shift = await memoryStore.getConciergeShift();
+    const complaint = input.kind === "complaint";
+    store.logbook.entries.push({
+      ...input,
+      id,
+      unitId: complaint ? input.unitId : null,
+      status: complaint ? "open" : null,
+      response: null,
+      respondedAt: null,
+      responderRole: null,
+      authorId: author.id,
+      authorRole: author.role,
+      conciergeId: shift?.conciergeId ?? null,
+      createdAt: new Date().toISOString(),
+      editedAt: null,
+      versions: [],
+      photos: [],
+    });
+    // * Como add_logbook_entry(): un reclamo avisa a quienes lo responden.
+    if (complaint)
+      notifyPeople(
+        logbookReaders(),
+        {
+          kind: "logbook-complaint",
+          entryId: id,
+          activity: input.activity,
+          unitLabel: unitLabelOf(input.unitId ?? undefined),
+        },
+        author.id,
+      );
+    return { ok: true, id };
+  },
+
+  async addLogbookPhoto(id, photo) {
+    const entry = findLogbookEntry(id);
+    if (!entry) return logbookGone;
+    if (entry.photos.some((item) => item.sortOrder === photo.sortOrder))
+      return { ok: false, message: "La foto no llegó bien. Inténtalo de nuevo." };
+    const photoId = crypto.randomUUID();
+    store.logbook.photos.set(photoId, { entryId: id, ...storedPhoto(photo) });
+    entry.photos = [
+      ...entry.photos,
+      { id: photoId, width: photo.width, height: photo.height, sortOrder: photo.sortOrder },
+    ].toSorted((a, b) => a.sortOrder - b.sortOrder);
+    return { ok: true };
+  },
+
+  async correctLogbookEntry(id, input) {
+    const entry = findLogbookEntry(id);
+    if (!entry) return logbookGone;
+    const unitId = entry.kind === "complaint" ? input.unitId : null;
+    if (entry.activity === input.activity && entry.notes === input.notes && entry.unitId === unitId)
+      return { ok: true };
+    entry.versions.push({
+      activity: entry.activity,
+      notes: entry.notes,
+      unitId: entry.unitId,
+      replacedAt: new Date().toISOString(),
+    });
+    Object.assign(entry, { activity: input.activity, notes: input.notes, unitId, editedAt: new Date().toISOString() });
+    return { ok: true };
+  },
+
+  async answerLogbookComplaint(id, { response, close }, responder) {
+    const entry = findLogbookEntry(id);
+    if (!entry || entry.kind !== "complaint") return { ok: false, message: "El reclamo ya no existe." };
+    if (response) {
+      Object.assign(entry, { response, respondedAt: new Date().toISOString(), responderRole: responder.role });
+    }
+    entry.status = close ? "closed" : "open";
+    // * Como answer_logbook_complaint(): cerrado, el aviso de la campana ya no espera nada.
+    if (close)
+      store.notifications = store.notifications.filter(
+        (notification) => !(notification.kind === "logbook-complaint" && notification.entryId === id),
+      );
+    return { ok: true };
+  },
+
+  async getLogbookPhoto(photoId, thumb) {
+    const photo = store.logbook.photos.get(photoId);
+    return photo ? photoVersion(photo, thumb) : null;
+  },
+
+  async getLogbookPhrases() {
+    return store.logbook.phrases.toSorted((a, b) => a.text.localeCompare(b.text, config.locale));
+  },
+
+  async saveLogbookPhrase(text, id) {
+    const { phrases } = store.logbook;
+    const lower = text.toLocaleLowerCase(config.locale);
+    if (phrases.some((phrase) => phrase.id !== id && phrase.text.toLocaleLowerCase(config.locale) === lower))
+      return { ok: false, message: duplicateMessages.logbookPhrase };
+    if (!id) {
+      phrases.push({ id: crypto.randomUUID(), text });
+      return { ok: true };
+    }
+    const phrase = phrases.find((item) => item.id === id);
+    if (!phrase) return { ok: false, message: "La frase rápida ya no existe." };
+    phrase.text = text;
+    return { ok: true };
+  },
+
+  async deleteLogbookPhrase(id) {
+    const { phrases } = store.logbook;
+    if (!phrases.some((phrase) => phrase.id === id)) return { ok: false, message: "La frase rápida ya no existe." };
+    store.logbook.phrases = phrases.filter((phrase) => phrase.id !== id);
+    return { ok: true };
+  },
+
   async deleteAnnouncementTemplate(id) {
     const { templates } = store.announcements;
     if (!templates.some((t) => t.id === id)) return { ok: false, message: "El aviso rápido ya no existe." };
@@ -2840,6 +3027,7 @@ export function resetMemoryStore() {
   store.maintenance = emptyMaintenance();
   store.parcels = demoParcels();
   store.announcements = demoAnnouncements();
+  store.logbook = demoLogbook();
   store.notifications = demoNotifications();
   store.wallMuted = [];
   store.concierges = demoConcierges();
