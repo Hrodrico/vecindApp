@@ -5,6 +5,7 @@ import { es } from "@daypicker/react/locale/es";
 import { createContext, useContext, useState } from "react";
 import { parseDateValue } from "@/lib/datetime";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
+import { MonthGrid } from "./MonthGrid";
 
 type Props = {
   /** Día elegido, "AAAA-MM-DD" (vacío: ninguno). */
@@ -63,19 +64,6 @@ const classNames: Partial<ClassNames> = {
   hidden: "invisible",
 };
 
-/** Flechas del mes o del año: el mismo botón redondo de 44 px. */
-const arrowClass =
-  "grid h-11 w-11 place-items-center rounded-full transition hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-30";
-
-const MONTHS = Array.from({ length: 12 }, (_, month) =>
-  new Intl.DateTimeFormat("es-CL", { month: "short", timeZone: "UTC" })
-    .format(new Date(Date.UTC(2026, month, 1)))
-    .replace(".", "")
-    // * es-CL abrevia septiembre "sept": los 12, de tres letras.
-    .slice(0, 3),
-);
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** Lo que el título del mes necesita para abrir la grilla de meses (los componentes de la librería van fuera). */
 const OpenMonths = createContext<() => void>(() => {});
 
@@ -98,71 +86,6 @@ function MonthButton({ children, className }: CaptionLabelProps) {
         {children}
       </span>
     </>
-  );
-}
-
-type MonthGridProps = {
-  shown: Date;
-  min?: string;
-  max?: string;
-  onChoose: (month: Date) => void;
-};
-
-/** Los 12 meses de un año, con flechas para el año: el mes que se ve, resaltado; los que quedan fuera, atenuados. */
-function MonthGrid({ shown, min, max, onChoose }: MonthGridProps) {
-  const [year, setYear] = useState(shown.getFullYear());
-  const outside = (month: number) =>
-    (min !== undefined && `${year}-${pad(month + 1)}-31` < min) ||
-    (max !== undefined && `${year}-${pad(month + 1)}-01` > max);
-  const yearOutside = (y: number) =>
-    (min !== undefined && `${y}-12-31` < min) || (max !== undefined && `${y}-01-01` > max);
-  return (
-    <div className="text-sm select-none" role="group" aria-label={`Meses de ${year}`}>
-      <div className="mb-2 grid grid-cols-[auto_1fr_auto] items-center">
-        <button
-          type="button"
-          aria-label="Año anterior"
-          disabled={yearOutside(year - 1)}
-          onClick={() => setYear(year - 1)}
-          className={arrowClass}
-        >
-          <ChevronLeftIcon className="h-5 w-5" />
-        </button>
-        <p aria-live="polite" className="text-center text-base font-semibold">
-          {year}
-        </p>
-        <button
-          type="button"
-          aria-label="Año siguiente"
-          disabled={yearOutside(year + 1)}
-          onClick={() => setYear(year + 1)}
-          className={arrowClass}
-        >
-          <ChevronRightIcon className="h-5 w-5" />
-        </button>
-      </div>
-      <div className="grid w-[19.25rem] max-w-full grid-cols-3 gap-1">
-        {MONTHS.map((label, month) => {
-          const current = year === shown.getFullYear() && month === shown.getMonth();
-          return (
-            <button
-              key={label}
-              type="button"
-              disabled={outside(month)}
-              aria-pressed={current}
-              // * El foco parte en el mes que se veía, para seguir con el teclado.
-              autoFocus={current}
-              onClick={() => onChoose(new Date(year, month, 1, 12))}
-              className={`h-14 rounded-full text-base transition first-letter:uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30 ${
-                current ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-accent/15"
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 
@@ -193,11 +116,12 @@ export function Calendar({ value, onSelect, min, max, today, autoFocus }: Props)
   if (choosingMonth) {
     return (
       <MonthGrid
-        shown={month}
+        shown={{ year: month.getFullYear(), month: month.getMonth() }}
+        selected={{ year: month.getFullYear(), month: month.getMonth() }}
         min={min}
         max={max}
         onChoose={(chosen) => {
-          setMonth(chosen);
+          setMonth(new Date(chosen.year, chosen.month, 1, 12));
           setChoosingMonth(false);
           setReturned(true);
         }}

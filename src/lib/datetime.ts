@@ -176,3 +176,13 @@ export function formatDateValue(value: string, locale: string): string {
   }).format(new Date(Date.UTC(parts.year, parts.month - 1, parts.day)));
   return text.replace(/[.,]/g, "").replace(/\s+de\s+/g, " ");
 }
+
+/** Un mes "AAAA-MM" como se lee: "Marzo 2023" (vacío si no es un mes). */
+export function formatMonthValue(value: string, locale: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value);
+  if (!match) return "";
+  const month = new Intl.DateTimeFormat(locale, { timeZone: "UTC", month: "long" }).format(
+    new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)),
+  );
+  return `${month.charAt(0).toUpperCase()}${month.slice(1)} ${match[1]}`;
+}

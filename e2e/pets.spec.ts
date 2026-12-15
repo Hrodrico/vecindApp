@@ -36,6 +36,12 @@ test.describe("censo de mascotas", () => {
       if (!(await nameField.isVisible())) await page.getByText("Agregar mascota").click();
       await nameField.fill(name);
       await page.getByLabel("Tipo").selectOption("dog");
+      // * El nacimiento se elige en la grilla de meses, con las flechas del año.
+      await page.getByLabel(/^Nacimiento/).click();
+      const months = page.getByRole("dialog", { name: "Elegir el mes" });
+      await months.getByRole("button", { name: "Año anterior" }).click();
+      await months.getByRole("button", { name: "mar", exact: true }).click();
+      await expect(page.getByLabel(/^Nacimiento/)).toHaveText(/^Marzo \d{4}$/);
       await page.getByLabel(/^Agregar fotos?$/).setInputFiles("public/logos/santa-herminia-mark.png");
       await expect(page.getByRole("button", { name: "Quitar la foto 1" })).toBeVisible();
       await page.getByRole("button", { name: "Registrar mascota" }).click();

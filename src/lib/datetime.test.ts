@@ -3,6 +3,7 @@ import {
   addDays,
   completeTime,
   formatDateValue,
+  formatMonthValue,
   isTime,
   parseDateValue,
   timeInput,
@@ -165,5 +166,11 @@ describe("fechas de un campo", () => {
   it("se muestra corta y en español, sin depender de la zona horaria", () => {
     expect(formatDateValue("2026-12-15", "es-CL")).toBe("mar 15 dic 2026");
     expect(formatDateValue("", "es-CL")).toBe("");
+  });
+
+  it("un mes se lee con su nombre completo y el año", () => {
+    expect(formatMonthValue("2023-03", "es-CL")).toBe("Marzo 2023");
+    expect(formatMonthValue("2023-13", "es-CL")).toBe("");
+    expect(formatMonthValue("", "es-CL")).toBe("");
   });
 });
