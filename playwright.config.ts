@@ -10,15 +10,18 @@ import { backend, BASE_URL, CRITICAL, PORT } from "./e2e/env";
 function supabaseEnv(): Record<string, string> {
   let url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   let key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  let secret = process.env.SUPABASE_SECRET_KEY;
   if (!process.env.CI) {
     const status = JSON.parse(
       execSync("supabase status -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
     ) as {
       API_URL: string;
       PUBLISHABLE_KEY: string;
+      SECRET_KEY: string;
     };
     url = status.API_URL;
     key = status.PUBLISHABLE_KEY;
+    secret = status.SECRET_KEY;
   }
   if (!url || !key)
     throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY de Supabase local.");
@@ -26,6 +29,8 @@ function supabaseEnv(): Record<string, string> {
     DEMO_MODE: "false",
     NEXT_PUBLIC_SUPABASE_URL: url,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    // * La huella de los conserjes completa el registro con la clave secreta (la de Supabase local, nunca la real).
+    ...(secret && { SUPABASE_SECRET_KEY: secret }),
     // * Los correos de la app (ej: aviso de cancelación) también van a Mailpit, nunca a un SMTP real.
     SMTP_HOST: "127.0.0.1",
     SMTP_PORT: "54325",

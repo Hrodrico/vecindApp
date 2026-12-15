@@ -4,10 +4,10 @@
 -- * Borra: reservas y su historial mensual, permisos por obra, visitas y sus autorizaciones, muro (publicaciones, fotos, me gusta, comentarios),
 -- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos),
 -- * encomiendas y sus anuncios, avisos (con quién los leyó), el libro de novedades (con sus fotos y correcciones),
--- * notificaciones, turnos de conserjería y la auditoría.
+-- * notificaciones, turnos de conserjería (con los QR de la huella) y la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
 -- * estacionamientos, directorio, etiquetas del muro, visitas frecuentes (el libro de conserjería) y los
--- * conserjes de la caseta con su PIN, el censo de mascotas, los avisos rápidos y las frases del libro de novedades.
+-- * conserjes de la caseta con su PIN y su huella, el censo de mascotas, los avisos rápidos y las frases del libro de novedades.
 -- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall`,
 -- * `maintenance`, `parcels`, `announcements` y `logbook` en el panel de Supabase (Storage → bucket → Empty bucket).
 -- * Uso: tras pruebas con datos de ejemplo, o al partir de cero con los mismos vecinos.
@@ -53,6 +53,7 @@ truncate table
   public.announcement_units,
   public.announcements,
   public.notifications,
+  public.concierge_passkey_requests,
   public.concierge_shifts,
   public.audit_log;
 

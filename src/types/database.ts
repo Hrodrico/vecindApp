@@ -221,6 +221,64 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"concierge_passkey_requests": {
+                  Row: {
+                    "challenge": string,"community_id": string,"completed_at": string | null,"concierge_id": string,"created_at": string,"expires_at": string,"id": string,"person_id": string,"purpose": string,"shift_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "challenge"?: string,"community_id": string,"completed_at"?: string | null,"concierge_id": string,"created_at"?: string,"expires_at"?: string,"id"?: string,"person_id": string,"purpose": string,"shift_id"?: string | null
+                  }
+                  Update: {
+                    "challenge"?: string,"community_id"?: string,"completed_at"?: string | null,"concierge_id"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"person_id"?: string,"purpose"?: string,"shift_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "concierge_passkey_requests_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "concierge_passkey_requests_concierge_id_fkey"
+      columns: ["concierge_id"]
+isOneToOne: false
+      referencedRelation: "concierges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "concierge_passkey_requests_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "concierge_passkey_requests_shift_id_fkey"
+      columns: ["shift_id"]
+isOneToOne: false
+      referencedRelation: "concierge_shifts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"concierge_passkeys": {
+                  Row: {
+                    "concierge_id": string,"created_at": string,"credential_id": string,"last_used_at": string | null,"public_key": string,"sign_count": number,"transports": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "concierge_id": string,"created_at"?: string,"credential_id": string,"last_used_at"?: string | null,"public_key": string,"sign_count"?: number,"transports"?: (string)[]
+                  }
+                  Update: {
+                    "concierge_id"?: string,"created_at"?: string,"credential_id"?: string,"last_used_at"?: string | null,"public_key"?: string,"sign_count"?: number,"transports"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "concierge_passkeys_concierge_id_fkey"
+      columns: ["concierge_id"]
+isOneToOne: true
+      referencedRelation: "concierges"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"concierge_pins": {
                   Row: {
                     "concierge_id": string,"failed_attempts": number,"locked_until": string | null,"pin_hash": string
@@ -1471,6 +1529,15 @@ isOneToOne: false
 "community_today":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"complete_concierge_passkey_registration":
+{ Args: { "p_credential_id": string,"p_id": string,"p_public_key": string,"p_sign_count": number,"p_transports": (string)[] }; Returns: undefined
+                           },
+"complete_concierge_passkey_verification":
+{ Args: { "p_credential_id": string,"p_id": string,"p_sign_count": number }; Returns: Json
+                           },
+"concierge_fingerprint_enabled":
+{ Args: { "p_community": string }; Returns: boolean
+                           },
 "concierge_name":
 { Args: { "c": Omit<Database["public"]['Tables']["concierges"]['Row'], Database["public"]['Tables']["concierges"]['ComputedFields']> }; Returns: string
                            },
@@ -1479,9 +1546,15 @@ isOneToOne: false
               "id": string,"name": string
             }[]
                            },
+"concierge_passkey_request":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"concierge_passkey_request_status":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "concierge_roster":
 { Args: Record<PropertyKey, never>; Returns: {
-              "has_pin": boolean,"id": string,"locked_until": string,"name": string,"pending": boolean
+              "has_passkey": boolean,"has_pin": boolean,"id": string,"locked_until": string,"name": string,"pending": boolean
             }[]
                            },
 "concierge_shift_enabled":
@@ -1504,6 +1577,9 @@ isOneToOne: false
                            },
 "create_concierge":
 { Args: { "p_first_name": string,"p_last_name": string,"p_rut": string }; Returns: string
+                           },
+"create_concierge_passkey_request":
+{ Args: { "p_concierge_id": string,"p_purpose": string }; Returns: Json
                            },
 "create_visitor_pass":
 { Args: { "p_company"?: string,"p_extra_plates"?: (string)[],"p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_phone"?: string,"p_plate": string,"p_rut": string,"p_skip_call": boolean,"p_unit_id": string,"p_visit_on": string }; Returns: string
@@ -1619,7 +1695,7 @@ isOneToOne: false
                            },
 "list_concierges":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"first_name": string,"has_pin": boolean,"id": string,"last_name": string,"locked_until": string,"rut": string,"status": string
+              "created_at": string,"first_name": string,"has_passkey": boolean,"has_pin": boolean,"id": string,"last_name": string,"locked_until": string,"rut": string,"status": string
             }[]
                            },
 "logbook_enabled":
@@ -1663,6 +1739,25 @@ isOneToOne: false
 "notify_people":
 { Args: { "p_community": string,"p_data": Json,"p_kind": string,"p_people": (string)[] }; Returns: undefined
                            },
+"open_concierge_passkey_request":
+{ Args: { "p_id": string,"p_purpose": string }; Returns: {
+              "challenge": string,
+"community_id": string,
+"completed_at": string | null,
+"concierge_id": string,
+"created_at": string,
+"expires_at": string,
+"id": string,
+"person_id": string,
+"purpose": string,
+"shift_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "concierge_passkey_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "open_concierge_shift":
 { Args: { "p_concierge_id": string }; Returns: string
                            },
@@ -1858,6 +1953,9 @@ isOneToOne: false
                            },
 "remind_parcels":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"remove_concierge_passkey":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "remove_frequent_visitor":
 { Args: { "p_id": string }; Returns: undefined

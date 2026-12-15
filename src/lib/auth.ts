@@ -96,15 +96,24 @@ export async function finishPasskeySignIn(challengeId: string, credential: Crede
     challengeId,
     credential: asCredential(credential),
   });
-  return error
-    ? {
-        ok: false,
-        message: passkeyMessage(
-          error,
-          "No reconocimos esa passkey. Entra con el código del correo y regístrala de nuevo.",
-        ),
-      }
-    : { ok: true };
+  if (error)
+    return {
+      ok: false,
+      message: passkeyMessage(
+        error,
+        "No reconocimos esa passkey. Entra con el código del correo y regístrala de nuevo.",
+      ),
+    };
+  /**
+   * ! La cuenta compartida de la caseta no entra con passkey (en su equipo entraría cualquiera): la base no reconoce
+   * ! esa sesión (session_verified()), así que se cierra y se explica.
+   */
+  const { data: verified } = await supabase.rpc("session_verified");
+  if (verified === false) {
+    await supabase.auth.signOut();
+    return { ok: false, message: "La cuenta de conserjería entra con el código del correo, no con passkey." };
+  }
+  return { ok: true };
 }
 
 export async function startPasskeyRegistration(): Promise<RegistrationChallengeResult> {

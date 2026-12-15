@@ -100,6 +100,7 @@ describe("sortConcierges", () => {
     hasPin: false,
     lockedUntil: null,
     createdAt: "2026-12-01T12:00:00.000Z",
+    hasPasskey: false,
   });
 
   it("pone primero a los pendientes y al final a los dados de baja", () => {

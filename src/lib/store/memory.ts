@@ -54,7 +54,14 @@ import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/freq
 import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
-import type { Concierge, ConciergeSettings, RetentionSettings, Unit } from "@/types/content";
+import type {
+  Concierge,
+  ConciergePasskeyCredential,
+  ConciergePasskeyPurpose,
+  ConciergeSettings,
+  RetentionSettings,
+  Unit,
+} from "@/types/content";
 import {
   CONCIERGE_SHIFT_COOKIE,
   conciergeName,
@@ -152,6 +159,7 @@ type Store = {
   /** Conserje de turno: conserjes (con su PIN, que en la base va cifrado y aparte), turnos y configuración. */
   concierges: StoredConcierge[];
   conciergeShifts: StoredShift[];
+  conciergePasskeyRequests: StoredPasskeyRequest[];
   conciergeSettings: ConciergeSettings;
   boothTerm: BoothTerm;
   /** Personas bloqueadas por el super administrador (en la base, blocked_people). */
@@ -187,8 +195,22 @@ type Store = {
   };
 };
 
-type StoredConcierge = Omit<Concierge, "hasPin"> & { pin?: string; failedAttempts: number };
+type StoredConcierge = Omit<Concierge, "hasPin" | "hasPasskey"> & {
+  pin?: string;
+  failedAttempts: number;
+  passkey?: ConciergePasskeyCredential;
+};
 type StoredShift = { id: string; conciergeId: string; endsAt: string; endedAt?: string };
+/** Como concierge_passkey_requests: el QR de la huella, de un solo uso y por 2 minutos. */
+type StoredPasskeyRequest = {
+  id: string;
+  conciergeId: string;
+  purpose: ConciergePasskeyPurpose;
+  challenge: string;
+  expiresAt: string;
+  completedAt?: string;
+  shiftId?: string;
+};
 
 const demoConcierges = (): StoredConcierge[] =>
   (demo.concierges ?? []).map((input, i) => ({
@@ -589,6 +611,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   wallMuted: [],
   concierges: demoConcierges(),
   conciergeShifts: [],
+  conciergePasskeyRequests: [],
   conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
   boothTerm: DEFAULT_BOOTH_TERM,
   blocked: [],
@@ -615,6 +638,7 @@ store.notifications ??= demoNotifications();
 store.wallMuted ??= [];
 store.concierges ??= demoConcierges();
 store.conciergeShifts ??= [];
+store.conciergePasskeyRequests ??= [];
 store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
 store.boothTerm ??= DEFAULT_BOOTH_TERM;
 store.blocked ??= [];
@@ -819,6 +843,29 @@ function recipientFields(recipient: ParcelRecipient) {
 
 /** Como concierge_shift_enabled(): contratado y encendido en Administración. */
 const conciergeShiftEnabled = () => config.features.conciergeShift && store.enabledToggles.includes("conciergeShift");
+
+/** Como concierge_fingerprint_enabled(): la huella necesita además el conserje de turno. */
+const conciergeFingerprintEnabled = () =>
+  conciergeShiftEnabled() &&
+  config.features.conciergeFingerprint &&
+  store.enabledToggles.includes("conciergeFingerprint");
+
+const PASSKEY_REQUEST_MS = 2 * 60_000;
+
+/** Como open_concierge_passkey_request(): el QR sin usar, vigente, encendido y con el conserje en la lista. */
+function openPasskeyRequest(
+  id: string,
+  purpose: ConciergePasskeyPurpose,
+): { ok: true; request: StoredPasskeyRequest; concierge: StoredConcierge } | { ok: false; message: string } {
+  const request = store.conciergePasskeyRequests.find((r) => r.id === id && r.purpose === purpose);
+  if (!request || request.completedAt || new Date(request.expiresAt) <= new Date())
+    return { ok: false, message: "El QR venció o ya se usó. Pide uno nuevo en la caseta." };
+  if (!conciergeFingerprintEnabled()) return { ok: false, message: "La huella está apagada: usa tu PIN." };
+  const concierge = findConcierge(request.conciergeId);
+  if (!concierge || (concierge.status !== "approved" && concierge.status !== "pending"))
+    return { ok: false, message: "Ese conserje ya no está en la lista." };
+  return { ok: true, request, concierge };
+}
 
 /**
  * * El turno de este equipo: la cookie de la caseta (en la base, la cabecera x-concierge-shift), si sigue
@@ -2794,6 +2841,7 @@ export const memoryStore: DataStore = {
         pending: c.status === "pending",
         hasPin: Boolean(c.pin),
         lockedUntil: c.lockedUntil && new Date(c.lockedUntil) > now ? c.lockedUntil : null,
+        hasPasskey: Boolean(c.passkey),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
   },
@@ -2890,6 +2938,7 @@ export const memoryStore: DataStore = {
       hasPin: Boolean(c.pin),
       lockedUntil: c.lockedUntil && new Date(c.lockedUntil) > now ? c.lockedUntil : null,
       createdAt: c.createdAt,
+      hasPasskey: Boolean(c.passkey),
     }));
   },
 
@@ -2965,6 +3014,95 @@ export const memoryStore: DataStore = {
     // * En el modo demo no hay auditoría de la cuenta de conserjería.
     return 0;
   },
+
+  async createConciergePasskeyRequest(conciergeId, purpose) {
+    if (!conciergeFingerprintEnabled()) return { ok: false, message: "La huella está apagada: usa tu PIN." };
+    const concierge = findConcierge(conciergeId);
+    if (!concierge || (concierge.status !== "approved" && concierge.status !== "pending"))
+      return { ok: false, message: "Ese conserje ya no está en la lista." };
+    if (purpose === "register" && (await demoShift())?.conciergeId !== conciergeId)
+      return { ok: false, message: "Identifícate con tu PIN antes de registrar tu huella." };
+    if (purpose === "verify" && !concierge.passkey)
+      return { ok: false, message: "Aún no registras tu huella: usa tu PIN." };
+    const now = await demoNow();
+    // * Un QR a la vez por conserje (en la base, por cuenta de la caseta; el modo demo no distingue cuentas).
+    store.conciergePasskeyRequests = store.conciergePasskeyRequests.filter(
+      (r) => r.completedAt || r.conciergeId !== conciergeId,
+    );
+    const request: StoredPasskeyRequest = {
+      id: crypto.randomUUID(),
+      conciergeId,
+      purpose,
+      challenge: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url"),
+      expiresAt: new Date(now.getTime() + PASSKEY_REQUEST_MS).toISOString(),
+    };
+    store.conciergePasskeyRequests.push(request);
+    return { ok: true, id: request.id, expiresAt: request.expiresAt };
+  },
+
+  async getConciergePasskeyRequestStatus(id) {
+    const request = store.conciergePasskeyRequests.find((r) => r.id === id);
+    const concierge = request && findConcierge(request.conciergeId);
+    if (!request || !concierge) return { status: "expired" };
+    if (request.completedAt)
+      return {
+        status: "done",
+        purpose: request.purpose,
+        shiftId: request.shiftId ?? null,
+        conciergeId: concierge.id,
+        name: conciergeName(concierge),
+      };
+    return { status: new Date(request.expiresAt) > (await demoNow()) ? "pending" : "expired" };
+  },
+
+  async getConciergePasskeyRequest(id) {
+    const request = store.conciergePasskeyRequests.find((r) => r.id === id);
+    const concierge = request && findConcierge(request.conciergeId);
+    if (!request || !concierge) return null;
+    const open = openPasskeyRequest(id, request.purpose);
+    return {
+      id,
+      purpose: request.purpose,
+      challenge: request.challenge,
+      conciergeId: concierge.id,
+      firstName: concierge.firstName,
+      name: conciergeName(concierge),
+      status: request.completedAt ? "done" : open.ok ? "pending" : "expired",
+      credential: concierge.passkey ?? null,
+    };
+  },
+
+  async completeConciergePasskeyRegistration(id, credential) {
+    const open = openPasskeyRequest(id, "register");
+    if (!open.ok) return open;
+    if (store.concierges.some((c) => c.id !== open.concierge.id && c.passkey?.id === credential.id))
+      return { ok: false, message: "Esa huella ya está registrada para otro conserje." };
+    open.concierge.passkey = { ...credential };
+    open.request.completedAt = new Date().toISOString();
+    return { ok: true };
+  },
+
+  async completeConciergePasskeyVerification(id, credentialId, signCount) {
+    const open = openPasskeyRequest(id, "verify");
+    if (!open.ok) return open;
+    const { passkey } = open.concierge;
+    if (!passkey || passkey.id !== credentialId)
+      return { ok: false, message: "Esa huella no es la registrada para este conserje." };
+    passkey.signCount = Math.max(passkey.signCount, signCount);
+    const shift = openShift(open.concierge);
+    if (!shift.ok) return shift;
+    open.request.completedAt = new Date().toISOString();
+    open.request.shiftId = shift.shiftId;
+    return { ok: true };
+  },
+
+  async removeConciergePasskey(conciergeId) {
+    const concierge = findConcierge(conciergeId);
+    if (!concierge) return conciergeGone;
+    if (!concierge.passkey) return { ok: false, message: "Ese conserje ya no tiene huella." };
+    concierge.passkey = undefined;
+    return { ok: true };
+  },
 };
 
 const missing: ChangeResult = { ok: false, message: "Ya no existe. Recarga la página." };
@@ -3033,5 +3171,6 @@ export function resetMemoryStore() {
   store.wallMuted = [];
   store.concierges = demoConcierges();
   store.conciergeShifts = [];
+  store.conciergePasskeyRequests = [];
   store.conciergeSettings = { ...DEFAULT_CONCIERGE_SETTINGS };
 }

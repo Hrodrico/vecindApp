@@ -19,6 +19,9 @@ export type ConciergeItem = {
   /** Ej: "Sin PIN: lo crea en su primer turno" o "PIN bloqueado hasta las 10:15". */
   pinLabel: string;
   hasPin: boolean;
+  /** "Con huella" o "Sin huella: …"; sin valor, no se menciona (la huella está apagada y no tiene). */
+  passkeyLabel?: string;
+  hasPasskey: boolean;
 };
 
 type Props = {
@@ -28,6 +31,7 @@ type Props = {
   reviewAction: ResultAction;
   setActiveAction: ResultAction;
   resetPinAction: ResultAction;
+  removePasskeyAction: ResultAction;
 };
 
 const outlineButton = buttonClass("secondary", "sm");
@@ -47,7 +51,14 @@ const statusClass: Record<ConciergeItem["status"], string> = {
   inactive: "border border-danger text-danger",
 };
 
-export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAction, resetPinAction }: Props) {
+export function ConciergeCard({
+  concierge,
+  saveAction,
+  reviewAction,
+  setActiveAction,
+  resetPinAction,
+  removePasskeyAction,
+}: Props) {
   const active = concierge.status === "approved" || concierge.status === "pending";
   const actions: MenuAction[] = [
     {
@@ -75,6 +86,21 @@ export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAc
           title={`¿Restablecer el PIN de ${concierge.name}?`}
           text={`Se borra el PIN de ${concierge.name} (y se desbloquea si estaba bloqueado). En su próximo turno, el PIN que escriba quedará como el suyo.`}
           button="Sí, restablecer PIN"
+        />
+      ),
+    });
+  if (concierge.hasPasskey)
+    actions.push({
+      id: "remove-passkey",
+      label: "Quitar huella",
+      destructive: true,
+      panel: (
+        <ConfirmForm
+          action={removePasskeyAction}
+          fields={{ id: concierge.id }}
+          title={`¿Quitar la huella de ${concierge.name}?`}
+          text={`${concierge.name} vuelve a identificarse con su PIN hasta que registre su huella en un celular nuevo. Úsalo si perdió o cambió el celular.`}
+          button="Sí, quitar huella"
         />
       ),
     });
@@ -126,6 +152,7 @@ export function ConciergeCard({ concierge, saveAction, reviewAction, setActiveAc
         </p>
         <p className="text-sm text-muted">RUT {concierge.rutLabel}</p>
         <p className="text-sm text-muted">{concierge.pinLabel}</p>
+        {concierge.passkeyLabel && <p className="text-sm text-muted">{concierge.passkeyLabel}</p>}
       </div>
       {concierge.status === "pending" && (
         <div className="flex flex-wrap gap-2">

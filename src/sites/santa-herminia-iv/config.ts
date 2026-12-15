@@ -112,6 +112,8 @@ export const config: SiteConfig = {
     committeeLogbook: true,
     // * Conserje de turno: quien usa la cuenta de la caseta se identifica con su nombre y PIN; parte apagado.
     conciergeShift: true,
+    // * Huella de cada conserje en su celular, en vez del PIN (el PIN queda de respaldo); parte apagado.
+    conciergeFingerprint: true,
     conciergeCommitteeManage: true,
     // * La caseta ve el muro y las solicitudes solo si la administración lo enciende; parten apagados.
     conciergeWall: true,

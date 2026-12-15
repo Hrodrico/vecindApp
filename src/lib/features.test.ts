@@ -48,6 +48,7 @@ const contracted = {
     committeeAnnouncements: true,
     committeeLogbook: true,
     conciergeShift: true,
+    conciergeFingerprint: true,
     conciergeCommitteeManage: true,
     conciergeWall: true,
     conciergeMaintenance: true,
@@ -94,6 +95,7 @@ describe("resolveToggles", () => {
         committeeAnnouncements: false,
         committeeLogbook: false,
         conciergeShift: false,
+        conciergeFingerprint: false,
         conciergeCommitteeManage: false,
         conciergeWall: false,
         conciergeMaintenance: false,
@@ -134,6 +136,7 @@ describe("resolveToggles", () => {
       committeeAnnouncements: false,
       committeeLogbook: false,
       conciergeShift: false,
+      conciergeFingerprint: false,
       conciergeCommitteeManage: false,
       conciergeWall: false,
       conciergeMaintenance: false,
@@ -183,6 +186,22 @@ describe("secciones que parten apagadas", () => {
     }
     expect(togglePermission("conciergeShift")).toBe("residents:manage");
     expect(togglePermission("conciergeCommitteeManage")).toBe("committee:manage");
+  });
+
+  it("la huella de cada conserje necesita el conserje de turno, y recuerda su estado", () => {
+    expect(isOptInToggle("conciergeFingerprint")).toBe(true);
+    expect(togglePermission("conciergeFingerprint")).toBe("residents:manage");
+    expect(resolveToggles(contracted, [], ["conciergeFingerprint"]).features.conciergeFingerprint).toBe(false);
+    expect(
+      resolveToggles(contracted, [], ["conciergeShift", "conciergeFingerprint"]).features.conciergeFingerprint,
+    ).toBe(true);
+    expect(isContractedToggle(contracted, "conciergeFingerprint")).toBe(true);
+    expect(
+      isContractedToggle(
+        { ...contracted, features: { ...contracted.features, conciergeShift: false } },
+        "conciergeFingerprint",
+      ),
+    ).toBe(false);
   });
 
   it("se apagan con su módulo aunque estén encendidas", () => {

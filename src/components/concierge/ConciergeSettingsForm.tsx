@@ -92,7 +92,7 @@ export function ConciergeSettingsForm({
         </ul>
         <p className="mt-2 text-sm text-muted">
           Todos los turnos duran lo mismo. A la hora en que empieza un turno se cierra el anterior, y quien llega se
-          identifica con su PIN.
+          identifica.
         </p>
       </div>
 

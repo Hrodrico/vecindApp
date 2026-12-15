@@ -4,6 +4,7 @@ import { refresh, revalidatePath } from "next/cache";
 import {
   createConcierge,
   getConcierges,
+  removeConciergePasskey,
   resetConciergePin,
   reviewConcierge,
   setConciergeActive,
@@ -108,6 +109,14 @@ export async function resetConciergePinAction(_prev: ActionResult, formData: For
   const concierge = await findConcierge(field(formData, "id"));
   if (!concierge) return gone();
   return done(await resetConciergePin(concierge.id), `PIN de ${conciergeName(concierge)} restablecido.`);
+}
+
+/** Borra su huella (perdió o cambió el celular): vuelve al PIN hasta que registre otra. */
+export async function removeConciergePasskeyAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  if (!(await allowed())) return forbidden();
+  const concierge = await findConcierge(field(formData, "id"));
+  if (!concierge) return gone();
+  return done(await removeConciergePasskey(concierge.id), `Huella de ${conciergeName(concierge)} quitada.`);
 }
 
 /** Largo del PIN y horarios de cambio de turno: solo la administración y el super administrador. */

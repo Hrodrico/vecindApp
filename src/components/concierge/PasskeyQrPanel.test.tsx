@@ -1,0 +1,58 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PasskeyQrPanel } from "./PasskeyQrPanel";
+
+const ready = { status: "ready" as const, id: "r1", url: "https://app.test/huella/r1", seconds: 120 };
+
+const props = (over: Partial<Parameters<typeof PasskeyQrPanel>[0]> = {}) => ({
+  conciergeId: "c1",
+  name: "Ana Soto",
+  purpose: "verify" as const,
+  start: vi.fn().mockResolvedValue(ready),
+  poll: vi.fn().mockResolvedValue({ status: "pending" }),
+  pollMs: 2000,
+  ...over,
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("PasskeyQrPanel", () => {
+  it("muestra el QR con el enlace y cuánto falta para que venza", async () => {
+    render(<PasskeyQrPanel {...props()} />);
+    const qr = await screen.findByRole("img", { name: "QR para identificarte: Ana Soto" });
+    expect(qr).toHaveAttribute("data-code", ready.url);
+    expect(screen.getByText(/vence en/)).toHaveTextContent("2:00");
+    expect(screen.queryByRole("link", { name: /modo demo/ })).not.toBeInTheDocument();
+  });
+
+  it("pregunta cada tanto si llegó la huella y, vencido, ofrece otro QR", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const poll = vi.fn().mockResolvedValueOnce({ status: "pending" }).mockResolvedValue({ status: "expired" });
+    const start = vi.fn().mockResolvedValue(ready);
+    render(<PasskeyQrPanel {...props({ poll, start })} />);
+    await screen.findByRole("img", { name: /QR para identificarte/ });
+    await act(() => vi.advanceTimersByTimeAsync(4100));
+    expect(poll).toHaveBeenCalledWith("r1");
+    expect(await screen.findByText(/El QR venció/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Generar otro QR" }));
+    expect(await screen.findByRole("img", { name: /QR para identificarte/ })).toBeInTheDocument();
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it("muestra el error de la caseta (ej: la huella se apagó) y en el modo demo, el enlace", async () => {
+    const { unmount } = render(
+      <PasskeyQrPanel
+        {...props({
+          start: vi.fn().mockResolvedValue({ status: "error", message: "La huella está apagada: usa tu PIN." }),
+        })}
+      />,
+    );
+    expect(await screen.findByText("La huella está apagada: usa tu PIN.")).toBeInTheDocument();
+    unmount();
+    render(<PasskeyQrPanel {...props({ purpose: "register", showLink: true })} />);
+    expect(await screen.findByRole("img", { name: "QR para registrar tu huella: Ana Soto" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /modo demo/ })).toHaveAttribute("href", ready.url);
+  });
+});

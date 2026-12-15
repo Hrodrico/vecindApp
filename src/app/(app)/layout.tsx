@@ -2,10 +2,18 @@ import { Suspense, type ReactNode } from "react";
 import { localTime } from "@/lib/datetime";
 import { compactName } from "@/lib/site-name";
 import { site } from "@/lib/site";
-import { getBoothTerm, getConciergeShift, getEnabledFeatures, getNotifications, getUnits } from "@/lib/data";
+import {
+  getBoothTerm,
+  getConciergeRoster,
+  getConciergeShift,
+  getEnabledFeatures,
+  getNotifications,
+  getUnits,
+} from "@/lib/data";
 import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
 import {
   buildNavigation,
+  CONCIERGE_FINGERPRINT_HREF,
   CONCIERGE_SHIFT_HREF,
   navAudience,
   PARKING_OCCUPANCY_HREF,
@@ -40,7 +48,7 @@ const SIDEBAR_ID = "navegacion-lateral";
  * * Pantallas enfocadas, sin menú, campana ni botón de la cuenta: el turno de la caseta. Ahí el botón diría
  * * "Sin identificar" justo mientras se identifica; al empezar el turno vuelve con su nombre y su menú.
  */
-const FOCUS_PATHS = [CONCIERGE_SHIFT_HREF];
+const FOCUS_PATHS = [CONCIERGE_SHIFT_HREF, CONCIERGE_FINGERPRINT_HREF];
 
 /**
  * * Sin menú en las pantallas enfocadas. Lee la URL: va en su propio Suspense (ver Navigation), con el menú de
@@ -200,9 +208,17 @@ async function Bell() {
 
 /** Quién está de turno, para el botón de la cuenta de la caseta (solo con el conserje de turno encendido). */
 async function boothShift(role: string, term: BoothTerm): Promise<BoothShift | undefined> {
-  if (role !== "concierge" || !(await getEnabledFeatures()).conciergeShift) return undefined;
+  if (role !== "concierge") return undefined;
+  const features = await getEnabledFeatures();
+  if (!features.conciergeShift) return undefined;
   const shift = await getConciergeShift();
+  // * Con la huella encendida, a quien está de turno y aún no la registra se le ofrece en el menú.
+  const withoutFingerprint =
+    shift && features.conciergeFingerprint
+      ? !(await getConciergeRoster()).find((item) => item.id === shift.conciergeId)?.hasPasskey
+      : false;
   return {
+    fingerprintHref: withoutFingerprint ? CONCIERGE_FINGERPRINT_HREF : undefined,
     name: shift?.name ?? null,
     endsAt: shift?.endsAt,
     endsLabel: shift ? localTime(new Date(shift.endsAt), site.timeZone) : undefined,

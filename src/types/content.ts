@@ -738,6 +738,8 @@ export type Concierge = {
   /** ISO UTC, mientras su PIN está bloqueado por intentos fallidos. */
   lockedUntil: string | null;
   createdAt: string;
+  /** Registró su huella (una passkey en su celular). */
+  hasPasskey: boolean;
 };
 
 /** Lo que se pide al cargar o editar un conserje (ya validado y normalizado). */
@@ -750,6 +752,8 @@ export type ConciergeRosterEntry = {
   pending: boolean;
   hasPin: boolean;
   lockedUntil: string | null;
+  /** Registró su huella: puede identificarse con su celular en vez del PIN. */
+  hasPasskey: boolean;
 };
 
 /** Turno abierto en este equipo de la caseta. */
@@ -761,6 +765,42 @@ export type ConciergeShift = {
   /** ISO UTC: el próximo cambio de turno. */
   endsAt: string;
 };
+
+/**
+ * Para qué es el QR de la huella: registrarla (después del PIN) o identificarse con ella al empezar el turno.
+ */
+export type ConciergePasskeyPurpose = "register" | "verify";
+
+/** La huella de un conserje: solo su llave pública (la huella nunca sale de su celular). */
+export type ConciergePasskeyCredential = {
+  /** Id de la credencial, en base64url. */
+  id: string;
+  /** Llave pública COSE, en base64url. */
+  publicKey: string;
+  signCount: number;
+  transports: string[];
+};
+
+/**
+ * Lo que necesita el celular del conserje para poner su huella (lo lee el servidor, sin sesión). `status`: si el QR
+ * sigue sirviendo.
+ */
+export type ConciergePasskeyRequest = {
+  id: string;
+  purpose: ConciergePasskeyPurpose;
+  /** Desafío en base64url. */
+  challenge: string;
+  conciergeId: string;
+  firstName: string;
+  name: string;
+  status: "pending" | "expired" | "done";
+  credential: ConciergePasskeyCredential | null;
+};
+
+/** Lo que ve la caseta mientras espera la huella. Con `done` y `verify`, el turno ya está abierto. */
+export type ConciergePasskeyRequestStatus =
+  | { status: "pending" | "expired" }
+  | { status: "done"; purpose: ConciergePasskeyPurpose; shiftId: string | null; conciergeId: string; name: string };
 
 /** Largo del PIN y horarios de cambio de turno ("08:00"), en la zona horaria del condominio. */
 export type ConciergeSettings = { pinLength: 4 | 6; shiftTimes: string[] };

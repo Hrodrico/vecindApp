@@ -12,18 +12,26 @@ import {
 } from "@/lib/data";
 import { boothText } from "@/lib/booth-terms";
 import { CONCIERGE_LAST_COOKIE } from "@/lib/concierges";
+import { PASSKEY_POLL_MS } from "@/lib/concierge-passkeys";
+import { demoMode } from "@/lib/demo-mode";
 import { formatMoment } from "@/lib/datetime";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ConciergeForm } from "@/components/concierge/ConciergeForm";
-import { ShiftStartForm, type RosterItem } from "@/components/concierge/ShiftStartForm";
+import { ShiftStartForm, type FingerprintOption, type RosterItem } from "@/components/concierge/ShiftStartForm";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BadgeIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
 import { BoothText } from "../booth-text";
-import { registerReplacementAction, skipShiftAction, startShiftAction } from "./actions";
+import {
+  pollPasskeyAction,
+  registerReplacementAction,
+  skipShiftAction,
+  startPasskeyAction,
+  startShiftAction,
+} from "./actions";
 
 // * Título neutro: la página es estática y el nombre (conserje o guardia) se lee por petición.
 export const metadata: Metadata = {
@@ -94,13 +102,20 @@ async function ShiftContent() {
     name: item.name,
     pending: item.pending,
     hasPin: item.hasPin,
+    hasPasskey: item.hasPasskey,
     lockedLabel: item.lockedUntil
       ? `PIN bloqueado hasta ${formatMoment(new Date(item.lockedUntil), now, site.locale, site.timeZone)}`
       : undefined,
   }));
-  // * "Sigo yo": quien trabajaba aquí y su turno se cerró por la hora (el relevo se atrasa) sigue con su PIN.
+  // * Huella encendida: quien la registró se identifica con el QR y el PIN queda de respaldo.
+  const fingerprint: FingerprintOption | undefined = features.conciergeFingerprint
+    ? { start: startPasskeyAction, poll: pollPasskeyAction, pollMs: PASSKEY_POLL_MS, showLink: demoMode }
+    : undefined;
+  // * "Sigo yo": quien trabajaba aquí y su turno se cerró por la hora (el relevo se atrasa) sigue con su PIN o su huella.
   const lastId = jar.get(CONCIERGE_LAST_COOKIE)?.value;
-  const continueAs = items.find((item) => item.id === lastId && item.hasPin && !item.lockedLabel);
+  const continueAs = items.find(
+    (item) => item.id === lastId && ((item.hasPin && !item.lockedLabel) || (fingerprint && item.hasPasskey)),
+  );
   const others = continueAs ? items.filter((item) => item !== continueAs) : items;
 
   return (
@@ -113,7 +128,9 @@ async function ShiftContent() {
             </h2>
             <p className="mt-1 text-sm text-muted">
               {t(
-                "Tu turno se cerró a la hora del cambio. Escribe tu PIN y sigue; cuando llegue el relevo, toca “Terminar mi turno” en tu menú, arriba.",
+                fingerprint && continueAs.hasPasskey
+                  ? "Tu turno se cerró a la hora del cambio. Pon tu huella (o tu PIN) y sigue; cuando llegue el relevo, toca “Terminar mi turno” en tu menú, arriba."
+                  : "Tu turno se cerró a la hora del cambio. Escribe tu PIN y sigue; cuando llegue el relevo, toca “Terminar mi turno” en tu menú, arriba.",
               )}
             </p>
           </div>
@@ -122,6 +139,7 @@ async function ShiftContent() {
             continueAs={continueAs}
             pinLength={settings.pinLength}
             action={startShiftAction}
+            fingerprint={fingerprint}
           />
         </section>
       )}
@@ -132,7 +150,12 @@ async function ShiftContent() {
           {continueAs ? "¿Llegó el relevo?" : "¿Quién empieza el turno?"}
         </h2>
         {others.length ? (
-          <ShiftStartForm roster={others} pinLength={settings.pinLength} action={startShiftAction} />
+          <ShiftStartForm
+            roster={others}
+            pinLength={settings.pinLength}
+            action={startShiftAction}
+            fingerprint={fingerprint}
+          />
         ) : (
           <EmptyState
             icon={<BadgeIcon />}

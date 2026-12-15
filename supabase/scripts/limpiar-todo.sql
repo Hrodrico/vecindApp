@@ -52,6 +52,7 @@ truncate table
   public.announcements,
   public.announcement_templates,
   public.notifications,
+  public.concierge_passkey_requests,
   public.concierge_shifts,
   public.audit_log,
   -- Tablas base de la comunidad.
@@ -61,6 +62,7 @@ truncate table
   public.frequent_visitor_plates,
   public.frequent_visitors,
   public.concierge_pins,
+  public.concierge_passkeys,
   public.concierges,
   public.blocked_people,
   public.vehicles,

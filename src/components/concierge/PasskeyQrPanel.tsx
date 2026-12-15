@@ -1,0 +1,143 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { buttonClass } from "@/components/ui/button-styles";
+import { QrCode } from "@/components/ui/QrCode";
+import { Spinner } from "@/components/ui/Spinner";
+import type { ConciergePasskeyPurpose } from "@/types/content";
+
+/** El QR listo: su id, el enlace que abre el celular y cuántos segundos dura. */
+export type PasskeyStart =
+  { status: "ready"; id: string; url: string; seconds: number } | { status: "error"; message: string };
+
+/** Mientras el conserje no pone su huella. Cuando la pone, la acción redirige (el turno ya está abierto). */
+export type PasskeyPoll = { status: "pending" | "expired" } | { status: "error"; message: string };
+
+type Props = {
+  conciergeId: string;
+  /** "Juan Pérez": para el nombre accesible del QR. */
+  name: string;
+  purpose: ConciergePasskeyPurpose;
+  start: (conciergeId: string, purpose: ConciergePasskeyPurpose) => Promise<PasskeyStart>;
+  poll: (id: string) => Promise<PasskeyPoll>;
+  /** Cada cuánto pregunta (ms). */
+  pollMs: number;
+  /** Modo demo: el enlace se abre en este equipo (un celular no llega a la app local). */
+  showLink?: boolean;
+};
+
+type State =
+  | { step: "loading" }
+  | { step: "ready"; id: string; url: string; deadline: number }
+  | { step: "expired" }
+  | { step: "error"; message: string };
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/**
+ * La caseta muestra un QR que el conserje escanea con la cámara de su celular: ahí pone su huella o Face ID y esta
+ * pantalla sigue sola (pregunta cada pocos segundos). El QR sirve una vez y vence en 2 minutos; vencido, se pide otro.
+ */
+export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs, showLink = false }: Props) {
+  const [state, setState] = useState<State>({ step: "loading" });
+  const [now, setNow] = useState(() => Date.now());
+  const [, startTransition] = useTransition();
+  const polling = useRef(false);
+
+  const load = useCallback(() => {
+    startTransition(async () => {
+      const result = await start(conciergeId, purpose);
+      setNow(Date.now());
+      setState(
+        result.status === "ready"
+          ? { step: "ready", id: result.id, url: result.url, deadline: Date.now() + result.seconds * 1000 }
+          : { step: "error", message: result.message },
+      );
+    });
+  }, [conciergeId, purpose, start]);
+
+  // * Un QR nuevo al abrir el panel (el panel se monta de nuevo al cambiar de conserje: `key`).
+  useEffect(load, [load]);
+  const again = () => {
+    setState({ step: "loading" });
+    load();
+  };
+
+  const readyId = state.step === "ready" ? state.id : null;
+  const deadline = state.step === "ready" ? state.deadline : 0;
+  useEffect(() => {
+    if (!readyId) return;
+    const tick = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= deadline) setState({ step: "expired" });
+    }, 1000);
+    const check = setInterval(() => {
+      // * Una pregunta a la vez: si la red se demora, no se acumulan.
+      if (polling.current) return;
+      polling.current = true;
+      startTransition(async () => {
+        try {
+          const result = await poll(readyId);
+          if (result.status === "expired") setState({ step: "expired" });
+          else if (result.status === "error") setState({ step: "error", message: result.message });
+        } finally {
+          polling.current = false;
+        }
+      });
+    }, pollMs);
+    return () => {
+      clearInterval(tick);
+      clearInterval(check);
+    };
+  }, [readyId, deadline, poll, pollMs]);
+
+  const action = purpose === "register" ? "registrar tu huella" : "identificarte";
+
+  if (state.step === "loading")
+    return (
+      <div className="flex min-h-64 items-center justify-center gap-2 text-muted" role="status">
+        <Spinner className="h-5 w-5" />
+        Preparando el QR…
+      </div>
+    );
+
+  if (state.step === "expired" || state.step === "error")
+    return (
+      <div className="space-y-3">
+        <Alert severity={state.step === "error" ? "warning" : "info"}>
+          {state.step === "error" ? state.message : "El QR venció. Pide otro y escanéalo de inmediato."}
+        </Alert>
+        <button type="button" onClick={again} className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
+          Generar otro QR
+        </button>
+      </div>
+    );
+
+  const seconds = Math.max(0, Math.ceil((state.deadline - now) / 1000));
+  return (
+    <div className="flex flex-col items-center gap-4 text-center" data-passkey-request={state.id}>
+      <QrCode value={state.url} label={`QR para ${action}: ${name}`} className="max-w-56" />
+      <ol className="max-w-sm space-y-1 text-left text-sm">
+        <li>1. Abre la cámara de tu celular y apunta a este QR.</li>
+        <li>2. Toca el enlace que aparece y pon tu huella o Face ID.</li>
+        <li>3. Esta pantalla sigue sola.</li>
+      </ol>
+      <p className="flex items-center gap-2 text-sm text-muted" role="status">
+        <Spinner className="h-4 w-4" />
+        Esperando tu huella · vence en <span className="font-mono tabular-nums">{clock(seconds)}</span>
+      </p>
+      {showLink && (
+        <a
+          href={state.url}
+          target="_blank"
+          rel="noopener"
+          className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          Abrir el enlace en este equipo (modo demo)
+        </a>
+      )}
+    </div>
+  );
+}

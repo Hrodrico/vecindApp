@@ -184,8 +184,9 @@ export function canUseTotp(role: ResidentRole): boolean {
 }
 
 /**
- * Lo mismo con la passkey: en el equipo de la caseta entraría cualquiera con la huella de un solo conserje.
- * TODO Fase 2 del conserje de turno: la huella de cada conserje en vez del PIN.
+ * Lo mismo con la passkey: en el equipo de la caseta entraría cualquiera con la huella de un solo conserje. La base
+ * tampoco acepta esa sesión (session_verified()). Cada conserje usa su propia huella para identificarse en el turno
+ * (lib/concierge-passkeys.ts), no para entrar a la cuenta.
  */
 export function canUsePasskey(role: ResidentRole): boolean {
   return role !== "concierge";

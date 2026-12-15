@@ -127,6 +127,8 @@ export const PARKING_OCCUPANCY_HREF = "/estacionamientos/ocupacion";
 /** Conserjes de la caseta (gestión) y la pantalla del turno (cuenta de conserjería). */
 export const CONCIERGES_HREF = "/administracion/conserjes";
 export const CONCIERGE_SHIFT_HREF = "/turno";
+/** Registrar la huella del conserje de turno (después de su PIN, o desde el menú de la cuenta). */
+export const CONCIERGE_FINGERPRINT_HREF = "/turno/huella";
 
 /** Un aviso completo y la página para publicar uno. */
 export const announcementHref = (id: string) => `${moduleHrefs.announcements}/${id}`;
