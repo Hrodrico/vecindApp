@@ -83,7 +83,9 @@ export function DateField({
   }
 
   return (
-    <div ref={root} className={className}>
+    // * Nunca más angosto que "15 dic 2026": en una columna que se ajusta al contenido, el texto que se corta con "…"
+    // * dejaba el campo solo con el ícono.
+    <div ref={root} className={`min-w-38 ${className ?? ""}`}>
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>

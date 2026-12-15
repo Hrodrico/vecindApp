@@ -1,3 +1,4 @@
+import type { ResidentRole } from "@/types/content";
 import type { ModuleKey, SiteConfig } from "@/types/site";
 
 /** Ícono de cada destino; el componente de navegación lo traduce a un SVG. */
@@ -56,18 +57,34 @@ const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
   logbook: "Libro",
 };
 
-// * Orden del menú: lo más usado primero (visitas, encomiendas, el libro de la caseta, estacionamientos, muro…).
-const moduleOrder: ModuleKey[] = [
-  "visitors",
-  "parcels",
-  "logbook",
-  "parking",
-  "wall",
-  "announcements",
-  "maintenance",
-  "pets",
-  "community",
-];
+/**
+ * * Orden del menú de cada perfil: lo que más usa primero. Visitas y Estacionamientos van juntos (una visita
+ * * estaciona) y el final es siempre Muro, Solicitudes y Comunidad. En el celular, los 4 primeros van en la barra.
+ */
+const moduleOrders = {
+  resident: ["parking", "visitors", "parcels", "announcements", "logbook", "pets", "wall", "maintenance", "community"],
+  concierge: ["visitors", "parking", "parcels", "logbook", "announcements", "pets", "wall", "maintenance", "community"],
+  management: [
+    "announcements",
+    "parcels",
+    "visitors",
+    "parking",
+    "logbook",
+    "pets",
+    "wall",
+    "maintenance",
+    "community",
+  ],
+} satisfies Record<string, ModuleKey[]>;
+
+export type NavAudience = keyof typeof moduleOrders;
+
+/** A qué orden del menú corresponde cada perfil: vecinos (también comité y eventos), la caseta o la gestión. */
+export function navAudience(role: ResidentRole): NavAudience {
+  if (role === "concierge") return "concierge";
+  if (role === "admin" || role === "superadmin") return "management";
+  return "resident";
+}
 
 export const ADMIN_HREF = "/administracion";
 
@@ -138,10 +155,12 @@ export function buildNavigation(
      * la ocupación de estacionamientos porque no reserva).
      */
     hrefs?: Partial<Record<ModuleKey, string>>;
+    /** Orden del menú según el perfil (sin él, el de los vecinos). */
+    audience?: NavAudience;
   } = {},
 ): NavItem[] {
   const items: NavItem[] = [{ href: "/", label: "Inicio", icon: "home" }];
-  for (const key of moduleOrder) {
+  for (const key of moduleOrders[options.audience ?? "resident"]) {
     if (config.modules[key]) {
       items.push({
         href: options.hrefs?.[key] ?? moduleHrefs[key],

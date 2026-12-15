@@ -89,8 +89,12 @@ test.describe("muro", () => {
       await tile.getByRole("button", { name: "Me gusta (0)" }).click();
       await expect(tile.getByRole("button", { name: "Me gusta (1)" })).toHaveAttribute("aria-pressed", "true");
       await expect(page).toHaveURL(/\/muro$/);
-      await page.goto(postUrl);
       const seen = page.getByRole("article", { name: title });
+      // * El número cambia al tocar, antes de que el servidor lo guarde: se abre la publicación hasta verlo guardado.
+      await expect(async () => {
+        await page.goto(postUrl);
+        await expect(seen.getByRole("button", { name: "Me gusta (1)" })).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 15000 });
       // * Un vecino no tiene acciones sobre una publicación ajena: no ve el menú ⋮.
       await expect(seen.getByRole("button", { name: /^Opciones de la publicación/ })).toHaveCount(0);
 
