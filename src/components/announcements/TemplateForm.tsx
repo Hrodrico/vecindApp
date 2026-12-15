@@ -105,9 +105,14 @@ export function TemplateForm({ action, id, initial, canPush, submitLabel }: Prop
         <RichTextEditor
           id={fieldId("body")}
           name="body"
-          label="Detalle (opcional)"
+          label={
+            <>
+              Detalle <span className="font-normal text-muted">(opcional)</span>
+            </>
+          }
           rows={3}
           maxLength={MAX_ANNOUNCEMENT_BODY}
+          emojis={false}
           value={values.body}
           invalid={Boolean(errors.body)}
           onChange={(value) => change("body", value)}

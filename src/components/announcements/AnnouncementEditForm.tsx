@@ -65,6 +65,7 @@ export function AnnouncementEditForm({ id, kind, initial, today, action, cancelH
           name="body"
           rows={6}
           maxLength={MAX_ANNOUNCEMENT_BODY}
+          emojis={false}
           value={values.body}
           onChange={(value) => change("body", value)}
           invalid={Boolean(errors.body)}

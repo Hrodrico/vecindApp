@@ -325,6 +325,7 @@ export function AnnouncementComposer({
           name="body"
           rows={3}
           maxLength={MAX_ANNOUNCEMENT_BODY}
+          emojis={false}
           value={values.body}
           onChange={(value) => change("body", value)}
           invalid={Boolean(errors.body)}
