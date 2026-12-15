@@ -36,6 +36,9 @@ test.describe("muro", () => {
         const start = area.value.indexOf("adornos");
         area.setSelectionRange(start, start + "adornos".length);
       });
+      // * En el celular, los botones de formato están tras los tres puntos.
+      const more = page.getByRole("button", { name: "Formato" });
+      if (await more.isVisible()) await more.click();
       await page.getByRole("button", { name: "Negrita" }).click();
       await expect(body).toHaveValue("La conserjería ya está con *adornos*.");
       // * Un PNG real: el navegador lo comprime (WebP) antes de subirlo y el servidor lo valida.

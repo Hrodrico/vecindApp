@@ -489,3 +489,28 @@ export const BookIcon = (props: IconProps) => (
     <path d="M6 8h2" />
   </svg>
 );
+
+export const ListIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+  </svg>
+);
+
+export const ListOrderedIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+  </svg>
+);
+
+export const QuoteIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M17 6H3M21 12H8M21 18H8M3 12v6" />
+  </svg>
+);
+
+export const SmileIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+  </svg>
+);
