@@ -22,7 +22,10 @@ function setup() {
     <LogbookComposer
       addAction={addAction}
       uploadAction={uploadAction}
-      phrases={["Ronda perimetral sin novedades"]}
+      phrases={[
+        { text: "Ronda perimetral sin novedades", notes: "" },
+        { text: "Portón revisado", notes: "Cerrado con candado." },
+      ]}
       units={[{ value: "casa-14", label: "Casa 14" }]}
       rules={rules}
       timeZone="America/Santiago"
@@ -46,6 +49,17 @@ describe("LogbookComposer", () => {
       0,
     ]);
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Actividad" })).toHaveValue(""));
+  });
+
+  it("una frase con detalle llena también el detalle; una sin detalle no borra lo escrito", async () => {
+    setup();
+    const notes = screen.getByRole("textbox", { name: /^Detalle/ });
+    await userEvent.type(notes, "Lo escribí yo");
+    await userEvent.click(screen.getByRole("button", { name: "Ronda perimetral sin novedades" }));
+    expect(notes).toHaveValue("Lo escribí yo");
+    await userEvent.click(screen.getByRole("button", { name: "Portón revisado" }));
+    expect(screen.getByRole("textbox", { name: "Actividad" })).toHaveValue("Portón revisado");
+    expect(notes).toHaveValue("Cerrado con candado.");
   });
 
   it("un reclamo pide la vivienda (opcional) y no ofrece las frases", async () => {

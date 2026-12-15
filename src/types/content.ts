@@ -917,7 +917,8 @@ export type LogbookEntry = LogbookInput & {
 };
 
 /** Frase rápida: lo que se anota en cada turno (ej: "Ronda perimetral sin novedades"). */
-export type LogbookPhrase = { id: string; text: string };
+/** Frase rápida del libro: la actividad y, si la tiene, el detalle que llena al tocarla. */
+export type LogbookPhrase = { id: string; text: string; notes: string };
 
 /** `pending`: por entregar; `closed`: cerrada sin entregar, con su motivo. */
 export type ParcelStatus = "pending" | "delivered" | "closed";

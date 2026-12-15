@@ -927,5 +927,5 @@ export const answerLogbookComplaint: DataStore["answerLogbookComplaint"] = (id, 
   store.answerLogbookComplaint(id, answer, responder);
 export const getLogbookPhoto: DataStore["getLogbookPhoto"] = (photoId, thumb) => store.getLogbookPhoto(photoId, thumb);
 export const getLogbookPhrases: DataStore["getLogbookPhrases"] = () => store.getLogbookPhrases();
-export const saveLogbookPhrase: DataStore["saveLogbookPhrase"] = (text, id) => store.saveLogbookPhrase(text, id);
+export const saveLogbookPhrase: DataStore["saveLogbookPhrase"] = (phrase, id) => store.saveLogbookPhrase(phrase, id);
 export const deleteLogbookPhrase: DataStore["deleteLogbookPhrase"] = (id) => store.deleteLogbookPhrase(id);

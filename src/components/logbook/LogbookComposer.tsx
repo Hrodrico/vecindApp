@@ -29,7 +29,7 @@ type Props = {
   addAction: (fields: LogbookFields, photoCount: number) => Promise<LogbookFormState & { id?: string }>;
   /** Recibe `id`, `sortOrder`, `photo` y `thumb`. */
   uploadAction: (formData: FormData) => Promise<ActionResult>;
-  phrases: string[];
+  phrases: { text: string; notes: string }[];
   units: { value: string; label: string }[];
   rules: LogbookRules;
   timeZone: string;
@@ -141,14 +141,18 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
           <div className="flex flex-wrap gap-2">
             {phrases.map((phrase) => (
               <button
-                key={phrase}
+                key={phrase.text}
                 type="button"
                 disabled={working}
-                aria-pressed={values.activity === phrase}
-                onClick={() => change("activity", phrase)}
+                aria-pressed={values.activity === phrase.text}
+                onClick={() => {
+                  // * Una frase sin detalle no borra lo que ya se escribió en él.
+                  setValues({ ...values, activity: phrase.text, notes: phrase.notes || values.notes });
+                  setErrors({ ...errors, activity: undefined, notes: undefined });
+                }}
                 className={buttonClass("secondary", "sm")}
               >
-                {phrase}
+                {phrase.text}
               </button>
             ))}
           </div>

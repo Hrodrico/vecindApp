@@ -76,7 +76,9 @@ export function buildSeedSql(sites: Record<string, Site>): string {
         `  (${quote(item.kind)}, ${quote(item.activity)}, ${quote(item.notes ?? "")}, ${sqlOrNull(item.unitId)}, ` +
         `${item.hoursAgo}, ${sqlOrNull(item.response)}, ${item.closed ?? false})`,
     );
-    const phrases = (demo.logbookPhrases ?? []).map((text) => `  (${c}, ${quote(text)})`);
+    const phrases = (demo.logbookPhrases ?? []).map(
+      ({ text, notes = "" }) => `  (${c}, ${quote(text)}, ${quote(notes)})`,
+    );
     const announcementUnits = (demo.announcements ?? []).flatMap((item) =>
       (item.unitIds ?? []).map((unitId) => `  (${quote(item.title)}, ${quote(unitId)})`),
     );
@@ -211,7 +213,7 @@ export function buildSeedSql(sites: Record<string, Site>): string {
           ]
         : []),
       ...(phrases.length
-        ? ["insert into public.logbook_phrases (community_id, text) values", `${phrases.join(",\n")};`, ""]
+        ? ["insert into public.logbook_phrases (community_id, text, notes) values", `${phrases.join(",\n")};`, ""]
         : []),
       "insert into public.parking_spots (community_id, id, label, accessible, sort_order) values",
       `${spots.join(",\n")};`,

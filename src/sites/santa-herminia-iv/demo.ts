@@ -404,8 +404,11 @@ export const logbook: Site["demo"]["logbook"] = [
 
 /** Frases rápidas ficticias del libro de novedades. */
 export const logbookPhrases: Site["demo"]["logbookPhrases"] = [
-  "Recibo el turno sin novedades",
-  "Entrego el turno sin novedades",
-  "Monitoreo de CCTV sin observaciones",
-  "Ronda perimetral sin novedades",
+  { text: "Recibo el turno sin novedades" },
+  { text: "Entrego el turno sin novedades" },
+  { text: "Monitoreo de CCTV sin observaciones" },
+  {
+    text: "Ronda perimetral sin novedades",
+    notes: "Portones cerrados, sala de basura y estacionamientos revisados.",
+  },
 ];

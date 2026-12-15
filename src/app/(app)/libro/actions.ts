@@ -170,9 +170,9 @@ export async function saveLogbookPhraseAction(_prev: ActionResult, formData: For
   const id = field(formData, "id") || undefined;
   if (!id && (await getLogbookPhrases()).length >= MAX_LOGBOOK_PHRASES)
     return { status: "error", message: `Puedes tener hasta ${MAX_LOGBOOK_PHRASES} frases: borra una que no uses.` };
-  const parsed = parseLogbookPhrase(field(formData, "text"));
+  const parsed = parseLogbookPhrase(field(formData, "text"), field(formData, "notes"));
   if (!parsed.ok) return { status: "error", message: parsed.error };
-  const saved = await saveLogbookPhrase(parsed.text, id);
+  const saved = await saveLogbookPhrase({ text: parsed.text, notes: parsed.notes }, id);
   if (!saved.ok) return { status: "error", message: saved.message };
   changed();
   return { status: "success", message: id ? "Frase guardada." : "Frase agregada." };

@@ -1020,9 +1020,10 @@ describe("libro de novedades (almacenamiento en memoria)", () => {
 
   it("frases rápidas: no se repiten y se borran", async () => {
     const before = (await getLogbookPhrases()).length;
-    expect(await saveLogbookPhrase("Portón revisado")).toEqual({ ok: true });
-    expect((await saveLogbookPhrase("PORTÓN REVISADO")).ok).toBe(false);
+    expect(await saveLogbookPhrase({ text: "Portón revisado", notes: "Con candado" })).toEqual({ ok: true });
+    expect((await saveLogbookPhrase({ text: "PORTÓN REVISADO", notes: "" })).ok).toBe(false);
     const saved = (await getLogbookPhrases()).find((phrase) => phrase.text === "Portón revisado")!;
+    expect(saved.notes).toBe("Con candado");
     expect(await deleteLogbookPhrase(saved.id)).toEqual({ ok: true });
     expect(await getLogbookPhrases()).toHaveLength(before);
   });

@@ -545,7 +545,7 @@ export type DataStore = {
   /** Frases rápidas, en orden alfabético. */
   getLogbookPhrases(): Promise<LogbookPhrase[]>;
   /** Crea una o, con `id`, la corrige. No se repiten en el condominio. */
-  saveLogbookPhrase(text: string, id?: string): Promise<ChangeResult>;
+  saveLogbookPhrase(phrase: { text: string; notes: string }, id?: string): Promise<ChangeResult>;
   deleteLogbookPhrase(id: string): Promise<ChangeResult>;
   /**
    * * Encomiendas. Las escriben solo las funciones de la base, que también avisan a quien corresponde; en el modo

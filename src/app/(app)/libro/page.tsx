@@ -139,7 +139,7 @@ async function LogbookContent({ searchParams }: Pick<PageProps<"/libro">, "searc
           <LogbookComposer
             addAction={addLogbookEntryAction}
             uploadAction={uploadLogbookPhotoAction}
-            phrases={phrases.map((phrase) => phrase.text)}
+            phrases={phrases.map(({ text, notes }) => ({ text, notes }))}
             units={unitOptions}
             rules={site.logbook}
             timeZone={site.timeZone}

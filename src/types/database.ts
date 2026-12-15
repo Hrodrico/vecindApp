@@ -563,14 +563,14 @@ isOneToOne: false
                   ]
                 },"logbook_phrases": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"id": string,"text": string,"updated_at": string,"updated_by": string | null
+                    "community_id": string,"created_at": string,"created_by": string | null,"id": string,"notes": string,"text": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"text": string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"notes"?: string,"text": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"text"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"notes"?: string,"text"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
