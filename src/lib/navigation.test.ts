@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { bottomNavigation, buildNavigation, isActiveHref, splitNavigation, type NavItem } from "./navigation";
+import type { ResidentRole } from "@/types/content";
+import {
+  bottomNavigation,
+  buildNavigation,
+  isActiveHref,
+  navAudience,
+  splitNavigation,
+  type NavItem,
+} from "./navigation";
 
 describe("buildNavigation", () => {
   it("incluye el inicio y los módulos activos con su etiqueta", () => {
@@ -29,16 +37,73 @@ describe("buildNavigation", () => {
     });
     expect(items.map((item) => item.label)).toEqual([
       "Inicio",
+      "Parking visitas",
       "Visitas",
       "Encomiendas",
-      "Libro de novedades",
-      "Parking visitas",
-      "Muro",
       "Avisos",
-      "Mantención",
+      "Libro de novedades",
       "Mascotas",
+      "Muro",
+      "Mantención",
       "Vecinos",
     ]);
+  });
+
+  it("ordena el menú según lo que más usa cada perfil, con Muro, Solicitudes y Comunidad al final", () => {
+    const config = {
+      modules: {
+        parking: true,
+        wall: true,
+        visitors: true,
+        community: true,
+        maintenance: true,
+        pets: true,
+        parcels: true,
+        announcements: true,
+        logbook: true,
+      },
+      labels: {
+        parking: "Estacionamientos",
+        wall: "Muro",
+        visitors: "Visitas",
+        community: "Comunidad",
+        maintenance: "Solicitudes",
+        pets: "Mascotas",
+        parcels: "Encomiendas",
+        announcements: "Avisos",
+        logbook: "Libro",
+      },
+    };
+    const labels = (role: ResidentRole) =>
+      buildNavigation(config, { audience: navAudience(role) }).map((item) => item.label);
+    expect(labels("concierge")).toEqual([
+      "Inicio",
+      "Visitas",
+      "Estacionamientos",
+      "Encomiendas",
+      "Libro",
+      "Avisos",
+      "Mascotas",
+      "Muro",
+      "Solicitudes",
+      "Comunidad",
+    ]);
+    expect(labels("admin")).toEqual([
+      "Inicio",
+      "Avisos",
+      "Encomiendas",
+      "Visitas",
+      "Estacionamientos",
+      "Libro",
+      "Mascotas",
+      "Muro",
+      "Solicitudes",
+      "Comunidad",
+    ]);
+    expect(labels("superadmin")).toEqual(labels("admin"));
+    expect(labels("committee")).toEqual(labels("resident"));
+    expect(labels("events")).toEqual(labels("resident"));
+    expect(labels("resident").slice(1, 3)).toEqual(["Estacionamientos", "Visitas"]);
   });
 
   it("omite los módulos desactivados", () => {

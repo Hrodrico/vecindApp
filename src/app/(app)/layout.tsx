@@ -4,7 +4,13 @@ import { compactName } from "@/lib/site-name";
 import { site } from "@/lib/site";
 import { getBoothTerm, getConciergeShift, getEnabledFeatures, getNotifications, getUnits } from "@/lib/data";
 import { bellLabel, NOTIFICATIONS_HREF, unreadBadge } from "@/lib/app-notifications";
-import { buildNavigation, CONCIERGE_SHIFT_HREF, PARKING_OCCUPANCY_HREF, PROFILE_HREF } from "@/lib/navigation";
+import {
+  buildNavigation,
+  CONCIERGE_SHIFT_HREF,
+  navAudience,
+  PARKING_OCCUPANCY_HREF,
+  PROFILE_HREF,
+} from "@/lib/navigation";
 import { can, isStaff, roles } from "@/lib/roles";
 import { boothText, roleLabel, type BoothTerm } from "@/lib/booth-terms";
 import { demoMode, getNow, getSession, getVisibleModules } from "@/lib/session";
@@ -147,6 +153,7 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
     { ...site, modules },
     {
       admin: can(resident, "admin:open"),
+      audience: navAudience(resident.role),
       // * Quien no reserva (sin vivienda) pero ve las de todos, entra directo a la ocupación.
       hrefs: !unit && can(resident, "parking:view-all") ? { parking: PARKING_OCCUPANCY_HREF } : undefined,
     },
