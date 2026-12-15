@@ -188,6 +188,7 @@ async function Bell() {
   return (
     <NotificationBell
       href={NOTIFICATIONS_HREF}
+      unread={unread.length}
       badge={unreadBadge(unread.length)}
       label={bellLabel(unread.length)}
       items={unread.slice(0, BELL_PREVIEW)}
