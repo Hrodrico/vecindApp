@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { InlineField } from "@/components/ui/FormField";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TagIcon } from "@/components/ui/icons";
@@ -93,7 +94,7 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
               </div>
 
               <div className="flex flex-wrap items-start gap-2">
-                <details className="w-full sm:w-auto">
+                <ClosingDetails className="w-full sm:w-auto" closeOn={state}>
                   <summary aria-label={`Editar el nombre de ${tag.name}`} className={secondaryButton}>
                     Editar
                   </summary>
@@ -117,7 +118,7 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
                       </button>
                     </InlineField>
                   </form>
-                </details>
+                </ClosingDetails>
 
                 <form action={formAction}>
                   <input type="hidden" name="id" value={tag.id} />
@@ -132,7 +133,7 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
                   </button>
                 </form>
 
-                <details className="w-full sm:w-auto">
+                <ClosingDetails className="w-full sm:w-auto" closeOn={state}>
                   <summary aria-label={`Eliminar la etiqueta ${tag.name}`} className={secondaryButton}>
                     Eliminar…
                   </summary>
@@ -154,7 +155,7 @@ export function TagManager({ tags, maxLength, manageAction }: Props) {
                       Eliminar etiqueta
                     </button>
                   </form>
-                </details>
+                </ClosingDetails>
               </div>
             </li>
           ))}

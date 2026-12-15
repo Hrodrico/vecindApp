@@ -2679,18 +2679,18 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
       .from("logbook_phrases")
-      .select("id, text")
+      .select("id, text, notes")
       .eq("community_id", communityId)
       .order("text");
     if (error) fail("leer las frases rápidas", error);
     return data;
   },
 
-  async saveLogbookPhrase(text, id) {
+  async saveLogbookPhrase({ text, notes }, id) {
     const supabase = await createSupabaseClient();
     const { data, error } = id
-      ? await supabase.from("logbook_phrases").update({ text }).eq("id", id).select("id")
-      : await supabase.from("logbook_phrases").insert({ text, community_id: communityId }).select("id");
+      ? await supabase.from("logbook_phrases").update({ text, notes }).eq("id", id).select("id")
+      : await supabase.from("logbook_phrases").insert({ text, notes, community_id: communityId }).select("id");
     if (error?.code === "23505") return { ok: false, message: duplicateMessages.logbookPhrase };
     if (error) fail("guardar la frase rápida", error);
     return data.length ? { ok: true } : { ok: false, message: "La frase rápida ya no existe." };

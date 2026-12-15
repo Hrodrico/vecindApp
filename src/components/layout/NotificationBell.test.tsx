@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { NotificationItem } from "@/components/notifications/NotificationList";
 import { NotificationBell } from "./NotificationBell";
@@ -17,6 +17,7 @@ function renderBell(props: Partial<Parameters<typeof NotificationBell>[0]> = {})
   return render(
     <NotificationBell
       href="/notificaciones"
+      unread={1}
       badge="1"
       label="Notificaciones, 1 sin leer"
       items={[item]}
@@ -41,8 +42,33 @@ describe("NotificationBell", () => {
   });
 
   it("sin no leídas dice que está al día y no ofrece marcarlas", () => {
-    renderBell({ badge: null, label: "Notificaciones", items: [] });
+    const { container } = renderBell({ unread: 0, badge: null, label: "Notificaciones", items: [] });
     expect(screen.getByText(/Estás al día/)).toBeInTheDocument();
+    expect(container.querySelector("summary svg")).toHaveAttribute("fill", "none");
     expect(screen.queryByRole("button", { name: "Marcar todas como leídas" })).not.toBeInTheDocument();
+  });
+
+  it("se rellena con no leídas y se balancea solo cuando llega una nueva", () => {
+    sessionStorage.clear();
+    const { container, rerender } = renderBell();
+    const bell = () => container.querySelector("summary svg")!;
+    expect(bell()).toHaveAttribute("fill", "currentColor");
+    expect(bell()).toHaveAttribute("data-ringing", "true");
+    // * jsdom no tiene AnimationEvent: React escucha el nombre con prefijo.
+    act(() => void bell().dispatchEvent(new Event("webkitAnimationEnd", { bubbles: true })));
+    expect(bell()).not.toHaveAttribute("data-ringing");
+
+    // * La misma cantidad (otra página) no la vuelve a mover; una más, sí.
+    const props = {
+      href: "/notificaciones",
+      label: "Notificaciones",
+      items: [item],
+      openAction: vi.fn(),
+      markAllAction: vi.fn(async () => ({ status: "success" as const, message: "" })),
+    };
+    rerender(<NotificationBell {...props} unread={1} badge="1" />);
+    expect(bell()).not.toHaveAttribute("data-ringing");
+    rerender(<NotificationBell {...props} unread={2} badge="2" />);
+    expect(bell()).toHaveAttribute("data-ringing", "true");
   });
 });

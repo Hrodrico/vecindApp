@@ -1,16 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ResultAction } from "@/components/ui/action-result";
 import { BellIcon } from "@/components/ui/icons";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { MarkAllReadButton } from "@/components/notifications/MarkAllReadButton";
 import { NotificationList, type NotificationItem } from "@/components/notifications/NotificationList";
+import styles from "./NotificationBell.module.css";
+
+/** Cuántas no leídas había la última vez, para balancear la campana solo cuando llega una nueva. */
+const SEEN_KEY = "bell_unread";
 
 type Props = {
   /** Página con todas las notificaciones. */
   href: string;
+  /** Cuántas faltan por leer: con alguna, la campana se rellena y, si subió, se balancea una vez. */
+  unread: number;
   /** Globo con las no leídas ("9+" desde 10); null si no hay. */
   badge: string | null;
   /** Nombre accesible, ej: "Notificaciones, 3 sin leer". */
@@ -27,9 +33,25 @@ type Props = {
  * leídas más recientes, "Marcar todas como leídas" y "Ver todas". Es un `<details>`, como el menú de la cuenta:
  * se abre también sin JavaScript.
  */
-export function NotificationBell({ href, badge, label, items, openAction, markAllAction }: Props) {
+export function NotificationBell({ href, unread, badge, label, items, openAction, markAllAction }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
+  const icon = useRef<SVGSVGElement>(null);
+  /**
+   * * Se balancea si hay más no leídas que la última vez (también tras recargar: se recuerda en la pestaña), no en
+   * * cada página: llama la atención solo cuando hay algo nuevo.
+   */
+  useEffect(() => {
+    let seen = 0;
+    try {
+      seen = Number(sessionStorage.getItem(SEEN_KEY) ?? 0);
+      sessionStorage.setItem(SEEN_KEY, String(unread));
+    } catch {
+      // * Sin sessionStorage (modo privado estricto), se compara solo con 0.
+    }
+    // * Se marca en el DOM y no en el estado: es solo la animación y no cambia nada más de la campana.
+    if (unread > seen) icon.current?.setAttribute("data-ringing", "true");
+  }, [unread]);
   // * Se cierra con Esc o al tocar fuera, como los demás menús.
   useDismiss(open, details, (byKey) => {
     details.current?.removeAttribute("open");
@@ -43,7 +65,12 @@ export function NotificationBell({ href, badge, label, items, openAction, markAl
         aria-label={label}
         className="relative flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-foreground transition hover:bg-surface [&::-webkit-details-marker]:hidden"
       >
-        <BellIcon className="h-5 w-5" />
+        <BellIcon
+          ref={icon}
+          className={`h-5 w-5 ${styles.bell} ${unread > 0 ? "text-primary" : ""}`}
+          fill={unread > 0 ? "currentColor" : "none"}
+          onAnimationEnd={(event) => event.currentTarget.removeAttribute("data-ringing")}
+        />
         {badge && (
           <span
             aria-hidden

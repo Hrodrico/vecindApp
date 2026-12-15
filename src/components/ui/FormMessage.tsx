@@ -1,6 +1,6 @@
 "use client";
 
-import { useCloseOnSuccess } from "@/components/ui/AddDisclosure";
+import { useCloseOnSuccess } from "@/components/ui/CloseOnSuccess";
 import { useNotifyResult } from "@/components/ui/useNotifyResult";
 import { WarningCircleFillIcon } from "./icons";
 
@@ -21,7 +21,7 @@ type Props = {
  *   quede fuera de pantalla;
  * - el error queda junto al formulario, como alerta y en rojo (token danger), donde se entiende qué corregir;
  * - el progreso (ej: "Subiendo foto 1 de 2…") también queda aquí, como estado;
- * - dentro de un `AddDisclosure`, el éxito lo cierra.
+ * - dentro de un `AddDisclosure` o de un panel del menú ⋮, el éxito lo cierra.
  * El contenedor `aria-live` siempre está, así el lector de pantalla no se pierde el primer mensaje.
  */
 export function FormMessage({ state, variant = "inline", small = false, reserveSpace = false }: Props) {

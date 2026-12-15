@@ -104,7 +104,13 @@ describe("parseLogbookAnswer y parseLogbookPhrase", () => {
   });
 
   it("una frase no queda vacía", () => {
-    expect(parseLogbookPhrase(" Ronda sin novedades ")).toEqual({ ok: true, text: "Ronda sin novedades" });
+    expect(parseLogbookPhrase(" Ronda sin novedades ")).toEqual({ ok: true, text: "Ronda sin novedades", notes: "" });
+    expect(parseLogbookPhrase("Ronda", " Portones cerrados ")).toEqual({
+      ok: true,
+      text: "Ronda",
+      notes: "Portones cerrados",
+    });
+    expect(parseLogbookPhrase("Ronda", "x".repeat(2001)).ok).toBe(false);
     expect(parseLogbookPhrase("").ok).toBe(false);
   });
 });

@@ -80,7 +80,8 @@ export type Site = {
     announcementTemplates?: AnnouncementTemplateInput[];
     logbook?: DemoLogbookEntry[];
     /** Frases rápidas ficticias del libro. */
-    logbookPhrases?: string[];
+    /** Frases rápidas del libro, con un detalle opcional. */
+    logbookPhrases?: { text: string; notes?: string }[];
     /** Anuncio de una encomienda que alguien espera, en `daysAhead` días más. */
     expectedParcels?: (Omit<ExpectedParcelInput, "expectedOn" | "courierOther"> & {
       personEmail: string;

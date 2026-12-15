@@ -1,0 +1,34 @@
+/* * Vaivén de la campana cuando llega una notificación nueva: una vez, colgando desde arriba, como una campana real. */
+.bell[data-ringing] {
+  transform-origin: 50% 8%;
+  animation: ring 0.9s ease-in-out;
+}
+
+@keyframes ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+/* * Con "reducir movimiento", solo el relleno: sin vaivén. */
+@media (prefers-reduced-motion: reduce) {
+  .bell[data-ringing] {
+    animation: none;
+  }
+}

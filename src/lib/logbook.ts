@@ -136,9 +136,16 @@ export function parseLogbookAnswer(
   return { ok: true, response: text };
 }
 
-export function parseLogbookPhrase(text: string): { ok: true; text: string } | { ok: false; error: string } {
+export function parseLogbookPhrase(
+  text: string,
+  notes = "",
+): { ok: true; text: string; notes: string } | { ok: false; error: string } {
   const parsed = requiredText("frase", MAX_LOGBOOK_ACTIVITY).safeParse(text);
-  return parsed.success ? { ok: true, text: parsed.data } : { ok: false, error: parsed.error.issues[0].message };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const detail = notes.trim();
+  if (detail.length > MAX_LOGBOOK_NOTES)
+    return { ok: false, error: `El detalle puede tener hasta ${MAX_LOGBOOK_NOTES} caracteres.` };
+  return { ok: true, text: parsed.data, notes: detail };
 }
 
 /** Inicio del turno en que cae `at`: el último cambio de turno hasta ese momento. */

@@ -289,11 +289,11 @@ left join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.
 cross join lateral (select id, role from public.people where community_id = 'santa-herminia-iv' and role = 'concierge' order by email limit 1) a
 cross join lateral (select id, role from public.people where community_id = 'santa-herminia-iv' and role = 'admin' order by email limit 1) r;
 
-insert into public.logbook_phrases (community_id, text) values
-  ('santa-herminia-iv', 'Recibo el turno sin novedades'),
-  ('santa-herminia-iv', 'Entrego el turno sin novedades'),
-  ('santa-herminia-iv', 'Monitoreo de CCTV sin observaciones'),
-  ('santa-herminia-iv', 'Ronda perimetral sin novedades');
+insert into public.logbook_phrases (community_id, text, notes) values
+  ('santa-herminia-iv', 'Recibo el turno sin novedades', ''),
+  ('santa-herminia-iv', 'Entrego el turno sin novedades', ''),
+  ('santa-herminia-iv', 'Monitoreo de CCTV sin observaciones', ''),
+  ('santa-herminia-iv', 'Ronda perimetral sin novedades', 'Portones cerrados, sala de basura y estacionamientos revisados.');
 
 insert into public.parking_spots (community_id, id, label, accessible, sort_order) values
   ('santa-herminia-iv', '1', 'Estacionamiento 1', true, 0),

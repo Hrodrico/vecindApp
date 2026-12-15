@@ -86,9 +86,21 @@ test.describe("muro", () => {
       await expect(page.getByText("Nueva publicación")).toHaveCount(0);
       // * El me gusta se da desde la tarjeta sin abrir la publicación.
       const tile = page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem").filter({ hasText: title });
+      /**
+       * ! El test del paginador publica en paralelo en la misma memoria y puede dejar esta publicación en la página
+       * ! siguiente: se busca página por página.
+       */
+      const next = page.getByRole("navigation", { name: "Páginas" }).getByRole("link", { name: "Página siguiente" });
+      await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem").first()).toBeVisible();
+      for (let pageNumber = 2; !(await tile.isVisible()) && (await next.isVisible()); pageNumber++) {
+        await next.click();
+        await expect(page).toHaveURL(new RegExp(`pagina=${pageNumber}`));
+        await expect(page.getByRole("status").filter({ hasText: "Cargando publicaciones…" })).toHaveCount(0);
+      }
       await tile.getByRole("button", { name: "Me gusta (0)" }).click();
       await expect(tile.getByRole("button", { name: "Me gusta (1)" })).toHaveAttribute("aria-pressed", "true");
-      await expect(page).toHaveURL(/\/muro$/);
+      // * El me gusta no abre la publicación: sigue en el muro (en la página donde estaba).
+      await expect(page).toHaveURL(/\/muro(\?pagina=\d+)?$/);
       const seen = page.getByRole("article", { name: title });
       // * El número cambia al tocar, antes de que el servidor lo guarde: se abre la publicación hasta verlo guardado.
       await expect(async () => {
@@ -148,9 +160,11 @@ test.describe("muro", () => {
       await order.getByRole("button", { name: "Subir la foto de la posición 2" }).click();
       await order.getByRole("button", { name: "Guardar orden" }).click();
       await expect(notification(page, "Orden guardado.")).toBeVisible();
+      // * La portada puede mostrarse con la foto o con su miniatura: se compara la foto, sin "/miniatura".
+      const secondPhoto = (secondSrc ?? "").replace(/\/miniatura$/, "");
       await expect(moderated.getByRole("img", { name: `Foto 1 de 2: ${title}` }).first()).toHaveAttribute(
         "src",
-        secondSrc ?? "",
+        new RegExp(`^${secondPhoto}(/miniatura)?$`),
       );
     },
   );

@@ -54,11 +54,15 @@ const classNames: Partial<ClassNames> = {
   month_grid: "col-span-3 border-collapse",
   weekday: "h-8 w-11 text-xs font-semibold text-muted first-letter:uppercase",
   day: "p-0 text-center",
+  /**
+   * * El botón toca 44 px, pero el círculo que se ve mide 40: el borde transparente de 2 px deja aire entre días
+   * * vecinos (el elegido y hoy no se tocan) y el anillo de foco se dibuja dentro de ese borde, sin salirse.
+   */
   day_button:
-    "mx-auto grid h-11 w-11 place-items-center rounded-full text-base transition hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+    "mx-auto grid h-11 w-11 place-items-center rounded-full border-2 border-transparent bg-clip-padding text-base transition hover:bg-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
   selected:
     "[&>button]:bg-primary [&>button]:font-semibold [&>button]:text-primary-foreground [&>button]:hover:bg-primary",
-  today: "[&>button]:font-bold [&>button]:ring-1 [&>button]:ring-primary [&>button]:ring-inset",
+  today: "[&>button]:font-bold [&>button]:inset-ring-1 [&>button]:inset-ring-primary",
   outside: "[&>button]:text-muted [&>button]:opacity-70",
   disabled: "[&>button]:cursor-not-allowed [&>button]:opacity-30 [&>button]:hover:bg-transparent",
   hidden: "invisible",

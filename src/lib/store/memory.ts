@@ -399,7 +399,7 @@ const demoLogbook = (): Store["logbook"] => {
       };
     }),
     photos: new Map(),
-    phrases: (demo.logbookPhrases ?? []).map((text, i) => ({ id: `frase-${i + 1}`, text })),
+    phrases: (demo.logbookPhrases ?? []).map(({ text, notes = "" }, i) => ({ id: `frase-${i + 1}`, text, notes })),
   };
 };
 
@@ -2391,18 +2391,19 @@ export const memoryStore: DataStore = {
     return store.logbook.phrases.toSorted((a, b) => a.text.localeCompare(b.text, config.locale));
   },
 
-  async saveLogbookPhrase(text, id) {
+  async saveLogbookPhrase({ text, notes }, id) {
     const { phrases } = store.logbook;
     const lower = text.toLocaleLowerCase(config.locale);
     if (phrases.some((phrase) => phrase.id !== id && phrase.text.toLocaleLowerCase(config.locale) === lower))
       return { ok: false, message: duplicateMessages.logbookPhrase };
     if (!id) {
-      phrases.push({ id: crypto.randomUUID(), text });
+      phrases.push({ id: crypto.randomUUID(), text, notes });
       return { ok: true };
     }
     const phrase = phrases.find((item) => item.id === id);
     if (!phrase) return { ok: false, message: "La frase rápida ya no existe." };
     phrase.text = text;
+    phrase.notes = notes;
     return { ok: true };
   },
 
