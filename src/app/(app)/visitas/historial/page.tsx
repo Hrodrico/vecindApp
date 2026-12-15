@@ -95,8 +95,24 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
             className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
           />
         </div>
-        <DateField id="history-from" name="desde" label="Desde" defaultValue={from} max={today} today={today} />
-        <DateField id="history-to" name="hasta" label="Hasta" defaultValue={to} max={today} today={today} />
+        <DateField
+          id="history-from"
+          className="sm:w-56"
+          name="desde"
+          label="Desde"
+          defaultValue={from}
+          max={today}
+          today={today}
+        />
+        <DateField
+          id="history-to"
+          className="sm:w-56"
+          name="hasta"
+          label="Hasta"
+          defaultValue={to}
+          max={today}
+          today={today}
+        />
         <button type="submit" className={`${buttonClass("primary")} col-span-2 sm:col-span-1`}>
           Buscar
         </button>
