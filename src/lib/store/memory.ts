@@ -15,6 +15,7 @@ import { permitActive, permitLimit, permitMessages, permitRanges, permitSpots } 
 import { overstaySlots } from "@/lib/visitors";
 import { BLOCKED_MESSAGE, canBeBlocked, isUnitHolder } from "@/lib/residents";
 import type {
+  AnnouncementTemplate,
   AppNotification,
   FrequentVisitor,
   NotificationData,
@@ -174,6 +175,7 @@ type Store = {
     photos: Map<string, StoredPhoto & { announcementId: string }>;
     documents: Map<string, Uint8Array>;
     reads: { announcementId: string; personId: string; readAt: string }[];
+    templates: AnnouncementTemplate[];
   };
 };
 
@@ -357,8 +359,12 @@ const demoAnnouncements = (): Store["announcements"] => {
     photos: new Map(),
     documents: new Map(),
     reads: [],
+    templates: demoTemplates(),
   };
 };
+
+const demoTemplates = (): AnnouncementTemplate[] =>
+  (demo.announcementTemplates ?? []).map((template, i) => ({ ...template, id: `rapido-${i + 1}` }));
 
 /** Encomiendas de demo.ts, con el destinatario buscado por su correo. */
 const demoParcels = (): Store["parcels"] => {
@@ -575,6 +581,7 @@ store.units ??= demoUnits();
 store.pets ??= demoPets();
 store.parcels ??= demoParcels();
 store.announcements ??= demoAnnouncements();
+store.announcements.templates ??= demoTemplates();
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -2197,6 +2204,33 @@ export const memoryStore: DataStore = {
       };
     }
     return counts;
+  },
+
+  async getAnnouncementTemplates() {
+    return store.announcements.templates.toSorted((a, b) => a.title.localeCompare(b.title, config.locale));
+  },
+
+  async saveAnnouncementTemplate(input, id) {
+    const { templates } = store.announcements;
+    const sameTitle = (template: AnnouncementTemplate) =>
+      template.id !== id &&
+      template.title.toLocaleLowerCase(config.locale) === input.title.toLocaleLowerCase(config.locale);
+    if (templates.some(sameTitle)) return { ok: false, message: duplicateMessages.announcementTemplate };
+    if (!id) {
+      templates.push({ ...input, id: crypto.randomUUID() });
+      return { ok: true };
+    }
+    const template = templates.find((t) => t.id === id);
+    if (!template) return { ok: false, message: "El aviso rápido ya no existe." };
+    Object.assign(template, input);
+    return { ok: true };
+  },
+
+  async deleteAnnouncementTemplate(id) {
+    const { templates } = store.announcements;
+    if (!templates.some((t) => t.id === id)) return { ok: false, message: "El aviso rápido ya no existe." };
+    store.announcements.templates = templates.filter((t) => t.id !== id);
+    return { ok: true };
   },
 
   async getAnnouncementReaders(id) {

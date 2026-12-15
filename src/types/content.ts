@@ -862,6 +862,19 @@ export type AnnouncementReadCount = { read: number; total: number };
 /** Quién lo abrió y cuándo (solo el super administrador). */
 export type AnnouncementReader = { name: string; unitLabel: string | null; readAt: string };
 
+/** Aviso rápido: lo que se publica una y otra vez, ya escrito (ej: "Sala de basura cerrada"). */
+export type AnnouncementTemplateInput = {
+  kind: AnnouncementKind;
+  title: string;
+  body: string;
+  /** Días a la vista desde que se publica (0: solo hoy; 1: hasta mañana). */
+  visibleDays: number;
+  /** Parte con "Avisar también al celular" marcado. */
+  push: boolean;
+};
+
+export type AnnouncementTemplate = AnnouncementTemplateInput & { id: string };
+
 /** `pending`: por entregar; `closed`: cerrada sin entregar, con su motivo. */
 export type ParcelStatus = "pending" | "delivered" | "closed";
 /** Por qué se cerró sin entregar (mismos valores que `parcels.close_reason`). */

@@ -58,6 +58,8 @@ import type {
   AnnouncementInput,
   AnnouncementReadCount,
   AnnouncementReader,
+  AnnouncementTemplate,
+  AnnouncementTemplateInput,
   CloudUsage,
   Concierge,
   ConciergeInput,
@@ -125,6 +127,7 @@ export const duplicateMessages = {
   frequentVisitor: "Esa persona ya está en las visitas frecuentes de la vivienda.",
   visitorPass: "Esa persona ya está autorizada para ese día.",
   concierge: "Ya hay un conserje con ese RUT.",
+  announcementTemplate: "Ya hay un aviso rápido con ese título.",
 } as const;
 
 /** Página de la auditoría, del cambio más reciente al más antiguo. */
@@ -508,6 +511,11 @@ export type DataStore = {
   getAnnouncementReadCounts(ids: string[]): Promise<Record<string, AnnouncementReadCount>>;
   /** Quiénes lo leyeron (solo el super administrador). */
   getAnnouncementReaders(id: string): Promise<AnnouncementReader[]>;
+  /** Avisos rápidos, por título (los lee quien publica; RLS). */
+  getAnnouncementTemplates(): Promise<AnnouncementTemplate[]>;
+  /** Crea uno o, con `id`, lo corrige. El título no se repite en el condominio. */
+  saveAnnouncementTemplate(input: AnnouncementTemplateInput, id?: string): Promise<ChangeResult>;
+  deleteAnnouncementTemplate(id: string): Promise<ChangeResult>;
   /**
    * * Encomiendas. Las escriben solo las funciones de la base, que también avisan a quien corresponde; en el modo
    * * demo, cada método repite lo que hacen. Los permisos los revisan las Server Actions y otra vez la base.

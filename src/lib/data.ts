@@ -909,3 +909,8 @@ export const markAnnouncementRead: DataStore["markAnnouncementRead"] = (id, pers
 export const getAnnouncementReadCounts: DataStore["getAnnouncementReadCounts"] = (ids) =>
   store.getAnnouncementReadCounts(ids);
 export const getAnnouncementReaders: DataStore["getAnnouncementReaders"] = (id) => store.getAnnouncementReaders(id);
+export const getAnnouncementTemplates: DataStore["getAnnouncementTemplates"] = () => store.getAnnouncementTemplates();
+export const saveAnnouncementTemplate: DataStore["saveAnnouncementTemplate"] = (input, id) =>
+  store.saveAnnouncementTemplate(input, id);
+export const deleteAnnouncementTemplate: DataStore["deleteAnnouncementTemplate"] = (id) =>
+  store.deleteAnnouncementTemplate(id);

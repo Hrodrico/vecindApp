@@ -69,6 +69,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"announcement_templates": {
+                  Row: {
+                    "body": string,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"push": boolean,"title": string,"updated_at": string,"updated_by": string | null,"visible_days": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"push"?: boolean,"title": string,"updated_at"?: string,"updated_by"?: string | null,"visible_days"?: number
+                  }
+                  Update: {
+                    "body"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"push"?: boolean,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"visible_days"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "announcement_templates_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"announcement_units": {
                   Row: {
                     "announcement_id": string,"unit_id": string
@@ -1253,6 +1273,9 @@ isOneToOne: false
 { Args: { "p_foreign_id": string,"p_id": string,"p_name": string,"p_rut": string }; Returns: undefined
                            },
 "can_edit_directory_basics":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"can_manage_announcement_templates":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "can_manage_concierges":

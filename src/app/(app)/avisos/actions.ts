@@ -8,6 +8,8 @@ import {
   documentName,
   documentSize,
   isPdf,
+  MAX_TEMPLATES,
+  parseAnnouncementTemplate,
   parseAnnouncement,
   parseAnnouncementEdit,
   resolvedLabel,
@@ -16,13 +18,16 @@ import {
   addAnnouncementPhoto,
   createAnnouncement,
   deleteAnnouncement,
+  deleteAnnouncementTemplate,
   getAnnouncement,
   getAnnouncementAuthorId,
+  getAnnouncementTemplates,
   getEnabledFeatures,
   getUnits,
   markAnnouncementRead,
   publishAnnouncement,
   resolveAnnouncement,
+  saveAnnouncementTemplate,
   setAnnouncementDocument,
   updateAnnouncement,
 } from "@/lib/data";
@@ -34,7 +39,7 @@ import { can } from "@/lib/roles";
 import { getSession, getVisibleModules, type Session } from "@/lib/session";
 import type { ActionResult } from "@/components/ui/action-result";
 import type { AnnouncementDraft } from "@/components/announcements/AnnouncementComposer";
-import type { AnnouncementFormState } from "@/components/announcements/types";
+import type { AnnouncementFormState, TemplateFormState } from "@/components/announcements/types";
 import { ANNOUNCEMENTS_HREF, announcementViewer } from "./view";
 
 const off = { status: "error", message: "Avisos está desactivado por la administración." } as const;
@@ -207,4 +212,52 @@ export async function markAnnouncementReadAction(id: string): Promise<void> {
   await markAnnouncementRead(item.id, session.resident.id);
   refreshAnnouncements();
   refresh();
+}
+
+// * ---------- Avisos rápidos ----------
+
+async function templateSession(): Promise<Session | typeof off | typeof forbidden> {
+  const session = await announcementSession();
+  if (!session) return off;
+  return can(session.resident, "announcements:templates") ? session : forbidden;
+}
+
+/** Crea un aviso rápido o, con `id`, lo corrige. */
+export async function saveAnnouncementTemplateAction(
+  _prev: TemplateFormState,
+  formData: FormData,
+): Promise<TemplateFormState> {
+  const session = await templateSession();
+  if ("status" in session) return session;
+  const field = (name: string) => String(formData.get(name) ?? "");
+  const id = field("id") || undefined;
+  if (!id && (await getAnnouncementTemplates()).length >= MAX_TEMPLATES)
+    return { status: "error", message: `Puedes tener hasta ${MAX_TEMPLATES} avisos rápidos: borra uno que no uses.` };
+  const features = await getEnabledFeatures();
+  const parsed = parseAnnouncementTemplate({
+    kind: field("kind"),
+    title: field("title"),
+    body: field("body"),
+    visibleDays: field("visibleDays"),
+    push: features.pushNotices && formData.get("push") === "on",
+  });
+  if (!parsed.ok) return { status: "error", message: review, fieldErrors: parsed.errors };
+  const saved = await saveAnnouncementTemplate(parsed.input, id);
+  if (!saved.ok) return { status: "error", message: saved.message };
+  revalidatePath(ANNOUNCEMENTS_HREF, "layout");
+  refresh();
+  return {
+    status: "success",
+    message: id ? `Aviso rápido "${parsed.input.title}" guardado.` : `Aviso rápido "${parsed.input.title}" agregado.`,
+  };
+}
+
+export async function deleteAnnouncementTemplateAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await templateSession();
+  if ("status" in session) return session;
+  const deleted = await deleteAnnouncementTemplate(String(formData.get("id") ?? ""));
+  if (!deleted.ok) return { status: "error", message: deleted.message };
+  revalidatePath(ANNOUNCEMENTS_HREF, "layout");
+  refresh();
+  return { status: "success", message: "Aviso rápido borrado." };
 }

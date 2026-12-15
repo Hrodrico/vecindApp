@@ -46,6 +46,7 @@ truncate table
   public.announcement_photos,
   public.announcement_units,
   public.announcements,
+  public.announcement_templates,
   public.notifications,
   public.concierge_shifts,
   public.audit_log,

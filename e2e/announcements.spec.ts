@@ -135,12 +135,49 @@ test.describe("avisos", () => {
     await expect(page.getByRole("link", { name: `${title} corregida` })).toHaveCount(0);
   });
 
+  test("la caseta deja escrito un aviso rápido y lo publica con un toque", async ({ page }, testInfo) => {
+    const { tag } = fixtureFor(testInfo.project.name);
+    const title = `Portón abierto ${tag}`;
+    await actAs(page, { role: "concierge" });
+    await page.goto("/avisos");
+    await page.getByRole("link", { name: /avisos rápidos$/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Avisos rápidos" })).toBeVisible();
+    await page.getByRole("heading", { name: "Agregar aviso rápido" }).click();
+    await page.getByRole("textbox", { name: "Título" }).fill(title);
+    await page.getByRole("combobox", { name: "Se ve" }).selectOption({ label: "Hasta mañana" });
+    await page.getByRole("button", { name: "Agregar aviso rápido" }).click();
+    await expect(notification(page, `Aviso rápido "${title}" agregado.`)).toBeVisible();
+    await expect(page.getByRole("article", { name: title }).getByText("Hasta mañana")).toBeVisible();
+
+    await page.getByRole("link", { name: `Volver a ${config.labels.announcements}` }).click();
+    await page.getByRole("link", { name: title }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Publicar un aviso" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue(title);
+    // * Next.js guarda la página que se deja: al volver, parte lleno otra vez, no con lo que se escribió.
+    await page.getByRole("textbox", { name: "Título" }).fill("Escrito a mano");
+    await page.getByRole("link", { name: `Volver a ${config.labels.announcements}` }).click();
+    await page.getByRole("link", { name: title }).click();
+    await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue(title);
+    await page.getByRole("button", { name: "Publicar aviso" }).click();
+    await expect(notification(page, "Aviso publicado.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+
+    // * Borrarlo no toca el aviso ya publicado.
+    await page.goto("/avisos/rapidos");
+    await page.getByRole("button", { name: `Opciones de "${title}"` }).click();
+    await page.getByRole("button", { name: "Borrar", exact: true }).click();
+    await page.getByRole("button", { name: "Sí, borrar" }).click();
+    await expect(notification(page, "Aviso rápido borrado.")).toBeVisible();
+    await expect(page.getByRole("article", { name: title })).toHaveCount(0);
+  });
+
   test("el vecino no publica", async ({ page }) => {
     await actAs(page, { role: "resident" });
     await page.goto("/");
     await goToSection(page, config.labels.announcements);
     await expect(page.getByRole("list", { name: "Avisos" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Publicar un aviso" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Avisos rápidos" })).toHaveCount(0);
     await page.goto("/avisos/nuevo");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Publicar aviso" })).toHaveCount(0);

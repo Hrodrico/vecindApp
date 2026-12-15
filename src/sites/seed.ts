@@ -67,6 +67,10 @@ export function buildSeedSql(sites: Record<string, Site>): string {
         `${item.eventInDays ?? "null::integer"}, ${item.fromTime ? `${quote(item.fromTime)}::time` : "null::time"}, ` +
         `${item.toTime ? `${quote(item.toTime)}::time` : "null::time"}, ${item.visibleDays}, ${item.unitIds === undefined})`,
     );
+    const templates = (demo.announcementTemplates ?? []).map(
+      (item) =>
+        `  (${c}, ${quote(item.kind)}, ${quote(item.title)}, ${quote(item.body)}, ${item.visibleDays}, ${item.push})`,
+    );
     const announcementUnits = (demo.announcements ?? []).flatMap((item) =>
       (item.unitIds ?? []).map((unitId) => `  (${quote(item.title)}, ${quote(unitId)})`),
     );
@@ -173,6 +177,13 @@ export function buildSeedSql(sites: Record<string, Site>): string {
             ") as m (title, unit_code)",
             `join public.announcements a on a.community_id = ${c} and a.title = m.title`,
             `join public.units u on u.community_id = ${c} and u.code = m.unit_code;`,
+            "",
+          ]
+        : []),
+      ...(templates.length
+        ? [
+            "insert into public.announcement_templates (community_id, kind, title, body, visible_days, push) values",
+            `${templates.join(",\n")};`,
             "",
           ]
         : []),

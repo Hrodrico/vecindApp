@@ -2474,6 +2474,46 @@ export const supabaseStore: DataStore = {
     return data.map((row) => ({ name: row.person_name, unitLabel: row.unit_label, readAt: iso(row.read_at) }));
   },
 
+  async getAnnouncementTemplates() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("announcement_templates")
+      .select("id, kind, title, body, visible_days, push")
+      .eq("community_id", communityId);
+    if (error) fail("leer los avisos rápidos", error);
+    return data
+      .map(({ visible_days, kind, ...row }) => ({ ...row, kind: kind as AnnouncementKind, visibleDays: visible_days }))
+      .toSorted((a, b) => a.title.localeCompare(b.title, config.locale));
+  },
+
+  async saveAnnouncementTemplate(input, id) {
+    const supabase = await createSupabaseClient();
+    const row = {
+      kind: input.kind,
+      title: input.title,
+      body: input.body,
+      visible_days: input.visibleDays,
+      push: input.push,
+    };
+    const { data, error } = id
+      ? await supabase.from("announcement_templates").update(row).eq("id", id).select("id")
+      : await supabase
+          .from("announcement_templates")
+          .insert({ ...row, community_id: communityId })
+          .select("id");
+    if (error?.code === "23505") return { ok: false, message: duplicateMessages.announcementTemplate };
+    if (error) fail("guardar el aviso rápido", error);
+    // * Sin filas: ya no existe o RLS no lo deja (el perfil o el módulo cambiaron).
+    return data.length ? { ok: true } : { ok: false, message: "El aviso rápido ya no existe." };
+  },
+
+  async deleteAnnouncementTemplate(id) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("announcement_templates").delete().eq("id", id).select("id");
+    if (error) fail("borrar el aviso rápido", error);
+    return data.length ? { ok: true } : { ok: false, message: "El aviso rápido ya no existe." };
+  },
+
   // * Con RLS, el personal lee todas y cada vecino solo las suyas.
   async getParcels({ viewer, own, status, from, to }) {
     const supabase = await createSupabaseClient();

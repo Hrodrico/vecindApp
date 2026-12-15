@@ -4,6 +4,9 @@ import { featureParents, isOptInToggle } from "@/lib/features";
 import type { FeatureKey } from "@/types/site";
 import {
   createAnnouncement,
+  deleteAnnouncementTemplate,
+  getAnnouncementTemplates,
+  saveAnnouncementTemplate,
   getAnnouncement,
   getAnnouncementReadCounts,
   getAnnouncementReaders,
@@ -942,5 +945,23 @@ describe("avisos (almacenamiento en memoria)", () => {
     await markAnnouncementRead(id, person.id);
     expect(await getAnnouncementReadCounts([id])).toEqual({ [id]: { read: 1, total: 2 } });
     expect(await getAnnouncementReaders(id)).toMatchObject([{ name: person.name, unitLabel: home.label }]);
+  });
+});
+
+describe("avisos rápidos (almacenamiento en memoria)", () => {
+  const template = { kind: "service" as const, title: "Portón abierto", body: "", visibleDays: 0, push: false };
+
+  beforeEach(resetStoreForTests);
+
+  it("agrega, corrige y borra; el título no se repite aunque cambien las mayúsculas", async () => {
+    const before = (await getAnnouncementTemplates()).length;
+    expect(await saveAnnouncementTemplate(template)).toEqual({ ok: true });
+    expect((await saveAnnouncementTemplate({ ...template, title: "PORTÓN ABIERTO" })).ok).toBe(false);
+    const saved = (await getAnnouncementTemplates()).find((item) => item.title === template.title)!;
+    expect(await saveAnnouncementTemplate({ ...template, visibleDays: 1 }, saved.id)).toEqual({ ok: true });
+    expect((await getAnnouncementTemplates()).find((item) => item.id === saved.id)?.visibleDays).toBe(1);
+    expect(await deleteAnnouncementTemplate(saved.id)).toEqual({ ok: true });
+    expect(await getAnnouncementTemplates()).toHaveLength(before);
+    expect((await deleteAnnouncementTemplate(saved.id)).ok).toBe(false);
   });
 });

@@ -6,7 +6,7 @@
 -- * encomiendas y sus anuncios, avisos (con quién los leyó), notificaciones, turnos de conserjería y la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
 -- * estacionamientos, directorio, etiquetas del muro, visitas frecuentes (el libro de conserjería) y los
--- * conserjes de la caseta con su PIN y el censo de mascotas.
+-- * conserjes de la caseta con su PIN, el censo de mascotas y los avisos rápidos.
 -- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall`,
 -- * `maintenance`, `parcels` y `announcements` en el panel de Supabase (Storage → bucket → Empty bucket).
 -- * Uso: tras pruebas con datos de ejemplo, o al partir de cero con los mismos vecinos.

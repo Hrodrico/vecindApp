@@ -86,6 +86,27 @@ describe("AnnouncementComposer", () => {
     expect(props.publishAction).toHaveBeenCalledWith("a1");
   });
 
+  it("un aviso rápido parte con su tipo, su texto y hasta cuándo se ve, sin avisar al celular", async () => {
+    const props = setup({
+      template: { kind: "service", title: "Sala de basura cerrada", body: "Abre mañana.", visibleDays: 1, push: false },
+    });
+    expect(screen.getByRole("radio", { name: "Cortes y seguridad" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Avisar también al celular/ })).not.toBeChecked();
+    await publish();
+    await waitFor(() =>
+      expect(props.startAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "service",
+          title: "Sala de basura cerrada",
+          body: "Abre mañana.",
+          eventOn: "2026-12-14",
+          visibleUntil: "2026-12-15",
+          push: false,
+        }),
+      ),
+    );
+  });
+
   it("otra frase reemplaza el detalle de la anterior, pero nunca uno escrito a mano", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Luz" }));

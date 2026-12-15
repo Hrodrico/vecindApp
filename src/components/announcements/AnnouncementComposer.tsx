@@ -11,11 +11,12 @@ import {
   MAX_ANNOUNCEMENT_BODY,
   MAX_ANNOUNCEMENT_TITLE,
   parseAnnouncement,
+  templateVisibleUntil,
   type AnnouncementErrors,
   type AnnouncementFields,
 } from "@/lib/announcements";
 import { appendPhoto, compressPhoto } from "@/lib/image-compress";
-import type { AnnouncementKind } from "@/types/content";
+import type { AnnouncementKind, AnnouncementTemplateInput } from "@/types/content";
 import type { AnnouncementRules } from "@/types/site";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
@@ -46,6 +47,8 @@ export type AnnouncementDraft = AnnouncementFields & {
 type Props = {
   units: Option[];
   phrases: Record<AnnouncementKind, AnnouncementPhrase[]>;
+  /** Aviso rápido elegido: el formulario parte con su tipo, su texto y hasta cuándo se ve. */
+  template?: AnnouncementTemplateInput;
   rules: AnnouncementRules;
   /** Día actual en el condominio. */
   today: string;
@@ -73,6 +76,20 @@ const noServerResult = { status: "idle" } as const;
 /** Trabajos y cortes casi siempre son de hoy; lo demás, sin fecha. */
 const suggestedDay = (kind: AnnouncementKind, today: string) => (kind === "works" || kind === "service" ? today : "");
 
+function initialFields(template: AnnouncementTemplateInput | undefined, today: string): AnnouncementFields {
+  const eventOn = suggestedDay(template?.kind ?? "works", today);
+  return {
+    title: template?.title ?? "",
+    body: template?.body ?? "",
+    eventOn,
+    fromTime: "",
+    toTime: "",
+    visibleUntil: template
+      ? templateVisibleUntil(template.visibleDays, today, eventOn || undefined)
+      : defaultVisibleUntil("works", today),
+  };
+}
+
 /**
  * Publicar un aviso, pensado para la caseta: elegir qué es, tocar una frase lista, sacar una foto y publicar. Lo que
  * casi nunca cambia (a quién y hasta cuándo) va plegado y con su valor a la vista. Requiere JavaScript.
@@ -80,6 +97,7 @@ const suggestedDay = (kind: AnnouncementKind, today: string) => (kind === "works
 export function AnnouncementComposer({
   units,
   phrases,
+  template,
   rules,
   today,
   night,
@@ -92,15 +110,16 @@ export function AnnouncementComposer({
   detailBase,
 }: Props) {
   const router = useRouter();
-  const [kind, setKind] = useState<AnnouncementKind>("works");
+  const [kind, setKind] = useState<AnnouncementKind>(template?.kind ?? "works");
   const [audience, setAudience] = useState<"all" | "units">("all");
   const [unitIds, setUnitIds] = useState<string[]>([]);
   const [unitError, setUnitError] = useState<string>();
   // * Lo que la persona no ha tocado sigue al tipo elegido (fecha, hasta cuándo, avisar al celular).
-  const [ownPush, setOwnPush] = useState<boolean | null>(null);
+  // * Lo que trae un aviso rápido cuenta como elegido: cambiar el tipo no lo pisa.
+  const [ownPush, setOwnPush] = useState<boolean | null>(template ? template.push : null);
   const [ownDay, setOwnDay] = useState(false);
-  const [ownUntil, setOwnUntil] = useState(false);
-  const [phraseBody, setPhraseBody] = useState("");
+  const [ownUntil, setOwnUntil] = useState(template !== undefined);
+  const [phraseBody, setPhraseBody] = useState(template?.body ?? "");
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [pdf, setPdf] = useState<File | null>(null);
@@ -118,18 +137,7 @@ export function AnnouncementComposer({
   const { values, setValues, errors, setErrors, validate, change } = useValidatedFields<
     AnnouncementFields,
     keyof AnnouncementFields
-  >(
-    {
-      title: "",
-      body: "",
-      eventOn: suggestedDay("works", today),
-      fromTime: "",
-      toTime: "",
-      visibleUntil: defaultVisibleUntil("works", today),
-    },
-    check,
-    noServerResult,
-  );
+  >(initialFields(template, today), check, noServerResult);
 
   function chooseKind(next: AnnouncementKind) {
     setKind(next);

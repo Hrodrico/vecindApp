@@ -7,6 +7,7 @@ export type Permission =
   | "announcements:manage"
   | "announcements:publish"
   | "announcements:readers"
+  | "announcements:templates"
   | "audit:view"
   | "cloud:view"
   | "committee:manage"
@@ -54,6 +55,8 @@ const grants: Record<Permission, ResidentRole[]> = {
   "announcements:publish": ["concierge", "admin"],
   "announcements:manage": ["admin"],
   "announcements:readers": [],
+  // * Escribir los avisos rápidos: lo que la caseta publica una y otra vez (el comité habilitado solo los usa).
+  "announcements:templates": ["concierge", "admin"],
   // * Quiénes son los responsables del comité y qué pueden hacer.
   "committee:manage": ["admin"],
   // * Módulos contratados por el condominio: quien mantiene la app.

@@ -109,6 +109,9 @@ export const CONCIERGE_SHIFT_HREF = "/turno";
 /** Un aviso completo y la página para publicar uno. */
 export const announcementHref = (id: string) => `${moduleHrefs.announcements}/${id}`;
 export const NEW_ANNOUNCEMENT_HREF = `${moduleHrefs.announcements}/nuevo`;
+export const ANNOUNCEMENT_TEMPLATES_HREF = `${moduleHrefs.announcements}/rapidos`;
+/** Publicar con un aviso rápido: el formulario parte lleno. */
+export const templateAnnouncementHref = (id: string) => `${NEW_ANNOUNCEMENT_HREF}?rapido=${encodeURIComponent(id)}`;
 
 /** Ficha de una mascota del censo (también la de una perdida, que ve todo el condominio). */
 export const petHref = (id: string) => `${moduleHrefs.pets}/${id}`;

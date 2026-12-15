@@ -356,3 +356,21 @@ export const announcements: Site["demo"]["announcements"] = [
     visibleDays: -4,
   },
 ];
+
+/** Avisos rápidos ficticios: lo que la caseta publica una y otra vez. */
+export const announcementTemplates: Site["demo"]["announcementTemplates"] = [
+  {
+    kind: "service",
+    title: "Sala de basura cerrada",
+    body: "Se llenó: abre mañana, cuando pase el camión. Guarda tus bolsas en casa y no las dejes en el piso.",
+    visibleDays: 1,
+    push: false,
+  },
+  {
+    kind: "works",
+    title: "Fumigación de jardines",
+    body: "Mantén a tus mascotas y a los niños lejos de las áreas verdes hasta mañana.",
+    visibleDays: 0,
+    push: false,
+  },
+];

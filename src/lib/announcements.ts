@@ -8,6 +8,7 @@ import type {
   AnnouncementInput,
   AnnouncementKind,
   AnnouncementReadCount,
+  AnnouncementTemplateInput,
   AnnouncementWhen,
 } from "@/types/content";
 
@@ -228,4 +229,45 @@ export function documentSize(bytes: number): string {
   return bytes >= 1_000_000
     ? `${(bytes / 1_000_000).toLocaleString("es-CL", { maximumFractionDigits: 1 })} MB`
     : `${Math.max(1, Math.round(bytes / 1000))} KB`;
+}
+
+// * ---------- Avisos rápidos ----------
+
+/** Pocos, para que quepan a la vista y se elijan sin buscar. */
+export const MAX_TEMPLATES = 12;
+
+/** Cuánto queda a la vista un aviso rápido, desde que se publica. */
+export const templateDayOptions = [0, 1, 2, 3, 7, 14, 30] as const;
+
+/** "Solo hoy", "Hasta mañana", "3 días". */
+export const templateDaysLabel = (days: number) =>
+  days === 0 ? "Solo hoy" : days === 1 ? "Hasta mañana" : days === 7 ? "Una semana" : `${days} días`;
+
+/** Último día a la vista de un aviso rápido publicado hoy: sus días y, si ocurre después, ese día. */
+export function templateVisibleUntil(days: number, today: string, eventOn?: string): string {
+  const byDays = addDays(today, days);
+  return eventOn && eventOn > byDays ? eventOn : byDays;
+}
+
+/** Lo que llega del formulario de un aviso rápido, sin validar. */
+export type TemplateFields = { kind: string; title: string; body: string; visibleDays: string; push: boolean };
+export type TemplateErrors = Partial<Record<"kind" | "title" | "body" | "visibleDays", string>>;
+
+export function parseAnnouncementTemplate(
+  fields: TemplateFields,
+): { ok: true; input: AnnouncementTemplateInput } | { ok: false; errors: TemplateErrors } {
+  const errors: TemplateErrors = {};
+  if (!isAnnouncementKind(fields.kind)) errors.kind = "Elige qué tipo de aviso es.";
+  const title = requiredText("título", MAX_ANNOUNCEMENT_TITLE).safeParse(fields.title);
+  if (!title.success) errors.title = title.error.issues[0].message;
+  const body = bodySchema.safeParse(fields.body);
+  if (!body.success) errors.body = body.error.issues[0].message;
+  const days = Number(fields.visibleDays);
+  if (!(templateDayOptions as readonly number[]).includes(days)) errors.visibleDays = "Elige hasta cuándo se ve.";
+  if (!isAnnouncementKind(fields.kind) || !title.success || !body.success || errors.visibleDays)
+    return { ok: false, errors };
+  return {
+    ok: true,
+    input: { kind: fields.kind, title: title.data, body: body.data, visibleDays: days, push: fields.push },
+  };
 }

@@ -268,6 +268,10 @@ from (values
 join public.announcements a on a.community_id = 'santa-herminia-iv' and a.title = m.title
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code;
 
+insert into public.announcement_templates (community_id, kind, title, body, visible_days, push) values
+  ('santa-herminia-iv', 'service', 'Sala de basura cerrada', 'Se llenó: abre mañana, cuando pase el camión. Guarda tus bolsas en casa y no las dejes en el piso.', 1, false),
+  ('santa-herminia-iv', 'works', 'Fumigación de jardines', 'Mantén a tus mascotas y a los niños lejos de las áreas verdes hasta mañana.', 0, false);
+
 insert into public.parking_spots (community_id, id, label, accessible, sort_order) values
   ('santa-herminia-iv', '1', 'Estacionamiento 1', true, 0),
   ('santa-herminia-iv', '2', 'Estacionamiento 2', true, 1),

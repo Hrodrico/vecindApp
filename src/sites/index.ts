@@ -1,5 +1,6 @@
 import type {
   AnnouncementKind,
+  AnnouncementTemplateInput,
   ConciergeInput,
   DirectoryFile,
   ExpectedParcelInput,
@@ -60,6 +61,8 @@ export type Site = {
     pets?: (PetInput & { unitId: string; lostNote?: string })[];
     parcels?: DemoParcel[];
     announcements?: DemoAnnouncement[];
+    /** Avisos rápidos ficticios (los que la caseta repite). */
+    announcementTemplates?: AnnouncementTemplateInput[];
     /** Anuncio de una encomienda que alguien espera, en `daysAhead` días más. */
     expectedParcels?: (Omit<ExpectedParcelInput, "expectedOn" | "courierOther"> & {
       personEmail: string;

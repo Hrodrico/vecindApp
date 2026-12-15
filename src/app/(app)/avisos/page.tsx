@@ -7,22 +7,29 @@ import { announcementKindLabels, announcementKinds, ANNOUNCEMENTS_PER_PAGE, isCu
 import {
   getAnnouncementReadCounts,
   getAnnouncements,
+  getAnnouncementTemplates,
   getBoothTerm,
   getConciergeNames,
   getEnabledFeatures,
   getUnits,
 } from "@/lib/data";
-import { ADMIN_HREF, NEW_ANNOUNCEMENT_HREF } from "@/lib/navigation";
+import {
+  ADMIN_HREF,
+  ANNOUNCEMENT_TEMPLATES_HREF,
+  NEW_ANNOUNCEMENT_HREF,
+  templateAnnouncementHref,
+} from "@/lib/navigation";
 import { pageCount, parsePage } from "@/lib/pagination";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
+import { KindIcon } from "@/components/announcements/KindIcon";
 import { Container } from "@/components/layout/Container";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { filterChipClass, filterLabelClass } from "@/components/ui/filter-styles";
-import { MegaphoneIcon, PlusIcon } from "@/components/ui/icons";
+import { MegaphoneIcon, PencilIcon, PlusIcon } from "@/components/ui/icons";
 import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingLink, PendingNavigation, PendingSelect } from "@/components/ui/PendingNavigation";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
@@ -87,12 +94,14 @@ async function AnnouncementsContent({ searchParams }: Pick<PageProps<"/avisos">,
 
   const viewer = announcementViewer(session, now);
   const { filter, kind } = parseAnnouncementParams(params);
-  const [all, term, features, units] = await Promise.all([
+  const [all, term, features, units, templates] = await Promise.all([
     getAnnouncements(viewer),
     getBoothTerm(),
     getEnabledFeatures(),
     getUnits(),
+    viewer.publisher ? getAnnouncementTemplates() : [],
   ]);
+  const editsTemplates = can(resident, "announcements:templates");
   const matching = all.filter(
     (item) => isCurrent(item, viewer.today) === (filter === "current") && (!kind || item.kind === kind),
   );
@@ -113,6 +122,41 @@ async function AnnouncementsContent({ searchParams }: Pick<PageProps<"/avisos">,
           <PlusIcon aria-hidden className="h-5 w-5" />
           Publicar un aviso
         </Link>
+      )}
+
+      {viewer.publisher && (templates.length > 0 || editsTemplates) && (
+        <section aria-labelledby="quick-announcements" className="space-y-2">
+          <h2 id="quick-announcements" className="text-sm font-semibold">
+            Avisos rápidos
+          </h2>
+          {templates.length === 0 && (
+            <p className="text-sm text-muted">
+              Deja escrito lo que avisas seguido (ej: la sala de basura cerrada) y publícalo con un toque.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {templates.map((template) => (
+              <Link
+                key={template.id}
+                href={templateAnnouncementHref(template.id)}
+                className={buttonClass("secondary", "sm")}
+              >
+                <KindIcon kind={template.kind} className="h-4 w-4 shrink-0 text-primary" />
+                {template.title}
+              </Link>
+            ))}
+            {editsTemplates && (
+              <Link href={ANNOUNCEMENT_TEMPLATES_HREF} className={buttonClass("secondary", "sm")}>
+                {templates.length ? (
+                  <PencilIcon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+                ) : (
+                  <PlusIcon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+                )}
+                {templates.length ? "Editar avisos rápidos" : "Crear avisos rápidos"}
+              </Link>
+            )}
+          </div>
+        </section>
       )}
 
       <PendingNavigation>

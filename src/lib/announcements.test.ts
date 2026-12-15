@@ -11,7 +11,10 @@ import {
   isPdf,
   parseAnnouncement,
   parseAnnouncementEdit,
+  parseAnnouncementTemplate,
   readCountLabel,
+  templateDaysLabel,
+  templateVisibleUntil,
   visibleToNeighbors,
   whenLabel,
 } from "./announcements";
@@ -182,5 +185,29 @@ describe("documento", () => {
   it("muestra su peso", () => {
     expect(documentSize(1_240_000)).toBe("1,2 MB");
     expect(documentSize(340_400)).toBe("340 KB");
+  });
+});
+
+describe("avisos rápidos", () => {
+  const template = { kind: "service", title: " Sala de basura cerrada ", body: "", visibleDays: "1", push: false };
+
+  it("valida el tipo, el título y los días a la vista", () => {
+    expect(parseAnnouncementTemplate(template)).toEqual({
+      ok: true,
+      input: { kind: "service", title: "Sala de basura cerrada", body: "", visibleDays: 1, push: false },
+    });
+    const parsed = parseAnnouncementTemplate({ ...template, kind: "x", title: " ", visibleDays: "5" });
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(Object.keys(parsed.errors).toSorted()).toEqual(["kind", "title", "visibleDays"]);
+  });
+
+  it("se ve los días que dice desde que se publica, o hasta el día en que ocurre si es después", () => {
+    expect(templateVisibleUntil(0, today)).toBe(today);
+    expect(templateVisibleUntil(1, today)).toBe("2026-12-15");
+    expect(templateVisibleUntil(1, today, "2026-12-20")).toBe("2026-12-20");
+  });
+
+  it("nombra cuánto se ve", () => {
+    expect([0, 1, 3, 7].map(templateDaysLabel)).toEqual(["Solo hoy", "Hasta mañana", "3 días", "Una semana"]);
   });
 });
