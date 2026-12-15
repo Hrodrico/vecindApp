@@ -175,8 +175,11 @@ export function UnitPersonCard({
         <p className="font-semibold">{person.name}</p>
         <p className="text-sm">
           <span className="text-muted">{person.relationLabel}</span>
+          {/* * Un espacio y no un margen: si el chip baja de línea, queda alineado al borde. */}{" "}
           {person.roleLabel && (
-            <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">{person.roleLabel}</span>
+            <span className="inline-block rounded-full bg-surface px-2 py-0.5 text-xs font-semibold whitespace-nowrap">
+              {person.roleLabel}
+            </span>
           )}
           {person.blocked && <BlockedChip className="ml-2" />}
         </p>

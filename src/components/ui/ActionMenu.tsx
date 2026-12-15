@@ -87,7 +87,13 @@ export function ActionMenu({ label, actions, className = "absolute top-2 right-2
             return (
               <li key={action.id} className={separated ? "mt-1 border-t border-border pt-1" : undefined}>
                 {action.href ? (
-                  <Link href={action.href} data-destructive={action.destructive || undefined} className={className}>
+                  <Link
+                    href={action.href}
+                    // * Next conserva la página al salir: sin cerrarlo, al volver (ej: de Editar) seguía abierto.
+                    onClick={() => setOpen(false)}
+                    data-destructive={action.destructive || undefined}
+                    className={className}
+                  >
                     {action.label}
                   </Link>
                 ) : (

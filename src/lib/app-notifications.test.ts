@@ -16,10 +16,12 @@ const context: NotificationContext = {
   courierLabel: (courier, other) => other ?? courier,
   dateLabel: () => "10/12/2026",
   dayLabel: () => "lunes, 14 de diciembre",
+  committeeCan: ["gestionar solicitudes", "ver el censo de mascotas"],
   hrefs: {
     maintenance: (id) => `/solicitudes/mantencion/${id}`,
     wallPost: (id) => `/muro/${id}`,
     pet: (id) => `/mascotas/${id}`,
+    announcement: (id) => `/avisos/${id}`,
     parcel: (id) => `/encomiendas#encomienda-${id}`,
     frequentReview: "/administracion/visitas-frecuentes",
     frequentVisitors: "/visitas/frecuentes",
@@ -335,6 +337,18 @@ describe("parseNotification", () => {
       title: "Reemplazo en conserjería: Pedro Rojas",
       href: "/administracion/conserjes",
     });
+  });
+
+  it("le dice a quien nombraron responsable del comité qué puede hacer hoy", () => {
+    const responsible = { kind: "committee-responsible" } as const;
+    expect(notificationView(responsible, context)).toEqual({
+      title: "Eres responsable del comité",
+      body: "Ahora puedes gestionar solicitudes y ver el censo de mascotas.",
+      href: null,
+    });
+    expect(notificationView(responsible, { ...context, committeeCan: [] }).body).toBe(
+      "La administración decide qué puedes hacer en la app.",
+    );
   });
 
   it("descarta un tipo desconocido o datos que no son un objeto", () => {

@@ -153,7 +153,7 @@ async function AdminContent() {
   const configSections = [
     managesModules && "Módulos",
     showCommittee && "Comité",
-    noticeToggles.length > 0 && "Avisos",
+    noticeToggles.length > 0 && "Notificaciones",
     parcelSettings && site.labels.parcels,
     securityToggles.length > 0 && "Ingreso",
     showRetention && "Privacidad",
@@ -236,7 +236,7 @@ async function AdminContent() {
             .map((key) => ({ key, ...features[key] })),
         ).map((entry) => ({ ...entry, href: COMMITTEE_HREF + entry.href }))
       : []),
-    ...toggleEntries(`${settings} › Avisos`, noticeToggles),
+    ...toggleEntries(`${settings} › Notificaciones`, noticeToggles),
     parcelSettings && {
       label: `${site.labels.parcels} sin retirar`,
       path: settings,
@@ -419,7 +419,7 @@ async function AdminContent() {
               </AdminSection>
             )}
             {noticeToggles.length > 0 && (
-              <AdminSection id="avisos" title="Avisos">
+              <AdminSection id="notificaciones" title="Notificaciones">
                 <ModuleToggleList items={noticeToggles} toggleAction={setModuleEnabledAction} />
               </AdminSection>
             )}

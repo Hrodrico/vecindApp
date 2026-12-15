@@ -49,6 +49,11 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     description: "Ve las mascotas de todas las viviendas.",
     help: "También puede avisar que una se perdió o apareció. Apagado, ve solo las suyas y las perdidas.",
   },
+  committeeAnnouncements: {
+    label: "Publicar avisos",
+    description: "Ej: la citación a una asamblea, con su documento.",
+    help: "Corrige y borra los que publicó. Ve cuántas viviendas leyeron cada aviso, no cuáles.",
+  },
   communityCommitteeEdits: {
     label: "Editar el directorio",
     description: "Teléfonos, cargos y el texto de la información útil.",
@@ -110,7 +115,7 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     label: "Avisos al celular",
     subtitle: "Notificaciones push",
     description: "Llegan aunque la app esté cerrada.",
-    help: "Cada persona los activa en Mi Perfil: encomiendas, mascotas perdidas y la llegada de una visita frecuente. No dicen el detalle, porque se ven con el celular bloqueado. La campana sigue igual. Antes de encenderlo, configura las claves en Vercel y Supabase.",
+    help: "Cada persona los activa en Mi Perfil: encomiendas, mascotas perdidas, la llegada de una visita frecuente y los avisos urgentes. No dicen el detalle, porque se ven con el celular bloqueado. La campana sigue igual. Antes de encenderlo, configura las claves en Vercel y Supabase.",
   },
   intercom: {
     label: "El condominio usa citófono",
@@ -173,6 +178,10 @@ export const modules: Record<ModuleKey, { description: string; help: string }> =
   parcels: {
     description: "Reemplaza el libro de la caseta.",
     help: "Conserjería registra las encomiendas y solo el destinatario recibe el aviso. Apagado, no hay avisos ni recordatorios y se conserva lo registrado.",
+  },
+  announcements: {
+    description: "Conserjería y la administración informan a la comunidad.",
+    help: "Trabajos, cortes, algo perdido o comunicados, con foto o documento, para todos o para algunas casas. Llegan a la campana y, si quien publica lo marca, al celular. Apagado, se conservan.",
   },
 };
 

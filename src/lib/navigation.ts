@@ -2,7 +2,16 @@ import type { ModuleKey, SiteConfig } from "@/types/site";
 
 /** Ícono de cada destino; el componente de navegación lo traduce a un SVG. */
 export type NavIcon =
-  "home" | "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels" | "settings";
+  | "home"
+  | "parking"
+  | "wall"
+  | "visitors"
+  | "community"
+  | "maintenance"
+  | "pets"
+  | "parcels"
+  | "announcements"
+  | "settings";
 
 export type NavItem = {
   href: string;
@@ -21,6 +30,7 @@ export const moduleHrefs: Record<ModuleKey, string> = {
   maintenance: "/solicitudes",
   pets: "/mascotas",
   parcels: "/encomiendas",
+  announcements: "/avisos",
 };
 
 const moduleIcons: Record<ModuleKey, NavIcon> = {
@@ -31,6 +41,7 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   maintenance: "maintenance",
   pets: "pets",
   parcels: "parcels",
+  announcements: "announcements",
 };
 
 /**
@@ -42,7 +53,16 @@ const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
 };
 
 // * Orden del menú: lo más usado primero (visitas, encomiendas, estacionamientos, muro…).
-const moduleOrder: ModuleKey[] = ["visitors", "parcels", "parking", "wall", "maintenance", "pets", "community"];
+const moduleOrder: ModuleKey[] = [
+  "visitors",
+  "parcels",
+  "parking",
+  "wall",
+  "announcements",
+  "maintenance",
+  "pets",
+  "community",
+];
 
 export const ADMIN_HREF = "/administracion";
 
@@ -85,6 +105,13 @@ export const PARKING_OCCUPANCY_HREF = "/estacionamientos/ocupacion";
 /** Conserjes de la caseta (gestión) y la pantalla del turno (cuenta de conserjería). */
 export const CONCIERGES_HREF = "/administracion/conserjes";
 export const CONCIERGE_SHIFT_HREF = "/turno";
+
+/** Un aviso completo y la página para publicar uno. */
+export const announcementHref = (id: string) => `${moduleHrefs.announcements}/${id}`;
+export const NEW_ANNOUNCEMENT_HREF = `${moduleHrefs.announcements}/nuevo`;
+export const ANNOUNCEMENT_TEMPLATES_HREF = `${moduleHrefs.announcements}/rapidos`;
+/** Publicar con un aviso rápido: el formulario parte lleno. */
+export const templateAnnouncementHref = (id: string) => `${NEW_ANNOUNCEMENT_HREF}?rapido=${encodeURIComponent(id)}`;
 
 /** Ficha de una mascota del censo (también la de una perdida, que ve todo el condominio). */
 export const petHref = (id: string) => `${moduleHrefs.pets}/${id}`;

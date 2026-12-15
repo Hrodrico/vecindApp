@@ -11,11 +11,11 @@ import {
   pickupName,
   type ParcelSettings,
 } from "@/lib/parcels";
-import { addDays, localDate } from "@/lib/datetime";
 import { permitActive, permitLimit, permitMessages, permitRanges, permitSpots } from "@/lib/work-permits";
 import { overstaySlots } from "@/lib/visitors";
 import { BLOCKED_MESSAGE, canBeBlocked, isUnitHolder } from "@/lib/residents";
 import type {
+  AnnouncementTemplate,
   AppNotification,
   FrequentVisitor,
   NotificationData,
@@ -26,6 +26,8 @@ import type {
   ExpectedParcel,
   Parcel,
   ParcelRecipient,
+  Announcement,
+  AnnouncementPhoto,
   Pet,
   Person,
   PersonInput,
@@ -43,6 +45,8 @@ import type {
 import type { ToggleKey } from "@/types/site";
 import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
 import { isOptInToggle, planKeys, type PlanKey } from "@/lib/features";
+import { canViewAnnouncement } from "@/lib/announcements";
+import { addDays, localDate } from "@/lib/datetime";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
 import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
@@ -77,6 +81,9 @@ function publicNotification(stored: StoredNotification): AppNotification {
 }
 /** Como en la base: los apoyos se guardan por persona y se cuentan al leer. */
 type StoredMaintenance = Omit<MaintenanceRequest, "supportCount" | "supportedByMe"> & { supporters: string[] };
+
+/** Como en la base: las lecturas van aparte y un borrador aún no tiene fecha de publicación. */
+type StoredAnnouncement = Omit<Announcement, "read" | "publishedAt"> & { publishedAt?: string };
 
 /** Foto guardada en memoria: la principal y, si llegó, su miniatura. */
 type StoredPhoto = { bytes: Uint8Array; type: string; thumb?: { bytes: Uint8Array; type: string } };
@@ -161,6 +168,14 @@ type Store = {
     photos: Map<string, StoredPhoto>;
     expected: ExpectedParcel[];
     settings: ParcelSettings;
+  };
+  /** Avisos (también los borradores, sin `publishedAt`), sus archivos y quién leyó cada uno. */
+  announcements: {
+    items: StoredAnnouncement[];
+    photos: Map<string, StoredPhoto & { announcementId: string }>;
+    documents: Map<string, Uint8Array>;
+    reads: { announcementId: string; personId: string; readAt: string }[];
+    templates: AnnouncementTemplate[];
   };
 };
 
@@ -324,6 +339,32 @@ const demoPets = (): Store["pets"] => ({
   photos: new Map(),
   muted: [],
 });
+
+/** Avisos de demo.ts, publicados por el perfil que indican. Con `daysAgo`, la fecha es relativa a hoy. */
+const demoAnnouncements = (): Store["announcements"] => {
+  const today = localDate(new Date(), config.timeZone);
+  return {
+    items: (demo.announcements ?? []).map(({ authorRole, daysAgo, eventInDays, visibleDays, ...item }, i) => ({
+      ...item,
+      id: `aviso-${i + 1}`,
+      push: false,
+      unitIds: item.unitIds ?? [],
+      ...(eventInDays !== undefined && { eventOn: addDays(today, eventInDays) }),
+      visibleUntil: addDays(today, visibleDays),
+      authorRole,
+      authorId: demo.residents.find((resident) => resident.role === authorRole)?.id,
+      photos: [],
+      publishedAt: new Date(Date.now() - daysAgo * 86_400_000 - (i + 1) * 1_800_000).toISOString(),
+    })),
+    photos: new Map(),
+    documents: new Map(),
+    reads: [],
+    templates: demoTemplates(),
+  };
+};
+
+const demoTemplates = (): AnnouncementTemplate[] =>
+  (demo.announcementTemplates ?? []).map((template, i) => ({ ...template, id: `rapido-${i + 1}` }));
 
 /** Encomiendas de demo.ts, con el destinatario buscado por su correo. */
 const demoParcels = (): Store["parcels"] => {
@@ -514,6 +555,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   units: demoUnits(),
   pets: demoPets(),
   parcels: demoParcels(),
+  announcements: demoAnnouncements(),
 });
 // * Un almacenamiento creado antes de agregar visitas o muro (recarga de `next dev`) no los tiene.
 store.visitorEntries ??= [];
@@ -538,6 +580,8 @@ store.blocked ??= [];
 store.units ??= demoUnits();
 store.pets ??= demoPets();
 store.parcels ??= demoParcels();
+store.announcements ??= demoAnnouncements();
+store.announcements.templates ??= demoTemplates();
 // * Solicitudes creadas antes de los apoyos y las preguntas (recarga de `next dev`).
 for (const request of store.maintenance.requests) {
   request.supporters ??= [];
@@ -612,6 +656,13 @@ function notifyPeople(personIds: readonly (string | undefined)[], data: Notifica
   }
 }
 
+/** Quien ya no es responsable del comité no conserva el aviso. */
+function dropCommitteeNotice(personId: string) {
+  store.notifications = store.notifications.filter(
+    (notification) => !(notification.kind === "committee-responsible" && notification.personId === personId),
+  );
+}
+
 /** Como drop_parcel_reminders() y drop_unclaimed_notice(): entregada o cerrada, esos avisos sobran. */
 function dropParcelReminders(parcelId: string) {
   store.notifications = store.notifications.filter(
@@ -630,6 +681,22 @@ function resolveLostPetNotices(petId: string, resolved: "found" | "inactive") {
       notification.resolved = resolved;
     }
   }
+}
+
+/** Las notificaciones de un aviso, para corregirlas, cerrarlas o borrarlas con él. */
+const isNoticeOf = (announcementId: string) => (notification: StoredNotification) =>
+  (notification.kind === "announcement" || notification.kind === "announcement-alert") &&
+  notification.announcementId === announcementId;
+
+const findAnnouncement = (id: string) => store.announcements.items.find((item) => item.id === id);
+const announcementGone: ChangeResult = { ok: false, message: "El aviso ya no existe." };
+
+function withRead({ publishedAt, ...item }: StoredAnnouncement, personId: string): Announcement {
+  return {
+    ...item,
+    publishedAt: publishedAt ?? "",
+    read: store.announcements.reads.some((read) => read.announcementId === item.id && read.personId === personId),
+  };
 }
 
 const peopleWithRole = (role: ResidentRole) =>
@@ -817,7 +884,10 @@ export const memoryStore: DataStore = {
       ...input,
     });
     // * Quien deja el comité deja de ser responsable (clear_committee_responsible() en la base).
-    if (input.role !== "committee") findPerson(personId).committeeResponsible = false;
+    if (input.role !== "committee") {
+      findPerson(personId).committeeResponsible = false;
+      dropCommitteeNotice(personId);
+    }
     return { ok: true };
   },
 
@@ -1519,6 +1589,9 @@ export const memoryStore: DataStore = {
       maintenanceBytes: size(store.maintenance.photos),
       petsBytes: size(store.pets.photos),
       parcelsBytes: size(store.parcels.photos),
+      announcementsBytes:
+        size(store.announcements.photos) +
+        [...store.announcements.documents.values()].reduce((total, bytes) => total + bytes.length, 0),
     };
   },
 
@@ -1921,6 +1994,9 @@ export const memoryStore: DataStore = {
   async setCommitteeResponsible(personId, responsible) {
     const person = store.people.find((p) => p.id === personId && p.role === "committee");
     if (!person) return { ok: false, message: "Esa persona no es del comité." };
+    // * Como notify_committee_responsible() en la base.
+    if (responsible && !person.committeeResponsible) notifyPeople([person.id], { kind: "committee-responsible" });
+    if (!responsible) dropCommitteeNotice(person.id);
     person.committeeResponsible = responsible;
     return { ok: true };
   },
@@ -1971,6 +2047,203 @@ export const memoryStore: DataStore = {
   },
 
   async deletePushDevice() {},
+
+  async getAnnouncements(viewer) {
+    return store.announcements.items
+      .filter((item) => item.publishedAt && canViewAnnouncement(item, viewer))
+      .toSorted((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+      .map((item) => withRead(item, viewer.personId));
+  },
+
+  async getAnnouncement(id, viewer) {
+    const item = findAnnouncement(id);
+    return item?.publishedAt && canViewAnnouncement(item, viewer) ? withRead(item, viewer.personId) : null;
+  },
+
+  async getAnnouncementAuthorId(id) {
+    return findAnnouncement(id)?.authorId ?? null;
+  },
+
+  async createAnnouncement(input, author) {
+    const id = crypto.randomUUID();
+    const shift = author.role === "concierge" ? await memoryStore.getConciergeShift() : null;
+    store.announcements.items.push({
+      ...input,
+      id,
+      authorRole: author.role,
+      authorId: author.id,
+      conciergeId: shift?.conciergeId,
+      photos: [],
+    });
+    return { ok: true, id };
+  },
+
+  async addAnnouncementPhoto(id, photo) {
+    const item = findAnnouncement(id);
+    if (!item) return announcementGone;
+    const photoId = crypto.randomUUID();
+    const added: AnnouncementPhoto = {
+      id: photoId,
+      width: photo.width,
+      height: photo.height,
+      sortOrder: photo.sortOrder,
+    };
+    store.announcements.photos.set(photoId, { announcementId: id, ...storedPhoto(photo) });
+    item.photos = [...item.photos, added].toSorted((a, b) => a.sortOrder - b.sortOrder);
+    return { ok: true };
+  },
+
+  async setAnnouncementDocument(id, { name, bytes }) {
+    const item = findAnnouncement(id);
+    if (!item) return announcementGone;
+    store.announcements.documents.set(id, bytes);
+    item.document = { name, bytes: bytes.length };
+    return { ok: true };
+  },
+
+  async publishAnnouncement(id) {
+    const item = findAnnouncement(id);
+    if (!item) return announcementGone;
+    if (item.publishedAt) return { ok: true };
+    item.publishedAt = new Date().toISOString();
+    // * Como publish_announcement(): a todos o, si es para casas elegidas, a ellas y a la administración.
+    notifyPeople(
+      store.people
+        .filter(
+          (person) =>
+            person.active &&
+            (item.unitIds.length === 0 ||
+              person.role === "admin" ||
+              person.memberships.some((membership) => item.unitIds.includes(membership.unitId))),
+        )
+        .map((person) => person.id),
+      {
+        kind: item.push ? "announcement-alert" : "announcement",
+        announcementId: id,
+        title: item.title,
+        type: item.kind,
+      },
+      item.authorId,
+    );
+    return { ok: true };
+  },
+
+  async updateAnnouncement(id, input) {
+    const item = findAnnouncement(id);
+    if (!item) return announcementGone;
+    Object.assign(item, {
+      eventOn: undefined,
+      fromTime: undefined,
+      toTime: undefined,
+      ...input,
+      editedAt: new Date().toISOString(),
+    });
+    for (const notice of store.notifications.filter(isNoticeOf(id))) Object.assign(notice, { title: input.title });
+    return { ok: true };
+  },
+
+  async resolveAnnouncement(id, resolved) {
+    const item = findAnnouncement(id);
+    if (!item) return announcementGone;
+    item.resolvedAt = resolved ? (item.resolvedAt ?? new Date().toISOString()) : undefined;
+    for (const notice of store.notifications.filter(isNoticeOf(id)))
+      Object.assign(notice, { resolved: resolved || undefined });
+    return { ok: true };
+  },
+
+  async deleteAnnouncement(id) {
+    if (!findAnnouncement(id)) return announcementGone;
+    const { items, photos, documents, reads } = store.announcements;
+    store.announcements.items = items.filter((item) => item.id !== id);
+    store.announcements.reads = reads.filter((read) => read.announcementId !== id);
+    for (const [photoId, photo] of photos) if (photo.announcementId === id) photos.delete(photoId);
+    documents.delete(id);
+    const ofThis = isNoticeOf(id);
+    store.notifications = store.notifications.filter((notification) => !ofThis(notification));
+    return { ok: true };
+  },
+
+  async getAnnouncementPhoto(photoId, thumb) {
+    const photo = store.announcements.photos.get(photoId);
+    return photo ? photoVersion(photo, thumb) : null;
+  },
+
+  async getAnnouncementDocument(id) {
+    const bytes = store.announcements.documents.get(id);
+    const name = findAnnouncement(id)?.document?.name;
+    return bytes && name ? { bytes, name } : null;
+  },
+
+  async markAnnouncementRead(id, personId) {
+    if (!findAnnouncement(id)?.publishedAt) return;
+    const readAt = new Date().toISOString();
+    const { reads } = store.announcements;
+    if (!reads.some((read) => read.announcementId === id && read.personId === personId))
+      reads.push({ announcementId: id, personId, readAt });
+    const ofThis = isNoticeOf(id);
+    for (const notification of store.notifications)
+      if (ofThis(notification) && notification.personId === personId) notification.readAt ??= readAt;
+  },
+
+  async getAnnouncementReadCounts(ids) {
+    const counts: Record<string, { read: number; total: number }> = {};
+    for (const id of ids) {
+      const item = findAnnouncement(id);
+      if (!item) continue;
+      const homes = (people: Person[]) =>
+        new Set(
+          people
+            .flatMap((person) => person.memberships.map((membership) => membership.unitId))
+            .filter((unitId) => item.unitIds.length === 0 || item.unitIds.includes(unitId)),
+        ).size;
+      const active = store.people.filter((person) => person.active);
+      const readers = store.announcements.reads.filter((read) => read.announcementId === id);
+      counts[id] = {
+        read: homes(active.filter((person) => readers.some((read) => read.personId === person.id))),
+        total: homes(active),
+      };
+    }
+    return counts;
+  },
+
+  async getAnnouncementTemplates() {
+    return store.announcements.templates.toSorted((a, b) => a.title.localeCompare(b.title, config.locale));
+  },
+
+  async saveAnnouncementTemplate(input, id) {
+    const { templates } = store.announcements;
+    const sameTitle = (template: AnnouncementTemplate) =>
+      template.id !== id &&
+      template.title.toLocaleLowerCase(config.locale) === input.title.toLocaleLowerCase(config.locale);
+    if (templates.some(sameTitle)) return { ok: false, message: duplicateMessages.announcementTemplate };
+    if (!id) {
+      templates.push({ ...input, id: crypto.randomUUID() });
+      return { ok: true };
+    }
+    const template = templates.find((t) => t.id === id);
+    if (!template) return { ok: false, message: "El aviso rápido ya no existe." };
+    Object.assign(template, input);
+    return { ok: true };
+  },
+
+  async deleteAnnouncementTemplate(id) {
+    const { templates } = store.announcements;
+    if (!templates.some((t) => t.id === id)) return { ok: false, message: "El aviso rápido ya no existe." };
+    store.announcements.templates = templates.filter((t) => t.id !== id);
+    return { ok: true };
+  },
+
+  async getAnnouncementReaders(id) {
+    return store.announcements.reads
+      .filter((read) => read.announcementId === id)
+      .toSorted((a, b) => b.readAt.localeCompare(a.readAt))
+      .flatMap((read) => {
+        const person = store.people.find((p) => p.id === read.personId);
+        if (!person) return [];
+        const homes = person.memberships.map((membership) => unitLabelOf(membership.unitId)).filter(Boolean);
+        return [{ name: person.name, unitLabel: homes.join(", ") || null, readAt: read.readAt }];
+      });
+  },
 
   async getPets({ unitId }) {
     return store.pets.pets.filter((pet) => pet.active && (unitId === undefined || pet.unitId === unitId));
@@ -2566,6 +2839,7 @@ export function resetMemoryStore() {
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();
   store.parcels = demoParcels();
+  store.announcements = demoAnnouncements();
   store.notifications = demoNotifications();
   store.wallMuted = [];
   store.concierges = demoConcierges();

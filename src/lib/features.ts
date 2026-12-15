@@ -24,6 +24,7 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   committeeWall: "wall",
   committeeMaintenance: "maintenance",
   committeePets: "pets",
+  committeeAnnouncements: "announcements",
   // * Avisos de Mi Perfil, que no es un módulo.
   contactChangeConcierge: null,
   // * Ingreso seguro: es de la app entera, no de un módulo.
@@ -58,6 +59,7 @@ export const optInFeatures: readonly FeatureKey[] = [
   "communityCommitteeEdits",
   "committeeVehicles",
   "committeeModules",
+  "committeeAnnouncements",
   "contactChangeConcierge",
   "loginPasskey",
   "loginTotp",
@@ -84,6 +86,7 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   committeeWall: "committee:manage",
   committeeMaintenance: "committee:manage",
   committeePets: "committee:manage",
+  committeeAnnouncements: "committee:manage",
   // * Enviar datos de los vecinos a más personas lo decide la administración.
   contactChangeConcierge: "residents:manage",
   // * El ingreso depende del dominio y del panel de Supabase: lo decide quien mantiene la app.
@@ -124,6 +127,7 @@ export const planKeys = [
   "maintenance",
   "pets",
   "parcels",
+  "announcements",
   "visitorsIdScan",
   "visitorsPass",
   "conciergeShift",

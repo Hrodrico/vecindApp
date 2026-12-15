@@ -61,6 +61,19 @@ export function buildSeedSql(sites: Record<string, Site>): string {
         `  (${quote(item.unitId)}, ${quote(item.personEmail)}, ${quote(item.courier)}, ${String(item.daysAhead)}, ` +
         `${item.letter}, ${quote(item.instruction)}, ${sqlOrNull(item.note)})`,
     );
+    const announcements = (demo.announcements ?? []).map(
+      (item) =>
+        `  (${quote(item.kind)}, ${quote(item.title)}, ${quote(item.body)}, ${quote(item.authorRole)}, ${item.daysAgo}, ` +
+        `${item.eventInDays ?? "null::integer"}, ${item.fromTime ? `${quote(item.fromTime)}::time` : "null::time"}, ` +
+        `${item.toTime ? `${quote(item.toTime)}::time` : "null::time"}, ${item.visibleDays}, ${item.unitIds === undefined})`,
+    );
+    const templates = (demo.announcementTemplates ?? []).map(
+      (item) =>
+        `  (${c}, ${quote(item.kind)}, ${quote(item.title)}, ${quote(item.body)}, ${item.visibleDays}, ${item.push})`,
+    );
+    const announcementUnits = (demo.announcements ?? []).flatMap((item) =>
+      (item.unitIds ?? []).map((unitId) => `  (${quote(item.title)}, ${quote(unitId)})`),
+    );
     const spots = config.parking.spots.map(
       (spot, index) => `  (${c}, ${quote(spot.id)}, ${quote(spot.label)}, ${spot.accessible ?? false}, ${index})`,
     );
@@ -140,6 +153,37 @@ export function buildSeedSql(sites: Record<string, Site>): string {
             ") as m (unit_code, email, courier, days_ahead, letter, instruction, note)",
             `join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
             `join public.people p on p.community_id = ${c} and p.email = m.email;`,
+            "",
+          ]
+        : []),
+      ...(announcements.length
+        ? [
+            "insert into public.announcements (community_id, kind, title, body, event_on, from_time, to_time, visible_until, all_units, published_at, author_id, author_role)",
+            `select ${c}, m.kind, m.title, m.body, t.today + m.event_in_days, m.from_time, m.to_time, t.today + m.visible_days, m.all_units, now() - make_interval(days => m.days_ago, mins => 30), a.id, a.role`,
+            "from (values",
+            `${announcements.join(",\n")}`,
+            ") as m (kind, title, body, author_role, days_ago, event_in_days, from_time, to_time, visible_days, all_units)",
+            `cross join (select (now() at time zone ${quote(config.timeZone)})::date as today) t`,
+            `cross join lateral (select id, role from public.people where community_id = ${c} and role::text = m.author_role order by email limit 1) a;`,
+            "",
+          ]
+        : []),
+      ...(announcementUnits.length
+        ? [
+            "insert into public.announcement_units (announcement_id, unit_id)",
+            "select a.id, u.id",
+            "from (values",
+            `${announcementUnits.join(",\n")}`,
+            ") as m (title, unit_code)",
+            `join public.announcements a on a.community_id = ${c} and a.title = m.title`,
+            `join public.units u on u.community_id = ${c} and u.code = m.unit_code;`,
+            "",
+          ]
+        : []),
+      ...(templates.length
+        ? [
+            "insert into public.announcement_templates (community_id, kind, title, body, visible_days, push) values",
+            `${templates.join(",\n")};`,
             "",
           ]
         : []),

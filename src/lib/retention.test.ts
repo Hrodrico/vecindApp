@@ -15,6 +15,7 @@ describe("parseRetention", () => {
         maintenancePhotos: "12",
         pets: "12",
         parcels: "6",
+        announcements: "12",
         notifications: "3",
       }),
     );
@@ -29,6 +30,7 @@ describe("parseRetention", () => {
         maintenancePhotos: 12,
         pets: 12,
         parcels: 6,
+        announcements: 12,
         notifications: 3,
       },
     });
@@ -44,6 +46,7 @@ describe("parseRetention", () => {
       maintenancePhotos: "12",
       pets: "12",
       parcels: "6",
+      announcements: "12",
     };
     expect(parseRetention(form({ ...all, notifications: "6" })).ok).toBe(true);
     expect(parseRetention(form({ ...all, notifications: "18" }))).toEqual({
@@ -80,6 +83,7 @@ describe("retentionChanges", () => {
       maintenancePhotos: 12,
       pets: 12,
       parcels: 6,
+      announcements: 12,
       notifications: 6,
     });
   });

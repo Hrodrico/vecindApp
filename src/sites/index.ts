@@ -1,4 +1,6 @@
 import type {
+  AnnouncementKind,
+  AnnouncementTemplateInput,
   ConciergeInput,
   DirectoryFile,
   ExpectedParcelInput,
@@ -7,6 +9,7 @@ import type {
   ParcelInput,
   PetInput,
   Resident,
+  ResidentRole,
   Unit,
 } from "@/types/content";
 import type { SiteConfig } from "@/types/site";
@@ -22,6 +25,22 @@ export type DemoParcel = Omit<ParcelInput, "recipientId" | "recipientName"> & {
   recipientName?: string;
   daysAgo: number;
   delivered?: boolean;
+};
+
+/** Aviso ficticio: publicado hace `daysAgo` días por la primera persona con ese perfil. */
+export type DemoAnnouncement = {
+  kind: AnnouncementKind;
+  title: string;
+  body: string;
+  authorRole: ResidentRole;
+  daysAgo: number;
+  /** Ocurre en tantos días (0: hoy). */
+  eventInDays?: number;
+  fromTime?: string;
+  toTime?: string;
+  /** Días que queda a la vista desde hoy; negativo, ya venció. */
+  visibleDays: number;
+  unitIds?: string[];
 };
 
 export type Site = {
@@ -41,6 +60,9 @@ export type Site = {
     /** Mascotas ficticias por vivienda; con `lostNote`, perdida (la reportó el primer vecino de la casa). */
     pets?: (PetInput & { unitId: string; lostNote?: string })[];
     parcels?: DemoParcel[];
+    announcements?: DemoAnnouncement[];
+    /** Avisos rápidos ficticios (los que la caseta repite). */
+    announcementTemplates?: AnnouncementTemplateInput[];
     /** Anuncio de una encomienda que alguien espera, en `daysAhead` días más. */
     expectedParcels?: (Omit<ExpectedParcelInput, "expectedOn" | "courierOther"> & {
       personEmail: string;

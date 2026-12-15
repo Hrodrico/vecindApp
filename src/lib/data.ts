@@ -885,3 +885,32 @@ export const deleteExpectedParcel: DataStore["deleteExpectedParcel"] = (id, pers
 export const refuseExpectedParcel: DataStore["refuseExpectedParcel"] = (id) => store.refuseExpectedParcel(id);
 export const getParcelSettings: DataStore["getParcelSettings"] = () => store.getParcelSettings();
 export const setParcelSettings: DataStore["setParcelSettings"] = (settings) => store.setParcelSettings(settings);
+
+/** * Avisos de la conserjería y la administración (módulo "announcements"). Los permisos los revisa cada acción. */
+export const getAnnouncements: DataStore["getAnnouncements"] = (viewer) => store.getAnnouncements(viewer);
+export const getAnnouncement: DataStore["getAnnouncement"] = (id, viewer) => store.getAnnouncement(id, viewer);
+export const getAnnouncementAuthorId: DataStore["getAnnouncementAuthorId"] = (id) => store.getAnnouncementAuthorId(id);
+export const createAnnouncement: DataStore["createAnnouncement"] = (input, author) =>
+  store.createAnnouncement(input, author);
+export const addAnnouncementPhoto: DataStore["addAnnouncementPhoto"] = (id, photo) =>
+  store.addAnnouncementPhoto(id, photo);
+export const setAnnouncementDocument: DataStore["setAnnouncementDocument"] = (id, document) =>
+  store.setAnnouncementDocument(id, document);
+export const publishAnnouncement: DataStore["publishAnnouncement"] = (id) => store.publishAnnouncement(id);
+export const updateAnnouncement: DataStore["updateAnnouncement"] = (id, input) => store.updateAnnouncement(id, input);
+export const resolveAnnouncement: DataStore["resolveAnnouncement"] = (id, resolved) =>
+  store.resolveAnnouncement(id, resolved);
+export const deleteAnnouncement: DataStore["deleteAnnouncement"] = (id) => store.deleteAnnouncement(id);
+export const getAnnouncementPhoto: DataStore["getAnnouncementPhoto"] = (photoId, thumb) =>
+  store.getAnnouncementPhoto(photoId, thumb);
+export const getAnnouncementDocument: DataStore["getAnnouncementDocument"] = (id) => store.getAnnouncementDocument(id);
+export const markAnnouncementRead: DataStore["markAnnouncementRead"] = (id, personId) =>
+  store.markAnnouncementRead(id, personId);
+export const getAnnouncementReadCounts: DataStore["getAnnouncementReadCounts"] = (ids) =>
+  store.getAnnouncementReadCounts(ids);
+export const getAnnouncementReaders: DataStore["getAnnouncementReaders"] = (id) => store.getAnnouncementReaders(id);
+export const getAnnouncementTemplates: DataStore["getAnnouncementTemplates"] = () => store.getAnnouncementTemplates();
+export const saveAnnouncementTemplate: DataStore["saveAnnouncementTemplate"] = (input, id) =>
+  store.saveAnnouncementTemplate(input, id);
+export const deleteAnnouncementTemplate: DataStore["deleteAnnouncementTemplate"] = (id) =>
+  store.deleteAnnouncementTemplate(id);

@@ -38,6 +38,13 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(config.shortName.length).toBeLessThanOrEqual(20);
     });
 
+    it("los avisos caben en el espacio y en el límite de una petición", () => {
+      expect(config.announcements.maxPhotos).toBeGreaterThanOrEqual(1);
+      expect(config.announcements.maxPhotos).toBeLessThanOrEqual(3);
+      // * `serverActions.bodySizeLimit` es 3 MB y el bucket acepta hasta 2,5 MB.
+      expect(config.announcements.maxDocumentBytes).toBeLessThanOrEqual(2_500_000);
+    });
+
     it("define todos los colores del tema en hex de 6 dígitos", () => {
       for (const color of [...Object.values(config.theme), ...Object.values(config.themeDark ?? {})]) {
         expect(color).toMatch(HEX_COLOR);

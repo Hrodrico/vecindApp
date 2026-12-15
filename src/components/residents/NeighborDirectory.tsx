@@ -113,8 +113,9 @@ export function NeighborDirectory({ items }: Props) {
                       <p>
                         <span className="font-semibold">{person.name}</span>
                         <span className="text-muted"> · {person.relationLabel}</span>
+                        {/* * Un espacio y no un margen: si el chip baja de línea, queda alineado al borde. */}{" "}
                         {person.roleLabel && (
-                          <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">
+                          <span className="inline-block rounded-full bg-surface px-2 py-0.5 text-xs font-semibold whitespace-nowrap">
                             {person.roleLabel}
                           </span>
                         )}

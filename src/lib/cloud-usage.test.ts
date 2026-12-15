@@ -12,6 +12,7 @@ describe("cloudMeters", () => {
         maintenanceBytes: 150_000_000,
         petsBytes: 30_000_000,
         parcelsBytes: 20_000_000,
+        announcementsBytes: 0,
       },
       limits,
     );
@@ -22,7 +23,14 @@ describe("cloudMeters", () => {
 
   it("avisa desde el 80 %", () => {
     const [, database] = cloudMeters(
-      { databaseBytes: 399_000_000, wallBytes: 0, maintenanceBytes: 0, petsBytes: 0, parcelsBytes: 0 },
+      {
+        databaseBytes: 399_000_000,
+        wallBytes: 0,
+        maintenanceBytes: 0,
+        petsBytes: 0,
+        parcelsBytes: 0,
+        announcementsBytes: 0,
+      },
       limits,
     );
     expect(database.warning).toBe(false);

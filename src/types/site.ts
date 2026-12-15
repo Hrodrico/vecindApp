@@ -34,7 +34,8 @@ export type ThemeColors = {
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
-export type ModuleKey = "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels";
+export type ModuleKey =
+  "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels" | "announcements";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo
@@ -63,6 +64,7 @@ export type FeatureKey =
   | "committeeWall"
   | "committeeMaintenance"
   | "committeePets"
+  | "committeeAnnouncements"
   | "conciergeShift"
   | "conciergeCommitteeManage"
   | "conciergeWall"
@@ -161,6 +163,14 @@ export type ParcelCourier = { id: string; label: string };
 /** Encomiendas: empresas de la lista y la foto de cada paquete. */
 export type ParcelRules = PhotoRules & { couriers: ParcelCourier[] };
 
+/** Avisos: fotos de cada uno y peso del documento (PDF). */
+export type AnnouncementRules = PhotoRules & {
+  /** Fotos por aviso, de 1 a 3. */
+  maxPhotos: number;
+  /** Peso máximo del PDF, en bytes (viaja completo en una Server Action: menos de `bodySizeLimit`). */
+  maxDocumentBytes: number;
+};
+
 export type WallRules = PhotoRules & {
   /** Fotos por publicación. */
   maxPhotosPerPost: number;
@@ -258,5 +268,6 @@ export type SiteConfig = {
   maintenance: MaintenanceRules;
   pets: PetRules;
   parcels: ParcelRules;
+  announcements: AnnouncementRules;
   residenceCertificate: ResidenceCertificateRules;
 };
