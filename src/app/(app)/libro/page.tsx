@@ -30,6 +30,7 @@ import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { LogbookComposer } from "@/components/logbook/LogbookComposer";
+import { LogbookDayPicker } from "@/components/logbook/LogbookDayPicker";
 import { LogbookEntryCard } from "@/components/logbook/LogbookEntryCard";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
@@ -42,7 +43,7 @@ import { PendingContent, PendingLink, PendingNavigation } from "@/components/ui/
 import { Skeleton, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { BoothText } from "../booth-text";
 import { addLogbookEntryAction, uploadLogbookPhotoAction } from "./actions";
-import { logbookItem, logbookListHref } from "./view";
+import { LOGBOOK_HREF, logbookItem, logbookListHref } from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.logbook,
@@ -118,6 +119,7 @@ async function LogbookContent({ searchParams }: Pick<PageProps<"/libro">, "searc
   const context = { term, units, conciergeNames };
   const shifts = groupByShift(filterLogbook(entries, filter), settings.shiftTimes, site.timeZone);
   const unitOptions = units.map((unit) => ({ value: unit.id, label: unit.label }));
+  const filterSlug = logbookFilters.find((option) => option.value === filter)?.slug;
   const previous = addDays(day, -1);
   const next = addDays(day, 1);
 
@@ -171,9 +173,14 @@ async function LogbookContent({ searchParams }: Pick<PageProps<"/libro">, "searc
               <ChevronLeftIcon aria-hidden className="h-4 w-4" />
               <span className="hidden sm:inline">Anterior</span>
             </PendingLink>
-            <h2 id="logbook-day" className="text-center text-lg font-semibold first-letter:uppercase">
-              {day === today ? `Hoy, ${longDay(day)}` : longDay(day)}
-            </h2>
+            <LogbookDayPicker
+              day={day}
+              today={today}
+              label={day === today ? `Hoy, ${longDay(day)}` : longDay(day)}
+              path={LOGBOOK_HREF}
+              params={filterSlug ? { tipo: filterSlug } : {}}
+              headingId="logbook-day"
+            />
             {day < today ? (
               <PendingLink
                 href={logbookListHref(next, today, filter)}

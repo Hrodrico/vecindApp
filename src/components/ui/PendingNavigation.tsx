@@ -43,6 +43,13 @@ export function PendingNavigation({ children }: { children: ReactNode }) {
   );
 }
 
+/** Navega como `PendingLink` (con el esqueleto mientras carga) desde un control que no es un enlace (ej: una fecha). */
+export function usePendingNavigate(): (href: string) => void {
+  const navigation = useContext(NavigationContext);
+  const router = useRouter();
+  return navigation ? navigation.navigate : (href) => router.push(href);
+}
+
 /** Destino que se está cargando (para marcarlo activo antes de que llegue), o null. */
 export function usePendingTarget(): string | null {
   return useContext(NavigationContext)?.target ?? null;

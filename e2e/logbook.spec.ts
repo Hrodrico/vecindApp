@@ -77,6 +77,18 @@ test.describe("libro de novedades", () => {
     await expect(page.getByText("Cerrado", { exact: true })).toBeVisible();
   });
 
+  test("la administración salta a un día puntual con el calendario", async ({ page }) => {
+    await actAs(page, { role: "admin" });
+    await page.goto("/libro?tipo=reclamos");
+    const picker = page.getByLabel("Elegir otro día");
+    const today = (await picker.getAttribute("max"))!;
+    const weekAgo = new Date(Date.parse(`${today}T12:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+    await picker.fill(weekAgo);
+    await expect(page).toHaveURL(new RegExp(`/libro\\?tipo=reclamos&dia=${weekAgo}$`));
+    await expect(page.getByRole("heading", { level: 2, name: /^Hoy/ })).toHaveCount(0);
+    await expect(page.getByLabel("Elegir otro día")).toHaveValue(weekAgo);
+  });
+
   test("un vecino no ve el libro", async ({ page }, testInfo) => {
     const { unit } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "resident", unitId: unit.id });
