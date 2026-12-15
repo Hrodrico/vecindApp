@@ -11,6 +11,7 @@ import { Container } from "@/components/layout/Container";
 import { ParcelList } from "@/components/parcels/ParcelList";
 import { BackLink } from "@/components/ui/BackLink";
 import { buttonClass } from "@/components/ui/button-styles";
+import { DateField } from "@/components/ui/DateField";
 import { TextField } from "@/components/ui/FormField";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { closeParcelAction, correctParcelAction, deliverParcelAction, noteParcelAction } from "../actions";
@@ -91,8 +92,8 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
           defaultValue={query}
           className="col-span-2"
         />
-        <TextField id="parcel-history-from" name="desde" type="date" label="Desde" max={today} defaultValue={from} />
-        <TextField id="parcel-history-to" name="hasta" type="date" label="Hasta" max={today} defaultValue={to} />
+        <DateField id="parcel-history-from" name="desde" label="Desde" max={today} today={today} defaultValue={from} />
+        <DateField id="parcel-history-to" name="hasta" label="Hasta" max={today} today={today} defaultValue={to} />
         <button type="submit" className={`${buttonClass("primary")} col-span-2 sm:justify-self-start`}>
           Buscar
         </button>

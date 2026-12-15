@@ -19,8 +19,10 @@ import {
 import type { PhotoRules } from "@/types/site";
 import type { ActionResult } from "@/components/ui/action-result";
 import { buttonClass } from "@/components/ui/button-styles";
+import { DateField } from "@/components/ui/DateField";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { MonthField } from "@/components/ui/MonthField";
 import { notify } from "@/components/ui/notify";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -52,20 +54,7 @@ type Props = {
 type Status = { status: "idle" } | { status: "error" | "working"; message: string };
 
 const noServerResult = { status: "idle" } as const;
-const months = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-];
+const monthValue = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;
 
 const emptyPet = (unitId: string): PetFormFields => ({
   unitId,
@@ -116,13 +105,7 @@ export function PetForm({ units, initial, rules, saveAction, uploadAction, detai
   const [photoError, setPhotoError] = useState<string>();
   const working = status.status === "working";
   const year = now.getFullYear();
-  const [birthYear = "", birthMonth = ""] = values.birthMonth.split("-");
-
-  function setBirth(nextYear: string, nextMonth: string) {
-    // * Se guarda "AAAA-MM" solo con ambos; con uno solo queda incompleto y la validación lo pide.
-    const value = nextYear || nextMonth ? `${nextYear}-${nextMonth}` : "";
-    change("birthMonth", value === "-" ? "" : value);
-  }
+  const thisMonth = monthValue(year, now.getMonth());
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,7 +115,9 @@ export function PetForm({ units, initial, rules, saveAction, uploadAction, detai
     const first = Object.keys(found)[0];
     if (first) {
       setErrors(fieldErrors);
-      event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      event.currentTarget
+        .querySelector<HTMLElement>(`[data-focus-for="${first}"], [name="${first}"]:not([type="hidden"])`)
+        ?.focus();
       return;
     }
     try {
@@ -331,42 +316,21 @@ export function PetForm({ units, initial, rules, saveAction, uploadAction, detai
           />
         </div>
 
-        <fieldset>
-          <legend className="mb-1.5 text-sm font-semibold">
-            Nacimiento <span className="font-normal text-muted">(opcional, aproximado)</span>
-          </legend>
-          <div className="grid grid-cols-2 gap-4">
-            <SelectField
-              id="pet-birth-month"
-              name="birthMonth"
-              label={<span className="sr-only">Mes de nacimiento</span>}
-              value={birthMonth}
-              error={errors.birthMonth}
-              onChange={(e) => setBirth(birthYear, e.target.value)}
-            >
-              <option value="">Mes</option>
-              {months.map((label, index) => (
-                <option key={label} value={String(index + 1).padStart(2, "0")}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              id="pet-birth-year"
-              name="birthYear"
-              label={<span className="sr-only">Año de nacimiento</span>}
-              value={birthYear}
-              onChange={(e) => setBirth(e.target.value, birthMonth)}
-            >
-              <option value="">Año</option>
-              {Array.from({ length: 31 }, (_, i) => String(year - i)).map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <MonthField
+            id="pet-birth"
+            name="birthMonth"
+            label={optional("Nacimiento")}
+            hint="El mes y el año, aunque sea aproximado."
+            min={monthValue(year - 40, now.getMonth())}
+            max={thisMonth}
+            current={thisMonth}
+            value={values.birthMonth}
+            error={errors.birthMonth}
+            onValueChange={(value) => change("birthMonth", value)}
+            onBlur={() => validate("birthMonth")}
+          />
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
@@ -397,15 +361,15 @@ export function PetForm({ units, initial, rules, saveAction, uploadAction, detai
               onBlur={() => validate("chip")}
             />
           )}
-          <TextField
+          <DateField
             id="pet-vaccine"
             name="lastVaccineOn"
-            type="date"
             label={optional("Última vacuna")}
             max={now.toISOString().slice(0, 10)}
+            today={now.toISOString().slice(0, 10)}
             value={values.lastVaccineOn}
             error={errors.lastVaccineOn}
-            onChange={(e) => change("lastVaccineOn", e.target.value)}
+            onValueChange={(value) => change("lastVaccineOn", value)}
             onBlur={() => validate("lastVaccineOn")}
           />
         </div>

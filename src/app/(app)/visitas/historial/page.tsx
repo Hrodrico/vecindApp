@@ -14,6 +14,8 @@ import { visitorEntryItems } from "../view";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { ClearableInput } from "@/components/ui/ClearableInput";
 import { BackLink } from "@/components/ui/BackLink";
+import { buttonClass } from "@/components/ui/button-styles";
+import { DateField } from "@/components/ui/DateField";
 
 export const metadata: Metadata = {
   title: "Historial de visitas",
@@ -93,36 +95,9 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
             className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
           />
         </div>
-        <div>
-          <label htmlFor="history-from" className="mb-1 block text-sm font-semibold">
-            Desde
-          </label>
-          <input
-            id="history-from"
-            name="desde"
-            type="date"
-            defaultValue={from}
-            max={today}
-            className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
-          />
-        </div>
-        <div>
-          <label htmlFor="history-to" className="mb-1 block text-sm font-semibold">
-            Hasta
-          </label>
-          <input
-            id="history-to"
-            name="hasta"
-            type="date"
-            defaultValue={to}
-            max={today}
-            className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
-          />
-        </div>
-        <button
-          type="submit"
-          className="col-span-2 h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none sm:col-span-1"
-        >
+        <DateField id="history-from" name="desde" label="Desde" defaultValue={from} max={today} today={today} />
+        <DateField id="history-to" name="hasta" label="Hasta" defaultValue={to} max={today} today={today} />
+        <button type="submit" className={`${buttonClass("primary")} col-span-2 sm:col-span-1`}>
           Buscar
         </button>
       </form>

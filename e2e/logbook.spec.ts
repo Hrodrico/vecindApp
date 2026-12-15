@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { actAs } from "./session";
-import { config, demo, notification } from "./site";
+import { config, demo, notification, pickDate } from "./site";
 
 /** Móvil y escritorio comparten el almacenamiento: cada uno con sus textos y vivienda. */
 function fixtureFor(projectName: string) {
@@ -80,13 +80,16 @@ test.describe("libro de novedades", () => {
   test("la administración salta a un día puntual con el calendario", async ({ page }) => {
     await actAs(page, { role: "admin" });
     await page.goto("/libro?tipo=reclamos");
-    const picker = page.getByLabel("Elegir otro día");
-    const today = (await picker.getAttribute("max"))!;
+    const picker = page.getByRole("heading", { level: 2 }).getByRole("button", { expanded: false });
+    const today = (await picker.getAttribute("data-value"))!;
     const weekAgo = new Date(Date.parse(`${today}T12:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
-    await picker.fill(weekAgo);
+    await pickDate(page, picker, weekAgo);
     await expect(page).toHaveURL(new RegExp(`/libro\\?tipo=reclamos&dia=${weekAgo}$`));
     await expect(page.getByRole("heading", { level: 2, name: /^Hoy/ })).toHaveCount(0);
-    await expect(page.getByLabel("Elegir otro día")).toHaveValue(weekAgo);
+    await expect(page.getByRole("heading", { level: 2 }).getByRole("button", { expanded: false })).toHaveAttribute(
+      "data-value",
+      weekAgo,
+    );
   });
 
   test("un vecino no ve el libro", async ({ page }, testInfo) => {

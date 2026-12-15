@@ -6,8 +6,14 @@ const flip: Record<Side, Side> = { top: "bottom", bottom: "top", left: "right", 
 /**
  * Ubica un globo de la capa superior (`popover`) junto a lo que lo abre: al lado pedido o, si no cabe, al contrario,
  * y sin salirse de la pantalla. Se llama con el globo ya visible: antes no tiene medidas.
+ * * `align`: arriba o abajo, centrado (un globo) o alineado al borde izquierdo (una ventana bajo un campo).
  */
-export function placePopover(anchorElement: Element | null | undefined, box: HTMLElement | null, side: Side) {
+export function placePopover(
+  anchorElement: Element | null | undefined,
+  box: HTMLElement | null,
+  side: Side,
+  align: "center" | "start" = "center",
+) {
   const anchor = anchorElement?.getBoundingClientRect();
   if (!anchor || !box) return;
   const { width, height } = box.getBoundingClientRect();
@@ -25,7 +31,9 @@ export function placePopover(anchorElement: Element | null | undefined, box: HTM
       ? anchor.left - GAP - width
       : at === "right"
         ? anchor.right + GAP
-        : anchor.left + anchor.width / 2 - width / 2;
+        : align === "start"
+          ? anchor.left
+          : anchor.left + anchor.width / 2 - width / 2;
   const top =
     at === "top"
       ? anchor.top - GAP - height

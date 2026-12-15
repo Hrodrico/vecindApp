@@ -10,6 +10,7 @@ import {
 } from "@/lib/announcements";
 import type { AnnouncementKind } from "@/types/content";
 import { buttonClass } from "@/components/ui/button-styles";
+import { DateField } from "@/components/ui/DateField";
 import { FieldError, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -84,17 +85,16 @@ export function AnnouncementEditForm({ id, kind, initial, today, action, cancelH
           min={earliest(initial.eventOn)}
         />
       )}
-      <TextField
+      <DateField
         id="announcement-visibleUntil"
         name="visibleUntil"
-        type="date"
         label="Se muestra hasta"
         hint="Después queda en los anteriores."
         required
         min={earliest(initial.visibleUntil)}
         value={values.visibleUntil}
         error={errors.visibleUntil}
-        onChange={(event) => change("visibleUntil", event.target.value)}
+        onValueChange={(value) => change("visibleUntil", value)}
         onBlur={() => validate("visibleUntil")}
         className="sm:max-w-xs"
       />

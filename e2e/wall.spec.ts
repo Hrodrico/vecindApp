@@ -157,9 +157,10 @@ test.describe("muro", () => {
     await actAs(page, { role: "events", unitId: unit.id });
     await page.goto("/muro/proximo-evento");
 
-    const date = await page.getByLabel("Fecha", { exact: true }).getAttribute("min");
     await page.getByLabel("Evento", { exact: true }).fill(title);
-    await page.getByLabel("Fecha", { exact: true }).fill(date ?? "");
+    // * El evento parte hoy, el primer día que se puede elegir.
+    await page.getByLabel("Fecha", { exact: true }).click();
+    await page.getByRole("dialog", { name: "Elegir el día" }).getByRole("button", { name: "Hoy", exact: true }).click();
     await page.getByLabel(/^Hora/).fill("23:30");
     await page.getByLabel(/^Lugar/).fill("Plaza");
     await page.getByLabel(/^Enlace/).fill("https://forms.example.com/navidad");

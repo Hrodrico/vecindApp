@@ -112,3 +112,77 @@ export function startOfLocalDay(date: Date, timeZone: string): Date {
 export function formatMoment(date: Date, now: Date, locale: string, timeZone: string): string {
   return `${dayLabel(localDate(date, timeZone), localDate(now, timeZone), locale)}, ${localTime(date, timeZone)}`;
 }
+
+/** Hora de 24 horas ("08:00", "23:59"), la misma regla en el navegador (`pattern`) y en el servidor. */
+export const TIME_PATTERN = "([01]\\d|2[0-3]):[0-5]\\d";
+const TIME = new RegExp(`^${TIME_PATTERN}$`);
+
+export function isTime(value: string): boolean {
+  return TIME.test(value);
+}
+
+/**
+ * Lo que se escribe en un campo de hora, siempre en 24 horas: solo cifras que pueden ser una hora y los dos puntos
+ * solos ("1430" → "14:30", "9" → "09", "1:30" → "01:30"). Una cifra que no calza (ej: un 7 después del 2) no se
+ * escribe, así nunca queda "25:70".
+ */
+export function timeInput(raw: string): string {
+  const colon = raw.indexOf(":");
+  const digits = (text: string) => text.replace(/\D/g, "");
+  let hours = colon >= 0 ? digits(raw.slice(0, colon)) : digits(raw);
+  let minutes = colon >= 0 ? digits(raw.slice(colon + 1)) : "";
+  if (colon < 0) {
+    if (hours !== "" && Number(hours[0]) > 2) hours = `0${hours}`;
+    minutes = hours.slice(2);
+    hours = hours.slice(0, 2);
+  } else if (hours.length === 1) {
+    hours = `0${hours}`;
+  }
+  hours = hours.slice(0, 2);
+  if (hours.length === 2 && Number(hours) > 23) hours = hours[0];
+  minutes = minutes.slice(0, 2);
+  if (minutes !== "" && Number(minutes[0]) > 5) minutes = "";
+  if (hours.length < 2) return hours;
+  return minutes !== "" || colon >= 0 ? `${hours}:${minutes}` : hours;
+}
+
+/** Al salir del campo: una hora sin minutos se completa ("14" → "14:00", "14:" → "14:00", "14:3" → "14:30"). */
+export function completeTime(value: string): string {
+  if (/^\d{2}:?$/.test(value)) return `${value.slice(0, 2)}:00`;
+  if (/^\d{2}:\d$/.test(value)) return `${value}0`;
+  return value;
+}
+
+/** Fecha de un campo ("2026-12-15") en partes; null si no es una fecha que exista. */
+export function parseDateValue(value: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return { year, month, day };
+}
+
+/** Fecha de un campo como se lee en él: "lun 15 dic 2026" (sin la zona horaria: es un día, no un instante). */
+export function formatDateValue(value: string, locale: string): string {
+  const parts = parseDateValue(value);
+  if (!parts) return "";
+  const text = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(Date.UTC(parts.year, parts.month - 1, parts.day)));
+  return text.replace(/[.,]/g, "").replace(/\s+de\s+/g, " ");
+}
+
+/** Un mes "AAAA-MM" como se lee: "Marzo 2023" (vacío si no es un mes). */
+export function formatMonthValue(value: string, locale: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value);
+  if (!match) return "";
+  const month = new Intl.DateTimeFormat(locale, { timeZone: "UTC", month: "long" }).format(
+    new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)),
+  );
+  return `${month.charAt(0).toUpperCase()}${month.slice(1)} ${match[1]}`;
+}
