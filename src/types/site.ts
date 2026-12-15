@@ -67,6 +67,7 @@ export type FeatureKey =
   | "committeeAnnouncements"
   | "committeeLogbook"
   | "conciergeShift"
+  | "conciergeFingerprint"
   | "conciergeCommitteeManage"
   | "conciergeWall"
   | "conciergeMaintenance";

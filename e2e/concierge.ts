@@ -1,0 +1,29 @@
+import { expect, type Page } from "@playwright/test";
+import { actAs } from "./session";
+import { config } from "./site";
+
+/**
+ * Enciende el conserje de turno y, si está contratada, la huella de cada conserje (como administración). Con la huella
+ * encendida, quien entra con su PIN y aún no la registra pasa por la pantalla que se la ofrece.
+ * ! Solo se encienden (nunca se apagan en los tests): apagarlos rompería a los demás proyectos, que corren en paralelo.
+ */
+export async function turnOnConciergeShift(page: Page): Promise<void> {
+  await actAs(page, { role: "admin" });
+  await page.goto("/administracion");
+  const shift = page.getByRole("switch", { name: "Conserje de turno" });
+  if ((await shift.getAttribute("aria-checked")) === "false") await shift.click();
+  await expect(shift).toHaveAttribute("aria-checked", "true");
+  if (!config.features.conciergeFingerprint) return;
+  await page.getByLabel(/^Secciones de Conserje de turno/).click();
+  const fingerprint = page.getByRole("switch", { name: "Identificarse con huella" });
+  if ((await fingerprint.getAttribute("aria-checked")) === "false") await fingerprint.click();
+  await expect(fingerprint).toHaveAttribute("aria-checked", "true");
+}
+
+/** Con la huella encendida, después del PIN se ofrece registrarla: "Ahora no" sigue al inicio. */
+export async function skipFingerprintOffer(page: Page): Promise<void> {
+  if (!config.features.conciergeFingerprint) return;
+  await expect(page.getByRole("heading", { level: 1, name: "Registra tu huella" })).toBeVisible();
+  await page.getByRole("link", { name: "Ahora no" }).click();
+  await expect(page).not.toHaveURL(/\/turno/);
+}

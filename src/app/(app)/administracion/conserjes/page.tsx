@@ -33,6 +33,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { BadgeIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import {
+  removeConciergePasskeyAction,
   resetConciergePinAction,
   reviewConciergeAction,
   saveConciergeAction,
@@ -78,7 +79,7 @@ async function ConciergesContent() {
     features.conciergeShift ? getUnidentifiedConciergeActions(UNIDENTIFIED_DAYS) : 0,
     getBoothTerm(),
   ]);
-  const items = conciergeItems(concierges, now);
+  const items = conciergeItems(concierges, now, features.conciergeFingerprint);
   // * Los textos se escriben con "conserje" y se pasan al nombre que usa el condominio.
   const t = (text: string) => boothText(text, term);
 
@@ -88,7 +89,9 @@ async function ConciergesContent() {
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{t("Conserjes de la caseta")}</h1>
         <p className="mt-1 text-muted">
           {t(
-            "Cada conserje se identifica con su nombre y su PIN al empezar el turno: así se sabe quién registró cada visita.",
+            features.conciergeFingerprint
+              ? "Cada conserje se identifica al empezar el turno con la huella de su celular o, de respaldo, con su PIN: así se sabe quién registró cada visita."
+              : "Cada conserje se identifica con su nombre y su PIN al empezar el turno: así se sabe quién registró cada visita.",
           )}
         </p>
       </div>
@@ -121,6 +124,7 @@ async function ConciergesContent() {
                   reviewAction={reviewConciergeAction}
                   setActiveAction={setConciergeActiveAction}
                   resetPinAction={resetConciergePinAction}
+                  removePasskeyAction={removeConciergePasskeyAction}
                 />
               </li>
             ))}

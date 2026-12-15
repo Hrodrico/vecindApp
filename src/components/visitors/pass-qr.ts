@@ -1,12 +1,9 @@
-import { encode } from "uqr";
+import { qrModules } from "@/lib/qr";
+
+export { qrModules };
 
 /** Lo que muestra la imagen del QR: de qué condominio es, quién viene y qué día. Nunca la casa ni el RUT. */
 export type PassImage = { code: string; communityName: string; name: string; day: string };
-
-/** Cuadrícula del QR, sin el margen: true es un cuadro oscuro. */
-export function qrModules(code: string): boolean[][] {
-  return encode(code, { ecc: "M", border: 0 }).data;
-}
 
 /**
  * "qr-de-visita-20261214113905.png", con la hora del equipo: dos QR descargados no quedan con el mismo nombre. Sin

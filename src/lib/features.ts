@@ -38,10 +38,20 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   intercom: null,
   // * Conserje de turno: identifica a quien usa la cuenta compartida de la caseta, en toda la app.
   conciergeShift: null,
+  // * La huella depende del conserje de turno, no de un módulo (ver featureRequires).
+  conciergeFingerprint: null,
   conciergeCommitteeManage: null,
   // * Que la caseta vea el muro y las solicitudes: dependen de su módulo.
   conciergeWall: "wall",
   conciergeMaintenance: "maintenance",
+};
+
+/**
+ * Secciones que dependen de otra sección y no de un módulo: apagar la otra las apaga, pero cada una recuerda su
+ * propio estado (ej: la huella de cada conserje necesita el conserje de turno).
+ */
+export const featureRequires: Partial<Record<FeatureKey, FeatureKey>> = {
+  conciergeFingerprint: "conciergeShift",
 };
 
 /** Encendida si su módulo lo está (o si no depende de ninguno). */
@@ -65,6 +75,7 @@ export const optInFeatures: readonly FeatureKey[] = [
   "loginPasskey",
   "loginTotp",
   "conciergeShift",
+  "conciergeFingerprint",
   "conciergeCommitteeManage",
   "conciergeWall",
   "conciergeMaintenance",
@@ -101,6 +112,7 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   intercom: "residents:manage",
   // * Conserje de turno: lo deciden la administración y el super administrador; el comité, solo si lo habilitan.
   conciergeShift: "residents:manage",
+  conciergeFingerprint: "residents:manage",
   conciergeCommitteeManage: "committee:manage",
   // * Lo que ve la caseta lo decide la administración.
   conciergeWall: "residents:manage",
@@ -173,13 +185,19 @@ export function resolveToggles(
   ) as Record<ModuleKey, boolean>;
 
   const featureKeys = Object.keys(contracted.features) as FeatureKey[];
-  const features = Object.fromEntries(
+  const own = Object.fromEntries(
     featureKeys.map((key) => [
       key,
       contracted.features[key] &&
         (isOptInToggle(key) ? enabled.includes(key) : !disabled.includes(key)) &&
         parentEnabled(modules, key),
     ]),
+  ) as Record<FeatureKey, boolean>;
+  const features = Object.fromEntries(
+    featureKeys.map((key) => {
+      const required = featureRequires[key];
+      return [key, own[key] && (!required || own[required])];
+    }),
   ) as Record<FeatureKey, boolean>;
 
   return { modules, features };
@@ -192,7 +210,12 @@ export function isContractedToggle(contracted: Contracted, key: string): key is 
   if (Object.hasOwn(contracted.features, key)) {
     const feature = key as FeatureKey;
     const parent = featureParents[feature];
-    return contracted.features[feature] && (parent === null || contracted.modules[parent]);
+    const required = featureRequires[feature];
+    return (
+      contracted.features[feature] &&
+      (parent === null || contracted.modules[parent]) &&
+      (!required || contracted.features[required])
+    );
   }
   return false;
 }

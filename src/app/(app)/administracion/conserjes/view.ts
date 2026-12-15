@@ -13,7 +13,7 @@ function pinLabel(concierge: Concierge, now: Date): string {
   return concierge.hasPin ? "Tiene PIN" : "Sin PIN: lo crea en su próximo turno";
 }
 
-export function conciergeItems(concierges: Concierge[], now: Date): ConciergeItem[] {
+export function conciergeItems(concierges: Concierge[], now: Date, fingerprint = false): ConciergeItem[] {
   return sortConcierges(concierges).map((concierge) => ({
     id: concierge.id,
     name: conciergeName(concierge),
@@ -23,5 +23,12 @@ export function conciergeItems(concierges: Concierge[], now: Date): ConciergeIte
     statusLabel: conciergeStatusLabels[concierge.status],
     pinLabel: pinLabel(concierge, now),
     hasPin: concierge.hasPin,
+    // * La huella solo se menciona con la sección encendida o si la tiene (se puede quitar aunque esté apagada).
+    passkeyLabel: concierge.hasPasskey
+      ? "Con huella"
+      : fingerprint
+        ? "Sin huella: la registra después de su PIN"
+        : undefined,
+    hasPasskey: concierge.hasPasskey,
   }));
 }

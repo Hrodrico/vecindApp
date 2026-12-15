@@ -126,7 +126,22 @@ async function AdminContent() {
   const showConcierges = contracted.features.conciergeShift && canManageConcierges(resident);
   const conciergeToggles = (["conciergeShift"] as const)
     .filter((key) => contracted.features[key] && can(resident, togglePermission(key)))
-    .map((key) => ({ key, ...features[key], enabled: enabledFeatures[key] }));
+    .map((key) => ({
+      key,
+      ...features[key],
+      enabled: enabledFeatures[key],
+      // * La huella de cada conserje es una sección del conserje de turno: apagado, queda bloqueada.
+      sections: (["conciergeFingerprint"] as const)
+        .filter((section) => featureKeys.includes(section))
+        .map((section) => ({
+          key: section,
+          ...features[section],
+          icon: <FingerprintIcon className="h-7 w-7" />,
+          enabled: enabledFeatures[section],
+          parentLabel: features[key].label,
+          locked: !enabledFeatures[key],
+        })),
+    }));
   const pendingConcierges = showConcierges
     ? (await getConcierges()).filter((concierge) => concierge.status === "pending").length
     : 0;
@@ -195,7 +210,10 @@ async function AdminContent() {
       keywords: "horarios de turno largo del pin nombre del personal guardia conserje caseta",
       href: CONCIERGES_HREF,
     },
-    ...toggleEntries(`${daily} › ${t("Conserjes")}`, conciergeToggles),
+    ...toggleEntries(`${daily} › ${t("Conserjes")}`, [
+      ...conciergeToggles,
+      ...conciergeToggles.flatMap((item) => item.sections),
+    ]),
     directory && {
       label: "Directorio",
       path: daily,

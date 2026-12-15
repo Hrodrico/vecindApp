@@ -49,6 +49,10 @@ import type {
   CloudUsage,
   Concierge,
   ConciergeInput,
+  ConciergePasskeyCredential,
+  ConciergePasskeyPurpose,
+  ConciergePasskeyRequest,
+  ConciergePasskeyRequestStatus,
   ConciergeRosterEntry,
   ConciergeSettings,
   ConciergeShift,
@@ -835,6 +839,41 @@ export function setBoothTerm(term: BoothTerm): Promise<ChangeResult> {
 
 export function getUnidentifiedConciergeActions(days: number): Promise<number> {
   return store.getUnidentifiedConciergeActions(days);
+}
+
+/**
+ * * Huella de cada conserje: la caseta pide el QR y espera; el celular del conserje (sin sesión) lee la solicitud y,
+ * * con la firma ya verificada (lib/concierge-passkeys.ts), la completa.
+ */
+export function createConciergePasskeyRequest(conciergeId: string, purpose: ConciergePasskeyPurpose) {
+  return store.createConciergePasskeyRequest(conciergeId, purpose);
+}
+
+export function getConciergePasskeyRequestStatus(id: string): Promise<ConciergePasskeyRequestStatus> {
+  return store.getConciergePasskeyRequestStatus(id);
+}
+
+export function getConciergePasskeyRequest(id: string): Promise<ConciergePasskeyRequest | null> {
+  return store.getConciergePasskeyRequest(id);
+}
+
+export function completeConciergePasskeyRegistration(
+  id: string,
+  credential: ConciergePasskeyCredential,
+): Promise<ChangeResult> {
+  return store.completeConciergePasskeyRegistration(id, credential);
+}
+
+export function completeConciergePasskeyVerification(
+  id: string,
+  credentialId: string,
+  signCount: number,
+): Promise<ChangeResult> {
+  return store.completeConciergePasskeyVerification(id, credentialId, signCount);
+}
+
+export function removeConciergePasskey(conciergeId: string): Promise<ChangeResult> {
+  return store.removeConciergePasskey(conciergeId);
 }
 
 export { demoDefaultResident, demoResidentByUnit, demoStaffMember } from "./store/memory";

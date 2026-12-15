@@ -67,6 +67,10 @@ import type {
   CloudUsage,
   Concierge,
   ConciergeInput,
+  ConciergePasskeyCredential,
+  ConciergePasskeyPurpose,
+  ConciergePasskeyRequest,
+  ConciergePasskeyRequestStatus,
   ConciergeRosterEntry,
   ConciergeSettings,
   ConciergeShift,
@@ -618,6 +622,25 @@ export type DataStore = {
   setBoothTerm(term: BoothTerm): Promise<ChangeResult>;
   /** Acciones de la cuenta de conserjería sin conserje identificado en los últimos `days` días. */
   getUnidentifiedConciergeActions(days: number): Promise<number>;
+  /**
+   * * Huella de cada conserje: la caseta pide un QR (para registrarla, quien está de turno; para identificarse, quien
+   * * ya la tiene) y espera a que el conserje ponga su huella en su celular.
+   */
+  createConciergePasskeyRequest(
+    conciergeId: string,
+    purpose: ConciergePasskeyPurpose,
+  ): Promise<{ ok: true; id: string; expiresAt: string } | { ok: false; message: string }>;
+  /** Lo que ve la caseta que mostró el QR (otra cuenta lo ve vencido). */
+  getConciergePasskeyRequestStatus(id: string): Promise<ConciergePasskeyRequestStatus>;
+  /**
+   * ! Del sistema, sin sesión: el celular del conserje no inició sesión. Con Supabase usan la clave secreta y solo
+   * ! deben llamarse después de verificar la firma de la huella (ver lib/concierge-passkeys.ts).
+   */
+  getConciergePasskeyRequest(id: string): Promise<ConciergePasskeyRequest | null>;
+  completeConciergePasskeyRegistration(id: string, credential: ConciergePasskeyCredential): Promise<ChangeResult>;
+  completeConciergePasskeyVerification(id: string, credentialId: string, signCount: number): Promise<ChangeResult>;
+  /** La gestión borra su huella (perdió o cambió el celular): vuelve al PIN. */
+  removeConciergePasskey(conciergeId: string): Promise<ChangeResult>;
 };
 
 export type ConciergeShiftResult = { ok: true; shiftId: string; name: string } | { ok: false; message: string };

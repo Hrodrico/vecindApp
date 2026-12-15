@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
+import { skipFingerprintOffer, turnOnConciergeShift } from "./concierge";
 import { actAs } from "./session";
 import { config, demo, notification } from "./site";
 
@@ -9,16 +10,8 @@ import { config, demo, notification } from "./site";
  * * almacenamiento).
  * ! El interruptor solo se enciende (nunca se apaga aquí): apagarlo rompería al otro proyecto.
  */
-const SWITCH = "Conserje de turno";
 const PIN = "1234";
-
-async function turnOn(page: Page) {
-  await actAs(page, { role: "admin" });
-  await page.goto("/administracion");
-  const toggle = page.getByRole("switch", { name: SWITCH });
-  if ((await toggle.getAttribute("aria-checked")) === "false") await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
-}
+const turnOn = turnOnConciergeShift;
 
 test.beforeEach(() => {
   test.skip(!config.features.conciergeShift, "El condominio no tiene el conserje de turno contratado.");
@@ -50,6 +43,7 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await page.getByLabel("PIN", { exact: true }).fill(PIN);
   await page.getByRole("button", { name: "Empezar turno", exact: true }).click();
   await expect(notification(page, "Turno iniciado")).toBeVisible();
+  await skipFingerprintOffer(page);
   // * El botón de la cuenta dice quién está de turno y ahí mismo se termina.
   const account = page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`));
   await expect(account).toBeVisible();
@@ -89,6 +83,7 @@ test(
     await form.getByLabel("Repite el PIN", { exact: true }).fill(PIN);
     await form.getByRole("button", { name: "Registrarme y empezar turno" }).click();
     await expect(notification(page, "Turno iniciado")).toBeVisible();
+    await skipFingerprintOffer(page);
     // * El nombre queda con mayúscula inicial.
     const name = `Reemplazo ${lastName}`;
     await expect(page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`))).toBeVisible();

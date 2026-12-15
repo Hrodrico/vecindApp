@@ -132,6 +132,12 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     description: "Cada conserje se identifica con su PIN al empezar.",
     help: "Lo que registra la cuenta de conserjería (visitas, reservas, auditoría) queda con su nombre, que ve solo la gestión. Apagado, todo vuelve a decir Conserjería y lo registrado se conserva.",
   },
+  conciergeFingerprint: {
+    label: "Identificarse con huella",
+    subtitle: "Passkey",
+    description: "Cada conserje usa la huella o el Face ID de su celular.",
+    help: "La caseta muestra un QR que el conserje escanea con su celular. Registra su huella la primera vez, después de su PIN, y el PIN sigue sirviendo de respaldo. La huella nunca sale de su celular. Necesita el conserje de turno encendido.",
+  },
   conciergeCommitteeManage: {
     label: "Gestionar a los conserjes",
     description: "Agrega conserjes y aprueba los reemplazos.",

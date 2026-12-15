@@ -88,9 +88,20 @@ export function DemoProfileSwitcher({
             </p>
             {/* * Como en el menú de la cuenta real; va en el formulario del panel, así que usa formAction. */}
             {shift.name ? (
-              <button type="submit" formAction={finishShiftAction} className={shiftLinkClass}>
-                Terminar mi turno
-              </button>
+              <>
+                <button type="submit" formAction={finishShiftAction} className={shiftLinkClass}>
+                  Terminar mi turno
+                </button>
+                {shift.fingerprintHref && (
+                  <Link
+                    href={shift.fingerprintHref}
+                    onClick={() => details.current?.removeAttribute("open")}
+                    className={`${shiftLinkClass} block`}
+                  >
+                    Registrar mi huella
+                  </Link>
+                )}
+              </>
             ) : (
               <Link
                 href={shift.href}

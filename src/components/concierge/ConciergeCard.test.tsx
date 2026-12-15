@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ConciergeCard, type ConciergeItem } from "./ConciergeCard";
 
@@ -11,6 +12,7 @@ const item = (over: Partial<ConciergeItem>): ConciergeItem => ({
   statusLabel: "Aprobado",
   pinLabel: "Tiene PIN",
   hasPin: true,
+  hasPasskey: false,
   ...over,
 });
 
@@ -19,6 +21,7 @@ const actions = {
   reviewAction: vi.fn(),
   setActiveAction: vi.fn(),
   resetPinAction: vi.fn(),
+  removePasskeyAction: vi.fn(),
 };
 
 describe("ConciergeCard", () => {
@@ -38,5 +41,18 @@ describe("ConciergeCard", () => {
     );
     expect(screen.getByRole("button", { name: "Aprobar a Ana Soto" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rechazar a Ana Soto" })).toBeInTheDocument();
+  });
+
+  it("dice si tiene huella y la gestión la puede quitar desde su menú", async () => {
+    render(<ConciergeCard concierge={item({ hasPasskey: true, passkeyLabel: "Con huella" })} {...actions} />);
+    expect(screen.getByRole("article", { name: "Ana Soto" })).toHaveTextContent("Con huella");
+    await userEvent.click(screen.getByRole("button", { name: "Opciones de Ana Soto" }));
+    expect(screen.getByRole("button", { name: "Quitar huella" })).toBeInTheDocument();
+  });
+
+  it("sin huella no ofrece quitarla", async () => {
+    render(<ConciergeCard concierge={item({})} {...actions} />);
+    await userEvent.click(screen.getByRole("button", { name: "Opciones de Ana Soto" }));
+    expect(screen.queryByRole("button", { name: "Quitar huella" })).not.toBeInTheDocument();
   });
 });

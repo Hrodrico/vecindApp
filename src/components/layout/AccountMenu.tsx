@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Alert";
-import { BadgeIcon, ClockIcon, WarningTriangleIcon } from "@/components/ui/icons";
+import { BadgeIcon, ClockIcon, FingerprintIcon, WarningTriangleIcon } from "@/components/ui/icons";
 import { useShiftEnding } from "@/components/concierge/useShiftEnding";
 
 type Option = { value: string; label: string };
@@ -22,6 +22,8 @@ export type BoothShift = {
   href: string;
   /** Qué pasa sin identificarse, ej: "Lo que registres quedará como “Conserjería”, sin tu nombre". */
   unidentifiedText: string;
+  /** Con la huella encendida, si quien está de turno aún no la registra: la pantalla para hacerlo. */
+  fingerprintHref?: string;
 };
 
 type Props = {
@@ -172,6 +174,16 @@ export function AccountMenu({
               Terminar mi turno
             </button>
           </form>
+        )}
+        {shift?.name && shift.fingerprintHref && (
+          <Link
+            href={shift.fingerprintHref}
+            onClick={close}
+            className={`${buttonClass} flex items-center justify-center gap-2 border border-border hover:bg-surface`}
+          >
+            <FingerprintIcon className="h-5 w-5" />
+            Registrar mi huella
+          </Link>
         )}
         {shift && !shift.name && (
           <Link

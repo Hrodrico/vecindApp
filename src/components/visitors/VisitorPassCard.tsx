@@ -9,7 +9,8 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { ChevronDownIcon, QrIcon } from "@/components/ui/icons";
 import { notify } from "@/components/ui/notify";
 import { ShareFileButton } from "@/components/ui/ShareFileButton";
-import { passImageFile, qrModules, type PassImage } from "./pass-qr";
+import { QrCode } from "@/components/ui/QrCode";
+import { passImageFile, type PassImage } from "./pass-qr";
 
 export type VisitorPassItem = {
   id: string;
@@ -126,7 +127,7 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
                     className="h-5 w-5 transition-transform group-open/qr:rotate-180 motion-reduce:transition-none"
                   />
                 </summary>
-                <PassQr image={qr.image} />
+                <QrCode value={qr.image.code} label={`QR de ${qr.image.name}`} className="mt-2" />
               </details>
             </>
           )}
@@ -159,25 +160,5 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
         </>
       )}
     </article>
-  );
-}
-
-/** ! Oscuro sobre blanco también en modo oscuro: invertido, muchos lectores no lo leen. */
-function PassQr({ image }: { image: PassImage }) {
-  const modules = qrModules(image.code);
-  const size = modules.length + 8;
-  const path = modules.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x + 4} ${y + 4}h1v1h-1z` : ""))).join("");
-  return (
-    <svg
-      role="img"
-      aria-label={`QR de ${image.name}`}
-      data-code={image.code}
-      viewBox={`0 0 ${size} ${size}`}
-      shapeRendering="crispEdges"
-      className="mt-2 w-full max-w-64 rounded-xl"
-    >
-      <rect width={size} height={size} fill="white" />
-      <path d={path} fill="black" />
-    </svg>
   );
 }

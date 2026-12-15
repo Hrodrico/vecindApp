@@ -5,16 +5,31 @@ import { pinError } from "@/lib/concierges";
 import { Alert } from "@/components/ui/Alert";
 import { FieldError } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { buttonClass } from "@/components/ui/button-styles";
+import { FingerprintIcon } from "@/components/ui/icons";
+import { PasskeyQrPanel, type PasskeyPoll, type PasskeyStart } from "./PasskeyQrPanel";
 import { PinField } from "./PinField";
 import type { ConciergeAction } from "./types";
+import type { ConciergePasskeyPurpose } from "@/types/content";
 
 export type RosterItem = {
   id: string;
   name: string;
   pending: boolean;
   hasPin: boolean;
-  /** Ej: "Bloqueado hasta las 10:15"; mientras tanto no se puede elegir. */
+  /** Ej: "Bloqueado hasta las 10:15"; mientras tanto no entra con el PIN (con su huella, sí). */
   lockedLabel?: string;
+  /** Registró su huella: con la huella encendida, se identifica con el QR. */
+  hasPasskey?: boolean;
+};
+
+/** Huella encendida: el QR para quien ya la registró; el PIN queda de respaldo. */
+export type FingerprintOption = {
+  start: (conciergeId: string, purpose: ConciergePasskeyPurpose) => Promise<PasskeyStart>;
+  poll: (id: string) => Promise<PasskeyPoll>;
+  pollMs: number;
+  /** Modo demo: el enlace del QR se puede abrir en este equipo. */
+  showLink?: boolean;
 };
 
 type Props = {
@@ -27,19 +42,24 @@ type Props = {
    * PIN (sin elegir su nombre).
    */
   continueAs?: RosterItem;
+  fingerprint?: FingerprintOption;
 };
 
 /**
  * Inicio del turno en la caseta: cada conserje elige su nombre y escribe su PIN. La primera vez (o tras
  * restablecerlo), el PIN que escribe queda como el suyo.
  */
-export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props) {
+export function ShiftStartForm({ roster, pinLength, action, continueAs, fingerprint }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const [selected, setSelected] = useState(continueAs?.id ?? "");
   const [pin, setPin] = useState("");
   const [errors, setErrors] = useState<{ conciergeId?: string; pin?: string }>({});
+  // * Con huella, se parte por el QR; "Usar mi PIN" es el respaldo (la huella falla, el celular sin batería).
+  const [withPin, setWithPin] = useState(false);
   const current = continueAs ?? roster.find((item) => item.id === selected);
   const prefix = continueAs ? "turno-sigo" : "turno";
+  const canUseFingerprint = (item: RosterItem) => Boolean(fingerprint && item.hasPasskey);
+  const byFingerprint = Boolean(fingerprint && current && canUseFingerprint(current) && !withPin);
   // * La primera vez (o tras restablecerlo) el PIN que escriba queda como el suyo: conviene saberlo, es informativo.
   const firstTime = Boolean(current && !current.hasPin);
 
@@ -69,7 +89,9 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
               <label
                 key={item.id}
                 className={`flex min-h-14 items-center gap-3 rounded-2xl border border-border px-4 py-3 transition has-checked:border-primary has-checked:bg-primary/12 ${
-                  item.lockedLabel ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:border-accent"
+                  item.lockedLabel && !canUseFingerprint(item)
+                    ? "cursor-not-allowed opacity-60"
+                    : "cursor-pointer hover:border-accent"
                 }`}
               >
                 <input
@@ -77,10 +99,11 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
                   name="conciergeId"
                   value={item.id}
                   checked={selected === item.id}
-                  disabled={Boolean(item.lockedLabel)}
+                  disabled={Boolean(item.lockedLabel) && !canUseFingerprint(item)}
                   aria-describedby={item.pending || item.lockedLabel ? `turno-${item.id}-estado` : undefined}
                   onChange={() => {
                     setSelected(item.id);
+                    setWithPin(false);
                     setErrors((current) => ({ ...current, conciergeId: undefined }));
                   }}
                   className="h-5 w-5 shrink-0 accent-primary"
@@ -100,39 +123,77 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs }: Props)
         </fieldset>
       )}
 
-      {firstTime && (
-        <Alert severity="info" id={`${prefix}-primera-vez`}>
-          <span className="font-semibold">Es tu primera vez:</span> el PIN de {pinLength} dígitos que escribas quedará
-          como el tuyo. No lo compartas.
-        </Alert>
+      {byFingerprint && current && fingerprint ? (
+        <div className="space-y-4">
+          <PasskeyQrPanel
+            key={current.id}
+            conciergeId={current.id}
+            name={current.name}
+            purpose="verify"
+            start={fingerprint.start}
+            poll={fingerprint.poll}
+            pollMs={fingerprint.pollMs}
+            showLink={fingerprint.showLink}
+          />
+          <div className="flex justify-center">
+            <button type="button" onClick={() => setWithPin(true)} className={buttonClass("secondary", "md")}>
+              Usar mi PIN
+            </button>
+          </div>
+        </div>
+      ) : (
+        pinStep()
       )}
-      <PinField
-        id={`${prefix}-pin`}
-        name="pin"
-        label="PIN"
-        centered
-        length={pinLength}
-        hint={`${pinLength} dígitos.`}
-        describedBy={firstTime ? `${prefix}-primera-vez` : undefined}
-        value={pin}
-        error={errors.pin}
-        onChange={(next) => {
-          setPin(next);
-          if (errors.pin) setErrors((current) => ({ ...current, pin: pinError(next, pinLength) ?? undefined }));
-        }}
-        onBlur={() => pin && setErrors((current) => ({ ...current, pin: pinError(pin, pinLength) ?? undefined }))}
-      />
-
-      <FormMessage state={state} />
-      <div className="flex justify-center">
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
-        >
-          {pending ? "Empezando…" : continueAs ? "Seguir con mi turno" : "Empezar turno"}
-        </button>
-      </div>
     </form>
   );
+
+  /**
+   * El PIN: lo de siempre, y el respaldo de quien tiene huella. Se llama como función, no como componente: uno
+   * declarado aquí se montaría de nuevo en cada tecla y el campo perdería el foco.
+   */
+  function pinStep() {
+    return (
+      <>
+        {firstTime && (
+          <Alert severity="info" id={`${prefix}-primera-vez`}>
+            <span className="font-semibold">Es tu primera vez:</span> el PIN de {pinLength} dígitos que escribas quedará
+            como el tuyo. No lo compartas.
+          </Alert>
+        )}
+        <PinField
+          id={`${prefix}-pin`}
+          name="pin"
+          label="PIN"
+          centered
+          length={pinLength}
+          hint={`${pinLength} dígitos.`}
+          describedBy={firstTime ? `${prefix}-primera-vez` : undefined}
+          value={pin}
+          error={errors.pin}
+          onChange={(next) => {
+            setPin(next);
+            if (errors.pin) setErrors((current) => ({ ...current, pin: pinError(next, pinLength) ?? undefined }));
+          }}
+          onBlur={() => pin && setErrors((current) => ({ ...current, pin: pinError(pin, pinLength) ?? undefined }))}
+        />
+
+        <FormMessage state={state} />
+        <div className="flex flex-wrap justify-center gap-2">
+          <button type="submit" disabled={pending} className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
+            {pending ? "Empezando…" : continueAs ? "Seguir con mi turno" : "Empezar turno"}
+          </button>
+          {current && canUseFingerprint(current) && (
+            <button
+              type="button"
+              onClick={() => setWithPin(false)}
+              className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}
+            >
+              <FingerprintIcon className="h-5 w-5" />
+              Usar mi huella
+            </button>
+          )}
+        </div>
+      </>
+    );
+  }
 }

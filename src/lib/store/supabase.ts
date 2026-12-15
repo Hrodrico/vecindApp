@@ -3,12 +3,15 @@ import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { permitMessages } from "@/lib/work-permits";
 import { createSupabaseClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
 import { parseNotification } from "@/lib/app-notifications";
 import type {
   AuditAction,
   Concierge,
+  ConciergePasskeyRequest,
+  ConciergePasskeyRequestStatus,
   FrequentVisitor,
   MaintenanceRequest,
   Parcel,
@@ -2935,6 +2938,7 @@ export const supabaseStore: DataStore = {
       pending: row.pending,
       hasPin: row.has_pin,
       lockedUntil: row.locked_until ? iso(row.locked_until) : null,
+      hasPasskey: row.has_passkey,
     }));
   },
 
@@ -2993,6 +2997,7 @@ export const supabaseStore: DataStore = {
       hasPin: row.has_pin,
       lockedUntil: row.locked_until ? iso(row.locked_until) : null,
       createdAt: iso(row.created_at),
+      hasPasskey: row.has_passkey,
     }));
   },
 
@@ -3091,7 +3096,108 @@ export const supabaseStore: DataStore = {
     if (error) fail("contar las acciones sin identificar", error);
     return data ?? 0;
   },
+
+  async createConciergePasskeyRequest(conciergeId, purpose) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("create_concierge_passkey_request", {
+      p_concierge_id: conciergeId,
+      p_purpose: purpose,
+    });
+    if (error) return passkeyError("preparar el QR", error) as { ok: false; message: string };
+    const result = (data ?? {}) as { ok?: boolean; id?: string; expiresAt?: string; message?: string };
+    return result.ok && result.id && result.expiresAt
+      ? { ok: true, id: result.id, expiresAt: iso(result.expiresAt) }
+      : { ok: false, message: result.message ?? "No pudimos preparar el QR." };
+  },
+
+  async getConciergePasskeyRequestStatus(id) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("concierge_passkey_request_status", { p_id: id });
+    if (error) fail("revisar la huella", error);
+    return toPasskeyStatus(data);
+  },
+
+  async getConciergePasskeyRequest(id) {
+    const { data, error } = await createSupabaseAdminClient().rpc("concierge_passkey_request", { p_id: id });
+    // * 22P02: lo que venía en el enlace no es un id.
+    if (error?.code === "22P02") return null;
+    if (error) fail("leer el QR de la huella", error);
+    return data ? toPasskeyRequest(id, data) : null;
+  },
+
+  async completeConciergePasskeyRegistration(id, credential) {
+    const { error } = await createSupabaseAdminClient().rpc("complete_concierge_passkey_registration", {
+      p_id: id,
+      p_credential_id: credential.id,
+      p_public_key: credential.publicKey,
+      p_sign_count: credential.signCount,
+      p_transports: credential.transports,
+    });
+    return error ? passkeyError("registrar la huella", error) : { ok: true };
+  },
+
+  async completeConciergePasskeyVerification(id, credentialId, signCount) {
+    const { error } = await createSupabaseAdminClient().rpc("complete_concierge_passkey_verification", {
+      p_id: id,
+      p_credential_id: credentialId,
+      p_sign_count: signCount,
+    });
+    return error ? passkeyError("revisar la huella", error) : { ok: true };
+  },
+
+  async removeConciergePasskey(conciergeId) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("remove_concierge_passkey", { p_id: conciergeId });
+    return error ? passkeyError("quitar la huella", error) : { ok: true };
+  },
 };
+
+/**
+ * Errores de la huella: los de la base ya están en español y le sirven al conserje (QR vencido, huella de otro).
+ * Una credencial repetida es la de otro conserje en el mismo celular.
+ */
+function passkeyError(what: string, error: { code?: string; message: string }): ChangeResult {
+  if (error.code === "23505") return { ok: false, message: "Esa huella ya está registrada para otro conserje." };
+  if (error.code === "P0002" || error.code === "42501") return { ok: false, message: error.message };
+  return changeError(what, error);
+}
+
+/** Lo que responde concierge_passkey_request_status() (jsonb). */
+function toPasskeyStatus(data: unknown): ConciergePasskeyRequestStatus {
+  const row = (data ?? {}) as Record<string, string | null | undefined>;
+  if (row.status === "done" && (row.purpose === "register" || row.purpose === "verify") && row.conciergeId)
+    return {
+      status: "done",
+      purpose: row.purpose,
+      shiftId: row.shiftId ?? null,
+      conciergeId: row.conciergeId,
+      name: row.name ?? "",
+    };
+  return { status: row.status === "pending" ? "pending" : "expired" };
+}
+
+/** Lo que responde concierge_passkey_request() (jsonb). */
+function toPasskeyRequest(id: string, data: unknown): ConciergePasskeyRequest {
+  const row = data as {
+    purpose: ConciergePasskeyRequest["purpose"];
+    challenge: string;
+    conciergeId: string;
+    firstName: string;
+    name: string;
+    status: ConciergePasskeyRequest["status"];
+    credential: { id: string; publicKey: string; signCount: number; transports: string[] | null } | null;
+  };
+  return {
+    id,
+    purpose: row.purpose,
+    challenge: row.challenge,
+    conciergeId: row.conciergeId,
+    firstName: row.firstName,
+    name: row.name,
+    status: row.status,
+    credential: row.credential && { ...row.credential, transports: row.credential.transports ?? [] },
+  };
+}
 
 /** Lo que responden start_concierge_shift() y register_concierge_replacement() (jsonb). */
 function toShiftResult(data: unknown): ConciergeShiftResult {
