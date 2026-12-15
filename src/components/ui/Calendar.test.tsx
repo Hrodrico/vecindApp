@@ -27,6 +27,28 @@ describe("Calendar", () => {
     expect(screen.getByRole("button", { name: /^Hoy, martes, 15 de diciembre/ })).toBeInTheDocument();
   });
 
+  it("al tocar el mes muestra los 12 meses y vuelve a los días del elegido", async () => {
+    const onSelect = vi.fn();
+    render(<Calendar value="2026-12-15" onSelect={onSelect} />);
+    await userEvent.click(screen.getByRole("button", { name: /^Elegir el mes/ }));
+    expect(screen.getByRole("group", { name: "Meses de 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "dic" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Año anterior" }));
+    await userEvent.click(screen.getByRole("button", { name: "mar" }));
+    expect(screen.getByRole("grid", { name: "marzo 2025" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^miércoles, 12 de marzo de 2025/ }));
+    expect(onSelect).toHaveBeenCalledWith("2025-03-12");
+  });
+
+  it("en la grilla, los meses y años fuera del rango no se pueden elegir", async () => {
+    render(<Calendar value="" onSelect={() => {}} today="2026-12-15" min="2026-11-10" max="2026-12-15" />);
+    await userEvent.click(screen.getByRole("button", { name: /^Elegir el mes/ }));
+    expect(screen.getByRole("button", { name: "oct" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "nov" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Año siguiente" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Año anterior" })).toBeDisabled();
+  });
+
   it("convierte sin correr el día", () => {
     expect(valueOf(dateOf("2026-03-01")!)).toBe("2026-03-01");
     expect(dateOf("2026-02-30")).toBeUndefined();
