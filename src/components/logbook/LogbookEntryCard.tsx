@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LogbookKind } from "@/types/content";
 import { CameraIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { stripRichText } from "@/lib/rich-text";
 
 export type LogbookItem = {
   id: string;
@@ -63,7 +64,7 @@ export function LogbookEntryCard({ item, headingLevel = 3 }: Props) {
             {item.activity}
           </Link>
         </Heading>
-        {item.notes && <p className="line-clamp-2 text-sm text-muted">{item.notes}</p>}
+        {item.notes && <p className="line-clamp-2 text-sm text-muted">{stripRichText(item.notes)}</p>}
         <p className="flex flex-wrap items-center gap-x-2 pt-0.5 text-xs text-muted">
           <span>{meta}</span>
           {item.photoCount > 0 && (

@@ -17,7 +17,8 @@ import type { LogbookKind } from "@/types/content";
 import type { LogbookRules } from "@/types/site";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ComboboxField } from "@/components/ui/ComboboxField";
-import { TextareaField, TextField } from "@/components/ui/FormField";
+import { FieldError, TextField } from "@/components/ui/FormField";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { TimeField } from "@/components/ui/TimeField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { notify } from "@/components/ui/notify";
@@ -204,18 +205,26 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
         />
       )}
 
-      <TextareaField
-        id="logbook-notes"
-        name="notes"
-        label="Detalle (opcional)"
-        rows={3}
-        maxLength={MAX_LOGBOOK_NOTES}
-        value={values.notes}
-        error={errors.notes}
-        disabled={working}
-        onChange={(event) => change("notes", event.target.value)}
-        onBlur={() => validate("notes")}
-      />
+      <div>
+        <RichTextEditor
+          id="logbook-notes"
+          name="notes"
+          label={
+            <>
+              Detalle <span className="font-normal text-muted">(opcional)</span>
+            </>
+          }
+          rows={3}
+          maxLength={MAX_LOGBOOK_NOTES}
+          emojis={false}
+          value={values.notes}
+          invalid={Boolean(errors.notes)}
+          disabled={working}
+          onChange={(value) => change("notes", value)}
+          onBlur={() => validate("notes")}
+        />
+        {errors.notes && <FieldError id="logbook-notes-error">{errors.notes}</FieldError>}
+      </div>
 
       <PhotoPicker
         files={files}

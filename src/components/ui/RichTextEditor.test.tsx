@@ -70,4 +70,10 @@ describe("RichTextEditor", () => {
     expect(more).toHaveAttribute("aria-expanded", "true");
     expect(more).toHaveAttribute("aria-controls", screen.getByRole("toolbar", { name: "Formato del texto" }).id);
   });
+
+  it("sin el botón de emojis donde no corresponden", () => {
+    render(<RichTextEditor id="notes" name="notes" label="Detalle" emojis={false} />);
+    expect(screen.queryByRole("button", { name: "Emoji" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Negrita" })).toBeInTheDocument();
+  });
 });

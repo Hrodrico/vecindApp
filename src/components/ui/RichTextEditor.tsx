@@ -33,6 +33,13 @@ type Props = {
   onBlur?: () => void;
   /** Marca el campo con error (borde rojo, como los demás). */
   invalid?: boolean;
+  /** Mientras se envía el formulario. */
+  disabled?: boolean;
+  placeholder?: string;
+  /** Ayuda bajo el campo; por defecto, cómo dar formato. */
+  hint?: ReactNode;
+  /** Sin el botón de emojis, donde no corresponden (ej: el libro de novedades, un registro formal). */
+  emojis?: boolean;
 };
 
 const buttons: { kind: MarkKind; label: string; keys: string; glyph: ReactNode }[] = [
@@ -79,6 +86,10 @@ export function RichTextEditor({
   onChange,
   onBlur,
   invalid,
+  disabled = false,
+  placeholder,
+  hint = "Selecciona el texto y elige el formato.",
+  emojis = true,
 }: Props) {
   const [own, setOwn] = useState(defaultValue);
   const value = controlled ?? own;
@@ -152,7 +163,7 @@ export function RichTextEditor({
                   type="button"
                   aria-label={button.label}
                   aria-keyshortcuts={button.keys}
-                  disabled={preview}
+                  disabled={preview || disabled}
                   // * Sin robar el foco: la selección del texto sigue ahí al tocar el botón.
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => apply((text, start, end) => toggleMark(text, start, end, button.kind))}
@@ -168,7 +179,7 @@ export function RichTextEditor({
                 <button
                   type="button"
                   aria-label={button.label}
-                  disabled={preview}
+                  disabled={preview || disabled}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => apply((text, start, end) => toggleLines(text, start, end, button.kind))}
                   className={toolClass}
@@ -177,21 +188,23 @@ export function RichTextEditor({
                 </button>
               </Tooltip>
             ))}
-            <Tooltip label="Emoji">
-              <button
-                ref={emojiButton}
-                type="button"
-                aria-label="Emoji"
-                aria-haspopup="dialog"
-                aria-expanded={emojiOpen}
-                disabled={preview}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setEmojiOpen(!emojiOpen)}
-                className={toolClass}
-              >
-                <SmileIcon className="h-5 w-5" />
-              </button>
-            </Tooltip>
+            {emojis && (
+              <Tooltip label="Emoji">
+                <button
+                  ref={emojiButton}
+                  type="button"
+                  aria-label="Emoji"
+                  aria-haspopup="dialog"
+                  aria-expanded={emojiOpen}
+                  disabled={preview || disabled}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setEmojiOpen(!emojiOpen)}
+                  className={toolClass}
+                >
+                  <SmileIcon className="h-5 w-5" />
+                </button>
+              </Tooltip>
+            )}
           </div>
           <div className="flex items-center gap-1 max-sm:order-2 max-sm:ml-auto max-sm:rounded-xl max-sm:border max-sm:border-border max-sm:bg-background max-sm:p-0.5 sm:contents">
             <button
@@ -210,6 +223,7 @@ export function RichTextEditor({
                 type="button"
                 aria-label="Vista previa"
                 aria-pressed={preview}
+                disabled={disabled}
                 onClick={() => setPreview(!preview)}
                 className={toolClass}
               >
@@ -226,6 +240,8 @@ export function RichTextEditor({
         name={name}
         rows={rows}
         maxLength={maxLength}
+        placeholder={placeholder}
+        disabled={disabled}
         value={value}
         aria-describedby={`${id}-hint`}
         aria-invalid={invalid || undefined}
@@ -281,7 +297,7 @@ export function RichTextEditor({
         />
       </PickerPopover>
       <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
-        Selecciona el texto y elige el formato.
+        {hint}
       </p>
     </div>
   );

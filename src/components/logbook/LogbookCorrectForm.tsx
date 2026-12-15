@@ -5,7 +5,8 @@ import { MAX_LOGBOOK_ACTIVITY, MAX_LOGBOOK_NOTES, parseLogbookCorrection, type L
 import type { LogbookKind } from "@/types/content";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ComboboxField } from "@/components/ui/ComboboxField";
-import { TextareaField, TextField } from "@/components/ui/FormField";
+import { FieldError, TextField } from "@/components/ui/FormField";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import type { LogbookFormState } from "./types";
@@ -58,17 +59,25 @@ export function LogbookCorrectForm({ action, id, kind, initial, units }: Props) 
           emptyMessage="Ninguna vivienda con ese número"
         />
       )}
-      <TextareaField
-        id={`correct-${id}-notes`}
-        name="notes"
-        label="Detalle (opcional)"
-        rows={3}
-        maxLength={MAX_LOGBOOK_NOTES}
-        value={values.notes}
-        error={errors.notes}
-        onChange={(event) => change("notes", event.target.value)}
-        onBlur={() => validate("notes")}
-      />
+      <div>
+        <RichTextEditor
+          id={`correct-${id}-notes`}
+          name="notes"
+          label={
+            <>
+              Detalle <span className="font-normal text-muted">(opcional)</span>
+            </>
+          }
+          rows={3}
+          maxLength={MAX_LOGBOOK_NOTES}
+          emojis={false}
+          value={values.notes}
+          invalid={Boolean(errors.notes)}
+          onChange={(value) => change("notes", value)}
+          onBlur={() => validate("notes")}
+        />
+        {errors.notes && <FieldError id={`correct-${id}-notes-error`}>{errors.notes}</FieldError>}
+      </div>
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className={`${buttonClass("primary")} w-full sm:w-auto`}>
         {pending ? "Guardando…" : "Guardar corrección"}
