@@ -17,6 +17,7 @@ import type { LogbookRules } from "@/types/site";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { TextareaField, TextField } from "@/components/ui/FormField";
+import { TimeField } from "@/components/ui/TimeField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { notify } from "@/components/ui/notify";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
@@ -168,16 +169,15 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
           onChange={(event) => change("activity", event.target.value)}
           onBlur={() => validate("activity")}
         />
-        <TextField
+        <TimeField
           id="logbook-time"
           name="time"
-          type="time"
           label="Hora"
           hint="Vacía: la de ahora."
           value={values.time}
           error={errors.time}
           disabled={working}
-          onChange={(event) => change("time", event.target.value)}
+          onValueChange={(value) => change("time", value)}
           onBlur={() => validate("time")}
         />
       </div>

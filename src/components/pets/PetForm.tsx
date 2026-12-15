@@ -19,6 +19,7 @@ import {
 import type { PhotoRules } from "@/types/site";
 import type { ActionResult } from "@/components/ui/action-result";
 import { buttonClass } from "@/components/ui/button-styles";
+import { DateField } from "@/components/ui/DateField";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { notify } from "@/components/ui/notify";
@@ -397,15 +398,15 @@ export function PetForm({ units, initial, rules, saveAction, uploadAction, detai
               onBlur={() => validate("chip")}
             />
           )}
-          <TextField
+          <DateField
             id="pet-vaccine"
             name="lastVaccineOn"
-            type="date"
             label={optional("Última vacuna")}
             max={now.toISOString().slice(0, 10)}
+            today={now.toISOString().slice(0, 10)}
             value={values.lastVaccineOn}
             error={errors.lastVaccineOn}
-            onChange={(e) => change("lastVaccineOn", e.target.value)}
+            onValueChange={(value) => change("lastVaccineOn", value)}
             onBlur={() => validate("lastVaccineOn")}
           />
         </div>

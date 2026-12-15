@@ -1,6 +1,7 @@
 "use client";
 
-import { TextField } from "@/components/ui/FormField";
+import { DateField } from "@/components/ui/DateField";
+import { TimeField } from "@/components/ui/TimeField";
 
 type Field = "eventOn" | "fromTime" | "toTime";
 
@@ -20,7 +21,7 @@ export function WhenFields({ values, errors, onChange, onBlur, min }: Props) {
     name,
     value: values[name],
     error: errors[name],
-    onChange: (event: { target: { value: string } }) => onChange(name, event.target.value),
+    onValueChange: (value: string) => onChange(name, value),
     onBlur: () => onBlur(name),
   });
   return (
@@ -29,9 +30,9 @@ export function WhenFields({ values, errors, onChange, onBlur, min }: Props) {
         ¿Cuándo? <span className="font-normal text-muted">(opcional)</span>
       </legend>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <TextField {...field("eventOn")} type="date" label="Día" min={min} className="col-span-2 sm:col-span-1" />
-        <TextField {...field("fromTime")} type="time" label="Desde las" />
-        <TextField {...field("toTime")} type="time" label="Hasta las" />
+        <DateField {...field("eventOn")} label="Día" min={min} className="col-span-2 sm:col-span-1" />
+        <TimeField {...field("fromTime")} label="Desde las" />
+        <TimeField {...field("toTime")} label="Hasta las" />
       </div>
     </fieldset>
   );

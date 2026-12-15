@@ -3,7 +3,9 @@
 import { useActionState } from "react";
 import type { FormState } from "./types";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { DateField } from "@/components/ui/DateField";
 import { TextareaField, TextField } from "@/components/ui/FormField";
+import { TimeField } from "@/components/ui/TimeField";
 
 type Props = {
   /** Fecha mínima (hoy, en la zona del condominio), "AAAA-MM-DD". */
@@ -30,8 +32,8 @@ export function UpcomingEventForm({ minDate, action }: Props) {
         placeholder="Ej: Navidad en la plaza"
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id="event-date" name="date" type="date" label="Fecha" required min={minDate} />
-        <TextField id="event-time" name="time" type="time" label={<>Hora {optional}</>} />
+        <DateField id="event-date" name="date" label="Fecha" required min={minDate} today={minDate} />
+        <TimeField id="event-time" name="time" label={<>Hora {optional}</>} />
       </div>
       <TextField
         id="event-location"

@@ -138,7 +138,7 @@ describe("AnnouncementComposer", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Perdido o encontrado" }));
     expect(screen.queryByLabelText("Día")).not.toBeInTheDocument();
     expect(screen.getByText(/Tapa el nombre completo/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Se muestra hasta")).toHaveValue("2026-12-21");
+    expect(screen.getByLabelText("Se muestra hasta")).toHaveAttribute("data-value", "2026-12-21");
   });
 
   it("solo para algunas viviendas exige elegir al menos una", async () => {

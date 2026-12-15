@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  completeTime,
+  formatDateValue,
+  isTime,
+  parseDateValue,
+  timeInput,
   dayLabel,
   floorToSlot,
   formatDuration,
@@ -106,5 +111,59 @@ describe("formatMoment", () => {
     const now = new Date("2026-12-01T15:00:00Z");
     expect(formatMoment(new Date("2026-12-01T13:15:00Z"), now, "es-CL", "America/Santiago")).toBe("Hoy, 10:15");
     expect(formatMoment(new Date("2026-12-02T12:00:00Z"), now, "es-CL", "America/Santiago")).toBe("Mañana, 09:00");
+  });
+});
+
+describe("timeInput", () => {
+  it.each([
+    ["", ""],
+    ["1", "1"],
+    ["14", "14"],
+    ["143", "14:3"],
+    ["1430", "14:30"],
+    ["14305", "14:30"],
+    ["9", "09"],
+    ["930", "09:30"],
+    ["1:30", "01:30"],
+    ["14:", "14:"],
+    ["14h30", "14:30"],
+    ["25", "2"],
+    ["2370", "23"],
+    ["23:7", "23:"],
+  ])("%s → %s", (raw, expected) => {
+    expect(timeInput(raw)).toBe(expected);
+  });
+});
+
+describe("completeTime", () => {
+  it("completa la hora sin minutos y deja lo demás", () => {
+    expect(completeTime("14")).toBe("14:00");
+    expect(completeTime("14:")).toBe("14:00");
+    expect(completeTime("14:3")).toBe("14:30");
+    expect(completeTime("14:30")).toBe("14:30");
+    expect(completeTime("1")).toBe("1");
+    expect(completeTime("")).toBe("");
+  });
+});
+
+describe("isTime", () => {
+  it("acepta solo horas de 24 horas", () => {
+    expect(isTime("00:00")).toBe(true);
+    expect(isTime("23:59")).toBe(true);
+    expect(isTime("24:00")).toBe(false);
+    expect(isTime("9:30")).toBe(false);
+  });
+});
+
+describe("fechas de un campo", () => {
+  it("lee solo fechas que existen", () => {
+    expect(parseDateValue("2026-12-15")).toEqual({ year: 2026, month: 12, day: 15 });
+    expect(parseDateValue("2026-02-30")).toBeNull();
+    expect(parseDateValue("15/12/2026")).toBeNull();
+  });
+
+  it("se muestra corta y en español, sin depender de la zona horaria", () => {
+    expect(formatDateValue("2026-12-15", "es-CL")).toBe("mar 15 dic 2026");
+    expect(formatDateValue("", "es-CL")).toBe("");
   });
 });

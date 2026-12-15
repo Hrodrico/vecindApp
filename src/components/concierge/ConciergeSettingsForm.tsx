@@ -2,9 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { evenShiftTimes, shiftRanges } from "@/lib/concierges";
+import { isTime } from "@/lib/datetime";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import { idle, type ResultAction } from "@/components/ui/action-result";
-import { SelectField, TextField } from "@/components/ui/FormField";
+import { SelectField } from "@/components/ui/FormField";
+import { TimeField } from "@/components/ui/TimeField";
 import { FormMessage } from "@/components/ui/FormMessage";
 
 type Props = {
@@ -39,7 +41,8 @@ export function ConciergeSettingsForm({
   const [count, setCount] = useState(shiftTimes.length || 2);
   const [first, setFirst] = useState(shiftTimes[0] ?? DEFAULT_START);
   // * Todos los turnos duran lo mismo: las horas salen de la primera (igual que en el servidor).
-  const ranges = first ? shiftRanges(evenShiftTimes(first, count)) : [];
+  // * Mientras se escribe ("1", "14:") aún no hay hora: el resumen espera a que esté completa.
+  const ranges = isTime(first) ? shiftRanges(evenShiftTimes(first, count)) : [];
 
   return (
     <form action={formAction} className="space-y-6">
@@ -69,17 +72,15 @@ export function ConciergeSettingsForm({
       </fieldset>
 
       <div>
-        <TextField
+        <TimeField
           id="concierge-first-shift"
           name="firstShift"
-          type="time"
           label={count === 1 ? "¿A qué hora cambia el turno?" : "¿A qué hora empieza el primer turno?"}
           value={first}
           required
           className="max-w-xs"
-          onChange={(e) => setFirst(e.target.value)}
+          onValueChange={setFirst}
         />
-        {/* * El resumen en 24 horas: el campo de hora sigue el formato del navegador (a veces a.m./p.m.). */}
         <ul aria-label="Resumen de los turnos" aria-live="polite" className="mt-3 space-y-1 text-sm text-muted">
           {ranges.map((range, i) => (
             <li key={i}>

@@ -13,6 +13,7 @@ import type { ParcelCourier } from "@/types/site";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ActionResult, ResultAction } from "@/components/ui/action-result";
 import { buttonClass } from "@/components/ui/button-styles";
+import { DateField } from "@/components/ui/DateField";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -76,16 +77,17 @@ export function ExpectedParcelForm({ couriers, today, action, term = DEFAULT_BOO
           ))}
           <option value={OTHER_COURIER}>Otra</option>
         </SelectField>
-        <TextField
+        <DateField
           id="expected-on"
           name="expectedOn"
-          type="date"
           label="Qué día llega"
           hint="Si no lo sabes, deja el de hoy."
+          required
           min={today}
+          today={today}
           value={values.expectedOn}
           error={errors.expectedOn}
-          onChange={(event) => change("expectedOn", event.target.value)}
+          onValueChange={(value) => change("expectedOn", value)}
           onBlur={() => validate("expectedOn")}
         />
         {values.courier === OTHER_COURIER && (

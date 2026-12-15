@@ -21,6 +21,7 @@ import type { AnnouncementRules } from "@/types/site";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ComboboxField } from "@/components/ui/ComboboxField";
+import { DateField } from "@/components/ui/DateField";
 import { FieldError, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { ChevronDownIcon, CloseIcon, FileTextIcon } from "@/components/ui/icons";
@@ -481,19 +482,19 @@ export function AnnouncementComposer({
               )}
             </div>
           )}
-          <TextField
+          <DateField
             id="announcement-visibleUntil"
             name="visibleUntil"
-            type="date"
             label="Se muestra hasta"
             hint="Después sale del inicio y queda en los anteriores."
             required
             min={today}
+            today={today}
             value={values.visibleUntil}
             error={errors.visibleUntil}
-            onChange={(event) => {
+            onValueChange={(value) => {
               setOwnUntil(true);
-              change("visibleUntil", event.target.value);
+              change("visibleUntil", value);
             }}
             onBlur={() => validate("visibleUntil")}
             className="sm:max-w-xs"

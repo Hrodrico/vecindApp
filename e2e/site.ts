@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { activeSite } from "../src/sites";
 
 // El servidor de pruebas hereda SITE_ID, así que este es el mismo condominio que se sirve.
@@ -46,4 +46,36 @@ export async function openSections(page: Page, moduleLabel: string) {
 export function notification(page: Page, text: string | RegExp) {
   const wanted = typeof text === "string" ? text.trim().replace(/(?<!\.)\.$/, "") : text;
   return page.getByRole("region", { name: /^Notificaciones/ }).getByText(wanted);
+}
+
+const dayName = new Intl.DateTimeFormat("es", {
+  timeZone: "UTC",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const monthName = new Intl.DateTimeFormat("es", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/**
+ * Elige un día ("AAAA-MM-DD") en el calendario de la app (`DateField`, o el título del libro): lo abre tocando
+ * `trigger`, avanza o retrocede los meses hasta el del día y lo toca por su nombre ("martes, 15 de diciembre de 2026").
+ */
+export async function pickDate(page: Page, trigger: Locator, value: string) {
+  await trigger.click();
+  const target = new Date(`${value}T12:00:00Z`);
+  const dialog = page.getByRole("dialog");
+  const wanted = monthName.format(target).replace(" de ", " ");
+  for (let step = 0; step < 36; step++) {
+    const shown = (await dialog.getByRole("grid").getAttribute("aria-label")) ?? "";
+    if (shown === wanted) break;
+    const [month, year] = shown.split(" ");
+    const months = [...Array(12)].map((_, i) => monthName.format(new Date(Date.UTC(2026, i, 1))).split(" ")[0]);
+    const shownIndex = Number(year) * 12 + months.indexOf(month);
+    const targetIndex = target.getUTCFullYear() * 12 + target.getUTCMonth();
+    await dialog
+      .getByRole("button", { name: shownIndex < targetIndex ? "Ir al mes siguiente" : "Ir al mes anterior" })
+      .click();
+  }
+  await dialog.getByRole("button", { name: new RegExp(dayName.format(target)) }).click();
 }
