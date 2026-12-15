@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button-styles";
-import { FingerprintIcon } from "@/components/ui/icons";
+import { QrIcon } from "@/components/ui/icons";
 import { PasskeyQrPanel } from "./PasskeyQrPanel";
 import type { FingerprintOption } from "./ShiftStartForm";
 
 type Props = FingerprintOption & {
   conciergeId: string;
   name: string;
-  /** Ya tiene una: registrar otra la reemplaza (cambió de celular). */
-  replaces: boolean;
   /** "Ahora no": a dónde sigue. */
   skipHref: string;
 };
@@ -20,7 +18,7 @@ type Props = FingerprintOption & {
  * Registrar la huella del conserje de turno: el QR se pide recién al tocar el botón (vence en 2 minutos) y "Ahora no"
  * sigue sin registrarla, con el PIN de siempre.
  */
-export function RegisterFingerprint({ conciergeId, name, replaces, skipHref, ...fingerprint }: Props) {
+export function RegisterFingerprint({ conciergeId, name, skipHref, ...fingerprint }: Props) {
   const [started, setStarted] = useState(false);
   return (
     <div className="space-y-6">
@@ -33,11 +31,12 @@ export function RegisterFingerprint({ conciergeId, name, replaces, skipHref, ...
             onClick={() => setStarted(true)}
             className={`${buttonClass("primary", "md")} w-full sm:w-auto`}
           >
-            <FingerprintIcon className="h-5 w-5" />
-            {replaces ? "Registrar una huella nueva" : "Registrar mi huella"}
+            <QrIcon className="h-5 w-5" />
+            Mostrar QR
           </button>
         </div>
       )}
+      <p className="text-center text-base text-muted">Si la huella falla, usa tu PIN.</p>
       <div className="border-t border-border pt-6 text-center">
         <Link href={skipHref} className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}>
           Ahora no

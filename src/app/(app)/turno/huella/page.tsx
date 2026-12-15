@@ -31,10 +31,8 @@ export default function FingerprintPage() {
         >
           <FingerprintIcon className="h-7 w-7" />
         </span>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Registra tu huella</h1>
-        <p className="mt-1 text-muted">
-          La próxima vez te identificas con la huella o el Face ID de tu celular, sin escribir el PIN.
-        </p>
+        <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">Registra tu huella</h1>
+        <p className="mt-2 text-lg text-muted">La próxima vez entras con tu huella, sin el PIN.</p>
       </header>
       <Suspense fallback={<FingerprintSkeleton />}>
         <FingerprintContent />
@@ -54,20 +52,14 @@ async function FingerprintContent() {
 
   return (
     <div className="space-y-6">
-      <ul className="space-y-1 text-sm text-muted">
-        <li>Tu huella nunca sale de tu celular: la app guarda solo una llave para reconocerlo.</li>
-        <li>Necesitas tu celular con huella, Face ID o bloqueo de pantalla.</li>
-        <li>El PIN sigue sirviendo si algún día la huella falla.</li>
-      </ul>
       {entry?.hasPasskey && (
         <Alert severity="info">
-          Ya registraste tu huella. Si cambiaste de celular, registra la nueva: reemplaza a la anterior.
+          Ya tienes tu huella registrada. Si cambiaste de celular, registra la del nuevo: reemplaza a la anterior.
         </Alert>
       )}
       <RegisterFingerprint
         conciergeId={shift.conciergeId}
         name={shift.name}
-        replaces={Boolean(entry?.hasPasskey)}
         skipHref="/"
         start={startPasskeyAction}
         poll={pollPasskeyAction}
