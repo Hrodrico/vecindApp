@@ -64,10 +64,10 @@ export function DemoProfileSwitcher({
   const shiftLabel = shift ? (shift.name ? `De turno: ${shift.name}. ` : "Nadie se identificó en la caseta. ") : "";
 
   return (
-    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="relative">
+    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="group/menu relative">
       <summary
         aria-label={`${shiftLabel}Modo demo: ${[unitLabel, roleLabel].filter(Boolean).join(", ")}. Cambiar vivienda o perfil`}
-        className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-accent bg-surface pr-3 pl-1 text-sm max-sm:pl-3 [&::-webkit-details-marker]:hidden"
+        className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-accent bg-surface pr-3 pl-1 text-sm group-open/menu:border-transparent group-open/menu:bg-primary/12 max-sm:pl-3 [&::-webkit-details-marker]:hidden"
       >
         {/* * En celulares se oculta "Demo" (queda el borde de acento) para que no se corte el nombre del condominio. */}
         <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground max-sm:hidden">

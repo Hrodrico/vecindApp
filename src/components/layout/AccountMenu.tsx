@@ -99,14 +99,14 @@ export function AccountMenu({
         setOpen(e.currentTarget.open);
         if (!e.currentTarget.open) setConfirming(false);
       }}
-      className="relative"
+      className="group/menu relative"
     >
       {shift ? (
         <BoothSummary shift={shift} account={name} subtitle={subtitle} ending={ending} />
       ) : (
         <summary
           aria-label={`Cuenta de ${name}, ${subtitle}`}
-          className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm hover:border-primary [&::-webkit-details-marker]:hidden"
+          className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm group-open/menu:border-transparent group-open/menu:bg-primary/12 group-open/menu:text-primary hover:border-primary [&::-webkit-details-marker]:hidden"
         >
           <span className="max-w-32 truncate">{firstName}</span>
         </summary>
@@ -260,7 +260,9 @@ function BoothSummary({
       aria-label={label}
       data-shift={!shift.name ? "unidentified" : ending ? "ending" : "identified"}
       className={`flex h-11 cursor-pointer list-none items-center gap-2.5 rounded-full border pr-4 pl-3.5 text-left [&::-webkit-details-marker]:hidden ${
-        warn ? "border-accent-text/60 bg-accent/30" : "border-border bg-surface hover:border-primary"
+        warn
+          ? "border-accent-text/60 bg-accent/30"
+          : "border-border bg-surface group-open/menu:border-transparent group-open/menu:bg-primary/12 group-open/menu:text-primary hover:border-primary"
       }`}
     >
       {!shift.name ? (

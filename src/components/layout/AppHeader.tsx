@@ -75,7 +75,7 @@ export function AppHeader({ name, shortName, compactName, logo, logoDark, mark, 
             )}
           </Link>
         </div>
-        <div className="flex shrink-0 items-center gap-1">{actions}</div>
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
       </div>
     </header>
   );
