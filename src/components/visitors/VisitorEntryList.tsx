@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { matchesSearch, searchWords } from "@/lib/search";
 import type { StayStatus } from "@/lib/visitors";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { SearchField } from "@/components/ui/SearchField";
 import type { ActionResult } from "@/components/ui/action-result";
 import { ClearableInput } from "@/components/ui/ClearableInput";
@@ -207,7 +208,7 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
   const fieldId = useId();
 
   return (
-    <details className="mt-2">
+    <ClosingDetails className="mt-2">
       <summary
         className={`${buttonClass("secondary", "sm")} w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
       >
@@ -259,6 +260,6 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
         </button>
         <FormMessage state={state} small />
       </form>
-    </details>
+    </ClosingDetails>
   );
 }

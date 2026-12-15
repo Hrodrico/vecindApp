@@ -1,9 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
+import { CloseOnSuccess } from "@/components/ui/CloseOnSuccess";
 import { ChevronDownIcon, PlusIcon } from "@/components/ui/icons";
-
-const CloseContext = createContext<(() => void) | null>(null);
 
 type Props = {
   /** Id del título, para nombrar la sección. */
@@ -48,20 +47,9 @@ export function AddDisclosure({ id, label, defaultOpen = false, children }: Prop
           />
         </summary>
         <div className="space-y-4 px-4 pb-6 sm:px-6">
-          <CloseContext value={close}>{children}</CloseContext>
+          <CloseOnSuccess onClose={close}>{children}</CloseOnSuccess>
         </div>
       </details>
     </section>
   );
-}
-
-/** Cierra el `AddDisclosure` que contiene al formulario cuando la acción responde con éxito (una vez por resultado). */
-export function useCloseOnSuccess(state: { status: string }) {
-  const close = useContext(CloseContext);
-  const handled = useRef<object | null>(null);
-  useEffect(() => {
-    if (!close || state.status !== "success" || handled.current === state) return;
-    handled.current = state;
-    close();
-  }, [close, state]);
 }

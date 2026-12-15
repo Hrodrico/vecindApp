@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CloseOnSuccess } from "./CloseOnSuccess";
 import { CloseIcon, MoreVerticalIcon } from "@/components/ui/icons";
 import { useDismiss } from "@/components/ui/useDismiss";
 
@@ -130,7 +131,8 @@ export function ActionMenu({ label, actions, className = "absolute top-2 right-2
               <CloseIcon className="h-5 w-5" />
             </button>
           </div>
-          {panel.panel}
+          {/* * Guardado con éxito, el panel se cierra (`FormMessage` y `ActionForm` lo piden). */}
+          <CloseOnSuccess onClose={closePanel}>{panel.panel}</CloseOnSuccess>
         </section>
       )}
     </>

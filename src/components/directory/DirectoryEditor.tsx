@@ -7,6 +7,7 @@ import { DirectoryForm } from "./DirectoryForm";
 import type { DirectoryActions, DirectoryField } from "./types";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/button-styles";
+import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 
 type Props = {
   directory: CommunityDirectory;
@@ -328,7 +329,7 @@ function Panel({
   const Icon = edit ? PencilIcon : PlusIcon;
   return (
     // * Cerrado, el de editar no ocupa lugar (su botón va sobre la fila): sin el margen de la lista.
-    <details className={`group ${edit ? "not-open:mb-0" : ""}`}>
+    <ClosingDetails className={`group ${edit ? "not-open:mb-0" : ""}`}>
       <summary
         className={`${summaryClass} ${edit ? `absolute ${position ?? "top-0 right-0"} w-11 justify-center px-0 group-open:border-primary group-open:bg-primary/12 sm:w-auto sm:px-4` : ""}`}
         aria-label={name ? `${label} ${name}` : edit ? label : undefined}
@@ -337,7 +338,7 @@ function Panel({
         <span className={edit ? "hidden sm:inline" : undefined}>{label}</span>
       </summary>
       <div className="mt-3 space-y-4 rounded-2xl border border-border bg-surface p-4">{children}</div>
-    </details>
+    </ClosingDetails>
   );
 }
 

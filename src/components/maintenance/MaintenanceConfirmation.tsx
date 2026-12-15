@@ -3,6 +3,7 @@
 import { ActionForm } from "@/components/ui/ActionForm";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
 type Props = {
@@ -38,7 +39,7 @@ export function MaintenanceConfirmation({ requestId, days, action }: Props) {
           Sí, quedó resuelto
         </button>
       </ActionForm>
-      <details className="group">
+      <ClosingDetails className="group">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
           No, sigue el problema
         </summary>
@@ -64,7 +65,7 @@ export function MaintenanceConfirmation({ requestId, days, action }: Props) {
             {pending ? "Enviando…" : "Reabrir la solicitud"}
           </button>
         </form>
-      </details>
+      </ClosingDetails>
     </section>
   );
 }
