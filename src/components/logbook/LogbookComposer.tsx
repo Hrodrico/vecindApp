@@ -5,6 +5,7 @@ import {
   logbookKindLabels,
   logbookKinds,
   MAX_LOGBOOK_ACTIVITY,
+  logbookTimeHint,
   MAX_LOGBOOK_NOTES,
   parseLogbookEntry,
   type LogbookErrors,
@@ -33,6 +34,7 @@ type Props = {
   units: { value: string; label: string }[];
   rules: LogbookRules;
   timeZone: string;
+  locale: string;
 };
 
 type Status = { status: "idle" } | { status: "working" | "error"; message: string };
@@ -44,7 +46,7 @@ const idleState = { status: "idle" } as const;
  * * Anotar en el libro: lo que pasó en el turno (novedad) o lo que alguien reclamó (reclamo, con la vivienda si
  * * corresponde). Sin hora, queda con la de ahora. Las frases rápidas llenan la actividad con un toque.
  */
-export function LogbookComposer({ addAction, uploadAction, phrases, units, rules, timeZone }: Props) {
+export function LogbookComposer({ addAction, uploadAction, phrases, units, rules, timeZone, locale }: Props) {
   const unitIds = new Set(units.map((unit) => unit.value));
   const check = (values: LogbookFields): LogbookErrors => {
     const parsed = parseLogbookEntry(values, new Date(), timeZone, (id) => unitIds.has(id));
@@ -177,7 +179,7 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
           id="logbook-time"
           name="time"
           label="Hora"
-          hint="Vacía: la de ahora."
+          hint={(values.time && logbookTimeHint(values.time, new Date(), timeZone, locale)) || "Vacía: la de ahora."}
           value={values.time}
           error={errors.time}
           disabled={working}

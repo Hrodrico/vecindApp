@@ -29,12 +29,30 @@ function setup() {
       units={[{ value: "casa-14", label: "Casa 14" }]}
       rules={rules}
       timeZone="America/Santiago"
+      locale="es-CL"
     />,
   );
   return { addAction };
 }
 
 describe("LogbookComposer", () => {
+  it("una hora muy adelantada dice que queda de ayer; una apenas adelantada es un error", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T13:00:00Z")); // 10:00 en Santiago
+    try {
+      setup();
+      const time = screen.getByRole("textbox", { name: /^Hora/ });
+      await userEvent.type(time, "2350");
+      expect(screen.getByText("Se anotará ayer, lun 14 dic.")).toBeInTheDocument();
+      await userEvent.clear(time);
+      await userEvent.type(time, "1030");
+      await userEvent.tab();
+      expect(await screen.findByText("Esa hora aún no llega.")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("sin actividad no anota; una frase rápida la llena y se anota con la hora de ahora", async () => {
     const { addAction } = setup();
     await userEvent.click(screen.getByRole("button", { name: "Anotar novedad" }));

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { morningFirst, nextShiftChange } from "@/lib/concierges";
-import { addDays, localDate, localTime, zonedToUtc } from "@/lib/datetime";
+import { addDays, dayLabel, localDate, localTime, zonedToUtc } from "@/lib/datetime";
 import { requiredText } from "@/lib/form-schemas";
 import { can, type Actor } from "@/lib/roles";
 import type { LogbookEntry, LogbookInput, LogbookKind, LogbookStatus } from "@/types/content";
@@ -19,6 +19,11 @@ export const MAX_LOGBOOK_PHRASES = 30;
 export const LOGBOOK_PAST_HOURS = 24;
 /** Margen para el reloj del celular, que puede ir unos minutos adelantado. */
 const FUTURE_MARGIN_MS = 5 * 60_000;
+/**
+ * * Una hora adelantada hasta esto es un error de tipeo (a las 14:50 se escribe 15:00), no algo de ayer: solo una
+ * * hora muy adelantada (a las 00:30 se anota lo de las 23:50) queda como de ayer.
+ */
+const AHEAD_IS_TYPO_MS = 60 * 60_000;
 
 export const logbookKinds: LogbookKind[] = ["novelty", "complaint"];
 
@@ -55,18 +60,32 @@ export type LogbookFields = { kind: string; time: string; activity: string; note
 export type LogbookField = keyof LogbookFields;
 export type LogbookErrors = Partial<Record<LogbookField, string>>;
 
+export type LogbookTime = { ok: true; at: Date; yesterday: boolean } | { ok: false; error: string };
+
 /**
- * La hora del registro: "HH:MM" de hoy o, si aún no llega (ej: a las 00:30 se anota algo de las 23:50), de ayer.
- * Vacía, la de ahora.
+ * La hora del registro: "HH:MM" de hoy o, si va más de una hora adelantada (ej: a las 00:30 se anota algo de las
+ * 23:50), de ayer. Vacía, la de ahora. Unos minutos adelantada es la de hoy (el reloj); hasta una hora, un error.
  */
-export function logbookOccurredAt(time: string, now: Date, timeZone: string): Date | null {
-  if (!time) return now;
-  if (!TIME.test(time)) return null;
+export function logbookTime(time: string, now: Date, timeZone: string): LogbookTime {
+  if (!time) return { ok: true, at: now, yesterday: false };
+  const invalid = { ok: false as const, error: "Escribe la hora como 14:30." };
+  if (!TIME.test(time)) return invalid;
   const today = localDate(now, timeZone);
   const at = zonedToUtc(today, time, timeZone);
-  if (!at) return null;
-  if (at.getTime() <= now.getTime() + FUTURE_MARGIN_MS) return at;
-  return zonedToUtc(addDays(today, -1), time, timeZone);
+  if (!at) return invalid;
+  const ahead = at.getTime() - now.getTime();
+  if (ahead <= FUTURE_MARGIN_MS) return { ok: true, at, yesterday: false };
+  if (ahead <= AHEAD_IS_TYPO_MS) return { ok: false, error: "Esa hora aún no llega." };
+  const yesterday = zonedToUtc(addDays(today, -1), time, timeZone);
+  return yesterday ? { ok: true, at: yesterday, yesterday: true } : invalid;
+}
+
+/** Bajo el campo de hora, si queda como de ayer: "Se anotará ayer, lun 14 dic." */
+export function logbookTimeHint(time: string, now: Date, timeZone: string, locale: string): string | null {
+  const result = logbookTime(time, now, timeZone);
+  if (!result.ok || !result.yesterday) return null;
+  const day = dayLabel(localDate(result.at, timeZone), localDate(now, timeZone), locale).replace(/[.,]/g, "");
+  return `Se anotará ayer, ${day}.`;
 }
 
 /** Valida lo que anota la caseta. `isUnit` dice si la vivienda es del condominio. */
@@ -78,8 +97,9 @@ export function parseLogbookEntry(
 ): { ok: true; input: LogbookInput } | { ok: false; errors: LogbookErrors } {
   const errors: LogbookErrors = {};
   if (!isLogbookKind(fields.kind)) errors.kind = "Elige si es una novedad o un reclamo.";
-  const occurredAt = logbookOccurredAt(fields.time.trim(), now, timeZone);
-  if (!occurredAt) errors.time = "Escribe la hora como 14:30.";
+  const time = logbookTime(fields.time.trim(), now, timeZone);
+  if (!time.ok) errors.time = time.error;
+  const occurredAt = time.ok ? time.at : null;
   const content = parseContent(fields);
   Object.assign(errors, content.errors);
   const unitId = fields.kind === "complaint" ? fields.unitId.trim() || null : null;

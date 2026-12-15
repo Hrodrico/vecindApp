@@ -143,6 +143,7 @@ async function LogbookContent({ searchParams }: Pick<PageProps<"/libro">, "searc
             units={unitOptions}
             rules={site.logbook}
             timeZone={site.timeZone}
+            locale={site.locale}
           />
         </CollapsiblePanel>
       )}
