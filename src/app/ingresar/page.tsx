@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { secondFactorPending } from "@/lib/auth";
-import { getCurrentMember, getLoginPasskeyEnabled } from "@/lib/data";
+import { getCurrentMember, getDowntime, getLoginPasskeyEnabled } from "@/lib/data";
+import { DOWNTIME_PATH, isDowntimeActive } from "@/lib/downtime";
 import { SECOND_FACTOR_PATH } from "@/lib/session";
 import { PasskeySignIn } from "@/components/auth/PasskeySignIn";
 import { demoMode } from "@/lib/demo-mode";
@@ -47,6 +48,8 @@ export default function LoginPage() {
 
 async function RedirectIfSignedIn() {
   if (await getCurrentMember()) redirect("/");
+  // * En mantención nadie más inicia sesión: el super administrador entra por su enlace (/ingresar/mantencion).
+  if (isDowntimeActive(await getDowntime(), new Date(), site.timeZone)) redirect(DOWNTIME_PATH);
   // * Entró con el código del correo pero le falta el de la app: sigue ahí.
   if (await secondFactorPending()) redirect(SECOND_FACTOR_PATH);
   return null;

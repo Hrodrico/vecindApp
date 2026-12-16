@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { cache } from "react";
 import { activeSite } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
@@ -6,6 +7,7 @@ import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from
 import type { ReservationRequest } from "@/lib/parking";
 import type {
   AppNotification,
+  Downtime,
   HouseholdMember,
   SecureLogin,
   SecureLoginUsage,
@@ -922,6 +924,18 @@ export const addExpectedParcel: DataStore["addExpectedParcel"] = (input, personI
 export const deleteExpectedParcel: DataStore["deleteExpectedParcel"] = (id, personId) =>
   store.deleteExpectedParcel(id, personId);
 export const refuseExpectedParcel: DataStore["refuseExpectedParcel"] = (id) => store.refuseExpectedParcel(id);
+/** Modo mantención: la en curso o la próxima programada. Una lectura por petición (la usa getSession()). */
+export const getDowntime = cache(async (): Promise<Downtime | null> => {
+  // * Depende de la hora: siempre en la petición (el modo demo compara con `new Date()`).
+  await connection();
+  return store.getDowntime();
+});
+export const getDowntimeAccessKey: DataStore["getDowntimeAccessKey"] = () => store.getDowntimeAccessKey();
+export const isDowntimeKeyValid: DataStore["isDowntimeKeyValid"] = (key) => store.isDowntimeKeyValid(key);
+export const scheduleDowntime: DataStore["scheduleDowntime"] = (input) => store.scheduleDowntime(input);
+export const startDowntime: DataStore["startDowntime"] = (reason) => store.startDowntime(reason);
+export const endDowntime: DataStore["endDowntime"] = () => store.endDowntime();
+export const cancelDowntime: DataStore["cancelDowntime"] = () => store.cancelDowntime();
 export const getParcelSettings: DataStore["getParcelSettings"] = () => store.getParcelSettings();
 export const setParcelSettings: DataStore["setParcelSettings"] = (settings) => store.setParcelSettings(settings);
 

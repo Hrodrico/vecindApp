@@ -9,7 +9,12 @@ import type { NotificationKind } from "@/types/content";
 /** Los que llegan al celular (la misma lista de is_push_kind() en la base). */
 export type PushKind = Extract<
   NotificationKind,
-  `parcel-${string}` | `pet-${string}` | "frequent-arrived" | "pass-arrived" | "announcement-alert"
+  | `parcel-${string}`
+  | `pet-${string}`
+  | "frequent-arrived"
+  | "pass-arrived"
+  | "announcement-alert"
+  | "downtime-reminder"
 >;
 
 export type PushText = { title: string; body: string };
@@ -48,6 +53,7 @@ const texts: Record<PushKind, (notice: { letter: boolean; named: boolean }) => P
   "frequent-arrived": () => ({ title: "Llegó una visita frecuente", body: "Ábrelo para ver quién es" }),
   "pass-arrived": () => ({ title: "Llegó una visita que autorizaste", body: "Ábrelo para ver quién es" }),
   "announcement-alert": () => ({ title: "Aviso del condominio", body: OPEN }),
+  "downtime-reminder": () => ({ title: "Mantención programada", body: "Ábrelo para ver el horario" }),
 };
 
 export const pushKinds = Object.keys(texts) as PushKind[];

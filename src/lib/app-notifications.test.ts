@@ -374,6 +374,21 @@ describe("parseNotification", () => {
     });
   });
 
+  it("lee el aviso de una mantención de la app", () => {
+    const downtime = parseNotification({
+      id: "n5",
+      created_at: "2026-12-01T12:00:00.000Z",
+      read_at: null,
+      kind: "downtime-reminder",
+      data: { downtimeId: "d1", startsAt: "x", endsAt: "y", reason: "Mejoras en Encomiendas" },
+    });
+    expect(downtime && notificationView(downtime, { ...context, rangeLabel: () => "Mañana, 22:00 – 23:00" })).toEqual({
+      title: "Recordatorio: mantención programada",
+      body: "Sin servicio mañana, 22:00 – 23:00. Mejoras en Encomiendas.",
+      href: null,
+    });
+  });
+
   it("descarta un tipo desconocido o datos que no son un objeto", () => {
     const row = { id: "n1", created_at: "2026-12-01T12:00:00.000Z", read_at: null };
     expect(parseNotification({ ...row, kind: "otro", data: {} })).toBeNull();

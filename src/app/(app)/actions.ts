@@ -10,6 +10,7 @@ import {
   deletePushDevice,
   endConciergeShift,
   getBoothTerm,
+  getDowntime,
   extendVisitorStay,
   findLastVisitor,
   getBusySlots,
@@ -51,6 +52,7 @@ import { signOut } from "@/lib/auth";
 import { PUSH_DEVICE_COOKIE } from "@/lib/push";
 import { CONCIERGE_LAST_COOKIE, CONCIERGE_SHIFT_COOKIE } from "@/lib/concierges";
 import { can, isRole } from "@/lib/roles";
+import { canDismissNotice, DISMISSED_DOWNTIME_COOKIE, dismissedValue } from "@/lib/downtime";
 import { boothText, roleLabel } from "@/lib/booth-terms";
 import type { ReservationFormState } from "@/components/parking/ReservationForm";
 import type { StaffReservationState } from "@/components/parking/AllReservationsList";
@@ -464,6 +466,18 @@ export async function setDemoProfileAction(formData: FormData): Promise<void> {
   if (await getUnit(unitId)) cookieStore.set(DEMO_UNIT_COOKIE, unitId, cookieOptions);
   const role = String(formData.get("role") ?? "");
   if (isRole(role)) cookieStore.set(DEMO_ROLE_COOKIE, role, cookieOptions);
+  refresh();
+}
+
+/** Oculta el aviso de la mantención programada hasta mañana (el día de la mantención no se puede). */
+export async function dismissDowntimeNoticeAction(): Promise<void> {
+  const downtime = await getDowntime();
+  const now = new Date();
+  if (!downtime || !canDismissNotice(downtime, now, site.timeZone)) return;
+  (await cookies()).set(DISMISSED_DOWNTIME_COOKIE, dismissedValue(downtime.id, now, site.timeZone), {
+    ...cookieOptions,
+    maxAge: 60 * 60 * 24 * 2,
+  });
   refresh();
 }
 

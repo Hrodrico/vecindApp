@@ -45,6 +45,7 @@ import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { PLATES_HREF } from "./patentes/view";
 import { RETENTION_HREF } from "./plazos/view";
+import { DOWNTIME_ADMIN_HREF } from "@/lib/downtime";
 import { boothFeatures, boothModules } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
@@ -156,6 +157,7 @@ async function AdminContent() {
   const showPlan = can(resident, "plan:manage");
   const showRetention = can(resident, "retention:manage");
   const showAudit = can(resident, "audit:view");
+  const showDowntime = can(resident, "downtime:manage");
   // * Lo que muestra cada grupo cerrado, en el mismo orden que sus secciones.
   const dailySections = [
     showFrequent && "Visitas frecuentes",
@@ -173,6 +175,7 @@ async function AdminContent() {
     securityToggles.length > 0 && "Ingreso",
     showRetention && "Privacidad",
     showAudit && "Auditoría",
+    showDowntime && "Mantención de la app",
   ].filter((label): label is string => typeof label === "string");
 
   // * Lo que encuentra el buscador: solo lo que este perfil ve, con el menú donde está. Los textos de `keywords` son
@@ -278,6 +281,13 @@ async function AdminContent() {
       description: "Quién cambió o borró qué.",
       keywords: "historial de cambios",
       href: AUDIT_HREF,
+    },
+    showDowntime && {
+      label: "Modo mantención",
+      path: settings,
+      description: "Programar, encender o apagar la mantención de la app.",
+      keywords: "mantenimiento cerrar la app aviso programado fuera de servicio",
+      href: DOWNTIME_ADMIN_HREF,
     },
     showPlan && {
       label: "Módulos contratados",
@@ -478,6 +488,15 @@ async function AdminContent() {
                   href={AUDIT_HREF}
                   title="Quién cambió o borró qué"
                   description="Cada cambio con su autor y fecha. Solo tú la ves."
+                />
+              </AdminSection>
+            )}
+            {showDowntime && (
+              <AdminSection id="mantencion-app" title="Mantención de la app">
+                <AdminLink
+                  href={DOWNTIME_ADMIN_HREF}
+                  title="Modo mantención"
+                  description="Programa una mantención con aviso previo o enciéndela ahora. Mientras dura, solo tú tienes acceso."
                 />
               </AdminSection>
             )}

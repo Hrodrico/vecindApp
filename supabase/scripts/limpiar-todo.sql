@@ -54,6 +54,7 @@ truncate table
   public.notifications,
   public.concierge_passkey_requests,
   public.concierge_shifts,
+  public.downtimes,
   public.audit_log,
   -- Tablas base de la comunidad.
   public.wall_tags,
