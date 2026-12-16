@@ -3,6 +3,7 @@ import type { CommunityDirectory, Contact, ContactGroup } from "@/types/content"
 import { ActionForm } from "@/components/ui/ActionForm";
 import { PencilIcon, PlusIcon, UsersIcon } from "@/components/ui/icons";
 import { ReorderList } from "@/components/ui/ReorderList";
+import { stripRichText } from "@/lib/rich-text";
 import { DirectoryForm } from "./DirectoryForm";
 import type { DirectoryActions, DirectoryField } from "./types";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -173,7 +174,7 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
               <li key={note.id} className="relative space-y-2 py-3">
                 <div className={rowText}>
                   <p className="font-medium">{note.title}</p>
-                  <p className="line-clamp-3 text-sm whitespace-pre-line text-muted">{note.text}</p>
+                  <p className="line-clamp-3 text-sm whitespace-pre-line text-muted">{stripRichText(note.text)}</p>
                 </div>
                 <Panel label="Editar" name={note.title} kind="edit" position="top-3 right-0">
                   <DirectoryForm

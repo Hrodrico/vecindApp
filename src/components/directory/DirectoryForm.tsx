@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { controlClass, FieldError, TextField } from "@/components/ui/FormField";
+import { FieldError, TextField } from "@/components/ui/FormField";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { RutField } from "@/components/ui/RutField";
 import { phoneInput } from "@/lib/contact";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -44,18 +45,16 @@ export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPref
           const error = errors[field.name];
           return (
             <div key={field.name}>
-              <label htmlFor={id} className="mb-1 block text-sm font-semibold">
-                {label}
-              </label>
-              <textarea
+              {/* * Lo escribe la administración: con formato, pero sin emojis, como los avisos. */}
+              <RichTextEditor
                 id={id}
                 name={field.name}
+                label={label}
                 rows={4}
                 defaultValue={field.value}
                 maxLength={field.maxLength}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${id}-error` : undefined}
-                className={`${controlClass(error)} h-auto py-3`}
+                invalid={Boolean(error)}
+                emojis={false}
               />
               {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
             </div>

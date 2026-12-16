@@ -65,7 +65,7 @@ test("el conserje registra su huella en su celular y después se identifica con 
   await expect(page.getByRole("heading", { level: 1, name: "Registra tu huella" })).toBeVisible();
 
   // * Registrar: el QR lo escanea el celular, que pide la huella; la caseta sigue sola.
-  await page.getByRole("button", { name: "Registrar mi huella" }).click();
+  await page.getByRole("button", { name: "Mostrar QR" }).click();
   const phone = await phoneWithFingerprint(context);
   await phone.goto(await qrLink(page, new RegExp(`^QR para registrar tu huella: ${name}$`)));
   await phone.getByRole("button", { name: "Registrar mi huella" }).click();

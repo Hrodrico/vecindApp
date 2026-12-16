@@ -19,6 +19,8 @@
 
 # OCR de la cédula: lo copia scripts/copy-ocr-assets.mjs desde node_modules antes de dev y build
 /public/ocr/
+# Emojis del selector del texto con formato: los copia scripts/copy-emoji-data.mjs desde node_modules
+/public/emoji/
 
 # next.js
 /.next/

@@ -119,12 +119,12 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
   return (
     <div className="flex flex-col items-center gap-4 text-center" data-passkey-request={state.id}>
       <QrCode value={state.url} label={`QR para ${action}: ${name}`} className="max-w-56" />
-      <ol className="max-w-sm space-y-1 text-left text-sm">
-        <li>1. Abre la cámara de tu celular y apunta a este QR.</li>
-        <li>2. Toca el enlace que aparece y pon tu huella o Face ID.</li>
-        <li>3. Esta pantalla sigue sola.</li>
+      <ol className="max-w-sm space-y-2 text-left text-lg">
+        <li>1. Escanea este QR con tu celular.</li>
+        <li>2. Pon tu huella o Face ID.</li>
+        <li>3. Listo, esta pantalla sigue sola.</li>
       </ol>
-      <p className="flex items-center gap-2 text-sm text-muted" role="status">
+      <p className="flex items-center gap-2 text-base text-muted" role="status">
         <Spinner className="h-4 w-4" />
         Esperando tu huella · vence en <span className="font-mono tabular-nums">{clock(seconds)}</span>
       </p>

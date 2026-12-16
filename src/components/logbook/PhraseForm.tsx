@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { MAX_LOGBOOK_ACTIVITY, MAX_LOGBOOK_NOTES } from "@/lib/logbook";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { buttonClass } from "@/components/ui/button-styles";
-import { TextareaField, TextField } from "@/components/ui/FormField";
+import { TextField } from "@/components/ui/FormField";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FormMessage } from "@/components/ui/FormMessage";
 
 type Props = {
@@ -44,7 +45,7 @@ export function PhraseForm({ action, id, initial, submitLabel }: Props) {
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
-      <TextareaField
+      <RichTextEditor
         id={`phrase-notes-${id ?? "new"}`}
         name="notes"
         label={
@@ -56,8 +57,9 @@ export function PhraseForm({ action, id, initial, submitLabel }: Props) {
         placeholder="Ej: Portones cerrados, sala de basura y estacionamientos revisados."
         rows={3}
         maxLength={MAX_LOGBOOK_NOTES}
+        emojis={false}
         value={notes}
-        onChange={(event) => setNotes(event.target.value)}
+        onChange={setNotes}
       />
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className={`${buttonClass("primary")} w-full sm:w-auto`}>

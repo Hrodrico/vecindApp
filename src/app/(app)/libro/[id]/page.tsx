@@ -22,6 +22,7 @@ import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BookIcon } from "@/components/ui/icons";
+import { RichText } from "@/components/ui/RichText";
 import { ImageGallery } from "@/components/ui/ImageGallery";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 import { answerLogbookAction, correctLogbookAction } from "../actions";
@@ -129,7 +130,7 @@ async function EntryContent({ params }: Pick<PageProps<"/libro/[id]">, "params">
       </header>
       <ActionMenu label={`Opciones de "${entry.activity}"`} actions={actions} className="absolute top-0 right-0" />
 
-      {entry.notes && <p className="max-w-prose whitespace-pre-line">{entry.notes}</p>}
+      {entry.notes && <RichText text={entry.notes} className="max-w-prose" />}
 
       {entry.photos.length > 0 && <ImageGallery images={logbookPhotos(entry)} label={`Fotos de ${entry.activity}`} />}
 
@@ -151,7 +152,7 @@ async function EntryContent({ params }: Pick<PageProps<"/libro/[id]">, "params">
             {entry.versions.map((version) => (
               <li key={version.replacedAt} className="rounded-2xl bg-surface p-3 text-sm">
                 <p className="font-semibold break-words">{version.activity}</p>
-                {version.notes && <p className="whitespace-pre-line text-muted">{version.notes}</p>}
+                {version.notes && <RichText text={version.notes} className="text-muted" />}
                 {complaint && version.unitId !== entry.unitId && (
                   <p className="text-muted">Vivienda: {unitLabel(version.unitId, units) ?? "sin vivienda"}</p>
                 )}

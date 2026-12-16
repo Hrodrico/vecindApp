@@ -4,6 +4,7 @@ import type { LogbookPhrase } from "@/types/content";
 import type { ResultAction } from "@/components/ui/action-result";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
+import { stripRichText } from "@/lib/rich-text";
 import { PhraseForm } from "./PhraseForm";
 
 type Props = {
@@ -19,7 +20,7 @@ export function PhraseCard({ phrase, saveAction, deleteAction }: Props) {
     <article aria-label={phrase.text} className="relative space-y-1 rounded-2xl border border-border bg-background p-4">
       {/* * Un bloque, no una fila: el panel de Editar o Borrar se abre bajo la frase, a lo ancho de la tarjeta. */}
       <p className="flex min-h-6 items-center pr-12 font-semibold">{phrase.text}</p>
-      {phrase.notes && <p className="line-clamp-2 pr-12 text-sm text-muted">{phrase.notes}</p>}
+      {phrase.notes && <p className="line-clamp-2 pr-12 text-sm text-muted">{stripRichText(phrase.notes)}</p>}
       <ActionMenu
         label={`Opciones de "${phrase.text}"`}
         actions={[

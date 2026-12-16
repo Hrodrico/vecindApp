@@ -33,9 +33,9 @@ export function FingerprintCeremony({ firstName, purpose, start, finish }: Props
       <div className="space-y-3" role="status">
         <CheckCircleIcon aria-hidden className="mx-auto h-14 w-14 text-primary" />
         <p className="text-xl font-semibold">{register ? "Huella registrada" : "Listo"}</p>
-        <p className="text-muted">
+        <p className="text-lg text-muted">
           {register
-            ? "La próxima vez te identificas con tu huella. Ya puedes volver a la caseta."
+            ? "La próxima vez entras con tu huella. Ya puedes volver a la caseta."
             : "Tu turno quedó iniciado en la caseta. Ya puedes cerrar esta página."}
         </p>
       </div>
@@ -43,10 +43,10 @@ export function FingerprintCeremony({ firstName, purpose, start, finish }: Props
 
   return (
     <div className="w-full max-w-sm space-y-4">
-      <p className="text-muted">
+      <p className="text-lg text-muted">
         {register
-          ? `${firstName}, registra tu huella o Face ID en este celular para identificarte en la caseta.`
-          : `${firstName}, pon tu huella o Face ID para empezar tu turno en la caseta.`}
+          ? `Hola, ${firstName}. Toca el botón y pon tu huella o Face ID.`
+          : `Hola, ${firstName}. Pon tu huella o Face ID para empezar tu turno.`}
       </p>
       {supported ? (
         <button

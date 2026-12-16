@@ -60,10 +60,10 @@ export function NotificationBell({ href, unread, badge, label, items, openAction
   const close = () => details.current?.removeAttribute("open");
 
   return (
-    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="sm:relative">
+    <details ref={details} onToggle={(e) => setOpen(e.currentTarget.open)} className="group/menu sm:relative">
       <summary
         aria-label={label}
-        className="relative flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-foreground transition hover:bg-surface [&::-webkit-details-marker]:hidden"
+        className="relative flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-foreground transition group-open/menu:bg-primary/12 group-open/menu:text-primary hover:bg-surface [&::-webkit-details-marker]:hidden"
       >
         <BellIcon
           ref={icon}

@@ -38,4 +38,42 @@ describe("RichTextEditor", () => {
     expect(area.value).toBe("Hay *corte* de agua");
     expect(screen.getByRole("button", { name: "Negrita" })).toBeDisabled();
   });
+
+  it("viñetas en la línea del cursor y Enter sigue la lista; Enter en una viñeta vacía la termina", async () => {
+    const { user, area } = setup("Traer");
+    area.focus();
+    area.setSelectionRange(5, 5);
+    await user.click(screen.getByRole("button", { name: "Viñetas" }));
+    expect(area.value).toBe("- Traer");
+    await user.keyboard("{Enter}");
+    expect(area.value).toBe("- Traer\n- ");
+    await user.keyboard("{Enter}");
+    expect(area.value).toBe("- Traer\n");
+  });
+
+  it("lista numerada y cita sobre lo seleccionado", async () => {
+    const { user, area } = setup("uno\ndos");
+    area.focus();
+    area.setSelectionRange(0, 7);
+    await user.click(screen.getByRole("button", { name: "Lista numerada" }));
+    expect(area.value).toBe("1. uno\n2. dos");
+    area.setSelectionRange(0, area.value.length);
+    await user.click(screen.getByRole("button", { name: "Cita" }));
+    expect(area.value).toBe("> uno\n> dos");
+  });
+
+  it("en el celular, los tres puntos despliegan los botones de formato", async () => {
+    const { user } = setup();
+    const more = screen.getByRole("button", { name: "Formato" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(more).toHaveAttribute("aria-controls", screen.getByRole("toolbar", { name: "Formato del texto" }).id);
+  });
+
+  it("sin el botón de emojis donde no corresponden", () => {
+    render(<RichTextEditor id="notes" name="notes" label="Detalle" emojis={false} />);
+    expect(screen.queryByRole("button", { name: "Emoji" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Negrita" })).toBeInTheDocument();
+  });
 });

@@ -7,7 +7,8 @@ import {
   groupByShift,
   logbookDayOf,
   logbookDayRange,
-  logbookOccurredAt,
+  logbookTime,
+  logbookTimeHint,
   openComplaints,
   parseLogbookAnswer,
   parseLogbookCorrection,
@@ -46,20 +47,41 @@ const entry = (data: Partial<LogbookEntry>): LogbookEntry => ({
   ...data,
 });
 
-describe("logbookOccurredAt", () => {
+describe("logbookTime", () => {
+  const at = (time: string, when = now) => {
+    const result = logbookTime(time, when, timeZone);
+    return result.ok ? result.at.toISOString() : result.error;
+  };
+
   it("sin hora, la de ahora; con hora, la de hoy", () => {
-    expect(logbookOccurredAt("", now, timeZone)).toEqual(now);
-    expect(logbookOccurredAt("09:15", now, timeZone)?.toISOString()).toBe("2026-12-15T12:15:00.000Z");
+    expect(logbookTime("", now, timeZone)).toEqual({ ok: true, at: now, yesterday: false });
+    expect(at("09:15")).toBe("2026-12-15T12:15:00.000Z");
   });
 
-  it("una hora que aún no llega es de ayer (pasada la medianoche)", () => {
+  it("una hora muy adelantada es de ayer (pasada la medianoche)", () => {
     const night = new Date("2026-12-15T03:30:00Z"); // 00:30
-    expect(logbookOccurredAt("23:50", night, timeZone)?.toISOString()).toBe("2026-12-15T02:50:00.000Z");
+    expect(logbookTime("23:50", night, timeZone)).toMatchObject({ ok: true, yesterday: true });
+    expect(at("23:50", night)).toBe("2026-12-15T02:50:00.000Z");
   });
 
-  it("acepta unos minutos adelantados y rechaza un formato inválido", () => {
-    expect(logbookOccurredAt("10:03", now, timeZone)?.toISOString()).toBe("2026-12-15T13:03:00.000Z");
-    expect(logbookOccurredAt("25:00", now, timeZone)).toBeNull();
+  it("acepta unos minutos adelantados (el reloj) y rechaza hasta una hora adelantada (un error de tipeo)", () => {
+    expect(at("10:03")).toBe("2026-12-15T13:03:00.000Z");
+    expect(at("10:30")).toBe("Esa hora aún no llega.");
+    expect(at("11:00")).toBe("Esa hora aún no llega.");
+    expect(logbookTime("11:05", now, timeZone)).toMatchObject({ ok: true, yesterday: true });
+  });
+
+  it("rechaza un formato inválido", () => {
+    expect(at("25:00")).toBe("Escribe la hora como 14:30.");
+  });
+});
+
+describe("logbookTimeHint", () => {
+  it("dice el día solo si queda como de ayer", () => {
+    expect(logbookTimeHint("09:15", now, timeZone, "es-CL")).toBeNull();
+    expect(logbookTimeHint("10:30", now, timeZone, "es-CL")).toBeNull();
+    expect(logbookTimeHint("", now, timeZone, "es-CL")).toBeNull();
+    expect(logbookTimeHint("23:50", now, timeZone, "es-CL")).toBe("Se anotará ayer, lun 14 dic.");
   });
 });
 

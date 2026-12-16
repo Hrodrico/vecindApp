@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { PanelId } from "@/lib/collapsible-panels";
 import { ChevronDownIcon } from "./icons";
+import { RichText } from "./RichText";
 import { useRememberedPanel } from "./useRememberedPanel";
 import styles from "./CollapsiblePanel.module.css";
 
@@ -43,7 +44,7 @@ export function NoticeList({ title, items, panelId }: Props) {
           )}
           <div className="min-w-0 text-sm">
             <p className="font-semibold">{item.title}</p>
-            <p className="text-foreground/85">{item.message}</p>
+            <RichText text={item.message} className="text-foreground/85" />
           </div>
         </li>
       ))}

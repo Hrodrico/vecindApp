@@ -16,3 +16,21 @@ describe("RichText", () => {
     expect(screen.getByText("<b>hola</b>")).toBeInTheDocument();
   });
 });
+
+describe("RichText con listas, citas y enlaces", () => {
+  it("muestra viñetas, números y la cita como listas y bloque citado", () => {
+    render(<RichText text={"Puntos:\n- agua\n- luz\n\n1. primero\n> Art. 5"} />);
+    const lists = screen.getAllByRole("list");
+    expect(lists).toHaveLength(2);
+    expect(lists[0]).toHaveTextContent("agualuz");
+    expect(lists[1].tagName).toBe("OL");
+    expect(screen.getByText("Art. 5").closest("blockquote")).toBeInTheDocument();
+  });
+
+  it("las direcciones web abren en otra pestaña", () => {
+    render(<RichText text="Formulario: https://example.com/form" />);
+    const link = screen.getByRole("link", { name: "https://example.com/form" });
+    expect(link).toHaveAttribute("href", "https://example.com/form");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+});

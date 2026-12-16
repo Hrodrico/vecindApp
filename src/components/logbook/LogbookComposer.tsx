@@ -5,6 +5,7 @@ import {
   logbookKindLabels,
   logbookKinds,
   MAX_LOGBOOK_ACTIVITY,
+  logbookTimeHint,
   MAX_LOGBOOK_NOTES,
   parseLogbookEntry,
   type LogbookErrors,
@@ -16,7 +17,8 @@ import type { LogbookKind } from "@/types/content";
 import type { LogbookRules } from "@/types/site";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ComboboxField } from "@/components/ui/ComboboxField";
-import { TextareaField, TextField } from "@/components/ui/FormField";
+import { FieldError, TextField } from "@/components/ui/FormField";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { TimeField } from "@/components/ui/TimeField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { notify } from "@/components/ui/notify";
@@ -33,6 +35,7 @@ type Props = {
   units: { value: string; label: string }[];
   rules: LogbookRules;
   timeZone: string;
+  locale: string;
 };
 
 type Status = { status: "idle" } | { status: "working" | "error"; message: string };
@@ -44,7 +47,7 @@ const idleState = { status: "idle" } as const;
  * * Anotar en el libro: lo que pasó en el turno (novedad) o lo que alguien reclamó (reclamo, con la vivienda si
  * * corresponde). Sin hora, queda con la de ahora. Las frases rápidas llenan la actividad con un toque.
  */
-export function LogbookComposer({ addAction, uploadAction, phrases, units, rules, timeZone }: Props) {
+export function LogbookComposer({ addAction, uploadAction, phrases, units, rules, timeZone, locale }: Props) {
   const unitIds = new Set(units.map((unit) => unit.value));
   const check = (values: LogbookFields): LogbookErrors => {
     const parsed = parseLogbookEntry(values, new Date(), timeZone, (id) => unitIds.has(id));
@@ -177,7 +180,7 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
           id="logbook-time"
           name="time"
           label="Hora"
-          hint="Vacía: la de ahora."
+          hint={(values.time && logbookTimeHint(values.time, new Date(), timeZone, locale)) || "Vacía: la de ahora."}
           value={values.time}
           error={errors.time}
           disabled={working}
@@ -202,18 +205,26 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
         />
       )}
 
-      <TextareaField
-        id="logbook-notes"
-        name="notes"
-        label="Detalle (opcional)"
-        rows={3}
-        maxLength={MAX_LOGBOOK_NOTES}
-        value={values.notes}
-        error={errors.notes}
-        disabled={working}
-        onChange={(event) => change("notes", event.target.value)}
-        onBlur={() => validate("notes")}
-      />
+      <div>
+        <RichTextEditor
+          id="logbook-notes"
+          name="notes"
+          label={
+            <>
+              Detalle <span className="font-normal text-muted">(opcional)</span>
+            </>
+          }
+          rows={3}
+          maxLength={MAX_LOGBOOK_NOTES}
+          emojis={false}
+          value={values.notes}
+          invalid={Boolean(errors.notes)}
+          disabled={working}
+          onChange={(value) => change("notes", value)}
+          onBlur={() => validate("notes")}
+        />
+        {errors.notes && <FieldError id="logbook-notes-error">{errors.notes}</FieldError>}
+      </div>
 
       <PhotoPicker
         files={files}
