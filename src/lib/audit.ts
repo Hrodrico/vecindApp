@@ -85,7 +85,11 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
     tables: ["directory_groups", "directory_contacts", "directory_bank_accounts", "directory_links", "directory_notes"],
   },
   concierges: { slug: "conserjes", label: "Conserjes", tables: ["concierges"] },
-  settings: { slug: "configuracion", label: "Configuración", tables: ["communities", "community_settings"] },
+  settings: {
+    slug: "configuracion",
+    label: "Configuración",
+    tables: ["communities", "community_settings", "downtimes"],
+  },
 };
 
 /** Qué acciones se ven: por defecto, lo que se editó o borró (lo que suele generar dudas). */
@@ -161,6 +165,7 @@ const nouns: Record<string, string> = {
   directory_notes: "la información útil",
   communities: "el condominio",
   community_settings: "la configuración",
+  downtimes: "la mantención de la app",
   concierges: "al conserje",
   blocked_people: "a",
   // * No es una tabla: lo registra reset_secure_login() (las tablas de auth no tienen auditoría).
@@ -325,6 +330,8 @@ export function auditTarget(entry: AuditEntry, context: AuditContext): string {
       return `"${text(data.text)}"`;
     case "wall_comments":
       return `"${excerpt(text(data.body), 60).text}"`;
+    case "downtimes":
+      return data.starts_at ? moment(text(data.starts_at), context) : "";
     case "community_settings": {
       const plan = planChanges(entry);
       const { on, off } = plan.on.length + plan.off.length > 0 ? plan : toggleChanges(entry);

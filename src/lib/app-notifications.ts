@@ -3,6 +3,7 @@ import { statusLabels } from "@/lib/maintenance";
 import { closeReasonLabels, packagesLabel } from "@/lib/parcels";
 import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
+import { reasonLine } from "@/lib/downtime";
 import { shortName } from "@/lib/wall";
 import type { AppNotification, NotificationData, ParcelNoticeData, PetSpecies } from "@/types/content";
 
@@ -317,6 +318,20 @@ export function notificationView(notification: NotificationData, context: Notifi
         body: join(notification.unitLabel, "Quedó en el libro de novedades"),
         href: hrefs.logbook(notification.entryId),
       };
+    case "downtime-scheduled":
+    case "downtime-reminder": {
+      // * "Mañana, 22:00 – 23:00" → "mañana, 22:00 – 23:00": va dentro de una frase.
+      const range = context.rangeLabel(notification.startsAt, notification.endsAt);
+      return {
+        title:
+          notification.kind === "downtime-reminder" ? "Recordatorio: mantención programada" : "Mantención programada",
+        body: join(
+          `Sin servicio ${range.charAt(0).toLowerCase()}${range.slice(1)}`,
+          notification.reason && reasonLine(notification.reason),
+        ),
+        href: null,
+      };
+    }
   }
 }
 
@@ -423,5 +438,7 @@ const kindRegistry: Record<NotificationData["kind"], true> = {
   "logbook-complaint": true,
   announcement: true,
   "announcement-alert": true,
+  "downtime-scheduled": true,
+  "downtime-reminder": true,
 };
 const knownKinds = new Set<string>(Object.keys(kindRegistry));

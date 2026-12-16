@@ -12,6 +12,7 @@ export type Permission =
   | "cloud:view"
   | "committee:manage"
   | "directory:manage"
+  | "downtime:manage"
   | "frequent-visitors:review"
   | "logbook:answer"
   | "logbook:phrases"
@@ -69,6 +70,8 @@ const grants: Record<Permission, ResidentRole[]> = {
   "audit:view": [],
   // * Espacio usado en la nube (base y fotos frente al plan): quien mantiene la app.
   "cloud:view": [],
+  // * Modo mantención de la app (programarla, encenderla y apagarla): quien mantiene la app.
+  "downtime:manage": [],
   // * Directorio de Comunidad completo (contactos, correos, enlaces, cuenta bancaria) y decidir si el comité
   // * edita lo simple (teléfonos, cargos): solo la administración.
   "directory:manage": ["admin"],

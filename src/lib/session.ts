@@ -7,6 +7,7 @@ import {
   demoResidentByUnit,
   demoStaffMember,
   getCurrentMember,
+  getDowntime,
   getEnabledFeatures,
   getEnabledModules,
   getUnit,
@@ -15,6 +16,8 @@ import {
 } from "@/lib/data";
 import { secondFactorPending } from "@/lib/auth";
 import { demoMode } from "@/lib/demo-mode";
+import { DOWNTIME_PATH, isDowntimeActive } from "@/lib/downtime";
+import { activeSite } from "@/sites";
 import { visibleModules } from "@/lib/features";
 import { committeeFeatures, isRole, isStaff } from "@/lib/roles";
 import type { Resident, Unit } from "@/types/content";
@@ -38,8 +41,21 @@ export const LOGIN_PATH = "/ingresar";
 /** Paso del código de la app de códigos, después del código del correo. */
 export const SECOND_FACTOR_PATH = "/ingresar/codigo-app";
 
-/** Sesión de la petición. Sin sesión (fuera del modo demo) redirige al ingreso. */
+/**
+ * Sesión de la petición. Sin sesión (fuera del modo demo) redirige al ingreso y, con el modo mantención encendido, a
+ * la página de mantención, salvo al super administrador. Así lo cumplen todas las páginas y Server Actions.
+ */
 export const getSession = cache(async (): Promise<Session> => {
+  const session = await loadSession();
+  if (
+    session.resident.role !== "superadmin" &&
+    isDowntimeActive(await getDowntime(), new Date(), activeSite.config.timeZone)
+  )
+    redirect(DOWNTIME_PATH);
+  return session;
+});
+
+async function loadSession(): Promise<Session> {
   // * Leer la cookie primero hace la ruta dinámica: así el build no ejecuta la sesión al prerenderizar.
   const cookieStore = await cookies();
   if (demoMode) return demoSession(cookieStore.get(DEMO_UNIT_COOKIE)?.value, cookieStore.get(DEMO_ROLE_COOKIE)?.value);
@@ -54,7 +70,7 @@ export const getSession = cache(async (): Promise<Session> => {
     unit,
     units: member.units,
   };
-});
+}
 
 /** Modo demo: la vivienda y el perfil se eligen en el panel "Demo" del header (cookies). */
 async function demoSession(unitId: string | undefined, demoRole: string | undefined): Promise<Session> {

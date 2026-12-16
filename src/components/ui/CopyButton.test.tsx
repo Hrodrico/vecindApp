@@ -9,6 +9,6 @@ describe("CopyButton", () => {
     render(<CopyButton value="000-000-000" label="Copiar número de cuenta" />);
     await user.click(screen.getByRole("button", { name: "Copiar número de cuenta" }));
     expect(await navigator.clipboard.readText()).toBe("000-000-000");
-    expect(screen.getByText("Copiado")).toBeInTheDocument();
+    expect(screen.getByText("Copiado", { selector: "[aria-live]" })).toBeInTheDocument();
   });
 });

@@ -202,7 +202,10 @@ export function AccountMenu({
               <p className="font-semibold">{signOutWarning?.title}</p>
               <p className="mt-0.5">{signOutWarning?.text}</p>
             </Alert>
-            <button type="submit" className={`${buttonClass} border border-danger text-danger hover:bg-danger/10`}>
+            <button
+              type="submit"
+              className={`${buttonClass} border border-danger text-danger hover:bg-danger hover:text-danger-foreground`}
+            >
               Sí, cerrar sesión
             </button>
             <button

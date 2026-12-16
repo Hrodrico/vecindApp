@@ -60,7 +60,7 @@ export function MaintenanceConfirmation({ requestId, days, action }: Props) {
           <button
             type="submit"
             disabled={pending}
-            className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-danger/10 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
+            className="min-h-11 w-full rounded-full border border-danger px-6 font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-danger not-disabled:hover:text-danger-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
           >
             {pending ? "Enviando…" : "Reabrir la solicitud"}
           </button>

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 import { localTime } from "@/lib/datetime";
 import { compactName } from "@/lib/site-name";
@@ -6,6 +7,7 @@ import {
   getBoothTerm,
   getConciergeRoster,
   getConciergeShift,
+  getDowntime,
   getEnabledFeatures,
   getNotifications,
   getUnits,
@@ -32,7 +34,19 @@ import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { TouchActiveStates } from "@/components/layout/TouchActiveStates";
 import { ShiftNotice } from "@/components/concierge/ShiftNotice";
-import { setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
+import { DowntimeNotice } from "@/components/downtime/DowntimeNotice";
+import { Container } from "@/components/layout/Container";
+import {
+  canDismissNotice,
+  reasonText,
+  DISMISSED_DOWNTIME_COOKIE,
+  DOWNTIME_ADMIN_HREF,
+  downtimeStage,
+  downtimeWindow,
+  endLabel,
+  noticeDismissed,
+} from "@/lib/downtime";
+import { dismissDowntimeNoticeAction, setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
 import { markAllNotificationsReadAction, openNotificationAction } from "./notificaciones/actions";
 import { finishShiftAction } from "./turno/actions";
 import { notificationContext, notificationItems } from "./notificaciones/view";
@@ -120,6 +134,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         {/* * En celular, espacio al final para que la barra inferior no tape el contenido. */}
         <main id="contenido" className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12">
           <Suspense fallback={null}>
+            <DowntimeReminder />
+          </Suspense>
+          <Suspense fallback={null}>
             <ShiftReminder />
           </Suspense>
           {children}
@@ -167,6 +184,44 @@ async function SessionNavigation({ variant }: { variant: Variant }) {
     },
   );
   return <AppNavigation items={items} variant={variant} />;
+}
+
+/**
+ * * Modo mantención: unos días antes, el aviso de la programada a todos (con la X hasta mañana, salvo ese día) y, al
+ * * super administrador, que está encendida (el resto no llega aquí: getSession() lo lleva a la página de mantención).
+ */
+async function DowntimeReminder() {
+  const [{ resident }, downtime, now] = await Promise.all([getSession(), getDowntime(), getNow()]);
+  const stage = downtimeStage(downtime, now, site.timeZone);
+  if (!downtime || (stage !== "notice" && stage !== "active")) return null;
+  const format = { locale: site.locale, timeZone: site.timeZone };
+  const manage = can(resident, "downtime:manage");
+  if (stage === "active") {
+    return (
+      <Container className="pt-4">
+        <DowntimeNotice
+          title="Modo mantención encendido"
+          text={`Solo tú tienes acceso. ${downtime.endsAt ? `Se apaga solo ${endLabel(downtime.endsAt, now, format)}.` : "Sigue hasta que lo apagues."}`}
+          link={manage ? { href: DOWNTIME_ADMIN_HREF, label: "Ver detalle" } : undefined}
+        />
+      </Container>
+    );
+  }
+  const dismissed = (await cookies()).get(DISMISSED_DOWNTIME_COOKIE)?.value;
+  if (noticeDismissed(dismissed, downtime, now, site.timeZone)) return null;
+  const today = !canDismissNotice(downtime, now, site.timeZone);
+  const window = downtimeWindow(downtime, format);
+  return (
+    <Container className="pt-4">
+      <DowntimeNotice
+        title={today ? "Hoy hay mantención programada" : "Mantención programada"}
+        text={`${window.charAt(0).toUpperCase()}${window.slice(1)}, el servicio no estará disponible.`}
+        reason={reasonText(downtime.reason)}
+        link={manage ? { href: DOWNTIME_ADMIN_HREF, label: "Ver detalle" } : undefined}
+        dismissAction={today ? undefined : dismissDowntimeNoticeAction}
+      />
+    </Container>
+  );
 }
 
 /**

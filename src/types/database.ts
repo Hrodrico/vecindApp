@@ -451,6 +451,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"downtimes": {
+                  Row: {
+                    "access_key": string,"community_id": string,"created_at": string,"created_by": string | null,"ends_at": string | null,"id": string,"notice_days": number,"reason": string | null,"reminded_at": string | null,"starts_at": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_key"?: string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"id"?: string,"notice_days"?: number,"reason"?: string | null,"reminded_at"?: string | null,"starts_at": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "access_key"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"id"?: string,"notice_days"?: number,"reason"?: string | null,"reminded_at"?: string | null,"starts_at"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "downtimes_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"expected_parcels": {
                   Row: {
                     "community_id": string,"courier": string,"courier_other": string | null,"created_at": string,"created_by": string | null,"expected_on": string,"id": string,"instruction": string,"letter": boolean,"note": string | null,"person_id": string,"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -1485,6 +1505,9 @@ isOneToOne: false
 "can_write_logbook":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"cancel_downtime":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "cancel_parking_reservation":
 { Args: { "p_id": string }; Returns: boolean
                            },
@@ -1601,6 +1624,27 @@ isOneToOne: false
 "current_concierge_shift_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"current_downtime":
+{ Args: { "p_community": string }; Returns: {
+              "access_key": string,
+"community_id": string,
+"created_at": string,
+"created_by": string | null,
+"ends_at": string | null,
+"id": string,
+"notice_days": number,
+"reason": string | null,
+"reminded_at": string | null,
+"starts_at": string,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "downtimes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "current_person_blocked":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1612,6 +1656,12 @@ isOneToOne: false
                            },
 "deliver_parcel":
 { Args: { "p_id": string,"p_person_id"?: string }; Returns: undefined
+                           },
+"downtime_key_valid":
+{ Args: { "p_community": string,"p_key": string }; Returns: boolean
+                           },
+"downtime_recipients":
+{ Args: { "p_community": string }; Returns: (string)[]
                            },
 "drop_parcel_reminders":
 { Args: { "p_id": string }; Returns: undefined
@@ -1653,6 +1703,9 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "end_concierge_shift":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"end_downtime":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "expired_maintenance_photos":
@@ -1889,6 +1942,11 @@ isOneToOne: false
 "plan_keys":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"public_downtime":
+{ Args: { "p_community": string }; Returns: {
+              "ends_at": string,"id": string,"notice_days": number,"reason": string,"starts_at": string
+            }[]
+                           },
 "publish_announcement":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1951,6 +2009,9 @@ isOneToOne: false
 "release_work_permit_slots":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"remind_downtimes":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "remind_parcels":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1975,6 +2036,9 @@ isOneToOne: false
 "request_frequent_visitor":
 { Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_plates"?: (string)[],"p_relation"?: Database["public"]['Enums']["frequent_visitor_relation"],"p_rut": string,"p_unit_id": string }; Returns: string
                            },
+"require_superadmin":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "reset_concierge_pin":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1992,6 +2056,9 @@ isOneToOne: false
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: string
+                           },
+"schedule_downtime":
+{ Args: { "p_ends_at": string,"p_notice_days": number,"p_reason": string,"p_starts_at": string }; Returns: string
                            },
 "secure_login_usage":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2036,6 +2103,9 @@ isOneToOne: false
                            },
 "start_concierge_shift":
 { Args: { "p_concierge_id": string,"p_pin": string }; Returns: Json
+                           },
+"start_downtime":
+{ Args: { "p_reason": string }; Returns: string
                            },
 "title_case_name":
 { Args: { "p_name": string }; Returns: string

@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { buttonClass } from "@/components/ui/button-styles";
+import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 type Props = {
   value: string;
-  /** Nombre accesible, ej: "Copiar número de cuenta". */
+  /** Nombre accesible y globo, ej: "Copiar número de cuenta". */
   label: string;
 };
 
-/** Copia un valor al portapapeles (ej: número de cuenta para transferir) y confirma con "Copiado". */
+/**
+ * Copia un valor al portapapeles (ej: número de cuenta para transferir): botón de solo ícono, que cambia al check
+ * mientras confirma; el lector de pantalla oye "Copiado".
+ */
 export function CopyButton({ value, label }: Props) {
   const [copied, setCopied] = useState(false);
 
@@ -23,9 +27,20 @@ export function CopyButton({ value, label }: Props) {
     }
   }
 
+  const Icon = copied ? CheckIcon : CopyIcon;
   return (
-    <button type="button" onClick={copy} aria-label={label} className={`${buttonClass("secondary", "sm")} shrink-0`}>
-      <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
-    </button>
+    <Tooltip label={copied ? "Copiado" : label}>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={label}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-muted/70 transition hover:border-accent hover:bg-accent/15"
+      >
+        <Icon aria-hidden="true" className={`h-5 w-5 ${copied ? "text-primary" : ""}`} />
+        <span aria-live="polite" className="sr-only">
+          {copied ? "Copiado" : ""}
+        </span>
+      </button>
+    </Tooltip>
   );
 }

@@ -685,7 +685,30 @@ export type NotificationData =
   | ({ kind: "announcement" } & AnnouncementNoticeData)
   | ({ kind: "announcement-alert" } & AnnouncementNoticeData)
   /** A quienes leen el libro de novedades: la caseta anotó un reclamo. */
-  | { kind: "logbook-complaint"; entryId: string; activity: string; unitLabel: string | null };
+  | { kind: "logbook-complaint"; entryId: string; activity: string; unitLabel: string | null }
+  /** A todos: el super administrador programó una mantención de la app. `reminder`: el del día antes (al celular). */
+  | ({ kind: "downtime-scheduled" } & DowntimeNoticeData)
+  | ({ kind: "downtime-reminder" } & DowntimeNoticeData);
+
+export type DowntimeNoticeData = { downtimeId: string; startsAt: string; endsAt: string; reason: string | null };
+
+/**
+ * Mantención de la app: mientras dura, solo entra el super administrador. Programada con aviso previo o encendida a
+ * mano (`endsAt` null: hasta apagarla).
+ */
+export type Downtime = {
+  id: string;
+  /** ISO UTC. */
+  startsAt: string;
+  /** ISO UTC; null si se encendió a mano, hasta apagarla. */
+  endsAt: string | null;
+  /** Días antes en que aparece el aviso fijo a la comunidad (0: encendida a mano). */
+  noticeDays: number;
+  reason: string | null;
+};
+
+/** Lo que se pide al programar una mantención (ya validado). */
+export type DowntimeInput = { startsAt: string; endsAt: string; noticeDays: number; reason: string | null };
 
 export type AnnouncementNoticeData = {
   announcementId: string;

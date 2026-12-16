@@ -10,8 +10,14 @@ const variants = {
   primary: "bg-primary text-primary-foreground not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground",
   // * Borde `muted/70`: el de los campos (`border-border`) no llega a 3:1 y el botón no se distinguía del fondo.
   secondary: "border border-muted/70 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15",
-  // * Quitar o borrar algo (ej: una passkey): borde y texto rojos, con un fondo rojo suave al pasar el mouse.
-  danger: "border border-danger text-danger not-disabled:hover:bg-danger/10",
+  // * Quitar o borrar algo (ej: una passkey): borde y texto rojos; al pasar el mouse se invierte (rojo con letras blancas).
+  danger: "border border-danger text-danger not-disabled:hover:bg-danger not-disabled:hover:text-danger-foreground",
+  /**
+   * * Confirmar algo que deja a todos fuera o no se deshace (ej: encender el modo mantención): relleno en rojo; al pasar
+   * * el mouse se invierte (fondo claro con borde y letras rojas).
+   */
+  dangerSolid:
+    "border border-danger bg-danger text-danger-foreground not-disabled:hover:bg-background not-disabled:hover:text-danger",
 } as const;
 
 // * `sm`: accesos de página y botones junto a otros (texto chico); `md`: los de un formulario.

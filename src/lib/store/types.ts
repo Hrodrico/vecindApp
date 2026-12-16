@@ -8,6 +8,8 @@ import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
   AppNotification,
+  Downtime,
+  DowntimeInput,
   HouseholdMember,
   SecureLogin,
   SecureLoginUsage,
@@ -585,6 +587,19 @@ export type DataStore = {
   /** Cada cuántos días se recuerda una sin retirar y a los cuántos se avisa a la administración. */
   getParcelSettings(): Promise<ParcelSettings>;
   setParcelSettings(settings: ParcelSettings): Promise<ChangeResult>;
+  /**
+   * * Modo mantención: la en curso o, si no hay, la próxima programada (null si no hay). Programar, encender,
+   * * apagar y cancelar: solo el super administrador (lo revisa la base).
+   */
+  getDowntime(): Promise<Downtime | null>;
+  /** Clave del enlace de acceso del super administrador durante la mantención (null para el resto). */
+  getDowntimeAccessKey(): Promise<string | null>;
+  /** ¿La clave es la de la mantención en curso o programada? Se consulta sin sesión. */
+  isDowntimeKeyValid(key: string): Promise<boolean>;
+  scheduleDowntime(input: DowntimeInput): Promise<ChangeResult>;
+  startDowntime(reason: string | null): Promise<ChangeResult>;
+  endDowntime(): Promise<ChangeResult>;
+  cancelDowntime(): Promise<ChangeResult>;
   /** Si recibe los avisos del muro (lo elige en Mi Perfil). */
   getWallNotifications(personId: string): Promise<boolean>;
   setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
