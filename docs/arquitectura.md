@@ -26,6 +26,7 @@ npm run lint
 npm run format                   # formatea con Prettier (el CI lo revisa con format:check)
 npm test                         # unitarios (Vitest)
 npx vitest run src/lib/contact.test.ts   # un solo archivo (o: npx vitest run -t "nombre del test")
+npx vitest run --project "modulo:visitas"   # una categoría (o todas las de un grupo: --project "modulo:*")
 npm run test:watch
 npm run test:e2e                 # E2E (Playwright) en modo demo: hace build + start en el puerto 3100
 npm run test:e2e:supabase        # flujos críticos (@critico) contra Supabase local: db reset + build + start en el 3101
@@ -49,6 +50,7 @@ Toda tarea termina con `npm run format`, `npm run lint`, `npm test` y `npm run b
 ### Tests
 
 - **Unitarios junto al archivo:** `Rating.tsx` → `Rating.test.tsx` en la misma carpeta (Vitest + Testing Library, jsdom). Si se borra o copia un componente, su test va con él. Cubren `lib/` (las reglas de `lib/parking.ts` y las fechas de `lib/datetime.ts` sobre todo), componentes síncronos y la config.
+- **Categorías de los unitarios:** cada test pertenece a un proyecto de Vitest (`projects` en `vitest.config.mts`) y `npm test` muestra su etiqueta en cada línea (`✓ |modulo:visitas| src/lib/visitors.test.ts`). Hay tres grupos: `modulo:<nombre>` (lo que ve la gente, con sus reglas de `lib/` y sus componentes juntos, ej: `modulo:estacionamientos`), `gestion:administracion` (vecinos, equipo, auditoría, plazos, módulos y espacio en la nube) y `transversal:<nombre>` (`ui`, `acceso`, `datos` y `comunidad-config`). **Un test nuevo se agrega a su proyecto:** si no calza en ninguno, corre igual con la etiqueta roja `sin-categoria`. Cada proyecto prepara su propio jsdom, así que suman unos segundos frente a un solo proyecto.
 - **E2E en `e2e/`:** Playwright contra el build de producción, en móvil (Pixel 7) y escritorio (y la compresión de fotos también en WebKit, el motor de Safari). Los Server Components `async` (páginas que llaman a `lib/data.ts`) solo se prueban aquí: Vitest no los soporta.
 - **Sin depender de clases CSS:** verificar con roles, textos accesibles, `aria-*` o atributos `data-*`, nunca con clases de Tailwind; así un cambio visual no rompe tests.
 - **Agnósticos al condominio:** nunca escribir textos de una comunidad en un test. Los E2E leen la config activa desde `e2e/site.ts` y `data.test.ts` usa `activeSite`; así pasan con cualquier `SITE_ID`. Los tests de reglas usan reglas propias, no las de la config.
@@ -283,9 +285,7 @@ La app está en pruebas, aún no sale a producción. Por decidir si se hacen y e
 - **Guía de uso:** para conserjería y para los vecinos (ingresar con el código, reservar, registrar una visita).
 - **Reserva de espacios comunes** (quincho, sala multiuso): reutilizaría la lógica de reservas de estacionamientos.
 - **Seguridad antes de salir a producción:**
-  - una revisión completa;
-  - CSP con nonce en vez de `'unsafe-inline'` en `script-src`;
-  - el `Access-Control-Allow-Origin: *` que Vercel agrega a las páginas prerenderizadas (sin sesión solo entregan el esqueleto y redirigen a `/ingresar`, pero conviene cerrarlo).
+  - una revisión completa.
 
 ## Variables de entorno y secretos
 
@@ -298,16 +298,17 @@ La app está en pruebas, aún no sale a producción. Por decidir si se hacen y e
 
 ## Seguridad
 
-Estado revisado el 2026-12-04 (en código y en las cabeceras que responde Vercel). Lo pendiente está en "Pendientes por evaluar".
+Estado revisado el 2026-12-16 (en código y en las cabeceras que responde Vercel). Lo pendiente está en "Pendientes por evaluar".
 
 - **Cabeceras** (`securityHeaders` en `next.config.ts`; en Next.js cumplen el papel de Helmet): `Content-Security-Policy` (scripts, estilos, imágenes y conexiones solo del propio dominio y de Vercel; `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` y `Permissions-Policy` (cámara solo desde la app; sin micrófono ni ubicación). Un recurso externo nuevo se agrega a la CSP (ver Cómo crecer).
 - **Datos:** RLS en todas las tablas y en los buckets, con tests pgTAP. La clave pública no da acceso a nada que el perfil no permita y la app nunca usa la clave secreta para leer datos.
 - **Permisos:** cada Server Action vuelve a revisar sesión y permiso (`can()`), aunque la UI oculte la acción. Next.js rechaza las Server Actions que llegan de otro origen (CSRF).
 - **Sin sesión:** las páginas redirigen a `/ingresar` y no entregan datos; las fotos se sirven con la sesión de quien las pide (`/muro/fotos/[id]`, `/solicitudes/mantencion/fotos/[id]`).
 - **Login:** código de un solo uso al correo, solo para correos habilitados (Auth Hook); sin contraseñas. Supabase limita los envíos y los intentos. Opcionales (los enciende el super administrador): passkey para entrar sin el correo y app de códigos como segundo factor, exigida también por la base (`session_verified()`).
-- **CORS:** la app no ofrece una API a otros sitios y no agrega cabeceras CORS. Vercel agrega `Access-Control-Allow-Origin: *` a las páginas prerenderizadas: sin sesión solo traen el esqueleto, pero conviene cerrarlo antes de salir a producción.
+- **CORS:** la app no ofrece una API a otros sitios. Vercel agrega `Access-Control-Allow-Origin: *` a las páginas prerenderizadas y los archivos estáticos (las respuestas con datos no lo traen, y con `*` el navegador nunca entrega a otro sitio una respuesta con la sesión), así que `securityHeaders` lo limita al dominio de producción con `VERCEL_PROJECT_PRODUCTION_URL`, que Vercel entrega en el build (el `.cl` cuando se conecte). Fuera de Vercel no se agrega.
+- **CSP sin nonce (decidido el 2026-12-16):** `script-src` lleva `'unsafe-inline'` porque un nonce obliga a generar cada página en cada visita y es incompatible con el prerender parcial (se perdería el esqueleto inmediato y costaría más en Vercel). El riesgo que cubriría, un script inyectado (XSS), no tiene por dónde entrar: React escapa todo el texto, `RichText` nunca arma HTML y el único HTML en línea es el script de preferencias del layout, con contenido fijo. **Regla:** nunca `dangerouslySetInnerHTML`, `innerHTML` ni `eval` con datos de la gente. Revisar si Next.js permite nonce con prerender parcial o SRI estable para los scripts en línea.
 - **Dependencias:** Dependabot (`.github/dependabot.yml`); `npm audit --omit=dev` sin vulnerabilidades al revisarlo.
-- **Lo más débil hoy:** `'unsafe-inline'` en `script-src` (pasar a CSP con nonce) y la falta de respaldos de la base.
+- **Lo más débil hoy:** la falta de respaldos de la base (ver "Pendientes por evaluar").
 
 ## Calidad mínima
 
