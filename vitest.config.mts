@@ -1,5 +1,114 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
+
+/** Tests de una carpeta de componentes (o de cualquier carpeta). */
+const dir = (path: string) => `src/${path}/**/*.test.{ts,tsx}`;
+/** Test de una regla de `src/lib/`. */
+const lib = (name: string) => `src/lib/${name}.test.ts`;
+/** Test de `src/sites/` (configuración y carga de una comunidad). */
+const sites = (name: string) => `src/sites/${name}.test.ts`;
+
+type Group = "modulo" | "gestion" | "transversal";
+
+/** Color de la etiqueta en la consola según el grupo. */
+const colors = { modulo: "cyan", gestion: "magenta", transversal: "yellow" } as const;
+
+/**
+ * * Cada test pertenece a un proyecto con su etiqueta (`|modulo:visitas| src/lib/visitors.test.ts`), para
+ * * saber de dónde viene al correr `npm test`. Se corre una parte con `npx vitest run --project "modulo:*"`.
+ * * - modulo: lo que ve la gente, con sus reglas (lib) y sus componentes juntos.
+ * * - gestion: lo que maneja la administración (vecinos, equipo, auditoría, plazos, módulos).
+ * * - transversal: lo que usan todos (ui, acceso, datos y validaciones, configuración de la comunidad).
+ * ! Un test nuevo va en su proyecto: si no calza en ninguno, aparece como "sin-categoria".
+ */
+const projects: Record<`${Group}:${string}`, string[]> = {
+  "modulo:estacionamientos": [lib("parking"), lib("work-permits"), dir("components/parking")],
+  "modulo:visitas": [
+    lib("visitors"),
+    lib("visitor-passes"),
+    lib("frequent-visitors"),
+    lib("id-card"),
+    dir("components/visitors"),
+  ],
+  "modulo:encomiendas": [lib("parcels"), dir("components/parcels")],
+  "modulo:muro": [lib("wall"), dir("components/wall")],
+  "modulo:solicitudes": [
+    lib("maintenance"),
+    lib("certificates"),
+    dir("components/maintenance"),
+    dir("components/requests"),
+  ],
+  "modulo:comunidad": [
+    lib("directory"),
+    sites("directory-sql"),
+    dir("components/community"),
+    dir("components/directory"),
+  ],
+  "modulo:mascotas": [lib("pets"), sites("pets-import"), dir("components/pets")],
+  "modulo:avisos": [lib("announcements"), dir("components/announcements")],
+  "modulo:libro": [lib("logbook"), dir("components/logbook")],
+  "modulo:conserjeria": [lib("concierges"), lib("concierge-passkeys"), lib("booth-terms"), dir("components/concierge")],
+  "modulo:notificaciones": [
+    lib("app-notifications"),
+    lib("notifications"),
+    lib("push"),
+    dir("components/notifications"),
+    dir("components/push"),
+    dir("app/api/push"),
+  ],
+  "modulo:mantencion-app": [lib("downtime"), dir("components/downtime")],
+  "gestion:administracion": [
+    lib("residents"),
+    lib("staff"),
+    lib("audit"),
+    lib("retention"),
+    lib("features"),
+    lib("cloud-usage"),
+    sites("residents-sql"),
+    dir("components/admin"),
+    dir("components/residents"),
+    dir("components/staff"),
+    dir("components/audit"),
+  ],
+  "transversal:acceso": [
+    lib("roles"),
+    lib("webauthn"),
+    dir("components/auth"),
+    dir("components/security"),
+    dir("components/profile"),
+  ],
+  "transversal:ui": [
+    dir("components/ui"),
+    dir("components/layout"),
+    dir("components/brand"),
+    lib("navigation"),
+    lib("collapsible-panels"),
+    lib("swipe"),
+    lib("theme"),
+    lib("images"),
+    lib("image-compress"),
+    lib("photos"),
+    lib("pagination"),
+    lib("search"),
+    lib("rich-text"),
+    lib("site-name"),
+  ],
+  "transversal:datos": [lib("data"), lib("datetime"), lib("contact"), lib("rut"), lib("plate"), lib("form-schemas")],
+  "transversal:comunidad-config": [sites("sites"), sites("seed"), sites("cleanup-sql")],
+};
+
+const include = ["src/**/*.test.{ts,tsx}"];
+
+const grouped: TestProjectInlineConfiguration[] = Object.entries(projects).map(([name, files]) => ({
+  extends: true,
+  test: { name: { label: name, color: colors[name.split(":")[0] as Group] }, include: files },
+}));
+
+// * Lo que no está en ningún proyecto igual corre, con una etiqueta que lo delata.
+const uncategorized: TestProjectInlineConfiguration = {
+  extends: true,
+  test: { name: { label: "sin-categoria", color: "red" }, include, exclude: Object.values(projects).flat() },
+};
 
 export default defineConfig({
   plugins: [react()],
@@ -9,6 +118,7 @@ export default defineConfig({
     // * Un jsdom por worker en vez de uno por archivo (128): cada archivo sigue aislado en su propio contexto.
     pool: "vmThreads",
     setupFiles: ["./vitest.setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    // ! Sin `include` aquí: con `extends: true` se sumaría al de cada proyecto y todos correrían todo.
+    projects: [...grouped, uncategorized],
   },
 });
