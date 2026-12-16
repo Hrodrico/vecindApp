@@ -39,6 +39,14 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // * camera=(self): conserjería escanea el QR de la cédula desde la app (nunca un sitio externo).
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), browsing-topics=()" },
+  /**
+   * * Vercel agrega `Access-Control-Allow-Origin: *` a las páginas prerenderizadas y los archivos estáticos.
+   * * Sin sesión solo traen el esqueleto, pero se limita al dominio de producción (el .cl cuando se conecte),
+   * * que Vercel entrega en el build. Fuera de Vercel no se agrega nada.
+   */
+  ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? [{ key: "Access-Control-Allow-Origin", value: `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` }]
+    : []),
 ];
 
 const nextConfig: NextConfig = {
