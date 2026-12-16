@@ -24,7 +24,7 @@ const card = "rounded-2xl border border-border bg-background p-4";
 const rowText = "min-h-11 pr-14 sm:pr-40";
 const summaryClass = `${buttonClass("secondary", "sm")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`;
 const dangerButton =
-  "min-h-11 rounded-full border border-danger px-4 text-sm font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-danger/10";
+  "min-h-11 rounded-full border border-danger px-4 text-sm font-semibold text-danger transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-danger not-disabled:hover:text-danger-foreground";
 
 /**
  * Editor del directorio de Comunidad. Con `full` se edita todo; con `basic` (el comité, si la
