@@ -55,11 +55,13 @@ import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/freq
 import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import type {
   Concierge,
   ConciergePasskeyCredential,
   ConciergePasskeyPurpose,
   ConciergeSettings,
+  PrivacyContact,
   RetentionSettings,
   Unit,
 } from "@/types/content";
@@ -124,6 +126,8 @@ type Store = {
   frequentVisitorLimit: number;
   /** Plazos de conservación (en la base, community_settings.*_retention_months). */
   retention: RetentionSettings;
+  /** Aviso de privacidad: el responsable y la versión que leyó cada persona. */
+  privacy: { contact: PrivacyContact; reads: Map<string, string> };
   wall: {
     tags: WallTag[];
     posts: StoredPost[];
@@ -226,6 +230,11 @@ const demoConcierges = (): StoredConcierge[] =>
   }));
 
 const { config, demo } = activeSite;
+
+const emptyPrivacy = () => ({
+  contact: { controllerName: null, contactEmail: null } as PrivacyContact,
+  reads: new Map<string, string>(),
+});
 
 const demoPeople = (): Person[] =>
   demo.residents.map((resident) => ({
@@ -602,6 +611,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   workPermits: [],
   frequentVisitorLimit: DEFAULT_FREQUENT_LIMIT,
   retention: defaultRetention(),
+  privacy: emptyPrivacy(),
   wall: emptyWall(),
   disabledToggles: [],
   enabledToggles: [],
@@ -632,8 +642,11 @@ store.visitorPasses ??= [];
 store.workPermits ??= [];
 store.frequentVisitorLimit ??= DEFAULT_FREQUENT_LIMIT;
 store.retention ??= defaultRetention();
+store.privacy ??= emptyPrivacy();
 store.wall ??= emptyWall();
 store.people ??= demoPeople();
+/** Las personas que trae el demo (no las que se crean en él): ya leyeron el aviso de privacidad. */
+const demoPersonIds = new Set(demoPeople().map((person) => person.id));
 store.vehicles ??= demoVehicles();
 store.signIns ??= demoSignIns();
 store.maintenance ??= emptyMaintenance();
@@ -1710,6 +1723,34 @@ export const memoryStore: DataStore = {
   async setRetentionSettings(settings) {
     store.retention = { ...settings };
     return { ok: true };
+  },
+
+  async getPublicPrivacyNotice() {
+    return { ...store.privacy.contact, retention: { ...store.retention } };
+  },
+
+  async setPrivacyContact(contact) {
+    store.privacy.contact = { ...contact };
+    return { ok: true };
+  },
+
+  /**
+   * * Las personas del demo ya lo leyeron: así los E2E y la demo publicada entran directo. Una persona creada en la
+   * * demo (Vecinos, Equipo) parte sin leerlo, como en la base.
+   */
+  async getPrivacyNoticeRead(personId) {
+    return store.privacy.reads.get(personId) ?? (demoPersonIds.has(personId) ? PRIVACY_NOTICE_VERSION : null);
+  },
+
+  async readPrivacyNotice(personId, version) {
+    store.privacy.reads.set(personId, version);
+    return { ok: true };
+  },
+
+  async getPrivacyReadSummary(version) {
+    const people = store.people.filter((person) => person.active && person.role !== "concierge");
+    const reads = await Promise.all(people.map((person) => this.getPrivacyNoticeRead(person.id)));
+    return { read: reads.filter((read) => read === version).length, total: people.length };
   },
 
   async getCloudUsage() {
@@ -3276,6 +3317,7 @@ export function resetMemoryStore() {
   store.workPermits = [];
   store.frequentVisitorLimit = DEFAULT_FREQUENT_LIMIT;
   store.retention = defaultRetention();
+  store.privacy = emptyPrivacy();
   store.wall = emptyWall();
   store.disabledToggles = [];
   store.enabledToggles = [];

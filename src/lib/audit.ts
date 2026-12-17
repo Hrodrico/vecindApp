@@ -437,6 +437,8 @@ const fieldLabels: Record<string, string> = {
   parcel_retention_months: "Plazo de las encomiendas entregadas o cerradas (meses)",
   parcel_reminder_days: "Recordatorio de encomiendas (cada cuántos días)",
   parcel_admin_alert_days: "Aviso a la administración de encomiendas sin retirar (días)",
+  privacy_controller_name: "Responsable de los datos",
+  privacy_contact_email: "Correo para ejercer los derechos",
   recipient_id: "Destinatario",
   recipient_name: "Nombre del destinatario",
   for_holders: "El nombre no es de la casa",

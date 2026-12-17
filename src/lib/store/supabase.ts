@@ -1275,7 +1275,9 @@ export const supabaseStore: DataStore = {
     const [{ data: person, error }, { data: blocked, error: blockedError }] = await Promise.all([
       supabase
         .from("people")
-        .select("id, full_name, email, role, committee_responsible, unit_members(relation, units(id, label))")
+        .select(
+          "id, full_name, email, role, committee_responsible, unit_members(relation, units(id, label)), privacy_notice_reads(version)",
+        )
         .eq("auth_user_id", userId)
         .eq("active", true)
         .maybeSingle(),
@@ -1297,6 +1299,7 @@ export const supabaseStore: DataStore = {
         role: person.role,
         blocked,
         committeeResponsible: person.committee_responsible,
+        privacyNoticeRead: person.privacy_notice_reads?.version ?? null,
       },
       units,
     };
@@ -1629,6 +1632,68 @@ export const supabaseStore: DataStore = {
       .select("community_id");
     if (error) return changeError("cambiar los plazos de conservación", error);
     return data.length ? { ok: true } : notAllowed;
+  },
+
+  async getPublicPrivacyNotice() {
+    const supabase = await createSupabaseClient();
+    // * Con una función: la página es pública y la configuración solo la leen los miembros.
+    const { data, error } = await supabase.rpc("public_privacy_notice", { p_community: communityId }).maybeSingle();
+    if (error) fail("leer el aviso de privacidad", error);
+    const fallback = defaultRetention();
+    return {
+      controllerName: data?.controller_name ?? null,
+      contactEmail: data?.contact_email ?? null,
+      retention: {
+        reservations: data?.reservation_months ?? fallback.reservations,
+        visitors: data?.visitor_months ?? fallback.visitors,
+        frequentVisitors: data?.frequent_visitor_months ?? fallback.frequentVisitors,
+        audit: data?.audit_months ?? fallback.audit,
+        inactivePeople: data?.inactive_person_months ?? fallback.inactivePeople,
+        maintenancePhotos: data?.maintenance_photo_months ?? fallback.maintenancePhotos,
+        notifications: data?.notification_months ?? fallback.notifications,
+        pets: data?.pet_months ?? fallback.pets,
+        parcels: data?.parcel_months ?? fallback.parcels,
+        announcements: data?.announcement_months ?? fallback.announcements,
+        logbook: data?.logbook_months ?? fallback.logbook,
+      },
+    };
+  },
+
+  async setPrivacyContact(contact) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .update({ privacy_controller_name: contact.controllerName, privacy_contact_email: contact.contactEmail })
+      .eq("community_id", communityId)
+      .select("community_id");
+    if (error) return changeError("cambiar el responsable de los datos", error);
+    return data.length ? { ok: true } : notAllowed;
+  },
+
+  async getPrivacyNoticeRead(personId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("privacy_notice_reads")
+      .select("version")
+      .eq("person_id", personId)
+      .maybeSingle();
+    if (error) fail("revisar si leíste el aviso de privacidad", error);
+    return data?.version ?? null;
+  },
+
+  async readPrivacyNotice(_personId, version) {
+    const supabase = await createSupabaseClient();
+    // * La base toma a la persona de la sesión: nadie deja constancia por otro.
+    const { error } = await supabase.rpc("read_privacy_notice", { p_version: version });
+    if (error) return changeError("guardar que leíste el aviso de privacidad", error);
+    return { ok: true };
+  },
+
+  async getPrivacyReadSummary(version) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("privacy_notice_summary", { p_version: version }).maybeSingle();
+    if (error) fail("contar quiénes leyeron el aviso de privacidad", error);
+    return { read: data?.read_count ?? 0, total: data?.total ?? 0 };
   },
 
   async getCloudUsage() {

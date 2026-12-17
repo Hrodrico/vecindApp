@@ -10,6 +10,7 @@ import {
   getDowntime,
   getEnabledFeatures,
   getEnabledModules,
+  getPrivacyNoticeRead,
   getUnit,
   isBlocked,
   isCommitteeResponsible,
@@ -17,6 +18,7 @@ import {
 import { secondFactorPending } from "@/lib/auth";
 import { demoMode } from "@/lib/demo-mode";
 import { DOWNTIME_PATH, isDowntimeActive } from "@/lib/downtime";
+import { PRIVACY_NOTICE_PATH, mustReadPrivacyNotice } from "@/lib/privacy";
 import { activeSite } from "@/sites";
 import { visibleModules } from "@/lib/features";
 import { committeeFeatures, isRole, isStaff } from "@/lib/roles";
@@ -42,10 +44,18 @@ export const LOGIN_PATH = "/ingresar";
 export const SECOND_FACTOR_PATH = "/ingresar/codigo-app";
 
 /**
- * Sesión de la petición. Sin sesión (fuera del modo demo) redirige al ingreso y, con el modo mantención encendido, a
- * la página de mantención, salvo al super administrador. Así lo cumplen todas las páginas y Server Actions.
+ * Sesión de la petición. Sin sesión (fuera del modo demo) redirige al ingreso; con el modo mantención encendido, a
+ * la página de mantención, salvo al super administrador; y si aún no leyó el aviso de privacidad vigente, a su
+ * resumen. Así lo cumplen todas las páginas y Server Actions.
  */
 export const getSession = cache(async (): Promise<Session> => {
+  const session = await getSessionForPrivacyNotice();
+  if (mustReadPrivacyNotice(session.resident)) redirect(PRIVACY_NOTICE_PATH);
+  return session;
+});
+
+/** La sesión sin exigir el aviso de privacidad: solo para la pantalla que lo muestra y su acción. */
+export const getSessionForPrivacyNotice = cache(async (): Promise<Session> => {
   const session = await loadSession();
   if (
     session.resident.role !== "superadmin" &&
@@ -76,7 +86,8 @@ async function loadSession(): Promise<Session> {
 async function demoSession(unitId: string | undefined, demoRole: string | undefined): Promise<Session> {
   if (isRole(demoRole) && isStaff(demoRole)) {
     const staff = demoStaffMember(demoRole);
-    if (staff) return { resident: staff, unit: null, units: [] };
+    if (staff)
+      return { resident: { ...staff, privacyNoticeRead: await getPrivacyNoticeRead(staff.id) }, unit: null, units: [] };
   }
   const resident = (unitId && demoResidentByUnit(unitId)) || demoDefaultResident();
   const unit = resident.unitId ? await getUnit(resident.unitId) : undefined;
@@ -91,6 +102,7 @@ async function demoSession(unitId: string | undefined, demoRole: string | undefi
         ...(isRole(demoRole) && { role: demoRole }),
         blocked,
         committeeResponsible: await isCommitteeResponsible(resident.id),
+        privacyNoticeRead: await getPrivacyNoticeRead(resident.id),
       }),
     ),
     unit: unit ?? null,

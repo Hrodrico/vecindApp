@@ -45,6 +45,7 @@ import { DIRECTORY_HREF } from "./directorio/view";
 import { NEIGHBORS_HREF } from "./vecinos/view";
 import { PLATES_HREF } from "./patentes/view";
 import { RETENTION_HREF } from "./plazos/view";
+import { PRIVACY_ADMIN_HREF } from "./privacidad/view";
 import { DOWNTIME_ADMIN_HREF } from "@/lib/downtime";
 import { boothFeatures, boothModules } from "./toggles";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
@@ -175,13 +176,19 @@ async function AdminContent() {
     securityToggles.length > 0 && "Ingreso",
     showRetention && "Privacidad",
     showAudit && "Auditoría",
-    showDowntime && "Mantención de la app",
   ].filter((label): label is string => typeof label === "string");
 
   // * Lo que encuentra el buscador: solo lo que este perfil ve, con el menú donde está. Los textos de `keywords` son
   // * otras palabras con que se suele buscar (ej: "pin" para los conserjes).
   const daily = "Día a día";
   const settings = "Configuración";
+  const appCare = "Plan y mantención";
+  // * Lo que muestra el grupo de quien mantiene la app, cerrado.
+  const appCareSections = [
+    showDowntime && "Modo mantención",
+    showPlan && "Módulos contratados",
+    cloudUsage && "Almacenamiento",
+  ].filter((label): label is string => typeof label === "string");
   const toggleEntries = (path: string, items: ToggleText[]): AdminSearchEntry[] =>
     items.map(({ key, label, subtitle, description, help }) => ({
       label,
@@ -275,6 +282,13 @@ async function AdminContent() {
         .join(" "),
       href: RETENTION_HREF,
     },
+    showRetention && {
+      label: "Aviso de privacidad",
+      path: `${settings} › Privacidad`,
+      description: "Responsable de los datos, quiénes lo leyeron y el cartel para la caseta.",
+      keywords: "ley 21.719 datos personales derechos correo cartel qr visitas responsable",
+      href: PRIVACY_ADMIN_HREF,
+    },
     showAudit && {
       label: "Auditoría",
       path: settings,
@@ -284,21 +298,21 @@ async function AdminContent() {
     },
     showDowntime && {
       label: "Modo mantención",
-      path: settings,
+      path: appCare,
       description: "Programar, encender o apagar la mantención de la app.",
       keywords: "mantenimiento cerrar la app aviso programado fuera de servicio",
       href: DOWNTIME_ADMIN_HREF,
     },
     showPlan && {
       label: "Módulos contratados",
-      path: "Plan y almacenamiento",
+      path: appCare,
       description: "Qué incluye el plan.",
       keywords: "activar pago",
       href: PLAN_HREF,
     },
     cloudUsage && {
       label: "Almacenamiento",
-      path: "Plan y almacenamiento",
+      path: appCare,
       description: "Espacio usado en la nube.",
       keywords: "fotos base de datos supabase",
       href: "#almacenamiento",
@@ -476,6 +490,11 @@ async function AdminContent() {
             {showRetention && (
               <AdminSection id="privacidad" title="Privacidad">
                 <AdminLink
+                  href={PRIVACY_ADMIN_HREF}
+                  title="Aviso de privacidad"
+                  description="Responsable de los datos, quiénes lo leyeron y el cartel para la caseta."
+                />
+                <AdminLink
                   href={RETENTION_HREF}
                   title="Plazos de conservación"
                   description="Cuánto se guardan los datos antes de borrarse solos."
@@ -491,48 +510,51 @@ async function AdminContent() {
                 />
               </AdminSection>
             )}
+          </CollapsiblePanel>
+        )}
+        {/**
+         * * Lo de quien mantiene la app, al final y aparte: no es configuración del condominio. La mantención se usa
+         * * más veces; los módulos se tocan una vez, al comienzo, y el almacenamiento solo se mira.
+         */}
+        {appCareSections.length > 0 && (
+          <CollapsiblePanel id={panelIds.adminPlan} title={appCare} description={appCareSections.join(" · ")}>
             {showDowntime && (
-              <AdminSection id="mantencion-app" title="Mantención de la app">
+              <AdminSection id="mantencion-app" title="Modo mantención">
                 <AdminLink
                   href={DOWNTIME_ADMIN_HREF}
-                  title="Modo mantención"
+                  title="Programar, encender o apagar"
                   description="Programa una mantención con aviso previo o enciéndela ahora. Mientras dura, solo tú tienes acceso."
                 />
               </AdminSection>
             )}
-          </CollapsiblePanel>
-        )}
-        {/* * Lo de quien mantiene la app, al final y aparte: no es configuración del condominio. */}
-        {cloudUsage && showPlan && (
-          <CollapsiblePanel
-            id={panelIds.adminPlan}
-            title="Plan y almacenamiento"
-            description="Módulos contratados · Almacenamiento"
-          >
-            <AdminSection id="plan" title="Módulos contratados">
-              <AdminLink
-                href={PLAN_HREF}
-                title="Qué incluye el plan"
-                description="Activa un módulo antes de que la administración lo vea. Solo tú lo cambias."
-              />
-            </AdminSection>
-            <AdminSection
-              id="almacenamiento"
-              title="Almacenamiento"
-              description="Lo usado frente al plan gratis de Supabase."
-              help="Lo que se llena son las fotos: a los 80 % de uso te llega un aviso. La transferencia mensual se ve en el panel de Supabase (Usage)."
-            >
-              <CloudUsageMeters
-                items={cloudMeters(cloudUsage).map((meter) => ({
-                  label: meter.label,
-                  used: formatCloudBytes(meter.usedBytes),
-                  limit: formatCloudBytes(meter.limitBytes),
-                  percent: meter.percent,
-                  warning: meter.warning,
-                  detail: meter.detail,
-                }))}
-              />
-            </AdminSection>
+            {showPlan && (
+              <AdminSection id="plan" title="Módulos contratados">
+                <AdminLink
+                  href={PLAN_HREF}
+                  title="Qué incluye el plan"
+                  description="Activa un módulo antes de que la administración lo vea. Solo tú lo cambias."
+                />
+              </AdminSection>
+            )}
+            {cloudUsage && (
+              <AdminSection
+                id="almacenamiento"
+                title="Almacenamiento"
+                description="Lo usado frente al plan gratis de Supabase."
+                help="Lo que se llena son las fotos: a los 80 % de uso te llega un aviso. La transferencia mensual se ve en el panel de Supabase (Usage)."
+              >
+                <CloudUsageMeters
+                  items={cloudMeters(cloudUsage).map((meter) => ({
+                    label: meter.label,
+                    used: formatCloudBytes(meter.usedBytes),
+                    limit: formatCloudBytes(meter.limitBytes),
+                    percent: meter.percent,
+                    warning: meter.warning,
+                    detail: meter.detail,
+                  }))}
+                />
+              </AdminSection>
+            )}
           </CollapsiblePanel>
         )}
       </AdminSearch>

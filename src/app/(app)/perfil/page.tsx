@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
+import { PRIVACY_PATH } from "@/lib/privacy";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
 import {
   getEnabledFeatures,
@@ -129,7 +130,15 @@ async function ProfileContent() {
         {resident.role !== "concierge" && (
           <PhoneForm phone={phone ?? ""} action={updateOwnPhoneAction} hint={t(phoneHint(unit !== null, notice))} />
         )}
-        <p className="text-sm text-muted">Para cambiar tu nombre o tu correo, escríbele a la administración.</p>
+        <p className="text-sm text-muted">
+          Para cambiar tu nombre o tu correo, escríbele a la administración. Cómo se usan y cuánto se guardan tus datos,
+          en el{" "}
+          <Link href={PRIVACY_PATH} className="font-semibold text-primary underline" target="_blank" rel="noopener">
+            aviso de privacidad
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </Link>
+          .
+        </p>
       </section>
 
       {unit && (

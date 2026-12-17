@@ -224,11 +224,21 @@ export function passFullDay(visitOn: string, locale: string): string {
   );
 }
 
-/** El mensaje que acompaña al QR. `day`: "sábado, 19 de diciembre" (`passFullDay`). */
-export function passMessage(pass: { firstName: string; day: string; communityName: string; plate?: string }): string {
+/**
+ * El mensaje que acompaña al QR. `day`: "sábado, 19 de diciembre" (`passFullDay`). `privacyUrl`: el aviso de
+ * privacidad, porque la caseta registrará sus datos (Ley 21.719: informar al recogerlos).
+ */
+export function passMessage(pass: {
+  firstName: string;
+  day: string;
+  communityName: string;
+  plate?: string;
+  privacyUrl: string;
+}): string {
   return [
     `Hola, ${pass.firstName}. Este es tu QR para entrar a ${pass.communityName} el ${pass.day}.`,
     `Muéstralo en la caseta y ten tu RUT a mano${pass.plate ? "; ven en el mismo vehículo que me dijiste" : ""}.`,
     "Sirve una sola vez.",
+    `Cómo se cuidan tus datos: ${pass.privacyUrl}`,
   ].join(" ");
 }

@@ -1,3 +1,4 @@
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import type { Site } from "@/sites";
 import { buildDirectorySql } from "./directory-sql";
 import { quote } from "./sql";
@@ -104,6 +105,10 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       ") as m (unit_code, email, relation)",
       `join public.units u on u.community_id = ${c} and u.code = m.unit_code`,
       `join public.people p on p.community_id = ${c} and p.email = m.email;`,
+      "",
+      "-- * Las personas del demo ya leyeron el aviso de privacidad: entran directo (los E2E contra Supabase también).",
+      "insert into public.privacy_notice_reads (person_id, community_id, version)",
+      `select id, community_id, ${quote(PRIVACY_NOTICE_VERSION)} from public.people where community_id = ${c};`,
       "",
       ...(vehicles.length
         ? [

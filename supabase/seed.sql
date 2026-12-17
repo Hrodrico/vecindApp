@@ -173,6 +173,10 @@ from (values
 join public.units u on u.community_id = 'santa-herminia-iv' and u.code = m.unit_code
 join public.people p on p.community_id = 'santa-herminia-iv' and p.email = m.email;
 
+-- * Las personas del demo ya leyeron el aviso de privacidad: entran directo (los E2E contra Supabase también).
+insert into public.privacy_notice_reads (person_id, community_id, version)
+select id, community_id, '2026-12-16' from public.people where community_id = 'santa-herminia-iv';
+
 insert into public.vehicles (community_id, unit_id, plate)
 select 'santa-herminia-iv', u.id, v.plate
 from (values
