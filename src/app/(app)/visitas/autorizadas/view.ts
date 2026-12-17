@@ -1,3 +1,4 @@
+import { PRIVACY_PATH } from "@/lib/privacy";
 import { telHref } from "@/lib/contact";
 import { dayLabel, formatMoment, localDate } from "@/lib/datetime";
 import { formatPlate } from "@/lib/plate";
@@ -51,6 +52,7 @@ export function visitorPassItem(pass: VisitorPass, now: Date): VisitorPassItem {
             day: fullDay,
             communityName: site.name,
             plate: pass.plate,
+            privacyUrl: `${site.url}${PRIVACY_PATH}`,
           }),
         },
   };

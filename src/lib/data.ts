@@ -482,6 +482,19 @@ export function setRetentionSettings(settings: RetentionSettings): Promise<Chang
   return store.setRetentionSettings(settings);
 }
 
+/** Lo que muestra la página pública de privacidad. Siempre en la petición: los plazos los cambia la administración. */
+export async function getPublicPrivacyNotice() {
+  await connection();
+  return store.getPublicPrivacyNotice();
+}
+export const setPrivacyContact: DataStore["setPrivacyContact"] = (contact) => store.setPrivacyContact(contact);
+export const getPrivacyNoticeRead: DataStore["getPrivacyNoticeRead"] = (personId) =>
+  store.getPrivacyNoticeRead(personId);
+export const readPrivacyNotice: DataStore["readPrivacyNotice"] = (personId, version) =>
+  store.readPrivacyNotice(personId, version);
+export const getPrivacyReadSummary: DataStore["getPrivacyReadSummary"] = (version) =>
+  store.getPrivacyReadSummary(version);
+
 /** Espacio usado en la nube (base y fotos), para el super administrador. */
 export function getCloudUsage(): Promise<CloudUsage | null> {
   return store.getCloudUsage();

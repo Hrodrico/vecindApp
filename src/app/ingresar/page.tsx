@@ -7,6 +7,7 @@ import { secondFactorPending } from "@/lib/auth";
 import { getCurrentMember, getDowntime, getLoginPasskeyEnabled } from "@/lib/data";
 import { DOWNTIME_PATH, isDowntimeActive } from "@/lib/downtime";
 import { SECOND_FACTOR_PATH } from "@/lib/session";
+import { PRIVACY_PATH } from "@/lib/privacy";
 import { PasskeySignIn } from "@/components/auth/PasskeySignIn";
 import { demoMode } from "@/lib/demo-mode";
 import { LoginForm } from "@/components/auth/LoginForm";
@@ -42,6 +43,10 @@ export default function LoginPage() {
           </Suspense>
         </>
       )}
+      <Link href={PRIVACY_PATH} className="mt-4 text-sm text-muted underline" target="_blank" rel="noopener">
+        Aviso de privacidad
+        <span className="sr-only"> (se abre en otra pestaña)</span>
+      </Link>
     </main>
   );
 }

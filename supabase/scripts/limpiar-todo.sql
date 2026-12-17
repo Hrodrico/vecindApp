@@ -66,6 +66,7 @@ truncate table
   public.concierge_passkeys,
   public.concierges,
   public.blocked_people,
+  public.privacy_notice_reads,
   public.vehicles,
   public.notification_settings,
   public.push_subscriptions,

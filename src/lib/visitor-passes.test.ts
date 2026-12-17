@@ -187,8 +187,14 @@ describe("día y mensaje", () => {
   it("el mensaje dice la fecha completa y no lleva el RUT", () => {
     const day = passFullDay("2026-12-19", "es-CL");
     expect(day).toMatch(/sábado.*19 de diciembre/);
-    const message = passMessage({ firstName: "Ana", day, communityName: "Condominio Prueba" });
+    const message = passMessage({
+      firstName: "Ana",
+      day,
+      communityName: "Condominio Prueba",
+      privacyUrl: "https://prueba.example.com/privacidad",
+    });
     expect(message).toContain(day);
+    expect(message).toMatch(/Cómo se cuidan tus datos: https:\/\/prueba\.example\.com\/privacidad$/);
     expect(message).not.toMatch(/vehículo/);
     expect(message).not.toMatch(/\d{7}/);
   });

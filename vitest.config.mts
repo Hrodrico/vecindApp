@@ -62,6 +62,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("staff"),
     lib("audit"),
     lib("retention"),
+    lib("privacy"),
     lib("features"),
     lib("cloud-usage"),
     sites("residents-sql"),
@@ -69,6 +70,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     dir("components/residents"),
     dir("components/staff"),
     dir("components/audit"),
+    dir("components/privacy"),
   ],
   "transversal:acceso": [
     lib("roles"),

@@ -12,8 +12,9 @@ import {
 } from "@/lib/auth";
 import { normalizeEmail } from "@/lib/contact";
 import { demoMode } from "@/lib/demo-mode";
-import { getLoginPasskeyEnabled } from "@/lib/data";
-import { LOGIN_PATH, SECOND_FACTOR_PATH } from "@/lib/session";
+import { getLoginPasskeyEnabled, readPrivacyNotice } from "@/lib/data";
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+import { LOGIN_PATH, SECOND_FACTOR_PATH, getSessionForPrivacyNotice } from "@/lib/session";
 import { isCredentialJSON, type SignInChallengeResult } from "@/lib/webauthn";
 import type { ActionResult } from "@/components/ui/action-result";
 import type { LoginFormState } from "@/components/auth/LoginForm";
@@ -74,4 +75,12 @@ export async function secondFactorAction(_state: ActionResult, formData: FormDat
 export async function cancelSecondFactorAction(): Promise<void> {
   await signOut();
   redirect(LOGIN_PATH);
+}
+
+/** "Entendido": deja constancia de que la persona leyó el aviso de privacidad vigente y entra a la app. */
+export async function readPrivacyNoticeAction(): Promise<ActionResult> {
+  const { resident } = await getSessionForPrivacyNotice();
+  const result = await readPrivacyNotice(resident.id, PRIVACY_NOTICE_VERSION);
+  if (!result.ok) return { status: "error", message: result.message };
+  redirect("/");
 }

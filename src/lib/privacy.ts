@@ -1,0 +1,258 @@
+import { z } from "zod";
+import { normalizeEmail } from "@/lib/contact";
+import { monthsLabel } from "@/lib/retention";
+import type { PrivacyContact, Resident, RetentionKey, RetentionSettings } from "@/types/content";
+import type { FeatureKey, ModuleKey } from "@/types/site";
+
+/**
+ * * Aviso de privacidad (Ley 21.719): qué datos se guardan, para qué, cuánto tiempo, quién los ve y cómo ejercer los
+ * * derechos. Cada persona lo lee una vez al entrar; si el texto cambia de fondo, se sube la versión y todos lo
+ * * vuelven a ver. La base lo guarda en `privacy_notice_reads`.
+ * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. Por eso no hay casillas.
+ */
+export const PRIVACY_NOTICE_VERSION = "2026-12-16";
+
+export const PRIVACY_PATH = "/privacidad";
+export const PRIVACY_POSTER_PATH = "/privacidad/cartel";
+/** Pantalla que muestra el resumen al entrar, antes de la app (como el código de la app de códigos). */
+export const PRIVACY_NOTICE_PATH = "/ingresar/privacidad";
+
+/** La cuenta compartida de la caseta no es una persona: no lee el aviso por nadie. */
+export function mustReadPrivacyNotice(resident: Pick<Resident, "role" | "privacyNoticeRead">): boolean {
+  return resident.role !== "concierge" && resident.privacyNoticeRead !== PRIVACY_NOTICE_VERSION;
+}
+
+/** Cuánto dura un dato: un plazo de conservación o un texto fijo. */
+type Duration = { retention: RetentionKey; text: (months: string) => string } | { text: string };
+
+/** Una finalidad: qué datos, para qué, quién los ve y cuánto duran. Como una tarjeta del aviso. */
+export type PrivacyPurpose = {
+  id: string;
+  title: string;
+  /** Módulo o sección que la usa: sin contratarlo, la finalidad no se muestra. Sin ninguno, siempre. */
+  module?: ModuleKey;
+  feature?: FeatureKey;
+  data: string[];
+  purpose: string;
+  who: string;
+  durations: Duration[];
+};
+
+export const privacyPurposes: PrivacyPurpose[] = [
+  {
+    id: "cuenta",
+    title: "Tu cuenta y tu vivienda",
+    data: ["Nombre completo", "RUT o documento", "Correo", "Celular", "Vivienda y relación con ella", "Patentes"],
+    purpose:
+      "Identificarte, darte acceso a la app con un código a tu correo, avisarte de lo que te corresponde y que la caseta sepa a quién avisar y qué vehículos entran.",
+    who: "La administración ve todo. La conserjería, tu nombre, tu celular y tus patentes. Los demás vecinos solo ven tu nombre corto donde tú participas (el muro, por ejemplo), nunca tu RUT, correo ni celular.",
+    durations: [
+      { text: "Mientras vivas en el condominio." },
+      {
+        retention: "inactivePeople",
+        text: (months) => `Al dejar el condominio, ${months} más; luego se borran tu cuenta y tus datos.`,
+      },
+    ],
+  },
+  {
+    id: "visitas",
+    title: "Visitas",
+    module: "visitors",
+    data: [
+      "Nombre",
+      "RUT o documento",
+      "Teléfono",
+      "Patente",
+      "Vivienda que visita",
+      "Hora de entrada y salida",
+      "Visitas frecuentes",
+    ],
+    purpose:
+      "Controlar quién entra al condominio, por su seguridad y la de todos. El escáner de la cédula lee el texto en el celular de la caseta: la imagen no se guarda.",
+    who: "La conserjería y la administración. Cada vivienda ve las visitas que recibió, sin su RUT.",
+    durations: [
+      { retention: "visitors", text: (months) => `Registro de ingresos: ${months}.` },
+      {
+        retention: "frequentVisitors",
+        text: (months) =>
+          `Visitas frecuentes: mientras la vivienda las mantenga; rechazadas o dadas de baja, ${months}.`,
+      },
+    ],
+  },
+  {
+    id: "estacionamientos",
+    title: "Estacionamientos",
+    module: "parking",
+    data: ["Vivienda", "Quién reservó", "Estacionamiento y horario"],
+    purpose: "Repartir los estacionamientos de visitas según las reglas del condominio.",
+    who: "Tu vivienda y el personal. Los demás vecinos solo ven los horarios ocupados, nunca de quién son.",
+    durations: [
+      {
+        retention: "reservations",
+        text: (months) => `${months}; después queda solo el resumen de uso por vivienda y mes.`,
+      },
+    ],
+  },
+  {
+    id: "encomiendas",
+    title: "Encomiendas",
+    module: "parcels",
+    data: ["Destinatario", "Quién la retiró", "Foto del paquete", "Persona autorizada (nombre y documento)"],
+    purpose: "Recibir tus encomiendas en la caseta, avisarte y entregarlas a quien corresponde.",
+    who: "Solo el destinatario (no el resto de su casa), la conserjería y la administración.",
+    durations: [{ retention: "parcels", text: (months) => `Entregadas o cerradas: ${months}.` }],
+  },
+  {
+    id: "solicitudes",
+    title: "Solicitudes de mantención",
+    module: "maintenance",
+    data: ["Quién la reportó", "Detalle y fotos", "Preguntas y respuestas"],
+    purpose: "Resolver los problemas del condominio y avisarte de su avance.",
+    who: "Quién la reportó solo lo ven el comité y la administración. Las de espacios comunes las ve todo el condominio, sin ese nombre.",
+    durations: [
+      { text: "La solicitud y su historial se conservan." },
+      { retention: "maintenancePhotos", text: (months) => `Fotos: ${months} desde que se cierra.` },
+    ],
+  },
+  {
+    id: "muro",
+    title: "Muro",
+    module: "wall",
+    data: ["Nombre corto", "Publicaciones y fotos", "Comentarios y me gusta"],
+    purpose: "Compartir noticias y actividades de la comunidad. Lo que publicas o comentas, lo decides tú.",
+    who: "Todo el condominio.",
+    durations: [{ text: "Hasta que su autor o la moderación lo borren." }],
+  },
+  {
+    id: "mascotas",
+    title: "Censo de mascotas",
+    module: "pets",
+    data: ["Ficha y fotos de la mascota", "Vivienda", "Chip", "Celular de quien reporta una perdida"],
+    purpose: "Saber qué mascotas viven en el condominio y ayudar a encontrar las que se pierden.",
+    who: "Tu vivienda, la conserjería, el comité y la administración. Una mascota perdida la ve todo el condominio hasta que aparece.",
+    durations: [
+      { text: "Mientras viva en el condominio." },
+      { retention: "pets", text: (months) => `Dada de baja: ${months}.` },
+    ],
+  },
+  {
+    id: "avisos",
+    title: "Avisos",
+    module: "announcements",
+    data: ["Quién leyó cada aviso"],
+    purpose: "Saber cuántas viviendas leyeron un aviso de la conserjería o la administración.",
+    who: "Quien publica ve cuántas viviendas lo leyeron, no quiénes.",
+    durations: [{ retention: "announcements", text: (months) => `${months} desde el último día en que se mostró.` }],
+  },
+  {
+    id: "libro",
+    title: "Libro de novedades",
+    module: "logbook",
+    data: ["Lo que pasa en cada turno", "Vivienda de un reclamo", "Fotos"],
+    purpose: "Dejar constancia de lo que ocurre en la caseta y responder los reclamos.",
+    who: "La conserjería, la administración y los responsables del comité, si la administración lo habilita. Nunca los vecinos.",
+    durations: [{ retention: "logbook", text: (months) => `${months}.` }],
+  },
+  {
+    id: "conserjes",
+    title: "Personal de la caseta",
+    feature: "conciergeShift",
+    data: ["Nombre", "RUT", "PIN (cifrado)", "Turnos"],
+    purpose:
+      "Saber qué conserje registró cada visita o encomienda. La huella queda en el celular de cada conserje: la app nunca la recibe.",
+    who: "La administración y la conserjería.",
+    durations: [
+      { retention: "audit", text: (months) => `Turnos: ${months}.` },
+      { retention: "inactivePeople", text: (months) => `Conserjes dados de baja o rechazados: ${months}.` },
+    ],
+  },
+  {
+    id: "registro",
+    title: "Registro de cambios y avisos",
+    data: ["Quién creó, cambió o borró cada dato", "Notificaciones de la campana"],
+    purpose: "Resolver reclamos y revisar qué pasó si algo sale mal, y avisarte de lo que te corresponde.",
+    who: "El registro de cambios, solo quien mantiene la app. Tus notificaciones, solo tú.",
+    durations: [
+      { retention: "audit", text: (months) => `Registro de cambios: ${months}.` },
+      { retention: "notifications", text: (months) => `Notificaciones: ${months}.` },
+    ],
+  },
+];
+
+/** Las finalidades de lo que el condominio contrató, con sus plazos escritos. */
+export function privacyPurposeViews(
+  contracted: { modules: Partial<Record<ModuleKey, boolean>>; features: Partial<Record<FeatureKey, boolean>> },
+  retention: RetentionSettings,
+) {
+  return privacyPurposes
+    .filter(
+      (item) =>
+        (!item.module || contracted.modules[item.module]) && (!item.feature || contracted.features[item.feature]),
+    )
+    .map(({ durations, ...item }) => ({
+      ...item,
+      durations: durations.map((duration) =>
+        "retention" in duration ? duration.text(monthsLabel(retention[duration.retention])) : duration.text,
+      ),
+    }));
+}
+
+/** Proveedores que guardan o procesan los datos por encargo de la comunidad. */
+export const privacyProviders = [
+  { name: "Supabase", role: "Base de datos, fotos y el ingreso con el código." },
+  { name: "Vercel", role: "Aloja la app y mide sus visitas de forma anónima, sin cookies ni datos personales." },
+  { name: "Servicio de correo", role: "Envía el código de ingreso y los avisos por correo." },
+];
+
+/** Derechos que da la ley, con lo que significa cada uno. */
+export const privacyRights = [
+  { name: "Acceso", description: "saber qué datos tuyos guardamos." },
+  { name: "Rectificación", description: "corregir los que estén mal." },
+  { name: "Supresión", description: "pedir que se borren los que ya no hacen falta." },
+  { name: "Oposición", description: "oponerte a un uso en particular." },
+  { name: "Portabilidad", description: "recibir tus datos en un formato que puedas llevar a otro lado." },
+  { name: "Bloqueo", description: "que se suspenda su uso mientras se revisa tu solicitud." },
+];
+
+/** "la Comunidad Condominio X" si la administración no lo completó: la comunidad es siempre la responsable. */
+export function controllerLabel(contact: PrivacyContact, communityName: string): string {
+  return contact.controllerName ?? `la comunidad de copropietarios de ${communityName}`;
+}
+
+export const MAX_CONTROLLER_NAME = 120;
+
+const contactSchema = z.object({
+  controllerName: z
+    .string()
+    .trim()
+    .max(MAX_CONTROLLER_NAME, `El nombre puede tener hasta ${MAX_CONTROLLER_NAME} caracteres.`),
+  contactEmail: z.string().transform((value, ctx) => {
+    if (!value.trim()) return null;
+    const email = normalizeEmail(value);
+    if (!email) ctx.addIssue({ code: "custom", message: "Revisa el correo: no parece válido." });
+    return email;
+  }),
+});
+
+/** El responsable y el correo que edita la administración; vacíos, la página usa el texto por defecto. */
+export function parsePrivacyContact(
+  input: Record<"controllerName" | "contactEmail", string>,
+): { ok: true; contact: PrivacyContact } | { ok: false; errors: Partial<Record<keyof PrivacyContact, string>> } {
+  const parsed = contactSchema.safeParse(input);
+  if (!parsed.success) {
+    const errors: Partial<Record<keyof PrivacyContact, string>> = {};
+    for (const issue of parsed.error.issues) errors[issue.path[0] as keyof PrivacyContact] ??= issue.message;
+    return { ok: false, errors };
+  }
+  return {
+    ok: true,
+    contact: { controllerName: parsed.data.controllerName || null, contactEmail: parsed.data.contactEmail },
+  };
+}
+
+/** "16 de diciembre de 2026": desde cuándo rige la versión vigente del aviso. */
+export function noticeDate(locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${PRIVACY_NOTICE_VERSION}T00:00:00Z`),
+  );
+}

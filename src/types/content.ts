@@ -61,6 +61,8 @@ export type Resident = {
   blocked?: boolean;
   /** Integrante del comité a quien la administración marcó como responsable (datos demo y sesión). */
   committeeResponsible?: boolean;
+  /** Versión del aviso de privacidad que leyó (en la sesión); sin ella, la app se lo muestra al entrar. */
+  privacyNoticeRead?: string | null;
   /**
    * Permisos del comité que le valen (en la sesión): los interruptores encendidos, solo si es responsable. Sin esto,
    * el comité usa la app como vecino (`can()`).
@@ -601,6 +603,18 @@ export type RetentionKey =
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
+
+/**
+ * Responsable de los datos personales para el aviso de privacidad (Ley 21.719): la comunidad, y el correo donde se
+ * piden acceso, corrección o borrado. Null si la administración aún no lo completa.
+ */
+export type PrivacyContact = { controllerName: string | null; contactEmail: string | null };
+
+/** Lo que muestra la página pública de privacidad, sin sesión: el responsable y los plazos de conservación. */
+export type PublicPrivacyNotice = PrivacyContact & { retention: RetentionSettings };
+
+/** Cuántas personas leyeron la versión vigente del aviso, de las que deben leerlo. */
+export type PrivacyReadSummary = { read: number; total: number };
 
 /** Espacio usado en la nube: tamaño de la base y peso de las fotos de cada bucket, en bytes. */
 export type CloudUsage = {

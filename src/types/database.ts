@@ -203,14 +203,14 @@ isOneToOne: true
                   ]
                 },"community_settings": {
                   Row: {
-                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"logbook_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"pet_retention_months": number,"plan_toggles": (string)[],"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"logbook_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"pet_retention_months": number,"plan_toggles": (string)[],"privacy_contact_email": string | null,"privacy_controller_name": string | null,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -1087,6 +1087,32 @@ isOneToOne: false
       referencedColumns: ["community_id","id"]
     }
                   ]
+                },"privacy_notice_reads": {
+                  Row: {
+                    "community_id": string,"person_id": string,"read_at": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"person_id": string,"read_at"?: string,"version": string
+                  }
+                  Update: {
+                    "community_id"?: string,"person_id"?: string,"read_at"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "privacy_notice_reads_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "privacy_notice_reads_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"push_subscriptions": {
                   Row: {
                     "auth": string,"community_id": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"person_id": string
@@ -1942,9 +1968,19 @@ isOneToOne: false
 "plan_keys":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"privacy_notice_summary":
+{ Args: { "p_version": string }; Returns: {
+              "read_count": number,"total": number
+            }[]
+                           },
 "public_downtime":
 { Args: { "p_community": string }; Returns: {
               "ends_at": string,"id": string,"notice_days": number,"reason": string,"starts_at": string
+            }[]
+                           },
+"public_privacy_notice":
+{ Args: { "p_community": string }; Returns: {
+              "announcement_months": number,"audit_months": number,"contact_email": string,"controller_name": string,"frequent_visitor_months": number,"inactive_person_months": number,"logbook_months": number,"maintenance_photo_months": number,"notification_months": number,"parcel_months": number,"pet_months": number,"reservation_months": number,"visitor_months": number
             }[]
                            },
 "publish_announcement":
@@ -1990,6 +2026,9 @@ isOneToOne: false
 { Args: { "p_ids": (string)[] }; Returns: {
               "auth": string,"booth_term": string,"endpoint": string,"kind": string,"letter": boolean,"named": boolean,"notification_id": string,"p256dh": string
             }[]
+                           },
+"read_privacy_notice":
+{ Args: { "p_version": string }; Returns: undefined
                            },
 "refuse_expected_parcel":
 { Args: { "p_expected_id": string }; Returns: undefined

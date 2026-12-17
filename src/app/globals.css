@@ -50,23 +50,26 @@
   --palette-warning-foreground: var(--brand-warning-foreground);
 }
 
-:root.dark {
-  --palette-primary: var(--brand-dark-primary, var(--brand-primary));
-  --palette-primary-foreground: var(--brand-dark-primary-foreground, var(--brand-primary-foreground));
-  --palette-accent: var(--brand-dark-accent, var(--brand-accent));
-  --palette-accent-foreground: var(--brand-dark-accent-foreground, var(--brand-accent-foreground));
-  --palette-accent-text: var(--brand-dark-accent-text, var(--brand-accent-text));
-  --palette-background: var(--brand-dark-background, var(--brand-background));
-  --palette-foreground: var(--brand-dark-foreground, var(--brand-foreground));
-  --palette-surface: var(--brand-dark-surface, var(--brand-surface));
-  --palette-muted: var(--brand-dark-muted, var(--brand-muted));
-  --palette-border: var(--brand-dark-border, var(--brand-border));
-  --palette-danger: var(--brand-dark-danger, var(--brand-danger));
-  --palette-danger-foreground: var(--brand-dark-danger-foreground, var(--brand-danger-foreground));
-  --palette-success: var(--brand-dark-success, var(--brand-success));
-  --palette-success-foreground: var(--brand-dark-success-foreground, var(--brand-success-foreground));
-  --palette-warning: var(--brand-dark-warning, var(--brand-warning));
-  --palette-warning-foreground: var(--brand-dark-warning-foreground, var(--brand-warning-foreground));
+/* * La paleta oscura, solo en pantalla: lo impreso (el cartel de la caseta) siempre con la clara. */
+@media not print {
+  :root.dark {
+    --palette-primary: var(--brand-dark-primary, var(--brand-primary));
+    --palette-primary-foreground: var(--brand-dark-primary-foreground, var(--brand-primary-foreground));
+    --palette-accent: var(--brand-dark-accent, var(--brand-accent));
+    --palette-accent-foreground: var(--brand-dark-accent-foreground, var(--brand-accent-foreground));
+    --palette-accent-text: var(--brand-dark-accent-text, var(--brand-accent-text));
+    --palette-background: var(--brand-dark-background, var(--brand-background));
+    --palette-foreground: var(--brand-dark-foreground, var(--brand-foreground));
+    --palette-surface: var(--brand-dark-surface, var(--brand-surface));
+    --palette-muted: var(--brand-dark-muted, var(--brand-muted));
+    --palette-border: var(--brand-dark-border, var(--brand-border));
+    --palette-danger: var(--brand-dark-danger, var(--brand-danger));
+    --palette-danger-foreground: var(--brand-dark-danger-foreground, var(--brand-danger-foreground));
+    --palette-success: var(--brand-dark-success, var(--brand-success));
+    --palette-success-foreground: var(--brand-dark-success-foreground, var(--brand-success-foreground));
+    --palette-warning: var(--brand-dark-warning, var(--brand-warning));
+    --palette-warning-foreground: var(--brand-dark-warning-foreground, var(--brand-warning-foreground));
+  }
 }
 
 /* "Aumentar contraste" del sistema: texto secundario como el principal y bordes marcados. */

@@ -7,6 +7,9 @@ import type { ReservationError, ReservationRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
+  PrivacyContact,
+  PrivacyReadSummary,
+  PublicPrivacyNotice,
   AppNotification,
   Downtime,
   DowntimeInput,
@@ -341,6 +344,18 @@ export type DataStore = {
   /** Espacio usado en la nube; null si quien pide no es el super administrador. */
   getCloudUsage(): Promise<CloudUsage | null>;
   setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult>;
+  /**
+   * * Aviso de privacidad: lo que muestra la página pública, también sin sesión (el responsable y los plazos). El
+   * * responsable lo cambian la administración y el super administrador.
+   */
+  getPublicPrivacyNotice(): Promise<PublicPrivacyNotice>;
+  setPrivacyContact(contact: PrivacyContact): Promise<ChangeResult>;
+  /** Versión del aviso que leyó la persona (null si nunca lo leyó). */
+  getPrivacyNoticeRead(personId: string): Promise<string | null>;
+  /** Deja constancia de que la persona de la sesión leyó esta versión. */
+  readPrivacyNotice(personId: string, version: string): Promise<ChangeResult>;
+  /** Cuántas personas leyeron esta versión, de las que deben leerla (solo la gestión). */
+  getPrivacyReadSummary(version: string): Promise<PrivacyReadSummary>;
   /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
   findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;
   /**
