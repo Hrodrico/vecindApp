@@ -31,6 +31,14 @@ export const metadata: Metadata = {
   },
   description: site.description,
   applicationName: site.shortName,
+  // * Vista previa al compartir el enlace por WhatsApp o correo; la imagen sale de opengraph-image.tsx.
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    title: site.name,
+    description: site.description,
+    locale: site.locale.replace("-", "_"),
+  },
   // * App privada de los vecinos: no debe aparecer en buscadores.
   robots: { index: false, follow: false },
   // * Instalada en la pantalla de inicio de iPhone, se abre a pantalla completa como una app.
