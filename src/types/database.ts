@@ -2146,6 +2146,9 @@ isOneToOne: false
 "start_downtime":
 { Args: { "p_reason": string }; Returns: string
                            },
+"storage_path_ok":
+{ Args: { "p_community": string,"p_parent": string,"p_path": string }; Returns: boolean
+                           },
 "title_case_name":
 { Args: { "p_name": string }; Returns: string
                            },
@@ -2179,9 +2182,6 @@ isOneToOne: false
                            },
 "update_directory_note_text":
 { Args: { "p_body": string,"p_id": string }; Returns: undefined
-                           },
-"update_my_contact":
-{ Args: { "p_phone": string }; Returns: undefined
                            },
 "update_own_phone":
 { Args: { "p_phone": string }; Returns: undefined

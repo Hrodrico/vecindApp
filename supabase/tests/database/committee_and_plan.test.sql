@@ -1,6 +1,6 @@
 -- * Tests de los permisos del comité (solo sus responsables y lo que encendió la administración) y del plan.
 begin;
-select plan(42);
+select plan(43);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -108,7 +108,9 @@ select is(
 );
 select pg_temp.login('c4');
 select throws_ok($$select public.set_toggle_enabled('wall', true)$$, '42501', null, 'la administración no lo enciende');
-update public.community_settings set disabled_toggles = '{}';
+select throws_ok(
+  $$update public.community_settings set disabled_toggles = '{}'$$, '42501', null, 'ni editando la fila directamente'
+);
 select is(
   (select 'wall' = any (disabled_toggles) from public.community_settings), true, 'ni escribiendo la fila directamente'
 );
