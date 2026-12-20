@@ -59,7 +59,10 @@ import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import {
   canViewIndicator,
   canViewSnapshot,
+  FAVORITES_FULL_MESSAGE,
   indicatorMonths,
+  isFavoriteKey,
+  MAX_INDICATOR_FAVORITES,
   monthOf,
   type IndicatorMineMetric,
   type IndicatorMineRow,
@@ -171,6 +174,8 @@ type Store = {
   notifications: StoredNotification[];
   /** Quienes silenciaron los avisos del muro (en la base, notification_settings). */
   wallMuted: string[];
+  /** Indicadores favoritos por persona (en la base, indicator_favorites). */
+  indicatorFavorites: Record<string, string[]>;
   /** Conserje de turno: conserjes (con su PIN, que en la base va cifrado y aparte), turnos y configuración. */
   concierges: StoredConcierge[];
   conciergeShifts: StoredShift[];
@@ -644,6 +649,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   maintenance: emptyMaintenance(),
   notifications: demoNotifications(),
   wallMuted: [],
+  indicatorFavorites: {},
   concierges: demoConcierges(),
   conciergeShifts: [],
   conciergePasskeyRequests: [],
@@ -675,6 +681,7 @@ store.maintenance ??= emptyMaintenance();
 store.enabledToggles ??= [];
 store.notifications ??= demoNotifications();
 store.wallMuted ??= [];
+store.indicatorFavorites ??= {};
 store.concierges ??= demoConcierges();
 store.conciergeShifts ??= [];
 store.conciergePasskeyRequests ??= [];
@@ -1848,6 +1855,24 @@ export const memoryStore: DataStore = {
     for (const request of store.maintenance.requests)
       if (request.reporterId === viewer.personId) add("own.requests", request.createdAt);
     return rows.toSorted((a, b) => a.month.localeCompare(b.month) || a.metric.localeCompare(b.metric));
+  },
+
+  async getIndicatorFavorites(personId) {
+    return [...(store.indicatorFavorites[personId] ?? [])];
+  },
+
+  // * Como set_indicator_favorite(): sin repetir y hasta el máximo.
+  async setIndicatorFavorite(personId, key, favorite) {
+    if (!isFavoriteKey(key)) return { ok: false, message: "Ese indicador no existe." };
+    const current = store.indicatorFavorites[personId] ?? [];
+    if (!favorite) {
+      store.indicatorFavorites[personId] = current.filter((item) => item !== key);
+      return { ok: true };
+    }
+    if (current.includes(key)) return { ok: true };
+    if (current.length >= MAX_INDICATOR_FAVORITES) return { ok: false, message: FAVORITES_FULL_MESSAGE };
+    store.indicatorFavorites[personId] = [...current, key];
+    return { ok: true };
   },
 
   async getCloudUsage() {

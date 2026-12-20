@@ -510,6 +510,12 @@ export const getIndicators: DataStore["getIndicators"] = (actor, now) => store.g
 /** "Tu vivienda": lo de quien mira, en el mes en curso y en el anterior. */
 export const getMyIndicators: DataStore["getMyIndicators"] = (viewer, now) => store.getMyIndicators(viewer, now);
 
+/** Indicadores favoritos de la persona, para su inicio. */
+export const getIndicatorFavorites: DataStore["getIndicatorFavorites"] = (personId) =>
+  store.getIndicatorFavorites(personId);
+export const setIndicatorFavorite: DataStore["setIndicatorFavorite"] = (personId, key, favorite) =>
+  store.setIndicatorFavorite(personId, key, favorite);
+
 /** Espacio usado en la nube (base y fotos), para el super administrador. */
 export function getCloudUsage(): Promise<CloudUsage | null> {
   return store.getCloudUsage();

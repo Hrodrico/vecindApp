@@ -360,6 +360,10 @@ export type DataStore = {
    * * persona de la sesión). Nunca lo de otra persona.
    */
   getMyIndicators(viewer: IndicatorViewer, now: Date): Promise<IndicatorMineRow[]>;
+  /** Claves de los indicadores favoritos de la persona, en el orden en que los marcó. */
+  getIndicatorFavorites(personId: string): Promise<string[]>;
+  /** Marca o desmarca un favorito; rechaza el quinto (set_indicator_favorite() en la base). */
+  setIndicatorFavorite(personId: string, key: string, favorite: boolean): Promise<ChangeResult>;
   setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult>;
   /**
    * * Aviso de privacidad: lo que muestra la página pública, también sin sesión (el responsable y los plazos). El

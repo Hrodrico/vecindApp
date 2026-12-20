@@ -57,6 +57,29 @@ test.describe("indicadores", () => {
     await expect(page.locator('[data-section="tu-vivienda"]').getByText("Tus solicitudes")).toBeVisible();
   });
 
+  test("marca un indicador con la estrella, lo ve en su inicio y lo quita", async ({ page }, testInfo) => {
+    test.skip(!config.modules.parking, "El condominio no tiene estacionamientos.");
+    // * Los favoritos son de cada persona: cada proyecto usa un perfil distinto para no pisarse.
+    await actAs(page, testInfo.project.name === "desktop" ? { role: "admin" } : { role: "committee", unitId: unit.id });
+    await page.goto("/indicadores");
+    await page.getByRole("button", { name: "Agregar Reservas por mes a tu inicio" }).click();
+    await expect(page.getByRole("button", { name: "Quitar Reservas por mes de tu inicio" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.goto("/");
+    const favorites = page.getByRole("region", { name: "Tus indicadores" });
+    await expect(favorites.getByText("Reservas por mes")).toBeVisible();
+    await favorites.getByRole("link").filter({ hasText: "Reservas por mes" }).click();
+    await expect(page).toHaveURL(/\/indicadores#/);
+
+    await page.getByRole("button", { name: "Quitar Reservas por mes de tu inicio" }).click();
+    await expect(page.getByRole("button", { name: "Agregar Reservas por mes a tu inicio" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Tus indicadores" })).toHaveCount(0);
+  });
+
   test("el comité abre el resumen para la asamblea, sin el detalle por vivienda", async ({ page }) => {
     await actAs(page, { role: "committee", unitId: unit.id });
     await page.goto("/indicadores");

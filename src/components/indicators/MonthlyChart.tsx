@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useChartSelection } from "./useChartSelection";
 
 export type ChartPoint = {
@@ -27,6 +27,8 @@ type Props = {
   currentLabel: string;
   /** Lo que dice el gráfico en una frase, para el lector de pantalla y bajo el título. */
   summary: string;
+  /** Arriba a la derecha (ej: la estrella de favoritos). */
+  action?: ReactNode;
 };
 
 const WIDTH = 360;
@@ -42,7 +44,7 @@ const TIP_GAP = 6;
  * * anterior: con el mouse al pasar, en el celular al tocarla y con el teclado con las flechas. "Ver como tabla"
  * * muestra los mismos números, para el lector de pantalla y para copiarlos.
  */
-export function MonthlyChart({ id, title, description, points, currentLabel, summary }: Props) {
+export function MonthlyChart({ id, title, description, points, currentLabel, summary, action }: Props) {
   const { active, rootRef, mark, focusProps } = useChartSelection(points.length, points.length - 1);
   const max = Math.max(1, ...points.map((point) => point.value ?? 0));
   const slot = WIDTH / Math.max(1, points.length);
@@ -66,12 +68,15 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
       aria-labelledby={`${id}-titulo`}
       className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4"
     >
-      <figcaption>
-        <h3 id={`${id}-titulo`} className="font-semibold">
-          {title}
-        </h3>
-        {description && <p className="text-sm text-muted">{description}</p>}
-        <p className="mt-1 text-sm">{summary}</p>
+      <figcaption className="flex items-start justify-between gap-2">
+        <div>
+          <h3 id={`${id}-titulo`} className="font-semibold">
+            {title}
+          </h3>
+          {description && <p className="text-sm text-muted">{description}</p>}
+          <p className="mt-1 text-sm">{summary}</p>
+        </div>
+        {action}
       </figcaption>
       <div ref={rootRef} className="relative">
         <svg

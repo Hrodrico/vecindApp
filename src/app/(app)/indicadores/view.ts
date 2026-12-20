@@ -11,6 +11,7 @@ import {
   resolvedWithinDue,
   topUnits,
   totalsByDimension,
+  favoriteKey,
   type IndicatorCsvKey,
   type IndicatorData,
   type IndicatorDetailArea,
@@ -48,7 +49,8 @@ export type IndicatorContext = {
 };
 
 export type ChartView = { id: string; title: string; description?: string; points: ChartPoint[]; summary: string };
-export type StatView = { label: string; value: string; detail?: string };
+/** `id`: estable dentro del área, para los favoritos (el texto puede cambiar). */
+export type StatView = { id: string; label: string; value: string; detail?: string };
 export type BreakdownView = {
   id: string;
   title: string;
@@ -251,6 +253,7 @@ function mySection(data: IndicatorData, ctx: IndicatorContext): SectionView | nu
     description:
       "Este mes. Solo tú ves esto: visitas y reservas son de toda la vivienda; encomiendas y solicitudes, tuyas.",
     stats: shown.map((stat) => ({
+      id: stat.metric,
       label: stat.label,
       value: format(stat.metric, value(stat.metric, currentMonth)),
       detail: `${previousName.charAt(0).toUpperCase()}${previousName.slice(1)}: ${format(stat.metric, value(stat.metric, previousMonth))}`,
@@ -330,16 +333,24 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       description: "Reservas de las viviendas, visitas y servicios, sin las canceladas.",
       stats: [
         {
+          id: "reservas-mes",
           label: "Reservas del mes pasado",
           value: f.count(reservations[last]),
           detail: comparedText(reservations[last], reservations[last - 1], months, ctx.locale),
         },
         {
+          id: "horas-mes",
           label: "Horas reservadas del mes pasado",
           value: f.count(Math.round(minutes[last] / 60)),
         },
         ...(sees("parking.staff_cancelled")
-          ? [{ label: "Canceladas por la caseta (12 meses)", value: f.count(sum(values("parking.staff_cancelled"))) }]
+          ? [
+              {
+                id: "canceladas-caseta",
+                label: "Canceladas por la caseta (12 meses)",
+                value: f.count(sum(values("parking.staff_cancelled"))),
+              },
+            ]
           : []),
       ],
       charts: [
@@ -408,11 +419,13 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       description: "Lo que vecinos y personal reportan, y cuánto tarda en resolverse.",
       stats: [
         {
+          id: "dentro-del-plazo",
           label: "Resueltas dentro del plazo (mes pasado)",
           value: lastDue.percent === null ? "Sin resueltas" : f.percent(lastDue.percent),
           detail: lastDue.total ? `${lastDue.onTime} de ${lastDue.total}` : undefined,
         },
         {
+          id: "dias-resolver",
           label: "Días hasta resolver (mes pasado)",
           value: lastDue.averageDays === null ? "Sin resueltas" : f.days(lastDue.averageDays),
           detail: "En promedio",
@@ -461,6 +474,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.visitors
           ? [
               {
+                id: "visitas-mes-pasado",
                 label: "Visitas del mes pasado",
                 value: f.count(entries[last]),
                 detail: comparedText(entries[last], entries[last - 1], months, ctx.locale),
@@ -470,6 +484,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.parcels
           ? [
               {
+                id: "dias-retirar",
                 label: "Días hasta retirar una encomienda (mes pasado)",
                 value: lastPickup === null ? "Sin entregas" : f.days(lastPickup),
                 detail: "En promedio",
@@ -479,6 +494,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.visitors && sees("visitors.overstays")
           ? [
               {
+                id: "visitas-pasadas-plazo",
                 label: "Visitas que se pasaron del plazo (12 meses)",
                 value: f.count(sum(values("visitors.overstays"))),
               },
@@ -567,6 +583,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.logbook && complaints
           ? [
               {
+                id: "horas-responder",
                 label: "Horas hasta responder un reclamo (mes pasado)",
                 value: answered[last] ? f.hours(responseHours[last] / answered[last]) : "Sin respuestas",
                 detail: "En promedio",
@@ -576,6 +593,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.announcements
           ? [
               {
+                id: "lectura-avisos",
                 label: "Viviendas que leen los avisos (mes pasado)",
                 value: readPercent[last] === null ? "Sin avisos" : f.percent(readPercent[last] as number),
               },
@@ -637,11 +655,13 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       description: "Cuántas viviendas usan la app y cómo participa la comunidad.",
       stats: [
         {
+          id: "viviendas-activas-mes",
           label: "Viviendas que ingresaron el mes pasado",
           value: f.count(active[last]),
           detail: units ? `De ${f.count(units)} viviendas` : undefined,
         },
         {
+          id: "nunca-ingresaron",
           label: "Viviendas que nunca han ingresado",
           value: f.count(snapshot("app.never_units")),
           detail: "Hoy",
@@ -699,6 +719,66 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
 
   // * La caseta siempre: un 0 % sin identificar es una buena noticia, no falta de datos.
   return sections.filter((section) => section.id === "caseta" || section.id === "tu-vivienda" || hasActivity(section));
+}
+
+/** Una tarjeta de favorito en el inicio: el área, el indicador y su número de ahora, con enlace a su gráfico. */
+export type FavoriteView = {
+  key: string;
+  /** Id del elemento en /indicadores, para llegar a él desde el inicio. */
+  anchor: string;
+  href: string;
+  area: string;
+  title: string;
+  value: string;
+  detail?: string;
+  /** Las barras de los 12 meses, si es un gráfico por mes. */
+  bars?: (number | null)[];
+};
+
+/** Id del elemento de un indicador en la página (el enlace del inicio lleva ahí). */
+export function itemAnchor(sectionId: SectionId, itemId: string): string {
+  return `${sectionId}--${itemId}`.replaceAll(".", "-");
+}
+
+/**
+ * * Todo lo que la persona puede marcar como favorito, con lo que muestra su tarjeta: los gráficos por mes (el mes
+ * * en curso y el anterior), los repartos (el total o el mayor) y los números destacados. Solo lo que ve ahora.
+ */
+export function favoriteCatalog(sections: SectionView[]): Map<string, FavoriteView> {
+  const catalog = new Map<string, FavoriteView>();
+  const add = (section: SectionView, id: string, view: Omit<FavoriteView, "key" | "anchor" | "href" | "area">) => {
+    const anchor = itemAnchor(section.id, id);
+    const key = favoriteKey(section.id, id);
+    catalog.set(key, { key, anchor, href: `${INDICATORS_HREF}#${anchor}`, area: section.title, ...view });
+  };
+  for (const section of sections) {
+    for (const stat of section.stats)
+      add(section, stat.id, { title: stat.label, value: stat.value, detail: stat.detail });
+    for (const item of section.charts) {
+      const [previous, current] = item.points.slice(-2);
+      add(section, item.id, {
+        title: item.title,
+        value: current?.display ?? "Sin datos",
+        detail: previous ? `${previous.longLabel.split(" ")[0]}: ${previous.display}` : undefined,
+        bars: item.points.map((point) => point.value),
+      });
+    }
+    for (const item of section.breakdowns) {
+      const [top] = item.items;
+      add(section, item.id, {
+        title: item.title,
+        value: item.donut ? item.donut.totalDisplay : (top?.label ?? "Sin datos"),
+        detail: top ? (item.donut ? `${item.donut.totalLabel} · más: ${top.label}` : top.display) : undefined,
+      });
+    }
+  }
+  return catalog;
+}
+
+/** Los favoritos de la persona que aún ve, en el orden en que los marcó. */
+export function favoriteViews(sections: SectionView[], keys: string[]): FavoriteView[] {
+  const catalog = favoriteCatalog(sections);
+  return keys.flatMap((key) => catalog.get(key) ?? []);
 }
 
 /** Nombre de cada indicador en "Lo que cambió" (en plural, para "subieron" o "bajaron"). */

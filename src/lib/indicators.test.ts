@@ -7,6 +7,8 @@ import {
   indicatorsCsv,
   monthLabel,
   monthOf,
+  favoriteKey,
+  isFavoriteKey,
   monthlyValues,
   occupancy,
   percentChange,
@@ -207,6 +209,15 @@ describe("CSV", () => {
     );
     expect(csv).toContain("parking.reservations;4;0");
     expect(csv).toContain("parking.staff_cancelled;0;0");
+  });
+});
+
+describe("clave de un favorito", () => {
+  it("es área:indicador, con la misma regla que la base", () => {
+    expect(favoriteKey("tu-vivienda", "own.parcels")).toBe("tu-vivienda:own.parcels");
+    expect(isFavoriteKey("solicitudes:reportadas")).toBe(true);
+    expect(isFavoriteKey("No Vale")).toBe(false);
+    expect(isFavoriteKey(null)).toBe(false);
   });
 });
 

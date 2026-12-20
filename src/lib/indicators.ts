@@ -80,6 +80,19 @@ export type IndicatorMineRow = { month: string; metric: IndicatorMineMetric; val
 /** De quién son los datos de "Tu vivienda" (el modo demo los filtra con esto; la base, con la sesión). */
 export type IndicatorViewer = { personId: string; unitId: string | null; holderUnitIds: string[] };
 
+/** Favoritos por persona, en su inicio. ! La base repite el número en set_indicator_favorite(). */
+export const MAX_INDICATOR_FAVORITES = 4;
+export const FAVORITES_FULL_MESSAGE = `Puedes tener hasta ${MAX_INDICATOR_FAVORITES} favoritos: quita uno para agregar otro.`;
+
+/** La clave de un favorito: "área:indicador" (ej: "solicitudes:reportadas"), la misma restricción de la base. */
+export function favoriteKey(sectionId: string, itemId: string): string {
+  return `${sectionId}:${itemId}`;
+}
+
+export function isFavoriteKey(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 80 && /^[a-z-]+:[a-z0-9._-]+$/.test(value);
+}
+
 /** Un conserje en un mes: sus turnos y los minutos que estuvo identificado. */
 export type IndicatorConciergeRow = {
   month: string;

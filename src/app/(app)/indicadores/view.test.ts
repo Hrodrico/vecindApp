@@ -3,7 +3,15 @@ import { demoIndicators } from "@/lib/store/demo-indicators";
 import { canViewIndicator, canViewSnapshot, indicatorMonths, type IndicatorData } from "@/lib/indicators";
 import type { Actor } from "@/lib/roles";
 import type { ModuleKey } from "@/types/site";
-import { csvKeys, csvLabel, indicatorHighlights, indicatorSections, type IndicatorContext } from "./view";
+import {
+  csvKeys,
+  csvLabel,
+  favoriteCatalog,
+  favoriteViews,
+  indicatorHighlights,
+  indicatorSections,
+  type IndicatorContext,
+} from "./view";
 
 const now = new Date("2026-12-20T15:00:00Z");
 const timeZone = "America/Santiago";
@@ -198,7 +206,7 @@ describe("tu vivienda", () => {
     const ids = indicatorSections({ ...dataFor(resident), mine }, context(resident)).map((item) => item.id);
     expect(ids[0]).toBe("tu-vivienda");
     const visits = section()?.stats.find((stat) => stat.label === "Visitas de tu vivienda");
-    expect(visits).toEqual({ label: "Visitas de tu vivienda", value: "12", detail: "Noviembre: 9" });
+    expect(visits).toEqual({ id: "unit.visits", label: "Visitas de tu vivienda", value: "12", detail: "Noviembre: 9" });
     expect(section()?.stats.find((stat) => stat.label === "Horas reservadas")?.value).toBe("2,5 h");
     expect(section()?.stats.find((stat) => stat.label === "Tus encomiendas")?.value).toBe("30");
   });
@@ -208,6 +216,36 @@ describe("tu vivienda", () => {
     const labels = section(mine, { modules: { ...allModules, parcels: false } })?.stats.map((stat) => stat.label);
     expect(labels).not.toContain("Tus encomiendas");
     expect(labels).toContain("Visitas de tu vivienda");
+  });
+});
+
+describe("favoritos", () => {
+  const admin = { role: "admin" as const };
+  const sections = indicatorSections(dataFor(admin), context(admin));
+
+  it("cada gráfico, reparto y número tiene su clave, sin repetir", () => {
+    const count = sections.reduce(
+      (total, section) => total + section.stats.length + section.charts.length + section.breakdowns.length,
+      0,
+    );
+    expect(favoriteCatalog(sections).size).toBe(count);
+  });
+
+  it("muestra el mes en curso con el anterior, en el orden marcado y sin lo que ya no ve", () => {
+    const views = favoriteViews(sections, ["solicitudes:categorias", "visitas:no-existe", "estacionamientos:reservas"]);
+    expect(views.map((item) => item.key)).toEqual(["solicitudes:categorias", "estacionamientos:reservas"]);
+    const [donut, chart] = views;
+    expect(donut.value).toMatch(/^[\d.]+$/);
+    expect(chart.area).toBe("Estacionamientos de visitas");
+    expect(chart.detail).toMatch(/^noviembre: /);
+    expect(chart.bars).toHaveLength(12);
+    expect(chart.href).toBe("/indicadores#estacionamientos--reservas");
+  });
+
+  it("un favorito de un área que el perfil no ve no se muestra", () => {
+    const resident = { role: "resident" as const };
+    const own = indicatorSections(dataFor(resident), context(resident));
+    expect(favoriteViews(own, ["caseta:sin-identificar"])).toEqual([]);
   });
 });
 

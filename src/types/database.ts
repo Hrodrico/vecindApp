@@ -549,6 +549,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"indicator_favorites": {
+                  Row: {
+                    "community_id": string,"created_at": string,"key": string,"person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"key": string,"person_id": string
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"key"?: string,"person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "indicator_favorites_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "indicator_favorites_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"indicator_months": {
                   Row: {
                     "community_id": string,"dimension": string,"metric": string,"month": string,"updated_at": string,"value": number
@@ -2243,6 +2269,9 @@ isOneToOne: false
                            },
 "set_concierge_settings":
 { Args: { "p_pin_length": number,"p_shift_times": (string)[] }; Returns: undefined
+                           },
+"set_indicator_favorite":
+{ Args: { "p_favorite": boolean,"p_key": string }; Returns: undefined
                            },
 "set_own_pet_notifications":
 { Args: { "p_enabled": boolean }; Returns: undefined

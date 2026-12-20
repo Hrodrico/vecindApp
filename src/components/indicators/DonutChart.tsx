@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { BreakdownItem } from "./BreakdownBars";
 import { useChartSelection } from "./useChartSelection";
 
@@ -14,6 +15,8 @@ type Props = {
   totalDisplay: string;
   /** Bajo el total del centro: "ingresos", "avisos". */
   totalLabel: string;
+  /** Arriba a la derecha (ej: la estrella de favoritos). */
+  action?: ReactNode;
 };
 
 /**
@@ -39,7 +42,7 @@ const GAP = 0.8;
  * * el total y, al mirar un trozo o su fila de la leyenda (mouse, toque o flechas), su valor y su porcentaje. La
  * * leyenda escribe cada número, así no depende del color.
  */
-export function DonutChart({ id, title, description, items, emptyText, totalDisplay, totalLabel }: Props) {
+export function DonutChart({ id, title, description, items, emptyText, totalDisplay, totalLabel, action }: Props) {
   const { active, rootRef, mark, focusProps } = useChartSelection(items.length, 0);
   const total = items.reduce((sum, item) => sum + item.value, 0);
   const percent = (value: number) => (total ? Math.round((value / total) * 100) : 0);
@@ -55,11 +58,14 @@ export function DonutChart({ id, title, description, items, emptyText, totalDisp
       aria-labelledby={`${id}-titulo`}
       className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4"
     >
-      <header>
-        <h3 id={`${id}-titulo`} className="font-semibold">
-          {title}
-        </h3>
-        {description && <p className="text-sm text-muted">{description}</p>}
+      <header className="flex items-start justify-between gap-2">
+        <div>
+          <h3 id={`${id}-titulo`} className="font-semibold">
+            {title}
+          </h3>
+          {description && <p className="text-sm text-muted">{description}</p>}
+        </div>
+        {action}
       </header>
       {total === 0 ? (
         <p className="text-sm text-muted">{emptyText}</p>

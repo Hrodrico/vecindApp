@@ -1833,6 +1833,21 @@ export const supabaseStore: DataStore = {
     }));
   },
 
+  async getIndicatorFavorites() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("indicator_favorites").select("key").order("created_at");
+    if (error) fail("leer tus indicadores favoritos", error);
+    return (data ?? []).map((row) => row.key);
+  },
+
+  async setIndicatorFavorite(_personId, key, favorite) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_indicator_favorite", { p_key: key, p_favorite: favorite });
+    // * P0001: ya tiene el máximo; 22023: una clave que no existe. La base explica el motivo.
+    if (error && (error.code === "P0001" || error.code === "22023")) return { ok: false, message: error.message };
+    return error ? changeError("guardar tus favoritos", error) : { ok: true };
+  },
+
   async getCloudUsage() {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("cloud_usage");
