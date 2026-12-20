@@ -26,12 +26,21 @@ describe("privacyPurposeViews", () => {
 
   it("muestra solo lo contratado y lo que no depende de nada", () => {
     const views = privacyPurposeViews({ modules: { visitors: true }, features: {} }, retention);
-    expect(views.map((view) => view.id)).toEqual(["cuenta", "visitas", "registro"]);
+    expect(views.map((view) => view.id)).toEqual(["cuenta", "ingreso", "visitas", "registro"]);
+  });
+
+  it("los indicadores se informan solo si el condominio los contrató", () => {
+    const ids = (indicators: boolean) =>
+      privacyPurposeViews({ modules: { indicators }, features: {} }, retention).map((view) => view.id);
+    expect(ids(true)).toContain("indicadores");
+    expect(ids(false)).not.toContain("indicadores");
   });
 
   it("escribe los plazos elegidos", () => {
-    const [, visitors] = privacyPurposeViews({ modules: { visitors: true }, features: {} }, retention);
-    expect(visitors.durations[0]).toBe("Registro de ingresos: 24 meses.");
+    const visitors = privacyPurposeViews({ modules: { visitors: true }, features: {} }, retention).find(
+      (view) => view.id === "visitas",
+    );
+    expect(visitors?.durations[0]).toBe("Registro de ingresos: 24 meses.");
   });
 
   it("toda finalidad dice qué datos, para qué, quién y cuánto", () => {

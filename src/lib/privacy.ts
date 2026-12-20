@@ -10,7 +10,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * * vuelven a ver. La base lo guarda en `privacy_notice_reads`.
  * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. Por eso no hay casillas.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-16";
+export const PRIVACY_NOTICE_VERSION = "2026-12-20";
 
 export const PRIVACY_PATH = "/privacidad";
 export const PRIVACY_POSTER_PATH = "/privacidad/cartel";
@@ -53,6 +53,15 @@ export const privacyPurposes: PrivacyPurpose[] = [
         text: (months) => `Al dejar el condominio, ${months} más; luego se borran tu cuenta y tus datos.`,
       },
     ],
+  },
+  {
+    id: "ingreso",
+    title: "Tu ingreso a la app",
+    data: ["Fecha y hora de tu último ingreso"],
+    purpose:
+      "Saber si las cuentas del equipo y del comité ya entran a la app, para ayudar a quien no ha podido ingresar.",
+    who: "Solo quien mantiene la app, y solo del equipo y del comité. Nadie ve los ingresos de los vecinos.",
+    durations: [{ text: "Se guarda solo el último: cada ingreso reemplaza al anterior, mientras tengas tu cuenta." }],
   },
   {
     id: "visitas",
@@ -164,6 +173,19 @@ export const privacyPurposes: PrivacyPurpose[] = [
     durations: [
       { retention: "audit", text: (months) => `Turnos: ${months}.` },
       { retention: "inactivePeople", text: (months) => `Conserjes dados de baja o rechazados: ${months}.` },
+    ],
+  },
+  {
+    id: "indicadores",
+    title: "Indicadores",
+    module: "indicators",
+    data: ["Viviendas que ingresan a la app cada mes"],
+    purpose:
+      "Medir cuántas viviendas usan la app y cómo funciona el condominio mes a mes (reservas, solicitudes, visitas y encomiendas).",
+    who: "Nadie ve qué vivienda ingresó: solo el total del condominio. La administración ve además qué viviendas usan más los estacionamientos, las visitas y las encomiendas, calculado desde esos mismos datos y con sus plazos.",
+    durations: [
+      { text: "Viviendas que ingresan: el mes en curso y el anterior; después queda solo el total del condominio." },
+      { text: "Los totales del condominio por mes, que no identifican a nadie, se conservan." },
     ],
   },
   {
