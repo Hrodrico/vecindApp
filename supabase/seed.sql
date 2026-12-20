@@ -3,7 +3,8 @@
 
 -- * Santa Herminia IV (santa-herminia-iv)
 insert into public.communities (id, name, time_zone) values ('santa-herminia-iv', 'Santa Herminia IV', 'America/Santiago');
-insert into public.community_settings (community_id) values ('santa-herminia-iv');
+insert into public.community_settings (community_id, parking_max_hours, parking_max_active_per_unit,
+  parking_booking_window_days, parking_slot_minutes) values ('santa-herminia-iv', 8, 3, 1, 60);
 
 insert into public.units (community_id, code, label, exterior) values
   ('santa-herminia-iv', 'casa-1', 'Casa 1', false),

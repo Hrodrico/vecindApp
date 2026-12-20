@@ -87,17 +87,6 @@ export type ParkingSpot = {
   accessible?: boolean;
 };
 
-export type ParkingRules = {
-  /** Duración máxima de una reserva, en horas. */
-  maxHours: number;
-  /** Reservas vigentes (en curso o futuras) que puede tener una misma vivienda. */
-  maxActivePerUnit: number;
-  /** Hasta cuántos días hacia adelante se puede reservar (evita reservas con semanas de anticipación). */
-  bookingWindowDays: number;
-  /** Bloques de tiempo en minutos para la hora de inicio y la duración. */
-  slotMinutes: number;
-};
-
 /** Plazo de las visitas que ocupan un estacionamiento de visitas. */
 export type VisitorRules = {
   /** Minutos antes de que venza el plazo en que conserjería ve el aviso (para avisar a la vivienda). */
@@ -266,7 +255,6 @@ export type SiteConfig = {
   labels: Record<ModuleKey, string>;
   parking: {
     spots: ParkingSpot[];
-    rules: ParkingRules;
     /** Avisos sobre el formulario de reserva, en este orden. */
     notices?: ParkingNotice[];
     workRules?: WorkRules;

@@ -11,6 +11,8 @@ import {
   getFrequentVisitors,
   getPeople,
   getParkingReservations,
+  getParkingRules,
+  getUnitVisitorEntries,
   getUnits,
   getVisitorEntries,
   getVisitorPasses,
@@ -107,9 +109,9 @@ async function VisitorsContent() {
     );
   if (!unit) notFound();
 
-  // * Vista del vecino: solo las visitas de su vivienda (en la base lo asegura RLS) y sin el RUT.
+  // * Vista del vecino: solo las visitas de su vivienda, sin RUT, documento, teléfono ni notas (unit_visitor_entries).
   const [entries, units, term] = await Promise.all([
-    getVisitorEntries({ unitId: unit.id, from: new Date(now.getTime() - RESIDENT_HISTORY_DAYS * DAY) }),
+    getUnitVisitorEntries(unit.id, new Date(now.getTime() - RESIDENT_HISTORY_DAYS * DAY)),
     getUnits(),
     getBoothTerm(),
   ]);
@@ -175,11 +177,12 @@ function AccessLink({ href, title, detail }: { href: string; title: string; deta
 
 /** `authorizes`: el super administrador con vivienda también autoriza las visitas de su casa. */
 async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }) {
-  const [inside, today, units, features] = await Promise.all([
+  const [inside, today, units, features, { maxActivePerUnit }] = await Promise.all([
     getVisitorEntries({ open: true }),
     getVisitorEntries({ from: startOfLocalDay(now, site.timeZone) }),
     getUnits(),
     getEnabledFeatures(),
+    getParkingRules(),
   ]);
   // * Libro de visitas frecuentes (aprobadas): el formulario avisa si quien llega entra sin anunciarse.
   const frequent = features.visitorsFrequent ? await getFrequentVisitors({ statuses: ["approved"] }) : [];
@@ -237,7 +240,7 @@ async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }
           }))}
           spots={spotOptions(reservations, now, inside)}
           unitLoads={unitLoads(units, reservations, now)}
-          maxPerUnit={site.parking.rules.maxActivePerUnit}
+          maxPerUnit={maxActivePerUnit}
           idScan={features.visitorsIdScan}
           action={registerVisitorAction}
           findAction={findVisitorAction}

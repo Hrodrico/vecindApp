@@ -81,7 +81,9 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
   });
 
   describe("estacionamientos", () => {
-    const { spots, rules } = config.parking;
+    const { spots } = config.parking;
+    // * Las reglas reales viven en la base (con sus propias restricciones); aquí se validan las del demo y el seed.
+    const rules = demo.parkingRules;
 
     it("no repite ids de estacionamientos", () => {
       expect(duplicates(spots.map((spot) => spot.id))).toEqual([]);
@@ -157,7 +159,8 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(new Set(extendHourOptions).size).toBe(extendHourOptions.length);
     });
 
-    it("usa bloques que dividen la hora y la duración máxima", () => {
+    it("usa bloques de 15, 30 o 60 minutos que dividen la duración máxima, como pide la base", () => {
+      expect([15, 30, 60]).toContain(rules.slotMinutes);
       expect(60 % rules.slotMinutes).toBe(0);
       expect((rules.maxHours * 60) % rules.slotMinutes).toBe(0);
     });

@@ -1,6 +1,7 @@
 import { addDays, localDate, localTime, zonedToUtc } from "@/lib/datetime";
 import type { ParkingReservation } from "@/types/content";
-import type { FeatureKey, ParkingNotice, ParkingRules, ParkingSpot } from "@/types/site";
+import type { ParkingRules } from "@/types/content";
+import type { FeatureKey, ParkingNotice, ParkingSpot } from "@/types/site";
 
 /**
  * Reglas de reserva de estacionamientos. Funciones puras: reciben las reservas y el "ahora"

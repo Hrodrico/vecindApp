@@ -321,9 +321,9 @@ async function removePhotoFiles(supabase: Supabase, bucket: string, paths: strin
 
 // * Un solo literal (no concatenado): así supabase-js deduce el tipo de cada fila.
 const MAINTENANCE_COLUMNS =
-  "id, title, description, category, priority, scope, unit_id, reporter_id, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, photos_purged_at, maintenance_photos(id, width, height, sort_order, kind), maintenance_supports(person_id)";
+  "id, title, description, category, priority, scope, unit_id, status, assignee, created_at, started_at, resolved_at, confirmed_at, confirmed_by_reporter, photos_purged_at, maintenance_photos(id, width, height, sort_order, kind)";
 const MAINTENANCE_DETAIL_COLUMNS =
-  `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount), maintenance_comments(id, body, author_id, author_name, created_at)` as const;
+  `${MAINTENANCE_COLUMNS}, maintenance_updates(id, status, note, author_name, created_at), maintenance_costs(provider, amount), maintenance_comments(id, body, author_name, created_at)` as const;
 
 type MaintenanceRow = Pick<
   Database["public"]["Tables"]["maintenance_requests"]["Row"],
@@ -334,7 +334,6 @@ type MaintenanceRow = Pick<
   | "priority"
   | "scope"
   | "unit_id"
-  | "reporter_id"
   | "status"
   | "assignee"
   | "created_at"
@@ -345,11 +344,30 @@ type MaintenanceRow = Pick<
   | "photos_purged_at"
 > & {
   maintenance_photos: { id: string; width: number; height: number; sort_order: number; kind: string }[];
-  maintenance_supports: { person_id: string }[];
 };
 
-/** `viewerId`: para saber si quien mira la apoya ("A mí también me pasa"). */
-function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceRequest {
+/** Lo que la base entrega aparte (maintenance_viewer_info): quién la reportó, si mira esa persona o la gestión. */
+type MaintenanceViewerInfo = { reporterId?: string; supportCount: number; supportedByMe: boolean };
+
+/**
+ * ! RLS no oculta columnas: quién reportó y quién apoya ya no se leen de la tabla (los cruzaría con su nombre en
+ * ! el muro). maintenance_viewer_info() los entrega solo a quien corresponde.
+ */
+async function maintenanceViewerInfo(supabase: Supabase, ids: string[]) {
+  const info = new Map<string, MaintenanceViewerInfo>();
+  if (!ids.length) return info;
+  const { data, error } = await supabase.rpc("maintenance_viewer_info", { p_ids: ids });
+  if (error) fail("leer los apoyos de las solicitudes", error);
+  for (const row of data)
+    info.set(row.request_id, {
+      reporterId: row.reporter_id ?? undefined,
+      supportCount: row.support_count,
+      supportedByMe: row.supported_by_me,
+    });
+  return info;
+}
+
+function toMaintenance(row: MaintenanceRow, info?: MaintenanceViewerInfo): MaintenanceRequest {
   return {
     id: row.id,
     title: row.title,
@@ -358,7 +376,7 @@ function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceReques
     priority: row.priority,
     scope: row.scope,
     unitId: row.unit_id ?? undefined,
-    reporterId: row.reporter_id ?? undefined,
+    reporterId: info?.reporterId,
     status: row.status,
     assignee: row.assignee ?? undefined,
     createdAt: iso(row.created_at),
@@ -378,9 +396,19 @@ function toMaintenance(row: MaintenanceRow, viewerId: string): MaintenanceReques
       })),
     updates: [],
     comments: [],
-    supportCount: row.maintenance_supports.length,
-    supportedByMe: row.maintenance_supports.some((support) => support.person_id === viewerId),
+    supportCount: info?.supportCount ?? 0,
+    supportedByMe: info?.supportedByMe ?? false,
   };
+}
+
+/** Quién escribió cada pregunta: el id solo si fue quien mira o si gestiona; si fue quien reportó, siempre. */
+async function maintenanceCommentAuthors(supabase: Supabase, requestId: string) {
+  const authors = new Map<string, { authorId?: string; byReporter: boolean }>();
+  const { data, error } = await supabase.rpc("maintenance_comment_authors", { p_request_id: requestId });
+  if (error) fail("leer quién escribió las preguntas", error);
+  for (const row of data)
+    authors.set(row.comment_id, { authorId: row.author_id ?? undefined, byReporter: row.by_reporter });
+  return authors;
 }
 
 /** Nombre y correo de quien reportó: la función solo responde a la gestión (al resto, nada). */
@@ -982,7 +1010,7 @@ export const supabaseStore: DataStore = {
     return error ? changeError("agregar la patente", error) : { ok: true };
   },
 
-  async getMaintenanceRequests({ viewer, statuses, scope, page, perPage }) {
+  async getMaintenanceRequests({ statuses, scope, page, perPage }) {
     const supabase = await createSupabaseClient();
     let query = supabase
       .from("maintenance_requests")
@@ -997,7 +1025,11 @@ export const supabaseStore: DataStore = {
       .order("created_at", { ascending: false })
       .range(from, from + perPage - 1);
     if (error) fail("leer las solicitudes de mantención", error);
-    return { requests: data.map((row) => toMaintenance(row, viewer.id)), total: count ?? 0 };
+    const info = await maintenanceViewerInfo(
+      supabase,
+      data.map((row) => row.id),
+    );
+    return { requests: data.map((row) => toMaintenance(row, info.get(row.id))), total: count ?? 0 };
   },
 
   /** Quién reportó: nombre (y correo) solo para la gestión; al resto la base no se lo entrega. */
@@ -1012,9 +1044,13 @@ export const supabaseStore: DataStore = {
     if (!data) return null;
     // * La relación es por llave compuesta: llega como lista (de 0 o 1).
     const [cost] = data.maintenance_costs;
-    const reporter = viewer.manager ? await maintenanceReporter(supabase, id) : null;
+    const [reporter, info, authors] = await Promise.all([
+      viewer.manager ? maintenanceReporter(supabase, id) : null,
+      maintenanceViewerInfo(supabase, [id]),
+      maintenanceCommentAuthors(supabase, id),
+    ]);
     return {
-      ...toMaintenance(data, viewer.id),
+      ...toMaintenance(data, info.get(id)),
       reporterName: reporter?.name ?? undefined,
       updates: data.maintenance_updates
         .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
@@ -1030,8 +1066,9 @@ export const supabaseStore: DataStore = {
         .map((c) => ({
           id: c.id,
           body: c.body,
-          authorId: c.author_id ?? undefined,
+          authorId: authors.get(c.id)?.authorId,
           authorName: c.author_name ?? undefined,
+          byReporter: authors.get(c.id)?.byReporter ?? false,
           createdAt: iso(c.created_at),
         })),
       cost: cost ? { provider: cost.provider ?? undefined, amount: cost.amount ?? undefined } : undefined,
@@ -1327,34 +1364,49 @@ export const supabaseStore: DataStore = {
     return data.map((slot) => ({ spotId: slot.spot_id, startsAt: iso(slot.starts_at), endsAt: iso(slot.ends_at) }));
   },
 
+  async getParkingRules() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .select("parking_max_hours, parking_max_active_per_unit, parking_booking_window_days, parking_slot_minutes")
+      .eq("community_id", communityId)
+      .single();
+    if (error) fail("leer las reglas de reserva", error);
+    return {
+      maxHours: data.parking_max_hours,
+      maxActivePerUnit: data.parking_max_active_per_unit,
+      bookingWindowDays: data.parking_booking_window_days,
+      slotMinutes: data.parking_slot_minutes,
+    };
+  },
+
   async reserveParkingSpot(request, now) {
-    // * Las reglas se validan con lo que este vecino puede ver: sus reservas y los horarios ocupados.
-    const [own, busy] = await Promise.all([
+    /**
+     * * Las reglas se validan antes con lo que este vecino puede ver (sus reservas y los horarios ocupados), para
+     * * dar el mensaje exacto. La base las vuelve a aplicar en reserve_parking_spot(): por la API no se saltan.
+     */
+    const [own, busy, rules] = await Promise.all([
       this.getParkingReservations({ from: now, unitId: request.unitId }),
       this.getBusySlots(now),
+      this.getParkingRules(),
     ]);
     const others = busy.map((slot) => ({ ...slot, id: "", unitId: "", residentId: "", createdAt: "" }));
     const error = validateReservation(request, {
       now,
       spots: config.parking.spots,
-      rules: config.parking.rules,
+      rules,
       reservations: [...own, ...others],
     });
     if (error) return { ok: false, error };
 
     const supabase = await createSupabaseClient();
-    const { data, error: insertError } = await supabase
-      .from("parking_reservations")
-      .insert({
-        community_id: communityId,
-        unit_id: request.unitId,
-        person_id: request.residentId,
-        spot_id: request.spotId,
-        starts_at: request.startsAt.toISOString(),
-        ends_at: request.endsAt.toISOString(),
-      })
-      .select(RESERVATION_COLUMNS)
-      .single();
+    const { data, error: insertError } = await supabase.rpc("reserve_parking_spot", {
+      p_unit_id: request.unitId,
+      p_spot_id: request.spotId,
+      p_starts_at: request.startsAt.toISOString(),
+      p_ends_at: request.endsAt.toISOString(),
+      p_accepts_accessible: request.acceptsAccessibleTerms ?? false,
+    });
 
     if (insertError) {
       // ! 23P01: otro vecino tomó el mismo horario entre la validación y el insert (restricción de exclusión).
@@ -1368,8 +1420,9 @@ export const supabaseStore: DataStore = {
           },
         };
       }
-      // * 42501: RLS lo rechazó (estacionamiento inactivo o vivienda ajena).
+      // * 42501: vivienda ajena. 23514: una regla de la base (el mensaje ya viene en español).
       if (insertError.code === "42501") return { ok: false, error: rejected };
+      if (insertError.code === "23514") return { ok: false, error: { code: "rejected", message: insertError.message } };
       fail("guardar la reserva", insertError);
     }
     return { ok: true, reservation: toReservation(data) };
@@ -1393,6 +1446,26 @@ export const supabaseStore: DataStore = {
     if (!before) return null;
     const { data: done, error } = await supabase.rpc("cancel_parking_reservation", { p_id: id });
     return !error && done === true ? toReservation(before) : null;
+  },
+
+  async getUnitVisitorEntries(unitId, from) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("unit_visitor_entries", {
+      p_unit_id: unitId,
+      p_from: from.toISOString(),
+    });
+    if (error) fail("leer las visitas de la vivienda", error);
+    return data.map((row) =>
+      toVisitorEntry({
+        ...row,
+        rut: null,
+        foreign_id: null,
+        phone: null,
+        notes: null,
+        entry_concierge_id: null,
+        exit_concierge_id: null,
+      }),
+    );
   },
 
   async getVisitorEntries({ unitId, from, to, open, limit }) {

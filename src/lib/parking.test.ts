@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ParkingReservation } from "@/types/content";
-import type { FeatureKey, ParkingNotice, ParkingRules, ParkingSpot } from "@/types/site";
+import type { ParkingRules } from "@/types/content";
+import type { FeatureKey, ParkingNotice, ParkingSpot } from "@/types/site";
 import {
   activeNotices,
   availableSpots,

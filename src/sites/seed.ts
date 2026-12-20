@@ -90,7 +90,9 @@ export function buildSeedSql(sites: Record<string, Site>): string {
     return [
       `-- * ${config.name} (${id})`,
       `insert into public.communities (id, name, time_zone) values (${c}, ${quote(config.name)}, ${quote(config.timeZone)});`,
-      `insert into public.community_settings (community_id) values (${c});`,
+      // * Las reglas de reserva viven en la base: el seed las toma del demo.
+      "insert into public.community_settings (community_id, parking_max_hours, parking_max_active_per_unit,",
+      `  parking_booking_window_days, parking_slot_minutes) values (${c}, ${demo.parkingRules.maxHours}, ${demo.parkingRules.maxActivePerUnit}, ${demo.parkingRules.bookingWindowDays}, ${demo.parkingRules.slotMinutes});`,
       "",
       "insert into public.units (community_id, code, label, exterior) values",
       `${units.join(",\n")};`,

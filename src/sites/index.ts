@@ -8,6 +8,7 @@ import type {
   MaintenanceInput,
   MaintenanceStatus,
   ParcelInput,
+  ParkingRules,
   PetInput,
   Resident,
   ResidentRole,
@@ -66,6 +67,8 @@ export type Site = {
     residents: Resident[];
     /** Directorio ficticio. El real se lee de `private/<id>/directory.json` (ver lib/data.ts). */
     directory: DirectoryFile;
+    /** Reglas de reserva de estacionamientos (en Supabase viven en community_settings). */
+    parkingRules: ParkingRules;
     /** Patentes ficticias por vivienda (sin guion, ej: "BBCC12"). */
     vehicles?: { unitId: string; plate: string }[];
     /** Solicitudes de mantención ficticias (quien reporta, por su correo en `residents`). */

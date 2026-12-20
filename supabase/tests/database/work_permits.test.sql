@@ -3,7 +3,8 @@ begin;
 select plan(52);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
-insert into public.community_settings (community_id) values ('test-condo');
+-- * Hasta 3 días de anticipación: las reservas de mañana en la noche caben a cualquier hora en que corra el test.
+insert into public.community_settings (community_id, parking_booking_window_days) values ('test-condo', 3);
 insert into public.parking_spots (community_id, id, label)
 select 'test-condo', n::text, 'Estacionamiento ' || n from generate_series(1, 4) as n;
 insert into public.parking_spots (community_id, id, label, active) values ('test-condo', '9', 'Cerrado', false);
@@ -100,15 +101,13 @@ select pg_temp.act_as(3);
 select is((select count(*)::int from public.parking_work_permits), 0, 'otra casa (y el comité) no lo ve');
 select is((select count(*)::int from public.parking_busy_slots(now())), 7, 'pero sí que está ocupado');
 select throws_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b3', '1',
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a2', '1',
       (pg_temp.today() + 1 + time '18:00') at time zone 'America/Santiago',
       (pg_temp.today() + 1 + time '21:00') at time zone 'America/Santiago')$$,
   '23P01', null, 'de día no se cruza con el permiso'
 );
 select lives_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b3', '1',
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a2', '1',
       (pg_temp.today() + 1 + time '20:00') at time zone 'America/Santiago',
       (pg_temp.today() + 1 + time '22:00') at time zone 'America/Santiago')$$,
   'desde las 20:00 se puede reservar'

@@ -133,12 +133,6 @@ export const config: SiteConfig = {
   },
   parking: {
     spots,
-    rules: {
-      maxHours: 8,
-      maxActivePerUnit: 3,
-      bookingWindowDays: 1,
-      slotMinutes: 60,
-    },
     notices: [
       {
         id: "visitors-only",

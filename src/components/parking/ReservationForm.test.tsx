@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { ParkingRules, ParkingSpot } from "@/types/site";
+import type { ParkingRules } from "@/types/content";
+import type { ParkingSpot } from "@/types/site";
 import { ReservationForm, type ReservationFormState } from "./ReservationForm";
 import { notify } from "@/components/ui/notify";
 

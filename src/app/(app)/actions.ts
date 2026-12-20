@@ -18,6 +18,7 @@ import {
   getEnabledFeatures,
   getFrequentVisitors,
   getParkingReservations,
+  getParkingRules,
   getResidents,
   getUnit,
   getUnits,
@@ -263,13 +264,16 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
   let note = "";
   if (input.spotId) {
     const spotLabel = site.parking.spots.find((spot) => spot.id === input.spotId)?.label ?? input.spotId;
-    const unitReservations = await getParkingReservations({ from: now, unitId: input.unitId });
+    const [unitReservations, { maxHours, maxActivePerUnit }] = await Promise.all([
+      getParkingReservations({ from: now, unitId: input.unitId }),
+      getParkingRules(),
+    ]);
     const reservation = findReservationForVisitor(unitReservations, input.unitId, input.spotId, now);
     if (reservation) {
       reservationId = reservation.id;
       note = ` Ocupa el ${spotLabel} con la reserva de la vivienda hasta las ${time(new Date(reservation.endsAt))}.`;
     } else {
-      const occupancy = visitorOccupancy(await getBusySlots(now), input.spotId, now, site.parking.rules.maxHours);
+      const occupancy = visitorOccupancy(await getBusySlots(now), input.spotId, now, maxHours);
       const taken = {
         status: "error" as const,
         message: "Revisa los campos marcados.",
@@ -290,10 +294,7 @@ export async function registerVisitorAction(_prev: VisitorFormState, formData: F
       reservationId = created.reservationId;
       note =
         ` Ocupa el ${spotLabel} hasta las ${time(occupancy.endsAt)}` +
-        (occupancy.shortened
-          ? ": desde esa hora lo tiene reservado otra vivienda."
-          : ` (${site.parking.rules.maxHours} h).`);
-      const { maxActivePerUnit } = site.parking.rules;
+        (occupancy.shortened ? ": desde esa hora lo tiene reservado otra vivienda." : ` (${maxHours} h).`);
       const load = currentForUnit(unitReservations, input.unitId, now).length;
       if (countsTowardLimit && load >= maxActivePerUnit) {
         note += ` Ojo: ${unitLabel} ya tenía ${load} reservas vigentes (máximo ${maxActivePerUnit}); con esta visita son ${load + 1}.`;

@@ -11,6 +11,7 @@ import {
   getBusySlots,
   getEnabledFeatures,
   getParkingReservations,
+  getParkingRules,
   getPeople,
   getUnits,
   getWorkPermits,
@@ -113,9 +114,12 @@ export async function createWorkPermitAction(
   const { input } = parsed;
   // * Cuenta como una de las reservas vigentes de la vivienda.
   if (!isAdministration) {
-    const mine = await getParkingReservations({ from: now, unitId: input.unitId });
-    if (currentForUnit(mine, input.unitId, now).length >= site.parking.rules.maxActivePerUnit)
-      return error(unitLimitMessage());
+    const [mine, { maxActivePerUnit }] = await Promise.all([
+      getParkingReservations({ from: now, unitId: input.unitId }),
+      getParkingRules(),
+    ]);
+    if (currentForUnit(mine, input.unitId, now).length >= maxActivePerUnit)
+      return error(unitLimitMessage(maxActivePerUnit));
   }
   const result = await createWorkPermit(input, { personId, isHolder: ownUnit, isAdministration }, now);
   if (!result.ok) return error(result.message);

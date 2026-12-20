@@ -8,6 +8,7 @@ import {
   getBusySlots,
   getEnabledFeatures,
   getParkingReservations,
+  getParkingRules,
   getBoothTerm,
   getVehicles,
   getWorkPermits,
@@ -46,21 +47,30 @@ export const metadata: Metadata = {
 
 export default function ParkingPage() {
   if (!site.modules.parking) notFound();
-  const { rules } = site.parking;
 
   return (
     <Container className="space-y-8 py-6 lg:py-10">
       <header>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{site.labels.parking}</h1>
-        <p className="mt-1 text-muted">
-          Máximo {formatDuration(rules.maxHours * 60)} por reserva, {rules.maxActivePerUnit} reservas vigentes por
-          vivienda y hasta {rules.bookingWindowDays} {rules.bookingWindowDays === 1 ? "día" : "días"} de anticipación.
-        </p>
+        {/* * Las reglas vienen de la base: el título sale de inmediato y el resumen llega con los datos. */}
+        <Suspense fallback={<Skeleton className="mt-2 h-5 w-full max-w-xl rounded" />}>
+          <RulesSummary />
+        </Suspense>
       </header>
       <Suspense fallback={<ParkingSkeleton />}>
         <ParkingContent />
       </Suspense>
     </Container>
+  );
+}
+
+async function RulesSummary() {
+  const rules = await getParkingRules();
+  return (
+    <p className="mt-1 text-muted">
+      Máximo {formatDuration(rules.maxHours * 60)} por reserva, {rules.maxActivePerUnit} reservas vigentes por vivienda
+      y hasta {rules.bookingWindowDays} {rules.bookingWindowDays === 1 ? "día" : "días"} de anticipación.
+    </p>
   );
 }
 
@@ -94,12 +104,13 @@ async function ParkingContent() {
    * ! conflictos entre vecinos). El formulario solo recibe horarios ocupados; casas y nombres
    * ! quedan en la ocupación, para conserjería y administración.
    */
-  const [busy, mine, features] = await Promise.all([
+  const [busy, mine, features, rules] = await Promise.all([
     getBusySlots(now),
     unit ? getParkingReservations({ from: now, unitId: unit.id }) : [],
     getEnabledFeatures(),
+    getParkingRules(),
   ]);
-  const { spots, rules, notices = [] } = site.parking;
+  const { spots, notices = [] } = site.parking;
   const withPermit = mine.some((reservation) => reservation.permitId);
   const laterToday = reservedLaterToday(busy, now, site.timeZone);
 
@@ -231,14 +242,15 @@ async function WorkPermitSection({
   const today = localDate(now, site.timeZone);
   const pauseEnd = permitPauseEnd(permits, site.timeZone);
   const startDays = permitStartDays(today, pauseEnd);
-  const full = currentForUnit(mine, unit.id, now).length >= site.parking.rules.maxActivePerUnit;
+  const { maxActivePerUnit } = await getParkingRules();
+  const full = currentForUnit(mine, unit.id, now).length >= maxActivePerUnit;
   const plate = (await getVehicles()).find((vehicle) => vehicle.unitId === unit.id)?.plate;
   return (
     <AddDisclosure id="permiso-obra" label="¿Tienes una obra en tu casa?">
       <p className="max-w-prose text-sm text-muted">
         Si la obra no te deja usar tu estacionamiento, registra uno de visitas hasta por 2 semanas. Cuenta como una de
-        tus {site.parking.rules.maxActivePerUnit} reservas. Al terminar, pasan {PERMIT_PAUSE_DAYS} días antes de poder
-        registrar otro; si la obra se alarga, la administración puede extenderlo.
+        tus {maxActivePerUnit} reservas. Al terminar, pasan {PERMIT_PAUSE_DAYS} días antes de poder registrar otro; si
+        la obra se alarga, la administración puede extenderlo.
       </p>
       {rulesNotice}
       {!startDays.length && pauseEnd ? (
@@ -247,7 +259,7 @@ async function WorkPermitSection({
           a la administración.
         </Alert>
       ) : full ? (
-        <Alert severity="warning">{unitLimitMessage()}</Alert>
+        <Alert severity="warning">{unitLimitMessage(maxActivePerUnit)}</Alert>
       ) : (
         <WorkPermitForm
           key={unit.id}

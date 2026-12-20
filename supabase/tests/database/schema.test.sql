@@ -3,6 +3,9 @@
 begin;
 select plan(31);
 
+-- * Una hora en punto desde ahora: las reservas van en bloques de 60 minutos.
+create function pg_temp.h(n int) returns timestamptz language sql as $$ select date_trunc('hour', now()) + make_interval(hours => n) $$;
+
 -- * Datos ficticios: un condominio, dos casas, un vecino por casa, una integrante del comité y conserjería.
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba'), ('otro-condo', 'Otro condominio');
 insert into public.community_settings (community_id) values ('test-condo'), ('otro-condo');
@@ -63,15 +66,11 @@ select is((select count(*) from public.people)::int, 1, 'una vecina solo ve sus 
 select is((select count(*) from public.units)::int, 2, 've las viviendas de su condominio y no las de otro');
 
 select lives_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '7',
-            now() + interval '1 hour', now() + interval '3 hours')$$,
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a1', '7', pg_temp.h(1), pg_temp.h(3))$$,
   'reserva para su propia vivienda'
 );
 select throws_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b1', '8',
-            now() + interval '1 hour', now() + interval '2 hours')$$,
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a2', '8', pg_temp.h(1), pg_temp.h(2))$$,
   '42501',
   null,
   'no puede reservar a nombre de otra vivienda'
@@ -83,18 +82,14 @@ select throws_ok(
   'una vecina no puede apagar módulos'
 );
 select throws_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '99',
-            now() + interval '1 hour', now() + interval '2 hours')$$,
-  '42501',
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a1', '99', pg_temp.h(1), pg_temp.h(2))$$,
+  '23514',
   null,
   'una vecina no puede reservar un estacionamiento que no existe'
 );
 select throws_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '9',
-            now() + interval '1 hour', now() + interval '2 hours')$$,
-  '42501',
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a1', '9', pg_temp.h(1), pg_temp.h(2))$$,
+  '23514',
   null,
   'no se puede reservar un estacionamiento en mantención'
 );
@@ -110,17 +105,13 @@ select is(
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c2", "role": "authenticated"}', true);
 
 select throws_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', '7',
-            now() + interval '2 hours', now() + interval '4 hours')$$,
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a2', '7', pg_temp.h(2), pg_temp.h(4))$$,
   '23P01',
   null,
   'dos reservas del mismo estacionamiento no pueden cruzarse'
 );
 select lives_ok(
-  $$insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', '7',
-            now() + interval '3 hours', now() + interval '5 hours')$$,
+  $$select public.reserve_parking_spot('00000000-0000-0000-0000-0000000000a2', '7', pg_temp.h(3), pg_temp.h(5))$$,
   'una reserva puede empezar justo cuando termina otra'
 );
 
@@ -132,7 +123,7 @@ select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000
 reset role;
 select set_config('test.beto_reservation', (
   select id::text from public.parking_reservations
-  where unit_id = '00000000-0000-0000-0000-0000000000a2' and starts_at > now() + interval '150 minutes' limit 1
+  where unit_id = '00000000-0000-0000-0000-0000000000a2' and starts_at = pg_temp.h(3)
 ), true);
 set local role authenticated;
 select is(
