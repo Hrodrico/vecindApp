@@ -1,5 +1,5 @@
 import type { Site } from "@/sites";
-import type { DirectoryFile, Resident, ResidentRole, Unit } from "@/types/content";
+import type { DirectoryFile, ParkingRules, Resident, ResidentRole, Unit } from "@/types/content";
 
 /**
  * ! Datos ficticios solo para el modo demo (sin login ni base de datos). Las viviendas y
@@ -46,6 +46,11 @@ const spouses: Resident[] = [33, 44].map((n) => ({
 }));
 
 /** Patentes ficticias (formato chileno AAAA-00): una por casa en las primeras 20. */
+/**
+ * * Reglas de reserva del modo demo y del seed. Las reales viven en la base (community_settings): se cambian ahí.
+ */
+export const parkingRules: ParkingRules = { maxHours: 8, maxActivePerUnit: 3, bookingWindowDays: 1, slotMinutes: 60 };
+
 export const vehicles = units.slice(0, 20).map((unit, i) => ({ unitId: unit.id, plate: `DEMO${String(i + 10)}` }));
 
 // * Personal sin vivienda: el modo demo los usa al elegir esos perfiles.

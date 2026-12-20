@@ -1,6 +1,6 @@
 -- * Tests del registro de visitas y de conserjería sobre las reservas (pgTAP). Se revierte al final.
 begin;
-select plan(20);
+select plan(21);
 
 -- * Datos ficticios: dos casas con una vecina cada una, conserjería y otro condominio.
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba'), ('otro-condo', 'Otro condominio');
@@ -116,7 +116,12 @@ select is(public.cancel_parking_reservation('00000000-0000-0000-0000-0000000000d
 
 -- * Como Ana: ve las visitas de su casa, no las de otra; no puede registrar ni marcar salidas.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
-select is((select count(*) from public.visitor_entries)::int, 1, 'una vecina solo ve las visitas de su vivienda');
+select is(
+  (select count(*) from public.unit_visitor_entries('00000000-0000-0000-0000-0000000000a1', now() - interval '1 year'))::int,
+  1,
+  'una vecina solo ve las visitas de su vivienda'
+);
+select is((select count(*) from public.unit_visitor_entries('00000000-0000-0000-0000-0000000000a2', now() - interval '1 year'))::int, 0, 'y no las de otra');
 select throws_ok(
   $$insert into public.visitor_entries (community_id, unit_id, kind, first_name, last_name, rut, parking)
     values ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'visit', 'Pedro', 'Rojas', '22222222-2', 'none')$$,
@@ -133,16 +138,17 @@ select throws_ok(
 
 -- * Como Beto: no puede cancelar reservas de otra vivienda (eso sigue siendo solo del personal).
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c2", "role": "authenticated"}', true);
-insert into public.parking_reservations (id, community_id, unit_id, person_id, spot_id, starts_at, ends_at) values
-  ('00000000-0000-0000-0000-0000000000d3', 'test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', '7',
-   now() + interval '6 hours', now() + interval '7 hours');
+select set_config('test.beto_reservation', (public.reserve_parking_spot(
+  '00000000-0000-0000-0000-0000000000a2', '7', date_trunc('hour', now()) + interval '6 hours',
+  date_trunc('hour', now()) + interval '7 hours'
+)).id::text, true);
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
-select is(public.cancel_parking_reservation('00000000-0000-0000-0000-0000000000d3'), false, 'una vecina no cancela reservas de otra vivienda');
+select is(public.cancel_parking_reservation(current_setting('test.beto_reservation')::uuid), false, 'una vecina no cancela reservas de otra vivienda');
 
 -- * Conserjería de otro condominio no ve ni cancela nada de este.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c9", "role": "authenticated"}', true);
 select is((select count(*) from public.visitor_entries)::int, 0, 'conserjería de otro condominio no ve estas visitas');
-select is(public.cancel_parking_reservation('00000000-0000-0000-0000-0000000000d3'), false, 'ni cancela sus reservas');
+select is(public.cancel_parking_reservation(current_setting('test.beto_reservation')::uuid), false, 'ni cancela sus reservas');
 
 -- * Historial con plazo: las visitas de hace más de 12 meses se borran.
 reset role;

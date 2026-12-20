@@ -35,6 +35,7 @@ import {
   getEnabledFeatures,
   getBusySlots,
   getVisitorEntries,
+  getUnitVisitorEntries,
   registerVisitorEntry,
   registerVisitorExit,
   createVisitorOccupancy,
@@ -333,6 +334,16 @@ describe("visitas", () => {
     await registerVisitorEntry({ ...visitor, parking: "none" }, now);
     await registerVisitorEntry({ ...visitor, unitId: unitB.id, parking: "none" }, now);
     expect(await getVisitorEntries({ unitId: unitB.id })).toHaveLength(1);
+  });
+
+  it("la vivienda ve sus visitas de los últimos 30 días, sin RUT, teléfono ni notas", async () => {
+    const today = new Date();
+    await registerVisitorEntry({ ...visitor, phone: "912345678", parking: "none" }, today);
+    await registerVisitorEntry({ ...visitor, parking: "none" }, new Date(today.getTime() - 40 * 86_400_000));
+    await registerVisitorEntry({ ...visitor, unitId: unitB.id, parking: "none" }, today);
+    const entries = await getUnitVisitorEntries(unitA.id, new Date(today.getTime() - 365 * 86_400_000));
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ firstName: "Juan", rut: undefined, phone: undefined, notes: undefined });
   });
 });
 
@@ -659,8 +670,13 @@ describe("mantención (almacenamiento en memoria)", () => {
     const comments = (await getMaintenanceRequest(id, manager))?.comments;
     expect(comments?.[0].authorName).toBeUndefined();
     expect(comments).toMatchObject([
-      { body: "¿Cuándo vienen?", authorId: "ana" },
-      { body: "El lunes", authorId: "carla", authorName: "Carla" },
+      { body: "¿Cuándo vienen?", authorId: "ana", byReporter: true },
+      { body: "El lunes", authorId: "carla", authorName: "Carla", byReporter: false },
+    ]);
+    // * Como maintenance_comment_authors(): al resto no le llega quién escribió, solo si fue quien la reportó.
+    expect((await getMaintenanceRequest(id, other))?.comments).toMatchObject([
+      { authorId: undefined, byReporter: true },
+      { authorId: undefined, byReporter: false },
     ]);
   });
 
@@ -670,6 +686,9 @@ describe("mantención (almacenamiento en memoria)", () => {
     expect((await getMaintenanceRequest(id, other))?.reporterName).toBeUndefined();
     const { requests } = await getMaintenanceRequests({ ...all, statuses: ["open"], viewer: other });
     expect(requests.every((request) => request.reporterName === undefined)).toBe(true);
+    // * Ni su id, que se cruza con su nombre en el muro: solo lo recibe quien la reportó (y la gestión).
+    expect(requests.every((request) => request.reporterId === undefined)).toBe(true);
+    expect((await getMaintenanceRequest(id, { ...other, id: "ana" }))?.reporterId).toBe("ana");
   });
 });
 

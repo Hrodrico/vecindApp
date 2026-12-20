@@ -44,6 +44,7 @@ import type {
   VisitorPassInput,
   WallPost,
   WallTag,
+  ParkingRules,
 } from "@/types/content";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
@@ -381,6 +382,14 @@ export function staffCancelParkingReservation(id: string, now: Date): Promise<Pa
 export function getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]> {
   return store.getVisitorEntries(options);
 }
+
+/** Lo que ve la vivienda de sus visitas: la base no le entrega RUT, documento, teléfono ni notas. */
+export function getUnitVisitorEntries(unitId: string, from: Date): Promise<VisitorEntry[]> {
+  return store.getUnitVisitorEntries(unitId, from);
+}
+
+/** Reglas de reserva de estacionamientos: una vez por petición (las usan el formulario, el inicio y las visitas). */
+export const getParkingRules = cache((): Promise<ParkingRules> => store.getParkingRules());
 
 /** Registra el ingreso de una visita. `reservationId`: la reserva que ocupa, para liberarla al salir. */
 export function registerVisitorEntry(

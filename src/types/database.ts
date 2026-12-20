@@ -203,14 +203,14 @@ isOneToOne: true
                   ]
                 },"community_settings": {
                   Row: {
-                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"logbook_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"pet_retention_months": number,"plan_toggles": (string)[],"privacy_contact_email": string | null,"privacy_controller_name": string | null,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"logbook_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"parking_booking_window_days": number,"parking_max_active_per_unit": number,"parking_max_hours": number,"parking_slot_minutes": number,"pet_retention_months": number,"plan_toggles": (string)[],"privacy_contact_email": string | null,"privacy_controller_name": string | null,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"parking_booking_window_days"?: number,"parking_max_active_per_unit"?: number,"parking_max_hours"?: number,"parking_slot_minutes"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"parking_booking_window_days"?: number,"parking_max_active_per_unit"?: number,"parking_max_hours"?: number,"parking_slot_minutes"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -1525,6 +1525,9 @@ isOneToOne: false
 "can_reset_secure_login":
 { Args: { "p_person": Omit<Database["public"]['Tables']["people"]['Row'], Database["public"]['Tables']["people"]['ComputedFields']> }; Returns: boolean
                            },
+"can_see_maintenance":
+{ Args: { "p_community": string,"p_reporter_id": string,"p_scope": Database["public"]['Enums']["maintenance_scope"],"p_unit_id": string }; Returns: boolean
+                           },
 "can_view_pets":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1763,6 +1766,9 @@ isOneToOne: false
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
+"is_maintenance_reporter":
+{ Args: { "p_request_id": string }; Returns: boolean
+                           },
 "is_push_kind":
 { Args: { "p_kind": string }; Returns: boolean
                            },
@@ -1789,9 +1795,19 @@ isOneToOne: false
 "maintenance_alert_emails":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"maintenance_comment_authors":
+{ Args: { "p_request_id": string }; Returns: {
+              "author_id": string,"by_reporter": boolean,"comment_id": string
+            }[]
+                           },
 "maintenance_reporter":
 { Args: { "p_id": string }; Returns: {
               "email": string,"name": string
+            }[]
+                           },
+"maintenance_viewer_info":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "reporter_id": string,"request_id": string,"support_count": number,"supported_by_me": boolean
             }[]
                            },
 "mark_announcement_read":
@@ -2078,6 +2094,30 @@ isOneToOne: false
 "require_superadmin":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"reserve_parking_spot":
+{ Args: { "p_accepts_accessible"?: boolean,"p_ends_at": string,"p_spot_id": string,"p_starts_at": string,"p_unit_id": string }; Returns: {
+              "cancelled_at": string | null,
+"cancelled_by": string | null,
+"community_id": string,
+"counts_toward_limit": boolean,
+"created_at": string,
+"created_by": string | null,
+"ends_at": string,
+"id": string,
+"permit_id": string | null,
+"person_id": string | null,
+"spot_id": string,
+"starts_at": string,
+"unit_id": string,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "parking_reservations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "reset_concierge_pin":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -2166,6 +2206,11 @@ isOneToOne: false
 "unit_short_names":
 { Args: Record<PropertyKey, never>; Returns: {
               "short_name": string,"unit_id": string
+            }[]
+                           },
+"unit_visitor_entries":
+{ Args: { "p_from": string,"p_unit_id": string }; Returns: {
+              "company": string,"description": string,"entered_at": string,"exited_at": string,"first_name": string,"frequent_visitor_id": string,"id": string,"kind": Database["public"]['Enums']["visitor_kind"],"last_name": string,"parking": Database["public"]['Enums']["visitor_parking"],"plate": string,"reservation_id": string,"spot_id": string,"unidentified": boolean,"unit_id": string,"visitor_pass_id": string
             }[]
                            },
 "update_announcement":

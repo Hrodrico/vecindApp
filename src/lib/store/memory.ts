@@ -231,6 +231,10 @@ const demoConcierges = (): StoredConcierge[] =>
 
 const { config, demo } = activeSite;
 
+const DAY = 24 * 60 * 60 * 1000;
+/** Días de visitas que ve la vivienda, como unit_visitor_entries() en la base. */
+const UNIT_VISITOR_DAYS = 30;
+
 const emptyPrivacy = () => ({
   contact: { controllerName: null, contactEmail: null } as PrivacyContact,
   reads: new Map<string, string>(),
@@ -502,8 +506,16 @@ function forViewer({ supporters, ...request }: StoredMaintenance, viewer: Mainte
     supportCount: supporters.length,
     supportedByMe: supporters.includes(viewer.id),
   };
-  // * Como en la base: quién reportó y el costo solo los ve la gestión.
-  return viewer.manager ? copy : { ...copy, cost: undefined, reporterName: undefined };
+  if (viewer.manager) return copy;
+  // * Como en la base: quién reportó, quién escribió y el costo solo los ve la gestión (o esa misma persona).
+  const own = (id?: string) => (id === viewer.id ? id : undefined);
+  return {
+    ...copy,
+    cost: undefined,
+    reporterName: undefined,
+    reporterId: own(copy.reporterId),
+    comments: copy.comments.map((comment) => ({ ...comment, authorId: own(comment.authorId) })),
+  };
 }
 
 function findMaintenance(id: string): StoredMaintenance | undefined {
@@ -1266,6 +1278,7 @@ export const memoryStore: DataStore = {
       authorId: author.id,
       // * Como set_maintenance_author(): el nombre de un vecino lo leería todo el condominio.
       authorName: author.manager ? author.name : undefined,
+      byReporter: author.id === request.reporterId,
       createdAt: new Date().toISOString(),
     });
     if (author.manager)
@@ -1408,11 +1421,15 @@ export const memoryStore: DataStore = {
     ].toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
   },
 
+  async getParkingRules() {
+    return { ...demo.parkingRules };
+  },
+
   async reserveParkingSpot(request, now) {
     const error = validateReservation(request, {
       now,
       spots: config.parking.spots,
-      rules: config.parking.rules,
+      rules: demo.parkingRules,
       reservations: store.reservations,
     });
     if (error) return { ok: false, error };
@@ -1473,6 +1490,23 @@ export const memoryStore: DataStore = {
       )
       .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))
       .slice(0, limit);
+  },
+
+  // * Repite unit_visitor_entries(): 30 días como máximo y sin los datos que solo ve la caseta.
+  async getUnitVisitorEntries(unitId, from) {
+    const since = Math.max(from.getTime(), Date.now() - UNIT_VISITOR_DAYS * DAY);
+    return store.visitorEntries
+      .filter((entry) => entry.unitId === unitId && new Date(entry.enteredAt).getTime() >= since)
+      .toSorted((a, b) => b.enteredAt.localeCompare(a.enteredAt))
+      .map((entry) => ({
+        ...entry,
+        rut: undefined,
+        foreignId: undefined,
+        phone: undefined,
+        notes: undefined,
+        entryConciergeId: undefined,
+        exitConciergeId: undefined,
+      }));
   },
 
   async getVisitorPasses({ id, unitId, from, to }) {

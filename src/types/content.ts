@@ -536,8 +536,11 @@ export type MaintenancePhoto = {
 export type MaintenanceComment = {
   id: string;
   body: string;
+  /** Solo si la escribió quien mira o si quien mira gestiona: la base no se lo entrega al resto. */
   authorId?: string;
   authorName?: string;
+  /** La escribió quien reportó la solicitud ("Quien la reportó"), sin decir quién es. */
+  byReporter: boolean;
   createdAt: string;
 };
 
@@ -556,7 +559,7 @@ export type MaintenanceInput = {
 export type MaintenanceRequest = MaintenanceInput & {
   id: string;
   status: MaintenanceStatus;
-  /** Quien la reportó (su nombre solo lo muestra la gestión). */
+  /** Quien la reportó: solo si es quien mira o si quien mira gestiona (la base no se lo entrega al resto). */
   reporterId?: string;
   reporterName?: string;
   assignee?: string;
@@ -1081,3 +1084,18 @@ export type ExpectedParcelInput = {
   note?: string;
 };
 export type ExpectedParcel = ExpectedParcelInput & { id: string; personId: string };
+
+/**
+ * * Reglas de reserva de estacionamientos. Viven en la base (community_settings), que también las hace cumplir
+ * * (reserve_parking_spot()); en modo demo salen de demo.ts.
+ */
+export type ParkingRules = {
+  /** Duración máxima de una reserva, en horas. */
+  maxHours: number;
+  /** Reservas vigentes (en curso o futuras) que puede tener una misma vivienda. */
+  maxActivePerUnit: number;
+  /** Hasta cuántos días hacia adelante se puede reservar (evita reservas con semanas de anticipación). */
+  bookingWindowDays: number;
+  /** Bloques de tiempo en minutos para la hora de inicio y la duración. */
+  slotMinutes: number;
+};

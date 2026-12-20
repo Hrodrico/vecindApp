@@ -21,8 +21,8 @@ export const fullDay = (date: string) => passFullDay(date, site.locale);
 /** Los que elige la vivienda para una obra: los de personas con discapacidad, solo si se los da la administración. */
 export const ownPermitSpots = () => site.parking.spots.filter((spot) => !spot.accessible);
 
-export const unitLimitMessage = () =>
-  `Tu vivienda ya tiene ${site.parking.rules.maxActivePerUnit} reservas vigentes y el permiso cuenta como una. Cancela una para registrarlo.`;
+export const unitLimitMessage = (maxActivePerUnit: number) =>
+  `Tu vivienda ya tiene ${maxActivePerUnit} reservas vigentes y el permiso cuenta como una. Cancela una para registrarlo.`;
 
 /** Permisos vigentes y por empezar. */
 export const activePermits = (permits: WorkPermit[], now: Date) =>

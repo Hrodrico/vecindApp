@@ -152,7 +152,7 @@ function commentAuthorLabel(
 ): string {
   if (comment.authorId === viewer.id) return "Tú";
   if (comment.authorName) return viewer.manager ? shortName(comment.authorName) : "Gestión";
-  if (comment.authorId !== request.reporterId) return "Vecino de la vivienda";
+  if (!comment.byReporter) return "Vecino de la vivienda";
   return (viewer.manager && reporterName(request)) || "Quien la reportó";
 }
 

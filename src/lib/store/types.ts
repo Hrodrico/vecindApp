@@ -56,6 +56,7 @@ import type {
   WallAuthor,
   WallPost,
   WallTag,
+  ParkingRules,
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import type {
@@ -292,12 +293,16 @@ export type DataStore = {
   /** Quién inició sesión. null si nadie (o si su correo ya no está habilitado). */
   getCurrentMember(): Promise<Member | null>;
   getParkingReservations(options: { from: Date; unitId?: string }): Promise<ParkingReservation[]>;
+  /** Reglas de reserva de la comunidad (en la base, community_settings; en demo, demo.ts). */
+  getParkingRules(): Promise<ParkingRules>;
   getBusySlots(from: Date): Promise<BusySlot[]>;
   reserveParkingSpot(request: ReservationRequest & { residentId: string }, now: Date): Promise<ReserveResult>;
   cancelParkingReservation(id: string, unitId: string, now: Date): Promise<boolean>;
   /** Personal: cancela (futura) o libera (en curso) la reserva de cualquier vivienda. Devuelve cómo era, o null. */
   staffCancelParkingReservation(id: string, now: Date): Promise<ParkingReservation | null>;
   getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]>;
+  /** Visitas de una vivienda para quien vive ahí: sin RUT, documento, teléfono ni notas; 30 días y desde que llegó. */
+  getUnitVisitorEntries(unitId: string, from: Date): Promise<VisitorEntry[]>;
   registerVisitorEntry(
     input: VisitorEntryInput & { reservationId?: string; frequentVisitorId?: string; visitorPassId?: string },
     now: Date,

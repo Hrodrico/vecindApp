@@ -40,7 +40,7 @@ test.describe("permiso por obra", () => {
       await expect(page.getByRole("article", { name: spot.label })).toContainText(`BBCC-12 · ${description}`);
       // * Cuenta como una reserva, pero sus días no se cancelan uno por uno.
       await expect(page.getByRole("heading", { name: `Reservas de ${unit.label}` })).toContainText(
-        `(1 de ${config.parking.rules.maxActivePerUnit})`,
+        `(1 de ${demo.parkingRules.maxActivePerUnit})`,
       );
       await expect(page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}`) })).toHaveCount(0);
 
