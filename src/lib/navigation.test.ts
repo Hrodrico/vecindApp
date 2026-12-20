@@ -22,6 +22,7 @@ describe("buildNavigation", () => {
         parcels: true,
         announcements: true,
         logbook: true,
+        indicators: true,
       },
       labels: {
         parking: "Parking visitas",
@@ -33,6 +34,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     });
     expect(items.map((item) => item.label)).toEqual([
@@ -43,6 +45,7 @@ describe("buildNavigation", () => {
       "Avisos",
       "Libro de novedades",
       "Mascotas",
+      "Indicadores",
       "Muro",
       "Mantención",
       "Vecinos",
@@ -61,6 +64,7 @@ describe("buildNavigation", () => {
         parcels: true,
         announcements: true,
         logbook: true,
+        indicators: true,
       },
       labels: {
         parking: "Estacionamientos",
@@ -72,6 +76,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro",
+        indicators: "Indicadores",
       },
     };
     const labels = (role: ResidentRole) =>
@@ -84,6 +89,7 @@ describe("buildNavigation", () => {
       "Libro",
       "Avisos",
       "Mascotas",
+      "Indicadores",
       "Muro",
       "Solicitudes",
       "Comunidad",
@@ -96,6 +102,7 @@ describe("buildNavigation", () => {
       "Estacionamientos",
       "Libro",
       "Mascotas",
+      "Indicadores",
       "Muro",
       "Solicitudes",
       "Comunidad",
@@ -118,6 +125,7 @@ describe("buildNavigation", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Parking",
@@ -129,6 +137,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     });
     expect(items.map((item) => item.href)).toEqual(["/"]);
@@ -146,6 +155,7 @@ describe("buildNavigation", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Parking",
@@ -157,6 +167,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     };
     expect(buildNavigation(config).map((item) => item.href)).not.toContain("/administracion");
@@ -177,6 +188,7 @@ describe("buildNavigation con destinos por perfil", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Parking",
@@ -188,6 +200,7 @@ describe("buildNavigation con destinos por perfil", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     };
     const items = buildNavigation(config, { hrefs: { parking: "/estacionamientos/ocupacion" } });
@@ -247,6 +260,7 @@ describe("nombres cortos", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Estacionamientos",
@@ -258,6 +272,7 @@ describe("nombres cortos", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     });
     expect(items.find((item) => item.icon === "parking")).toMatchObject({

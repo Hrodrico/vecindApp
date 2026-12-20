@@ -13,6 +13,7 @@ export type NavIcon =
   | "parcels"
   | "announcements"
   | "logbook"
+  | "indicators"
   | "settings";
 
 export type NavItem = {
@@ -34,6 +35,7 @@ export const moduleHrefs: Record<ModuleKey, string> = {
   parcels: "/encomiendas",
   announcements: "/avisos",
   logbook: "/libro",
+  indicators: "/indicadores",
 };
 
 const moduleIcons: Record<ModuleKey, NavIcon> = {
@@ -46,6 +48,7 @@ const moduleIcons: Record<ModuleKey, NavIcon> = {
   parcels: "parcels",
   announcements: "announcements",
   logbook: "logbook",
+  indicators: "indicators",
 };
 
 /**
@@ -62,8 +65,30 @@ const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
  * * estaciona) y el final es siempre Muro, Solicitudes y Comunidad. En el celular, los 4 primeros van en la barra.
  */
 const moduleOrders = {
-  resident: ["parking", "visitors", "parcels", "announcements", "logbook", "pets", "wall", "maintenance", "community"],
-  concierge: ["visitors", "parking", "parcels", "logbook", "announcements", "pets", "wall", "maintenance", "community"],
+  resident: [
+    "parking",
+    "visitors",
+    "parcels",
+    "announcements",
+    "logbook",
+    "pets",
+    "indicators",
+    "wall",
+    "maintenance",
+    "community",
+  ],
+  concierge: [
+    "visitors",
+    "parking",
+    "parcels",
+    "logbook",
+    "announcements",
+    "pets",
+    "indicators",
+    "wall",
+    "maintenance",
+    "community",
+  ],
   management: [
     "announcements",
     "parcels",
@@ -71,6 +96,7 @@ const moduleOrders = {
     "parking",
     "logbook",
     "pets",
+    "indicators",
     "wall",
     "maintenance",
     "community",
@@ -136,6 +162,10 @@ export const NEW_ANNOUNCEMENT_HREF = `${moduleHrefs.announcements}/nuevo`;
 export const ANNOUNCEMENT_TEMPLATES_HREF = `${moduleHrefs.announcements}/rapidos`;
 /** Publicar con un aviso rápido: el formulario parte lleno. */
 export const templateAnnouncementHref = (id: string) => `${NEW_ANNOUNCEMENT_HREF}?rapido=${encodeURIComponent(id)}`;
+
+/** Resumen imprimible de los indicadores (comité y administración) y su CSV (administración). */
+export const INDICATORS_ASSEMBLY_HREF = `${moduleHrefs.indicators}/asamblea`;
+export const INDICATORS_CSV_HREF = `${moduleHrefs.indicators}/csv`;
 
 /** Un registro del libro de novedades y las frases rápidas de la caseta. */
 export const logbookHref = (id: string) => `${moduleHrefs.logbook}/${id}`;

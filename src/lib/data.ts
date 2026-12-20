@@ -504,6 +504,9 @@ export const readPrivacyNotice: DataStore["readPrivacyNotice"] = (personId, vers
 export const getPrivacyReadSummary: DataStore["getPrivacyReadSummary"] = (version) =>
   store.getPrivacyReadSummary(version);
 
+/** Indicadores de los últimos 12 meses que el perfil puede ver. */
+export const getIndicators: DataStore["getIndicators"] = (actor, now) => store.getIndicators(actor, now);
+
 /** Espacio usado en la nube (base y fotos), para el super administrador. */
 export function getCloudUsage(): Promise<CloudUsage | null> {
   return store.getCloudUsage();

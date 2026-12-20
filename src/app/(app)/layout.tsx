@@ -126,13 +126,13 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <WithoutFocus>
           <aside
             id={SIDEBAR_ID}
-            className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-x-hidden overflow-y-auto bg-surface px-3 py-6 transition-[width] duration-200 in-data-[nav-collapsed=true]:w-18 in-data-[nav-side=right]:order-last motion-reduce:transition-none lg:block"
+            className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-x-hidden overflow-y-auto bg-surface px-3 py-6 transition-[width] duration-200 in-data-[nav-collapsed=true]:w-18 in-data-[nav-side=right]:order-last motion-reduce:transition-none lg:block print:hidden"
           >
             <Navigation variant="side" />
           </aside>
         </WithoutFocus>
         {/* * En celular, espacio al final para que la barra inferior no tape el contenido. */}
-        <main id="contenido" className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12">
+        <main id="contenido" className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 print:pb-0">
           <Suspense fallback={null}>
             <DowntimeReminder />
           </Suspense>
@@ -143,7 +143,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </main>
       </div>
       <WithoutFocus>
-        <div className="lg:hidden">
+        <div className="lg:hidden print:hidden">
           <Navigation variant="bottom" />
         </div>
       </WithoutFocus>

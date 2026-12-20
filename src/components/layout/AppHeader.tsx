@@ -24,7 +24,7 @@ export function AppHeader({ name, shortName, compactName, logo, logoDark, mark, 
   // * Del más largo al más corto, sin repetidos: se muestra el primero que cabe (ver HeaderName).
   const names = [...new Set([name, shortName, compactName].filter((value): value is string => Boolean(value)))];
   return (
-    <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header className="material-bar sticky top-0 z-30 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden">
       {/* * A todo el ancho (no en Container): el logo queda alineado con la barra lateral del computador. */}
       {/* * En computador, px-4: el botón ☰ queda centrado sobre los íconos de la barra comprimida. */}
       <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:h-16 lg:px-4">

@@ -491,6 +491,25 @@ export const QrIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Gráfico de barras (indicadores), estilo Lucide "chart-column". */
+export const ChartIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+    <path d="M18 17V9" />
+    <path d="M13 17V5" />
+    <path d="M8 17v-3" />
+  </svg>
+);
+
+/** Descargar (exportar a CSV), estilo Lucide "download". */
+export const DownloadIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="M12 15V3" />
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <path d="m7 10 5 5 5-5" />
+  </svg>
+);
+
 /** Libro abierto (libro de novedades de la caseta), estilo Lucide "book-open-text". */
 export const BookIcon = (props: IconProps) => (
   <svg {...base} {...props}>

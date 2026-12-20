@@ -347,3 +347,6 @@ insert into public.directory_links (community_id, label, url, description, sort_
   ('santa-herminia-iv', 'Reglamento', 'https://example.com/reglamento', 'Documentos del condominio', 0);
 insert into public.directory_notes (community_id, title, body, sort_order) values
   ('santa-herminia-iv', 'Certificado de residencia', 'Pídelo en la app: Solicitudes → Certificado de residencia. Es gratuito.', 0);
+
+-- * Indicadores con los datos de arriba (en el remoto los calcula pg_cron cada hora).
+select public.refresh_indicators('santa-herminia-iv', true);

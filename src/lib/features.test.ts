@@ -21,6 +21,7 @@ const contracted = {
     parcels: true,
     announcements: true,
     logbook: true,
+    indicators: true,
   },
   features: {
     parkingPassCard: true,
@@ -68,6 +69,7 @@ describe("resolveToggles", () => {
         parcels: true,
         announcements: true,
         logbook: true,
+        indicators: true,
       },
       features: {
         parkingPassCard: true,
@@ -277,6 +279,7 @@ describe("isContractedToggle", () => {
             parcels: false,
             announcements: false,
             logbook: false,
+            indicators: false,
           },
         },
         "communityDocuments",
@@ -304,6 +307,8 @@ describe("visibleModules", () => {
       parcels: true,
       announcements: true,
       logbook: true,
+      // * Los indicadores no le sirven a la caseta: no los ve nunca.
+      indicators: false,
     });
     const on = resolveToggles(contracted, [], ["conciergeWall", "conciergeMaintenance"]);
     expect(visibleModules({ role: "concierge" }, on)).toMatchObject({

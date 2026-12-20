@@ -68,6 +68,7 @@ export const config: SiteConfig = {
     parcels: true,
     announcements: true,
     logbook: true,
+    indicators: true,
   },
   features: {
     // * Conserjería entrega una tarjeta a la visita que estaciona; sin ella, la norma "pass-card" no se muestra.
@@ -130,6 +131,7 @@ export const config: SiteConfig = {
     parcels: "Encomiendas",
     announcements: "Avisos",
     logbook: "Libro de novedades",
+    indicators: "Indicadores",
   },
   parking: {
     spots,

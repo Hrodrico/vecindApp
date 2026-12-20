@@ -29,6 +29,8 @@ truncate table
   public.parking_reservations,
   public.parking_work_permits,
   public.parking_usage_monthly,
+  public.indicator_months,
+  public.indicator_unit_sign_ins,
   public.wall_comments,
   public.wall_likes,
   public.wall_photos,

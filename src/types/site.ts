@@ -35,7 +35,16 @@ export type ThemeColors = {
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
 export type ModuleKey =
-  "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels" | "announcements" | "logbook";
+  | "parking"
+  | "wall"
+  | "visitors"
+  | "community"
+  | "maintenance"
+  | "pets"
+  | "parcels"
+  | "announcements"
+  | "logbook"
+  | "indicators";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo

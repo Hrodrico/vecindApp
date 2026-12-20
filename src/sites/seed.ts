@@ -226,6 +226,9 @@ export function buildSeedSql(sites: Record<string, Site>): string {
       `${spots.join(",\n")};`,
       "",
       buildDirectorySql(id, demo.directory),
+      "",
+      "-- * Indicadores con los datos de arriba (en el remoto los calcula pg_cron cada hora).",
+      `select public.refresh_indicators(${c}, true);`,
     ].join("\n");
   });
 
