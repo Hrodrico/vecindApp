@@ -48,10 +48,12 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
   const load = useCallback(() => {
     startTransition(async () => {
       const result = await start(conciergeId, purpose);
-      setNow(Date.now());
+      // * Una sola lectura de la hora: con dos, si pasa un milisegundo entre ambas, la cuenta parte en 2:01.
+      const current = Date.now();
+      setNow(current);
       setState(
         result.status === "ready"
-          ? { step: "ready", id: result.id, url: result.url, deadline: Date.now() + result.seconds * 1000 }
+          ? { step: "ready", id: result.id, url: result.url, deadline: current + result.seconds * 1000 }
           : { step: "error", message: result.message },
       );
     });
