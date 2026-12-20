@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MonthlyChart } from "./MonthlyChart";
 
 const points = [
@@ -68,5 +68,27 @@ describe("MonthlyChart", () => {
     fireEvent.pointerDown(zone, { pointerType: "touch" });
     fireEvent.click(zone);
     expect(container.querySelector("[data-active]")).toBeNull();
+  });
+
+  describe("dónde va el globo", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    // * jsdom no mide: el gráfico mide 120 px de alto y el globo 40.
+    const measure = () => {
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(120);
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40);
+    };
+
+    it("va encima de una barra baja y al lado de una alta, para no tapar la frase de resumen", () => {
+      measure();
+      const { container } = render(
+        <MonthlyChart id="reservas" title="Reservas por mes" points={points} currentLabel="mes en curso" summary="" />,
+      );
+      const chart = screen.getByRole("img", { name: /Reservas por mes/ });
+      fireEvent.keyDown(chart, { key: "End" });
+      expect(container.querySelector("[data-placement]")).toHaveAttribute("data-placement", "above");
+      fireEvent.keyDown(chart, { key: "ArrowLeft" });
+      expect(container.querySelector("[data-placement]")).toHaveAttribute("data-placement", "beside");
+    });
   });
 });
