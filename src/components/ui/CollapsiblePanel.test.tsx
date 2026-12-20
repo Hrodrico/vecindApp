@@ -30,6 +30,16 @@ describe("CollapsiblePanel", () => {
     expect(details().open).toBe(true);
   });
 
+  it("muestra el ícono junto al título, sin que el lector de pantalla lo lea", () => {
+    render(
+      <CollapsiblePanel id="indicadores-caseta" title="Caseta" icon={<svg data-testid="icono" />}>
+        <p>Contenido</p>
+      </CollapsiblePanel>,
+    );
+    expect(screen.getByTestId("icono").parentElement).toHaveAttribute("aria-hidden");
+    expect(screen.getByRole("heading", { level: 2, name: "Caseta" })).toBeInTheDocument();
+  });
+
   it("parte cerrado si este navegador lo dejó cerrado", () => {
     document.documentElement.setAttribute("data-closed-panels", "registrar-ingreso dia-a-dia");
     renderGroup();

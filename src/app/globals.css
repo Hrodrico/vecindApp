@@ -48,6 +48,10 @@
   --palette-success-foreground: var(--brand-success-foreground);
   --palette-warning: var(--brand-warning);
   --palette-warning-foreground: var(--brand-warning-foreground);
+  --palette-chart-1: var(--brand-chart-1);
+  --palette-chart-2: var(--brand-chart-2);
+  --palette-chart-3: var(--brand-chart-3);
+  --palette-chart-4: var(--brand-chart-4);
 }
 
 /* * La paleta oscura, solo en pantalla: lo impreso (el cartel de la caseta) siempre con la clara. */
@@ -69,6 +73,10 @@
     --palette-success-foreground: var(--brand-dark-success-foreground, var(--brand-success-foreground));
     --palette-warning: var(--brand-dark-warning, var(--brand-warning));
     --palette-warning-foreground: var(--brand-dark-warning-foreground, var(--brand-warning-foreground));
+    --palette-chart-1: var(--brand-dark-chart-1, var(--brand-chart-1));
+    --palette-chart-2: var(--brand-dark-chart-2, var(--brand-chart-2));
+    --palette-chart-3: var(--brand-dark-chart-3, var(--brand-chart-3));
+    --palette-chart-4: var(--brand-dark-chart-4, var(--brand-chart-4));
   }
 }
 
@@ -99,6 +107,10 @@
   --color-success-foreground: var(--palette-success-foreground);
   --color-warning: var(--palette-warning);
   --color-warning-foreground: var(--palette-warning-foreground);
+  --color-chart-1: var(--palette-chart-1);
+  --color-chart-2: var(--palette-chart-2);
+  --color-chart-3: var(--palette-chart-3);
+  --color-chart-4: var(--palette-chart-4);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-mono--font-feature-settings: "zero";

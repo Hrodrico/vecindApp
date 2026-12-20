@@ -11,7 +11,7 @@ type Props = {
 /** Viviendas que más usan algo (solo para la administración): una tabla corta, sin datos de las personas. */
 export function UnitRanking({ title, valueLabel, rows, note, emptyText }: Props) {
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
+    <section className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-4">
       <h3 className="font-semibold">{title}</h3>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">{emptyText}</p>

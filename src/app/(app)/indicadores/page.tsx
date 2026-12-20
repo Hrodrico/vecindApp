@@ -8,12 +8,16 @@ import { ADMIN_HREF, INDICATORS_ASSEMBLY_HREF, INDICATORS_CSV_HREF } from "@/lib
 import { can } from "@/lib/roles";
 import { Container } from "@/components/layout/Container";
 import { BreakdownBars } from "@/components/indicators/BreakdownBars";
+import { DonutChart } from "@/components/indicators/DonutChart";
 import { MonthlyChart } from "@/components/indicators/MonthlyChart";
 import { StatTile } from "@/components/indicators/StatTile";
 import { UnitRanking } from "@/components/indicators/UnitRanking";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ChartIcon, DownloadIcon, PrinterIcon } from "@/components/ui/icons";
+import { ChartIcon, DownloadIcon, PrinterIcon, ShieldCheckIcon } from "@/components/ui/icons";
+import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
+import { navIcons } from "@/components/layout/navIcons";
+import { panelIds, type PanelId } from "@/lib/collapsible-panels";
 import { PageTools } from "@/components/ui/PageTools";
 import { Skeleton, SkeletonGrid, SkeletonPage } from "@/components/ui/Skeleton";
 import { loadIndicators } from "./load";
@@ -100,34 +104,51 @@ async function IndicatorsContent() {
   );
 }
 
+/** * El ícono y el panel de cada área: el ícono es el de su módulo en el menú; la caseta, el escudo. */
+const sectionPanels: Record<SectionView["id"], { panel: PanelId; Icon: typeof ChartIcon }> = {
+  estacionamientos: { panel: panelIds.indicatorsParking, Icon: navIcons.parking },
+  solicitudes: { panel: panelIds.indicatorsMaintenance, Icon: navIcons.maintenance },
+  visitas: { panel: panelIds.indicatorsVisitors, Icon: navIcons.visitors },
+  "libro-avisos": { panel: panelIds.indicatorsLogbook, Icon: navIcons.logbook },
+  comunidad: { panel: panelIds.indicatorsCommunity, Icon: navIcons.community },
+  caseta: { panel: panelIds.indicatorsBooth, Icon: ShieldCheckIcon },
+};
+
 function IndicatorSection({ section }: { section: SectionView }) {
+  const { panel, Icon } = sectionPanels[section.id];
   return (
-    <section aria-labelledby={`seccion-${section.id}`} className="space-y-4" data-section={section.id}>
-      <header>
-        <h2 id={`seccion-${section.id}`} className="text-xl font-bold tracking-tight">
-          {section.title}
-        </h2>
-        <p className="text-sm text-muted">{section.description}</p>
-      </header>
-      {section.stats.length > 0 && (
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {section.stats.map((stat) => (
-            <StatTile key={stat.label} {...stat} />
+    <CollapsiblePanel id={panel} title={section.title} description={section.description} icon={<Icon />}>
+      <div data-section={section.id} className="space-y-4">
+        {section.stats.length > 0 && (
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {section.stats.map((stat) => (
+              <StatTile key={stat.label} {...stat} />
+            ))}
+          </dl>
+        )}
+        <div className="grid gap-4 lg:grid-cols-2">
+          {section.charts.map((chart) => (
+            <MonthlyChart key={chart.id} {...chart} id={`${section.id}-${chart.id}`} currentLabel="mes en curso" />
           ))}
-        </dl>
-      )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {section.charts.map((chart) => (
-          <MonthlyChart key={chart.id} {...chart} id={`${section.id}-${chart.id}`} currentLabel="mes en curso" />
-        ))}
-        {section.breakdowns.map((breakdown) => (
-          <BreakdownBars key={breakdown.id} {...breakdown} emptyText="Sin datos en estos meses." />
-        ))}
-        {section.rankings.map((item) => (
-          <UnitRanking key={item.id} {...item} emptyText="Sin datos en estos meses." />
-        ))}
+          {section.breakdowns.map((breakdown) =>
+            breakdown.donut ? (
+              <DonutChart
+                key={breakdown.id}
+                {...breakdown}
+                {...breakdown.donut}
+                id={`${section.id}-${breakdown.id}`}
+                emptyText="Sin datos en estos meses."
+              />
+            ) : (
+              <BreakdownBars key={breakdown.id} {...breakdown} emptyText="Sin datos en estos meses." />
+            ),
+          )}
+          {section.rankings.map((item) => (
+            <UnitRanking key={item.id} {...item} emptyText="Sin datos en estos meses." />
+          ))}
+        </div>
       </div>
-    </section>
+    </CollapsiblePanel>
   );
 }
 

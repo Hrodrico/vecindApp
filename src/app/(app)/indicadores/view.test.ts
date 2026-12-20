@@ -131,3 +131,52 @@ describe("nombres del CSV", () => {
     expect(csvLabel("parking.reservations", "", { categories })).toBe("Estacionamientos: reservas");
   });
 });
+
+describe("gráficos", () => {
+  const admin = { role: "admin" as const };
+  const sections = () => indicatorSections(dataFor(admin), context(admin));
+
+  it("cada barra trae su cambio contra el mes anterior, y el mes en curso no se compara", () => {
+    const points = sections()[0].charts.find((chart) => chart.id === "reservas")?.points ?? [];
+    expect(points[0].change).toBeUndefined();
+    expect(points.at(-1)?.change).toBe("Mes en curso");
+    expect(points[5].change).toMatch(/^([+−]\d+ % vs |Igual que )[a-z]+$/);
+  });
+
+  it("un porcentaje cambia en puntos, no en %", () => {
+    const points = sections()[0].charts.find((chart) => chart.id === "ocupacion")?.points ?? [];
+    expect(points[5].change).toMatch(/^([+−]\d+ puntos? vs |Igual que )[a-z]+$/);
+  });
+
+  it("los repartos de pocas partes van en anillo, con las menores juntas en Otras", () => {
+    const donuts = sections()
+      .flatMap((section) => section.breakdowns)
+      .filter((breakdown) => breakdown.donut)
+      .map((breakdown) => breakdown.id);
+    expect(donuts).toEqual(["categorias", "tipos", "tipos-avisos", "mascotas"]);
+    const many = indicatorSections(
+      {
+        ...dataFor(admin),
+        snapshot: ["dog", "cat", "hamster", "rabbit", "turtle", "ferret"].map((species, index) => ({
+          metric: "pets.by_species",
+          dimension: species,
+          value: 10 - index,
+        })),
+      },
+      context(admin),
+    )
+      .flatMap((section) => section.breakdowns)
+      .find((breakdown) => breakdown.id === "mascotas");
+    expect(many?.items.map((item) => item.label).at(-1)).toBe("Otras");
+    expect(many?.items).toHaveLength(5);
+    expect(many?.items.at(-1)?.value).toBe(6 + 5);
+    expect(many?.donut?.totalDisplay).toBe("45");
+  });
+
+  it("los días y las horas siguen en barras: tienen orden", () => {
+    const bars = sections()[0]
+      .breakdowns.filter((breakdown) => !breakdown.donut)
+      .map((breakdown) => breakdown.id);
+    expect(bars).toEqual(["dias", "horas"]);
+  });
+});

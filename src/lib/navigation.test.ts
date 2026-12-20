@@ -45,14 +45,14 @@ describe("buildNavigation", () => {
       "Avisos",
       "Libro de novedades",
       "Mascotas",
-      "Indicadores",
       "Muro",
       "Mantención",
       "Vecinos",
+      "Indicadores",
     ]);
   });
 
-  it("ordena el menú según lo que más usa cada perfil, con Muro, Solicitudes y Comunidad al final", () => {
+  it("ordena el menú según lo que más usa cada perfil, con Muro, Solicitudes y Comunidad, y al final Indicadores", () => {
     const config = {
       modules: {
         parking: true,
@@ -89,10 +89,10 @@ describe("buildNavigation", () => {
       "Libro",
       "Avisos",
       "Mascotas",
-      "Indicadores",
       "Muro",
       "Solicitudes",
       "Comunidad",
+      "Indicadores",
     ]);
     expect(labels("admin")).toEqual([
       "Inicio",
@@ -102,15 +102,16 @@ describe("buildNavigation", () => {
       "Estacionamientos",
       "Libro",
       "Mascotas",
-      "Indicadores",
       "Muro",
       "Solicitudes",
       "Comunidad",
+      "Indicadores",
     ]);
     expect(labels("superadmin")).toEqual(labels("admin"));
     expect(labels("committee")).toEqual(labels("resident"));
     expect(labels("events")).toEqual(labels("resident"));
     expect(labels("resident").slice(1, 3)).toEqual(["Estacionamientos", "Visitas"]);
+    expect(labels("resident").at(-1)).toBe("Indicadores");
   });
 
   it("omite los módulos desactivados", () => {

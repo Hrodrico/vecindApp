@@ -62,7 +62,8 @@ const moduleShortLabels: Partial<Record<ModuleKey, string>> = {
 
 /**
  * * Orden del menú de cada perfil: lo que más usa primero. Visitas y Estacionamientos van juntos (una visita
- * * estaciona) y el final es siempre Muro, Solicitudes y Comunidad. En el celular, los 4 primeros van en la barra.
+ * * estaciona), luego Muro, Solicitudes y Comunidad, y al final Indicadores, que se mira de vez en cuando (justo
+ * * sobre Administración). En el celular, los 4 primeros van en la barra.
  */
 const moduleOrders = {
   resident: [
@@ -72,10 +73,10 @@ const moduleOrders = {
     "announcements",
     "logbook",
     "pets",
-    "indicators",
     "wall",
     "maintenance",
     "community",
+    "indicators",
   ],
   concierge: [
     "visitors",
@@ -84,10 +85,10 @@ const moduleOrders = {
     "logbook",
     "announcements",
     "pets",
-    "indicators",
     "wall",
     "maintenance",
     "community",
+    "indicators",
   ],
   management: [
     "announcements",
@@ -96,10 +97,10 @@ const moduleOrders = {
     "parking",
     "logbook",
     "pets",
-    "indicators",
     "wall",
     "maintenance",
     "community",
+    "indicators",
   ],
 } satisfies Record<string, ModuleKey[]>;
 

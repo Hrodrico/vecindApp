@@ -22,6 +22,7 @@ import type { Actor } from "@/lib/roles";
 import { can } from "@/lib/roles";
 import { visitorKindLabels } from "@/lib/visitors";
 import type { BreakdownItem } from "@/components/indicators/BreakdownBars";
+import { OTHER_KEY } from "@/components/indicators/DonutChart";
 import type { ChartPoint } from "@/components/indicators/MonthlyChart";
 import type { AnnouncementKind, PetSpecies, VisitorKind } from "@/types/content";
 import type { ModuleKey } from "@/types/site";
@@ -45,7 +46,14 @@ export type IndicatorContext = {
 
 export type ChartView = { id: string; title: string; description?: string; points: ChartPoint[]; summary: string };
 export type StatView = { label: string; value: string; detail?: string };
-export type BreakdownView = { id: string; title: string; description?: string; items: BreakdownItem[] };
+export type BreakdownView = {
+  id: string;
+  title: string;
+  description?: string;
+  items: BreakdownItem[];
+  /** Un reparto de pocas partes que suman un total va en un anillo; el resto, en barras. */
+  donut?: { totalDisplay: string; totalLabel: string };
+};
 export type RankingView = {
   id: string;
   title: string;
@@ -53,8 +61,11 @@ export type RankingView = {
   rows: { unitId: string; label: string; display: string }[];
   note?: string;
 };
+/** Las áreas de la página, en orden. */
+export type SectionId = "estacionamientos" | "solicitudes" | "visitas" | "libro-avisos" | "comunidad" | "caseta";
+
 export type SectionView = {
-  id: string;
+  id: SectionId;
   title: string;
   description: string;
   stats: StatView[];
@@ -89,6 +100,32 @@ function chartSummary(values: (number | null)[], format: (value: number) => stri
   return `${base} (${previousName}: ${format(previous)}).`;
 }
 
+/**
+ * * El globo de cada barra: contra el mes anterior, en % o, si el valor ya es un porcentaje, en puntos (de 40 % a
+ * * 44 % son 4 puntos, no un 10 %). El mes en curso no se compara: aún no termina.
+ */
+function pointChange(
+  values: (number | null)[],
+  index: number,
+  months: string[],
+  locale: string,
+  percentValues: boolean,
+): string | undefined {
+  if (index === values.length - 1) return "Mes en curso";
+  const current = values[index];
+  const previous = index > 0 ? values[index - 1] : null;
+  if (current === null || previous === null || previous === undefined) return undefined;
+  const name = monthLabel(months[index - 1], locale, "long").split(" ")[0];
+  if (current === previous) return `Igual que ${name}`;
+  const sign = current > previous ? "+" : "−";
+  if (percentValues) {
+    const diff = Math.abs(current - previous);
+    return `${sign}${Math.round(diff)} ${Math.round(diff) === 1 ? "punto" : "puntos"} vs ${name}`;
+  }
+  const change = percentChange(current, previous);
+  return change === null ? `${name}: 0` : `${sign}${Math.abs(change)} % vs ${name}`;
+}
+
 function chart(
   id: string,
   title: string,
@@ -96,6 +133,7 @@ function chart(
   format: (value: number) => string,
   ctx: IndicatorContext,
   description?: string,
+  percentValues = false,
 ): ChartView {
   return {
     id,
@@ -108,6 +146,7 @@ function chart(
       longLabel: monthLabel(month, ctx.locale, "long"),
       value: values[index],
       display: values[index] === null ? "Sin datos" : format(values[index] as number),
+      change: pointChange(values, index, ctx.months, ctx.locale, percentValues),
     })),
   };
 }
@@ -122,6 +161,32 @@ function comparedText(current: number, previous: number, months: string[], local
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+/** Partes que caben en un anillo: con más, las menores se juntan en "Otras". */
+const DONUT_PARTS = 5;
+
+/**
+ * * Reparto en anillo: de la mayor a la menor y, si son más de 5, las 4 mayores y "Otras" con el resto (un anillo
+ * * con muchos trozos no se lee).
+ */
+function donut(
+  view: Omit<BreakdownView, "donut">,
+  totalLabel: string,
+  format: (value: number) => string,
+): BreakdownView {
+  const sorted = view.items.filter((item) => item.value > 0).sort((a, b) => b.value - a.value);
+  const items =
+    sorted.length > DONUT_PARTS
+      ? [
+          ...sorted.slice(0, DONUT_PARTS - 1),
+          (() => {
+            const value = sum(sorted.slice(DONUT_PARTS - 1).map((item) => item.value));
+            return { key: OTHER_KEY, label: "Otras", value, display: format(value) };
+          })(),
+        ]
+      : sorted;
+  return { ...view, items, donut: { totalDisplay: format(sum(items.map((item) => item.value))), totalLabel } };
+}
 
 function ranking(
   data: IndicatorData,
@@ -198,6 +263,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
           f.percent,
           ctx,
           "Horas reservadas sobre las horas de todos los estacionamientos de visitas.",
+          true,
         ),
       ],
       breakdowns: [
@@ -272,17 +338,21 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
           : []),
       ],
       breakdowns: [
-        {
-          id: "categorias",
-          title: "Por categoría",
-          description: "Reportadas en los últimos 12 meses.",
-          items: totalsByDimension(rows, "maintenance.reported", months).map((item) => ({
-            key: item.dimension,
-            label: categoryLabel.get(item.dimension) ?? "Otra",
-            value: item.value,
-            display: f.count(item.value),
-          })),
-        },
+        donut(
+          {
+            id: "categorias",
+            title: "Por categoría",
+            description: "Reportadas en los últimos 12 meses.",
+            items: totalsByDimension(rows, "maintenance.reported", months).map((item) => ({
+              key: item.dimension,
+              label: categoryLabel.get(item.dimension) ?? "Otra",
+              value: item.value,
+              display: f.count(item.value),
+            })),
+          },
+          "solicitudes",
+          f.count,
+        ),
       ],
       rankings: [],
     });
@@ -333,17 +403,21 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       ],
       breakdowns: ctx.modules.visitors
         ? [
-            {
-              id: "tipos",
-              title: "Por tipo",
-              description: "Ingresos de los últimos 12 meses.",
-              items: totalsByDimension(rows, "visitors.entries", months).map((item) => ({
-                key: item.dimension,
-                label: visitorKindLabels[item.dimension as VisitorKind] ?? item.dimension,
-                value: item.value,
-                display: f.count(item.value),
-              })),
-            },
+            donut(
+              {
+                id: "tipos",
+                title: "Por tipo",
+                description: "Ingresos de los últimos 12 meses.",
+                items: totalsByDimension(rows, "visitors.entries", months).map((item) => ({
+                  key: item.dimension,
+                  label: visitorKindLabels[item.dimension as VisitorKind] ?? item.dimension,
+                  value: item.value,
+                  display: f.count(item.value),
+                })),
+              },
+              "ingresos",
+              f.count,
+            ),
             {
               id: "horas-punta",
               title: "Horas punta de la caseta",
@@ -433,17 +507,21 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       ],
       breakdowns: ctx.modules.announcements
         ? [
-            {
-              id: "tipos-avisos",
-              title: "Avisos por tipo",
-              description: "En los últimos 12 meses.",
-              items: totalsByDimension(rows, "announcements.published", months).map((item) => ({
-                key: item.dimension,
-                label: announcementKindLabels[item.dimension as AnnouncementKind] ?? item.dimension,
-                value: item.value,
-                display: f.count(item.value),
-              })),
-            },
+            donut(
+              {
+                id: "tipos-avisos",
+                title: "Avisos por tipo",
+                description: "En los últimos 12 meses.",
+                items: totalsByDimension(rows, "announcements.published", months).map((item) => ({
+                  key: item.dimension,
+                  label: announcementKindLabels[item.dimension as AnnouncementKind] ?? item.dimension,
+                  value: item.value,
+                  display: f.count(item.value),
+                })),
+              },
+              "avisos",
+              f.count,
+            ),
           ]
         : [],
       rankings: [],
@@ -497,7 +575,13 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
           : []),
       ],
       breakdowns: ctx.modules.pets
-        ? [{ id: "mascotas", title: "Censo de mascotas", description: "Registradas hoy.", items: pets }]
+        ? [
+            donut(
+              { id: "mascotas", title: "Censo de mascotas", description: "Registradas hoy.", items: pets },
+              "mascotas",
+              f.count,
+            ),
+          ]
         : [],
       rankings: [],
     });
@@ -512,7 +596,9 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       title: "Caseta sin identificar",
       description: "Acciones de la cuenta de conserjería sin un conserje de turno identificado.",
       stats: [],
-      charts: [chart("sin-identificar", "Sin identificar", percent, f.percent, ctx, "Del total de acciones del mes.")],
+      charts: [
+        chart("sin-identificar", "Sin identificar", percent, f.percent, ctx, "Del total de acciones del mes.", true),
+      ],
       breakdowns: [],
       rankings: [],
     });

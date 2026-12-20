@@ -14,7 +14,7 @@ type Props = {
 export function BreakdownBars({ title, description, items, emptyText }: Props) {
   const max = Math.max(1, ...items.map((item) => item.value));
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4">
       <header>
         <h3 className="font-semibold">{title}</h3>
         {description && <p className="text-sm text-muted">{description}</p>}

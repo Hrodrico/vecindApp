@@ -13,6 +13,8 @@ type Props = {
   description?: string;
   /** `group`: título grande (grupos de Administración). `section`: una sección de la página (Registrar ingreso). */
   size?: "group" | "section";
+  /** Ícono del tema de la tarjeta, en un círculo junto al título (ej: el del módulo en Indicadores). */
+  icon?: ReactNode;
   children: ReactNode;
 };
 
@@ -21,7 +23,7 @@ type Props = {
  * * (los grupos de Administración, "Registrar ingreso" en Visitas). Este navegador recuerda cuáles quedaron
  * * cerrados (como el lado de la barra lateral). Lo ocasional ("+ Agregar conserje") va en `AddDisclosure`.
  */
-export function CollapsiblePanel({ id, title, description, size = "group", children }: Props) {
+export function CollapsiblePanel({ id, title, description, size = "group", icon, children }: Props) {
   const details = useRememberedPanel(id);
   const group = size === "group";
 
@@ -31,11 +33,21 @@ export function CollapsiblePanel({ id, title, description, size = "group", child
         <summary
           className={`flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-4 sm:px-6 [&::-webkit-details-marker]:hidden ${group ? "min-h-16" : "min-h-14"}`}
         >
-          <span>
-            <h2 id={id} className={group ? "text-xl font-bold tracking-tight" : "text-lg font-semibold"}>
-              {title}
-            </h2>
-            {description && <span className="block text-sm text-muted">{description}</span>}
+          <span className="flex items-center gap-3">
+            {icon && (
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary [&>svg]:size-5"
+              >
+                {icon}
+              </span>
+            )}
+            <span>
+              <h2 id={id} className={group ? "text-xl font-bold tracking-tight" : "text-lg font-semibold"}>
+                {title}
+              </h2>
+              {description && <span className="block text-sm text-muted">{description}</span>}
+            </span>
           </span>
           {/* * Cerrado, el chevron mira hacia abajo; abierto, gira hacia arriba. */}
           <ChevronDownIcon

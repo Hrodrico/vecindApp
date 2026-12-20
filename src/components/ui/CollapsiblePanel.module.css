@@ -8,7 +8,15 @@
 :global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .body,
 :global(html[data-closed-panels~="registrar-encomienda"]) .panel[data-panel="registrar-encomienda"] .body,
 :global(html[data-closed-panels~="anotar-en-el-libro"]) .panel[data-panel="anotar-en-el-libro"] .body,
-:global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .body {
+:global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .body,
+:global(html[data-closed-panels~="indicadores-estacionamientos"])
+  .panel[data-panel="indicadores-estacionamientos"]
+  .body,
+:global(html[data-closed-panels~="indicadores-solicitudes"]) .panel[data-panel="indicadores-solicitudes"] .body,
+:global(html[data-closed-panels~="indicadores-visitas"]) .panel[data-panel="indicadores-visitas"] .body,
+:global(html[data-closed-panels~="indicadores-libro-avisos"]) .panel[data-panel="indicadores-libro-avisos"] .body,
+:global(html[data-closed-panels~="indicadores-comunidad"]) .panel[data-panel="indicadores-comunidad"] .body,
+:global(html[data-closed-panels~="indicadores-caseta"]) .panel[data-panel="indicadores-caseta"] .body {
   display: none;
 }
 
@@ -18,6 +26,14 @@
 :global(html[data-closed-panels~="registrar-ingreso"]) .panel[data-panel="registrar-ingreso"] .chevron,
 :global(html[data-closed-panels~="registrar-encomienda"]) .panel[data-panel="registrar-encomienda"] .chevron,
 :global(html[data-closed-panels~="anotar-en-el-libro"]) .panel[data-panel="anotar-en-el-libro"] .chevron,
-:global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .chevron {
+:global(html[data-closed-panels~="antes-de-reservar"]) .panel[data-panel="antes-de-reservar"] .chevron,
+:global(html[data-closed-panels~="indicadores-estacionamientos"])
+  .panel[data-panel="indicadores-estacionamientos"]
+  .chevron,
+:global(html[data-closed-panels~="indicadores-solicitudes"]) .panel[data-panel="indicadores-solicitudes"] .chevron,
+:global(html[data-closed-panels~="indicadores-visitas"]) .panel[data-panel="indicadores-visitas"] .chevron,
+:global(html[data-closed-panels~="indicadores-libro-avisos"]) .panel[data-panel="indicadores-libro-avisos"] .chevron,
+:global(html[data-closed-panels~="indicadores-comunidad"]) .panel[data-panel="indicadores-comunidad"] .chevron,
+:global(html[data-closed-panels~="indicadores-caseta"]) .panel[data-panel="indicadores-caseta"] .chevron {
   rotate: none;
 }

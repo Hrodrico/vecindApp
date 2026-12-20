@@ -19,6 +19,10 @@ const theme: ThemeColors = {
   successForeground: "#00000e",
   warning: "#00000f",
   warningForeground: "#000010",
+  chart1: "#000011",
+  chart2: "#000012",
+  chart3: "#000013",
+  chart4: "#000014",
 };
 
 describe("themeToCssVars", () => {
@@ -40,6 +44,10 @@ describe("themeToCssVars", () => {
       "--brand-success-foreground": "#00000e",
       "--brand-warning": "#00000f",
       "--brand-warning-foreground": "#000010",
+      "--brand-chart-1": "#000011",
+      "--brand-chart-2": "#000012",
+      "--brand-chart-3": "#000013",
+      "--brand-chart-4": "#000014",
     });
   });
 
@@ -50,7 +58,7 @@ describe("themeToCssVars", () => {
     expect(vars["--brand-primary"]).toBe("#000001");
     expect(vars["--brand-dark-primary"]).toBe("#ffffff");
     expect(vars["--brand-dark-border"]).toBe("#fffffe");
-    expect(Object.keys(vars)).toHaveLength(32);
+    expect(Object.keys(vars)).toHaveLength(40);
     expect(Object.keys(themeToCssVars(theme)).some((key) => key.startsWith("--brand-dark-"))).toBe(false);
   });
 });
