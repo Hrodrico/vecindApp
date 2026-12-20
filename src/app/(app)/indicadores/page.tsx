@@ -114,41 +114,59 @@ const sectionPanels: Record<SectionView["id"], { panel: PanelId; Icon: typeof Ch
   caseta: { panel: panelIds.indicatorsBooth, Icon: ShieldCheckIcon },
 };
 
+/**
+ * * Cada área: si tiene números destacados y un anillo, arriba en dos columnas (los números uno sobre otro a la
+ * * izquierda y el anillo a la derecha) y abajo los gráficos por mes; si no, los números en una fila y todo lo demás
+ * * en la grilla.
+ */
 function IndicatorSection({ section }: { section: SectionView }) {
   const { panel, Icon } = sectionPanels[section.id];
+  const lead = section.stats.length > 0 ? section.breakdowns.find((breakdown) => breakdown.donut) : undefined;
+  const breakdowns = section.breakdowns.filter((breakdown) => breakdown !== lead);
+  const stats = (className: string) => (
+    <dl className={className}>
+      {section.stats.map((stat) => (
+        <StatTile key={stat.label} {...stat} />
+      ))}
+    </dl>
+  );
   return (
     <CollapsiblePanel id={panel} title={section.title} description={section.description} icon={<Icon />}>
       <div data-section={section.id} className="space-y-4">
-        {section.stats.length > 0 && (
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {section.stats.map((stat) => (
-              <StatTile key={stat.label} {...stat} />
-            ))}
-          </dl>
+        {lead ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {stats("grid auto-rows-fr gap-3")}
+            <Breakdown section={section} breakdown={lead} />
+          </div>
+        ) : (
+          section.stats.length > 0 && stats("grid gap-3 sm:grid-cols-2 lg:grid-cols-3")
         )}
         <div className="grid gap-4 lg:grid-cols-2">
           {section.charts.map((chart) => (
             <MonthlyChart key={chart.id} {...chart} id={`${section.id}-${chart.id}`} currentLabel="mes en curso" />
           ))}
-          {section.breakdowns.map((breakdown) =>
-            breakdown.donut ? (
-              <DonutChart
-                key={breakdown.id}
-                {...breakdown}
-                {...breakdown.donut}
-                id={`${section.id}-${breakdown.id}`}
-                emptyText="Sin datos en estos meses."
-              />
-            ) : (
-              <BreakdownBars key={breakdown.id} {...breakdown} emptyText="Sin datos en estos meses." />
-            ),
-          )}
+          {breakdowns.map((breakdown) => (
+            <Breakdown key={breakdown.id} section={section} breakdown={breakdown} />
+          ))}
           {section.rankings.map((item) => (
             <UnitRanking key={item.id} {...item} emptyText="Sin datos en estos meses." />
           ))}
         </div>
       </div>
     </CollapsiblePanel>
+  );
+}
+
+function Breakdown({ section, breakdown }: { section: SectionView; breakdown: SectionView["breakdowns"][number] }) {
+  return breakdown.donut ? (
+    <DonutChart
+      {...breakdown}
+      {...breakdown.donut}
+      id={`${section.id}-${breakdown.id}`}
+      emptyText="Sin datos en estos meses."
+    />
+  ) : (
+    <BreakdownBars {...breakdown} emptyText="Sin datos en estos meses." />
   );
 }
 
