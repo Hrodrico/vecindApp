@@ -10,7 +10,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * * vuelven a ver. La base lo guarda en `privacy_notice_reads`.
  * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. Por eso no hay casillas.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-20";
+export const PRIVACY_NOTICE_VERSION = "2026-12-21";
 
 export const PRIVACY_PATH = "/privacidad";
 export const PRIVACY_POSTER_PATH = "/privacidad/cartel";
@@ -168,8 +168,8 @@ export const privacyPurposes: PrivacyPurpose[] = [
     feature: "conciergeShift",
     data: ["Nombre", "RUT", "PIN (cifrado)", "Turnos"],
     purpose:
-      "Saber qué conserje registró cada visita o encomienda. La huella queda en el celular de cada conserje: la app nunca la recibe.",
-    who: "La administración y la conserjería.",
+      "Saber qué conserje registró cada visita o encomienda y contar las horas y los turnos de cada uno en el mes. La huella queda en el celular de cada conserje: la app nunca la recibe.",
+    who: "La administración y la conserjería. Las horas y los turnos de cada conserje, solo la administración.",
     durations: [
       { retention: "audit", text: (months) => `Turnos: ${months}.` },
       { retention: "inactivePeople", text: (months) => `Conserjes dados de baja o rechazados: ${months}.` },

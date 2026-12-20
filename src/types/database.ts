@@ -1809,6 +1809,11 @@ isOneToOne: false
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
+"indicator_concierges":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "concierge_id": string,"first_name": string,"last_name": string,"minutes": number,"month": string,"shifts": number
+            }[]
+                           },
 "indicator_detail_from":
 { Args: Record<PropertyKey, never>; Returns: {
               "area": string,"from_month": string

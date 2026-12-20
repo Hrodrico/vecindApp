@@ -25,7 +25,16 @@ const categories = [
   { id: "lighting", label: "Iluminación" },
   { id: "gates", label: "Portones" },
 ];
-const full = demoIndicators({ now, timeZone, unitIds: ["u1", "u2", "u3", "u4"], categories: ["lighting", "gates"] });
+const full = demoIndicators({
+  now,
+  timeZone,
+  unitIds: ["u1", "u2", "u3", "u4"],
+  categories: ["lighting", "gates"],
+  concierges: [
+    { id: "c1", name: "Rosa María Pérez Soto" },
+    { id: "c2", name: "Luis Soto" },
+  ],
+});
 
 /** Lo que entrega la base a cada perfil (como getIndicators() del modo demo). */
 function dataFor(actor: Actor & { blocked?: boolean }): IndicatorData {
@@ -35,6 +44,7 @@ function dataFor(actor: Actor & { blocked?: boolean }): IndicatorData {
     snapshot: canViewSnapshot(actor) ? full.snapshot : [],
     units: detail ? full.units : [],
     detailFrom: detail ? full.detailFrom : {},
+    concierges: detail ? full.concierges : [],
   };
 }
 
@@ -110,16 +120,37 @@ describe("secciones por perfil", () => {
     expect(ids(withoutRows)).not.toContain("libro-avisos");
     expect(ids(inZero)).not.toContain("libro-avisos");
     expect(ids(inZero)).toContain("estacionamientos");
-    expect(ids({ rows: [], snapshot: [], units: [], detailFrom: {} })).toEqual(["caseta"]);
+    expect(ids({ rows: [], snapshot: [], units: [], detailFrom: {}, concierges: [] })).toEqual(["caseta"]);
   });
 
-  it("la caseta sin identificar se muestra siempre a quien la ve, también en 0 %", () => {
+  it("la caseta se muestra siempre a quien la ve, también en 0 %", () => {
     const admin = { role: "admin" as const };
     const data = dataFor(admin);
     const rows = data.rows.filter((row) => row.metric !== "concierge.unidentified");
     expect(sectionIds(admin)).toContain("caseta");
     expect(indicatorSections({ ...data, rows }, context(admin)).map((section) => section.id)).toContain("caseta");
     expect(sectionIds({ role: "committee" as const })).not.toContain("caseta");
+  });
+
+  it("la administración ve las horas por conserje del mes cerrado y del en curso, de más a menos", () => {
+    const admin = { role: "admin" as const };
+    const booth = indicatorSections(dataFor(admin), context(admin)).find((section) => section.id === "caseta");
+    expect(booth?.breakdowns.map((item) => item.title)).toEqual([
+      "Horas por conserje en noviembre",
+      "Horas por conserje este mes",
+    ]);
+    const [closed] = booth?.breakdowns ?? [];
+    expect(closed.items[0].label).toBe("Rosa Pérez");
+    expect(closed.items[0].display).toMatch(/^[\d,.]+ h · 14 turnos$/);
+    expect(closed.items[0].value).toBeGreaterThan(closed.items[1].value);
+  });
+
+  it("el super administrador también las ve; nadie más ve la caseta", () => {
+    const superadmin = { role: "superadmin" as const };
+    const booth = indicatorSections(dataFor(superadmin), context(superadmin)).find(
+      (section) => section.id === "caseta",
+    );
+    expect(booth?.breakdowns).toHaveLength(2);
   });
 
   it("la nota del detalle por vivienda aparece cuando el plazo de conservación borró meses", () => {

@@ -63,6 +63,17 @@ export type IndicatorData = {
   units: IndicatorUnitRow[];
   /** Primer mes con detalle por vivienda en cada área ("AAAA-MM-01"): lo anterior se borró por plazo. */
   detailFrom: Partial<Record<IndicatorDetailArea, string>>;
+  /** Horas y turnos de cada conserje en el último mes cerrado y en el en curso (solo la administración). */
+  concierges: IndicatorConciergeRow[];
+};
+
+/** Un conserje en un mes: sus turnos y los minutos que estuvo identificado. */
+export type IndicatorConciergeRow = {
+  month: string;
+  conciergeId: string;
+  name: string;
+  shifts: number;
+  minutes: number;
 };
 
 export const INDICATOR_MONTHS = 12;

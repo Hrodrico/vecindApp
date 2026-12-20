@@ -51,7 +51,7 @@ import type {
   WallPost,
 } from "@/types/content";
 import type { Database } from "@/types/database";
-import { DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
+import { conciergeName, DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
 import { DEFAULT_BOOTH_TERM, isBoothTerm } from "@/lib/booth-terms";
 import {
   duplicateMessages,
@@ -1781,15 +1781,16 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const detail = can(actor, "indicators:detail");
     // * La base decide qué ve cada perfil; solo se evitan las consultas que de seguro vuelven vacías.
-    const [rows, snapshot, units, detailFrom] = await Promise.all([
+    const [rows, snapshot, units, detailFrom, concierges] = await Promise.all([
       supabase.rpc("indicators", { p_months: INDICATOR_MONTHS }),
       canViewSnapshot(actor) ? supabase.rpc("indicator_snapshot") : Promise.resolve({ data: [], error: null }),
       detail
         ? supabase.rpc("indicator_units", { p_months: INDICATOR_MONTHS })
         : Promise.resolve({ data: [], error: null }),
       detail ? supabase.rpc("indicator_detail_from") : Promise.resolve({ data: [], error: null }),
+      detail ? supabase.rpc("indicator_concierges") : Promise.resolve({ data: [], error: null }),
     ]);
-    for (const result of [rows, snapshot, units, detailFrom])
+    for (const result of [rows, snapshot, units, detailFrom, concierges])
       if (result.error) fail("leer los indicadores", result.error);
     return {
       rows: (rows.data ?? []).map((row) => ({
@@ -1810,6 +1811,13 @@ export const supabaseStore: DataStore = {
         value: Number(row.value),
       })),
       detailFrom: Object.fromEntries((detailFrom.data ?? []).map((row) => [row.area, row.from_month])),
+      concierges: (concierges.data ?? []).map((row) => ({
+        month: row.month,
+        conciergeId: row.concierge_id,
+        name: conciergeName({ firstName: row.first_name, lastName: row.last_name }),
+        shifts: row.shifts,
+        minutes: row.minutes,
+      })),
     };
   },
 

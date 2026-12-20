@@ -22,6 +22,7 @@ import { petSpeciesLabels } from "@/lib/pets";
 import type { Actor } from "@/lib/roles";
 import { can } from "@/lib/roles";
 import { visitorKindLabels, visitorKinds } from "@/lib/visitors";
+import { shortName } from "@/lib/wall";
 import type { BreakdownItem } from "@/components/indicators/BreakdownBars";
 import { OTHER_KEY } from "@/components/indicators/DonutChart";
 import type { ChartPoint } from "@/components/indicators/MonthlyChart";
@@ -218,6 +219,30 @@ function ranking(
 }
 
 /**
+ * * Horas de turno de cada conserje en un mes, de más a menos, con sus turnos al lado: solo el tiempo en que se
+ * * identificó (lo trabajado sin identificarse no es de nadie). Solo la administración.
+ */
+function conciergeHours(data: IndicatorData, ctx: IndicatorContext, month: string, id: string): BreakdownView {
+  const f = formatters(ctx.locale);
+  const current = month === ctx.months[ctx.months.length - 1];
+  const name = monthLabel(month, ctx.locale, "long").split(" ")[0];
+  return {
+    id,
+    title: current ? "Horas por conserje este mes" : `Horas por conserje en ${name}`,
+    description: current ? "Lo que va del mes, con sus turnos." : "Con sus turnos, solo el tiempo identificado.",
+    items: data.concierges
+      .filter((row) => row.month === month)
+      .sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name, ctx.locale))
+      .map((row) => ({
+        key: row.conciergeId,
+        label: shortName(row.name),
+        value: row.minutes,
+        display: `${f.hours(row.minutes / 60)} · ${f.count(row.shifts)} ${row.shifts === 1 ? "turno" : "turnos"}`,
+      })),
+  };
+}
+
+/**
  * * Un área con algún movimiento en los 12 meses: un gráfico, un reparto o una vivienda distintos de cero. Los números
  * * destacados salen de esos mismos datos, así que no cuentan (ej: "Viviendas que nunca han ingresado" no es movimiento).
  */
@@ -232,7 +257,7 @@ function hasActivity(section: SectionView): boolean {
 /**
  * * Las secciones de la página, solo con lo que el perfil ve, los módulos encendidos y algún movimiento: un área todo
  * * en cero (ej: un módulo recién encendido) no se muestra, tampoco en el resumen para la asamblea, y aparece sola
- * * cuando tenga datos. La caseta sin identificar se muestra siempre a quien la ve.
+ * * cuando tenga datos. La caseta se muestra siempre a quien la ve.
  */
 export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): SectionView[] {
   const f = formatters(ctx.locale);
@@ -610,13 +635,18 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
     const percent = months.map((_, index) => ratio(unidentified[index], actions[index]));
     sections.push({
       id: "caseta",
-      title: "Caseta sin identificar",
-      description: "Acciones de la cuenta de conserjería sin un conserje de turno identificado.",
+      title: "Caseta",
+      description: "Turnos de los conserjes y acciones sin identificar.",
       stats: [],
       charts: [
         chart("sin-identificar", "Sin identificar", percent, f.percent, ctx, "Del total de acciones del mes.", true),
       ],
-      breakdowns: [],
+      breakdowns: detail
+        ? [
+            conciergeHours(data, ctx, months[months.length - 2], "horas-conserje-anterior"),
+            conciergeHours(data, ctx, months[months.length - 1], "horas-conserje-actual"),
+          ]
+        : [],
       rankings: [],
     });
   }

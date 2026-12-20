@@ -1796,6 +1796,9 @@ export const memoryStore: DataStore = {
       timeZone: activeSite.config.timeZone,
       unitIds: store.units.map((unit) => unit.id),
       categories: activeSite.config.maintenance.categories.map((category) => category.id),
+      concierges: store.concierges
+        .filter((concierge) => concierge.status !== "rejected")
+        .map((concierge) => ({ id: concierge.id, name: conciergeName(concierge) })),
     });
     // * Las mismas reglas que la base: can_view_indicator(), indicator_snapshot() e indicator_units().
     const detail = can(actor, "indicators:detail");
@@ -1804,6 +1807,7 @@ export const memoryStore: DataStore = {
       snapshot: canViewSnapshot(actor) ? data.snapshot : [],
       units: detail ? data.units : [],
       detailFrom: detail ? data.detailFrom : {},
+      concierges: detail ? data.concierges : [],
     };
   },
 
