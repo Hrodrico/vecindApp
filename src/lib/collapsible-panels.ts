@@ -15,6 +15,12 @@ export const panelIds = {
   parcelEntry: "registrar-encomienda",
   parkingNotices: "antes-de-reservar",
   logbookEntry: "anotar-en-el-libro",
+  indicatorsParking: "indicadores-estacionamientos",
+  indicatorsMaintenance: "indicadores-solicitudes",
+  indicatorsVisitors: "indicadores-visitas",
+  indicatorsLogbook: "indicadores-libro-avisos",
+  indicatorsCommunity: "indicadores-comunidad",
+  indicatorsBooth: "indicadores-caseta",
 } as const;
 
 export type PanelId = (typeof panelIds)[keyof typeof panelIds];

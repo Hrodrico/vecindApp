@@ -14,6 +14,7 @@ export type Permission =
   | "directory:manage"
   | "downtime:manage"
   | "frequent-visitors:review"
+  | "indicators:detail"
   | "logbook:answer"
   | "logbook:phrases"
   | "logbook:view"
@@ -116,6 +117,9 @@ const grants: Record<Permission, ResidentRole[]> = {
   "logbook:view": ["concierge", "admin"],
   "logbook:answer": ["admin"],
   "logbook:phrases": ["concierge", "admin"],
+  // * Indicadores por vivienda (quién usa más los estacionamientos, recibe más encomiendas…): solo la administración.
+  // * ! La base repite la regla en indicator_units().
+  "indicators:detail": ["admin"],
   // * Registrar ingresos y salidas de visitas y ver las de todas las viviendas.
   "visitors:manage": ["concierge", "admin"],
   // * Publicar en el muro y manejar sus etiquetas y el próximo evento.

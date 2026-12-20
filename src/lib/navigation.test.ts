@@ -22,6 +22,7 @@ describe("buildNavigation", () => {
         parcels: true,
         announcements: true,
         logbook: true,
+        indicators: true,
       },
       labels: {
         parking: "Parking visitas",
@@ -33,6 +34,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     });
     expect(items.map((item) => item.label)).toEqual([
@@ -46,10 +48,11 @@ describe("buildNavigation", () => {
       "Muro",
       "Mantención",
       "Vecinos",
+      "Indicadores",
     ]);
   });
 
-  it("ordena el menú según lo que más usa cada perfil, con Muro, Solicitudes y Comunidad al final", () => {
+  it("ordena el menú según lo que más usa cada perfil, con Muro, Solicitudes y Comunidad, y al final Indicadores", () => {
     const config = {
       modules: {
         parking: true,
@@ -61,6 +64,7 @@ describe("buildNavigation", () => {
         parcels: true,
         announcements: true,
         logbook: true,
+        indicators: true,
       },
       labels: {
         parking: "Estacionamientos",
@@ -72,6 +76,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro",
+        indicators: "Indicadores",
       },
     };
     const labels = (role: ResidentRole) =>
@@ -87,6 +92,7 @@ describe("buildNavigation", () => {
       "Muro",
       "Solicitudes",
       "Comunidad",
+      "Indicadores",
     ]);
     expect(labels("admin")).toEqual([
       "Inicio",
@@ -99,11 +105,13 @@ describe("buildNavigation", () => {
       "Muro",
       "Solicitudes",
       "Comunidad",
+      "Indicadores",
     ]);
     expect(labels("superadmin")).toEqual(labels("admin"));
     expect(labels("committee")).toEqual(labels("resident"));
     expect(labels("events")).toEqual(labels("resident"));
     expect(labels("resident").slice(1, 3)).toEqual(["Estacionamientos", "Visitas"]);
+    expect(labels("resident").at(-1)).toBe("Indicadores");
   });
 
   it("omite los módulos desactivados", () => {
@@ -118,6 +126,7 @@ describe("buildNavigation", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Parking",
@@ -129,6 +138,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     });
     expect(items.map((item) => item.href)).toEqual(["/"]);
@@ -146,6 +156,7 @@ describe("buildNavigation", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Parking",
@@ -157,6 +168,7 @@ describe("buildNavigation", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     };
     expect(buildNavigation(config).map((item) => item.href)).not.toContain("/administracion");
@@ -177,6 +189,7 @@ describe("buildNavigation con destinos por perfil", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Parking",
@@ -188,6 +201,7 @@ describe("buildNavigation con destinos por perfil", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     };
     const items = buildNavigation(config, { hrefs: { parking: "/estacionamientos/ocupacion" } });
@@ -247,6 +261,7 @@ describe("nombres cortos", () => {
         parcels: false,
         announcements: false,
         logbook: false,
+        indicators: false,
       },
       labels: {
         parking: "Estacionamientos",
@@ -258,6 +273,7 @@ describe("nombres cortos", () => {
         parcels: "Encomiendas",
         announcements: "Avisos",
         logbook: "Libro de novedades",
+        indicators: "Indicadores",
       },
     });
     expect(items.find((item) => item.icon === "parking")).toMatchObject({

@@ -549,6 +549,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"indicator_months": {
+                  Row: {
+                    "community_id": string,"dimension": string,"metric": string,"month": string,"updated_at": string,"value": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"dimension"?: string,"metric": string,"month": string,"updated_at"?: string,"value": number
+                  }
+                  Update: {
+                    "community_id"?: string,"dimension"?: string,"metric"?: string,"month"?: string,"updated_at"?: string,"value"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "indicator_months_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"indicator_unit_sign_ins": {
+                  Row: {
+                    "community_id": string,"month": string,"unit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"month": string,"unit_id": string
+                  }
+                  Update: {
+                    "community_id"?: string,"month"?: string,"unit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "indicator_unit_sign_ins_community_id_unit_id_fkey"
+      columns: ["community_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["community_id","id"]
+    }
+                  ]
                 },"logbook_entries": {
                   Row: {
                     "activity": string,"author_id": string | null,"author_role": Database["public"]['Enums']["app_role"],"community_id": string,"concierge_id": string | null,"created_at": string,"created_by": string | null,"edited_at": string | null,"id": string,"kind": string,"notes": string,"occurred_at": string,"responded_at": string | null,"responder_id": string | null,"responder_role": Database["public"]['Enums']["app_role"] | null,"response": string | null,"status": string | null,"unit_id": string | null,"updated_at": string,"updated_by": string | null
@@ -1528,6 +1568,9 @@ isOneToOne: false
 "can_see_maintenance":
 { Args: { "p_community": string,"p_reporter_id": string,"p_scope": Database["public"]['Enums']["maintenance_scope"],"p_unit_id": string }; Returns: boolean
                            },
+"can_view_indicator":
+{ Args: { "p_metric": string }; Returns: boolean
+                           },
 "can_view_pets":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1766,6 +1809,29 @@ isOneToOne: false
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
+"indicator_detail_from":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "area": string,"from_month": string
+            }[]
+                           },
+"indicator_intact_from":
+{ Args: { "p_months": number,"p_time_zone": string }; Returns: string
+                           },
+"indicator_snapshot":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "dimension": string,"metric": string,"value": number
+            }[]
+                           },
+"indicator_units":
+{ Args: { "p_months"?: number }; Returns: {
+              "metric": string,"month": string,"unit_id": string,"value": number
+            }[]
+                           },
+"indicators":
+{ Args: { "p_months"?: number }; Returns: {
+              "dimension": string,"metric": string,"month": string,"value": number
+            }[]
+                           },
 "is_maintenance_reporter":
 { Args: { "p_request_id": string }; Returns: boolean
                            },
@@ -1782,6 +1848,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"first_name": string,"has_passkey": boolean,"has_pin": boolean,"id": string,"last_name": string,"locked_until": string,"rut": string,"status": string
             }[]
+                           },
+"local_month":
+{ Args: { "p_at": string,"p_time_zone": string }; Returns: string
                            },
 "logbook_enabled":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -2045,6 +2114,12 @@ isOneToOne: false
                            },
 "read_privacy_notice":
 { Args: { "p_version": string }; Returns: undefined
+                           },
+"refresh_all_indicators":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"refresh_indicators":
+{ Args: { "p_all"?: boolean,"p_community_id": string }; Returns: undefined
                            },
 "refuse_expected_parcel":
 { Args: { "p_expected_id": string }; Returns: undefined

@@ -1,3 +1,5 @@
+import type { IndicatorData } from "@/lib/indicators";
+import type { Actor } from "@/lib/roles";
 import type { AnnouncementViewer } from "@/lib/announcements";
 import type { LogbookCorrection } from "@/lib/logbook";
 import type { PlanKey } from "@/lib/features";
@@ -348,6 +350,11 @@ export type DataStore = {
   getRetentionSettings(): Promise<RetentionSettings>;
   /** Espacio usado en la nube; null si quien pide no es el super administrador. */
   getCloudUsage(): Promise<CloudUsage | null>;
+  /**
+   * * Indicadores de los últimos meses que el perfil puede ver (la base filtra con can_view_indicator(); el modo
+   * * demo, con canViewIndicator()). El detalle por vivienda llega solo a la administración.
+   */
+  getIndicators(actor: Actor & { blocked?: boolean }, now: Date): Promise<IndicatorData>;
   setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult>;
   /**
    * * Aviso de privacidad: lo que muestra la página pública, también sin sesión (el responsable y los plazos). El

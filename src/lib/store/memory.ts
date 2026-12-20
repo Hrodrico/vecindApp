@@ -56,6 +56,9 @@ import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+import { canViewIndicator, canViewSnapshot } from "@/lib/indicators";
+import { can } from "@/lib/roles";
+import { demoIndicators } from "./demo-indicators";
 import type {
   Concierge,
   ConciergePasskeyCredential,
@@ -1785,6 +1788,23 @@ export const memoryStore: DataStore = {
     const people = store.people.filter((person) => person.active && person.role !== "concierge");
     const reads = await Promise.all(people.map((person) => this.getPrivacyNoticeRead(person.id)));
     return { read: reads.filter((read) => read === version).length, total: people.length };
+  },
+
+  async getIndicators(actor, now) {
+    const data = demoIndicators({
+      now,
+      timeZone: activeSite.config.timeZone,
+      unitIds: store.units.map((unit) => unit.id),
+      categories: activeSite.config.maintenance.categories.map((category) => category.id),
+    });
+    // * Las mismas reglas que la base: can_view_indicator(), indicator_snapshot() e indicator_units().
+    const detail = can(actor, "indicators:detail");
+    return {
+      rows: data.rows.filter((row) => canViewIndicator(actor, row.metric)),
+      snapshot: canViewSnapshot(actor) ? data.snapshot : [],
+      units: detail ? data.units : [],
+      detailFrom: detail ? data.detailFrom : {},
+    };
   },
 
   async getCloudUsage() {

@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import { demoIndicators } from "@/lib/store/demo-indicators";
+import { canViewIndicator, canViewSnapshot, indicatorMonths, type IndicatorData } from "@/lib/indicators";
+import type { Actor } from "@/lib/roles";
+import type { ModuleKey } from "@/types/site";
+import { csvLabel, indicatorHighlights, indicatorSections, type IndicatorContext } from "./view";
+
+const now = new Date("2026-12-20T15:00:00Z");
+const timeZone = "America/Santiago";
+const allModules = Object.fromEntries(
+  [
+    "parking",
+    "wall",
+    "visitors",
+    "community",
+    "maintenance",
+    "pets",
+    "parcels",
+    "announcements",
+    "logbook",
+    "indicators",
+  ].map((key) => [key, true]),
+) as Record<ModuleKey, boolean>;
+const categories = [
+  { id: "lighting", label: "Iluminación" },
+  { id: "gates", label: "Portones" },
+];
+const full = demoIndicators({ now, timeZone, unitIds: ["u1", "u2", "u3", "u4"], categories: ["lighting", "gates"] });
+
+/** Lo que entrega la base a cada perfil (como getIndicators() del modo demo). */
+function dataFor(actor: Actor & { blocked?: boolean }): IndicatorData {
+  const detail = actor.role === "admin" || actor.role === "superadmin";
+  return {
+    rows: full.rows.filter((row) => canViewIndicator(actor, row.metric)),
+    snapshot: canViewSnapshot(actor) ? full.snapshot : [],
+    units: detail ? full.units : [],
+    detailFrom: detail ? full.detailFrom : {},
+  };
+}
+
+function context(actor: Actor & { blocked?: boolean }, overrides: Partial<IndicatorContext> = {}): IndicatorContext {
+  return {
+    actor,
+    now,
+    locale: "es-CL",
+    timeZone,
+    months: indicatorMonths(now, timeZone),
+    modules: allModules,
+    conciergeShift: true,
+    spotCount: 13,
+    dueHours: { urgent: 48, normal: 168 },
+    categories,
+    unitLabels: new Map([["u1", "Casa 1"]]),
+    ...overrides,
+  };
+}
+
+const sectionIds = (actor: Actor & { blocked?: boolean }, overrides?: Partial<IndicatorContext>) =>
+  indicatorSections(dataFor(actor), context(actor, overrides)).map((section) => section.id);
+
+describe("secciones por perfil", () => {
+  it("la vecina ve solo estacionamientos y solicitudes, sin el detalle por vivienda", () => {
+    const resident = { role: "resident" as const };
+    expect(sectionIds(resident)).toEqual(["estacionamientos", "solicitudes"]);
+    const sections = indicatorSections(dataFor(resident), context(resident));
+    expect(sections.flatMap((section) => section.rankings)).toEqual([]);
+    expect(sections.flatMap((section) => section.charts.map((chart) => chart.id))).not.toContain("costo");
+  });
+
+  it("el comité ve todo en totales, sin la caseta sin identificar ni el detalle por vivienda", () => {
+    const committee = { role: "committee" as const, committeeGrants: [] };
+    expect(sectionIds(committee)).toEqual(["estacionamientos", "solicitudes", "visitas", "libro-avisos", "comunidad"]);
+    const sections = indicatorSections(dataFor(committee), context(committee));
+    expect(sections.flatMap((section) => section.rankings)).toEqual([]);
+    const libro = sections.find((section) => section.id === "libro-avisos");
+    expect(libro?.charts.map((chart) => chart.id)).toEqual(["novedades", "avisos"]);
+  });
+
+  it("la administración ve todo, con las viviendas que más usan", () => {
+    const admin = { role: "admin" as const };
+    expect(sectionIds(admin)).toEqual([
+      "estacionamientos",
+      "solicitudes",
+      "visitas",
+      "libro-avisos",
+      "comunidad",
+      "caseta",
+    ]);
+    const parking = indicatorSections(dataFor(admin), context(admin)).find(
+      (section) => section.id === "estacionamientos",
+    );
+    expect(parking?.rankings[0].rows.length).toBeGreaterThan(0);
+  });
+
+  it("sin el conserje de turno no hay sección de la caseta, y un módulo apagado no se muestra", () => {
+    const admin = { role: "admin" as const };
+    expect(sectionIds(admin, { conciergeShift: false })).not.toContain("caseta");
+    expect(sectionIds(admin, { modules: { ...allModules, parking: false } })).not.toContain("estacionamientos");
+  });
+
+  it("la nota del detalle por vivienda aparece cuando el plazo de conservación borró meses", () => {
+    const admin = { role: "admin" as const };
+    const visits = indicatorSections(dataFor(admin), context(admin)).find((section) => section.id === "visitas");
+    const parcels = visits?.rankings.find((item) => item.id === "viviendas-encomiendas");
+    expect(parcels?.note).toMatch(/^Detalle por vivienda desde julio 2026/);
+    expect(visits?.rankings.find((item) => item.id === "viviendas-visitas")?.note).toBeUndefined();
+  });
+});
+
+describe("cada gráfico", () => {
+  it("tiene los 12 meses y una frase con el mes en curso", () => {
+    const admin = { role: "admin" as const };
+    const chart = indicatorSections(dataFor(admin), context(admin))[0].charts[0];
+    expect(chart.points).toHaveLength(12);
+    expect(chart.summary).toMatch(/^Este mes: [\d.]+ \(noviembre: [\d.]+\)\.$/);
+  });
+});
+
+describe("lo que cambió", () => {
+  it("solo habla de lo que el perfil ve", () => {
+    const resident = { role: "resident" as const };
+    const texts = indicatorHighlights(dataFor(resident), context(resident));
+    expect(texts.every((text) => /reservas|solicitudes/.test(text))).toBe(true);
+  });
+});
+
+describe("nombres del CSV", () => {
+  it("usa el nombre de la categoría y del tipo", () => {
+    expect(csvLabel("maintenance.reported", "lighting", { categories })).toBe("Solicitudes: reportadas (Iluminación)");
+    expect(csvLabel("visitors.entries", "delivery", { categories })).toBe("Visitas: ingresos (Repartidor)");
+    expect(csvLabel("parking.reservations", "", { categories })).toBe("Estacionamientos: reservas");
+  });
+});
+
+describe("gráficos", () => {
+  const admin = { role: "admin" as const };
+  const sections = () => indicatorSections(dataFor(admin), context(admin));
+
+  it("cada barra trae su cambio contra el mes anterior, y el mes en curso no se compara", () => {
+    const points = sections()[0].charts.find((chart) => chart.id === "reservas")?.points ?? [];
+    expect(points[0].change).toBeUndefined();
+    expect(points.at(-1)?.change).toBe("Mes en curso");
+    expect(points[5].change).toMatch(/^([+−]\d+ % vs |Igual que )[a-z]+$/);
+  });
+
+  it("un porcentaje cambia en puntos, no en %", () => {
+    const points = sections()[0].charts.find((chart) => chart.id === "ocupacion")?.points ?? [];
+    expect(points[5].change).toMatch(/^([+−]\d+ puntos? vs |Igual que )[a-z]+$/);
+  });
+
+  it("los repartos de pocas partes van en anillo, con las menores juntas en Otras", () => {
+    const donuts = sections()
+      .flatMap((section) => section.breakdowns)
+      .filter((breakdown) => breakdown.donut)
+      .map((breakdown) => breakdown.id);
+    expect(donuts).toEqual(["categorias", "tipos", "tipos-avisos", "mascotas"]);
+    const many = indicatorSections(
+      {
+        ...dataFor(admin),
+        snapshot: ["dog", "cat", "hamster", "rabbit", "turtle", "ferret"].map((species, index) => ({
+          metric: "pets.by_species",
+          dimension: species,
+          value: 10 - index,
+        })),
+      },
+      context(admin),
+    )
+      .flatMap((section) => section.breakdowns)
+      .find((breakdown) => breakdown.id === "mascotas");
+    expect(many?.items.map((item) => item.label).at(-1)).toBe("Otras");
+    expect(many?.items).toHaveLength(5);
+    expect(many?.items.at(-1)?.value).toBe(6 + 5);
+    expect(many?.donut?.totalDisplay).toBe("45");
+  });
+
+  it("los días y las horas siguen en barras: tienen orden", () => {
+    const bars = sections()[0]
+      .breakdowns.filter((breakdown) => !breakdown.donut)
+      .map((breakdown) => breakdown.id);
+    expect(bars).toEqual(["dias", "horas"]);
+  });
+});

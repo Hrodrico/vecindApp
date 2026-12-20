@@ -31,11 +31,28 @@ export type ThemeColors = {
   warning: string;
   /** Texto sobre un fondo warning; 4.5:1 sobre warning. */
   warningForeground: string;
+  /**
+   * Las 4 partes de un gráfico de anillo (indicadores), en este orden: cada una se distingue de sus vecinas,
+   * también con daltonismo (validado con el validador de paletas). Siempre con su leyenda, nunca el color solo.
+   */
+  chart1: string;
+  chart2: string;
+  chart3: string;
+  chart4: string;
 };
 
 /** Módulos de la app que se pueden activar por condominio. El inicio siempre está activo. */
 export type ModuleKey =
-  "parking" | "wall" | "visitors" | "community" | "maintenance" | "pets" | "parcels" | "announcements" | "logbook";
+  | "parking"
+  | "wall"
+  | "visitors"
+  | "community"
+  | "maintenance"
+  | "pets"
+  | "parcels"
+  | "announcements"
+  | "logbook"
+  | "indicators";
 
 /**
  * Secciones dentro de un módulo que una comunidad puede no tener. Dependen de su módulo

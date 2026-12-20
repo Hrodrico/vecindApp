@@ -230,11 +230,16 @@ const conciergeOptIn: Partial<Record<ModuleKey, FeatureKey>> = {
 };
 
 /**
- * Módulos que usa esta persona: los encendidos, salvo los que la caseta no ve sin su interruptor y el libro de
- * novedades, que es de la caseta, la administración y los responsables del comité (los vecinos ni lo ven).
+ * Módulos que usa esta persona: los encendidos, salvo los que la caseta no ve sin su interruptor, el libro de
+ * novedades, que es de la caseta, la administración y los responsables del comité (los vecinos ni lo ven), y los
+ * indicadores, que la caseta no ve.
  */
 export function visibleModules(actor: Actor, toggles: EnabledToggles): Record<ModuleKey, boolean> {
-  const modules = { ...toggles.modules, logbook: toggles.modules.logbook && can(actor, "logbook:view") };
+  const modules = {
+    ...toggles.modules,
+    logbook: toggles.modules.logbook && can(actor, "logbook:view"),
+    indicators: toggles.modules.indicators && actor.role !== "concierge",
+  };
   if (actor.role !== "concierge") return modules;
   return Object.fromEntries(
     Object.entries(modules).map(([key, on]) => {

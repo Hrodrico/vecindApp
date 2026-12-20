@@ -6,6 +6,14 @@ import { createSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
+import { can } from "@/lib/roles";
+import {
+  canViewSnapshot,
+  INDICATOR_MONTHS,
+  type IndicatorMetric,
+  type IndicatorSnapshotMetric,
+  type IndicatorUnitMetric,
+} from "@/lib/indicators";
 import { parseNotification } from "@/lib/app-notifications";
 import type {
   AuditAction,
@@ -1767,6 +1775,42 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase.rpc("privacy_notice_summary", { p_version: version }).maybeSingle();
     if (error) fail("contar quiénes leyeron el aviso de privacidad", error);
     return { read: data?.read_count ?? 0, total: data?.total ?? 0 };
+  },
+
+  async getIndicators(actor) {
+    const supabase = await createSupabaseClient();
+    const detail = can(actor, "indicators:detail");
+    // * La base decide qué ve cada perfil; solo se evitan las consultas que de seguro vuelven vacías.
+    const [rows, snapshot, units, detailFrom] = await Promise.all([
+      supabase.rpc("indicators", { p_months: INDICATOR_MONTHS }),
+      canViewSnapshot(actor) ? supabase.rpc("indicator_snapshot") : Promise.resolve({ data: [], error: null }),
+      detail
+        ? supabase.rpc("indicator_units", { p_months: INDICATOR_MONTHS })
+        : Promise.resolve({ data: [], error: null }),
+      detail ? supabase.rpc("indicator_detail_from") : Promise.resolve({ data: [], error: null }),
+    ]);
+    for (const result of [rows, snapshot, units, detailFrom])
+      if (result.error) fail("leer los indicadores", result.error);
+    return {
+      rows: (rows.data ?? []).map((row) => ({
+        month: row.month,
+        metric: row.metric as IndicatorMetric,
+        dimension: row.dimension,
+        value: Number(row.value),
+      })),
+      snapshot: (snapshot.data ?? []).map((row) => ({
+        metric: row.metric as IndicatorSnapshotMetric,
+        dimension: row.dimension,
+        value: Number(row.value),
+      })),
+      units: (units.data ?? []).map((row) => ({
+        month: row.month,
+        unitId: row.unit_id,
+        metric: row.metric as IndicatorUnitMetric,
+        value: Number(row.value),
+      })),
+      detailFrom: Object.fromEntries((detailFrom.data ?? []).map((row) => [row.area, row.from_month])),
+    };
   },
 
   async getCloudUsage() {

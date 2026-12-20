@@ -198,6 +198,10 @@ export const modules: Record<ModuleKey, { description: string; help: string }> =
     description: "Lo que la conserjería anota en cada turno, en vez del libro de papel.",
     help: "Novedades y reclamos con la hora, por turno. Lo leen la administración y los responsables del comité habilitados; los vecinos no. Los reclamos llegan a la campana. Apagado, se conserva lo anotado.",
   },
+  indicators: {
+    description: "Cómo se usa la app y cómo funciona la comunidad, mes a mes.",
+    help: "Totales de los últimos 12 meses: los vecinos ven estacionamientos y solicitudes, el comité todo en totales y la administración también el detalle por vivienda. Conserjería no los ve. Apagado, se siguen calculando.",
+  },
 };
 
 /** Nombre de un módulo o sección para los mensajes, ej: "Escanear documento". */

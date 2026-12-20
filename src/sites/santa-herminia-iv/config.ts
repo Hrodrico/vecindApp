@@ -39,6 +39,10 @@ export const config: SiteConfig = {
     successForeground: "#FFFFFF",
     warning: "#E9B23A",
     warningForeground: "#13262B",
+    chart1: "#00869C",
+    chart2: "#E36A2E",
+    chart3: "#8657D6",
+    chart4: "#A98800",
   },
   themeDark: {
     primary: "#6FB6C2",
@@ -57,6 +61,10 @@ export const config: SiteConfig = {
     successForeground: "#062228",
     warning: "#F2C55C",
     warningForeground: "#1A1A1A",
+    chart1: "#22A7BB",
+    chart2: "#E06A33",
+    chart3: "#9C84EE",
+    chart4: "#B88A0A",
   },
   modules: {
     parking: true,
@@ -68,6 +76,7 @@ export const config: SiteConfig = {
     parcels: true,
     announcements: true,
     logbook: true,
+    indicators: true,
   },
   features: {
     // * Conserjería entrega una tarjeta a la visita que estaciona; sin ella, la norma "pass-card" no se muestra.
@@ -130,6 +139,7 @@ export const config: SiteConfig = {
     parcels: "Encomiendas",
     announcements: "Avisos",
     logbook: "Libro de novedades",
+    indicators: "Indicadores",
   },
   parking: {
     spots,

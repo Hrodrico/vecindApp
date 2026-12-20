@@ -32,6 +32,8 @@ truncate table
   public.parking_reservations,
   public.parking_work_permits,
   public.parking_usage_monthly,
+  public.indicator_months,
+  public.indicator_unit_sign_ins,
   public.wall_comments,
   public.wall_likes,
   public.wall_photos,
@@ -69,4 +71,5 @@ union all select 'encomiendas', count(*) from public.parcels
 union all select 'avisos', count(*) from public.announcements
 union all select 'libro de novedades', count(*) from public.logbook_entries
 union all select 'notificaciones', count(*) from public.notifications
+union all select 'indicadores', count(*) from public.indicator_months
 union all select 'auditoría', count(*) from public.audit_log;
