@@ -3,7 +3,7 @@ import { demoIndicators } from "@/lib/store/demo-indicators";
 import { canViewIndicator, canViewSnapshot, indicatorMonths, type IndicatorData } from "@/lib/indicators";
 import type { Actor } from "@/lib/roles";
 import type { ModuleKey } from "@/types/site";
-import { csvLabel, indicatorHighlights, indicatorSections, type IndicatorContext } from "./view";
+import { csvKeys, csvLabel, indicatorHighlights, indicatorSections, type IndicatorContext } from "./view";
 
 const now = new Date("2026-12-20T15:00:00Z");
 const timeZone = "America/Santiago";
@@ -98,6 +98,30 @@ describe("secciones por perfil", () => {
     expect(sectionIds(admin, { modules: { ...allModules, parking: false } })).not.toContain("estacionamientos");
   });
 
+  it("un área sin movimiento en los 12 meses no se muestra, ni en cero ni sin registros", () => {
+    const admin = { role: "admin" as const };
+    const data = dataFor(admin);
+    const quiet = (row: { metric: string }) =>
+      row.metric.startsWith("logbook.") || row.metric.startsWith("announcements.");
+    const withoutRows = { ...data, rows: data.rows.filter((row) => !quiet(row)) };
+    const inZero = { ...data, rows: data.rows.map((row) => (quiet(row) ? { ...row, value: 0 } : row)) };
+    const ids = (input: IndicatorData) => indicatorSections(input, context(admin)).map((section) => section.id);
+    expect(ids(data)).toContain("libro-avisos");
+    expect(ids(withoutRows)).not.toContain("libro-avisos");
+    expect(ids(inZero)).not.toContain("libro-avisos");
+    expect(ids(inZero)).toContain("estacionamientos");
+    expect(ids({ rows: [], snapshot: [], units: [], detailFrom: {} })).toEqual(["caseta"]);
+  });
+
+  it("la caseta sin identificar se muestra siempre a quien la ve, también en 0 %", () => {
+    const admin = { role: "admin" as const };
+    const data = dataFor(admin);
+    const rows = data.rows.filter((row) => row.metric !== "concierge.unidentified");
+    expect(sectionIds(admin)).toContain("caseta");
+    expect(indicatorSections({ ...data, rows }, context(admin)).map((section) => section.id)).toContain("caseta");
+    expect(sectionIds({ role: "committee" as const })).not.toContain("caseta");
+  });
+
   it("la nota del detalle por vivienda aparece cuando el plazo de conservación borró meses", () => {
     const admin = { role: "admin" as const };
     const visits = indicatorSections(dataFor(admin), context(admin)).find((section) => section.id === "visitas");
@@ -121,6 +145,39 @@ describe("lo que cambió", () => {
     const resident = { role: "resident" as const };
     const texts = indicatorHighlights(dataFor(resident), context(resident));
     expect(texts.every((text) => /reservas|solicitudes/.test(text))).toBe(true);
+  });
+});
+
+describe("filas del CSV", () => {
+  const admin = { role: "admin" as const };
+  const quiet = (row: { metric: string }) =>
+    row.metric.startsWith("logbook.") || row.metric.startsWith("announcements.");
+  const has = (keys: { metric: string; dimension: string }[], metric: string, dimension = "") =>
+    keys.some((key) => key.metric === metric && key.dimension === dimension);
+
+  it("un área sin movimiento no sale", () => {
+    const data = dataFor(admin);
+    const keys = csvKeys({ ...data, rows: data.rows.filter((row) => !quiet(row)) }, context(admin));
+    expect(keys.some((key) => quiet(key))).toBe(false);
+    expect(has(keys, "parking.reservations")).toBe(true);
+  });
+
+  it("en un área con movimiento salen todos sus indicadores y opciones, también en cero", () => {
+    const data = dataFor(admin);
+    const rows = data.rows.filter(
+      (row) =>
+        row.metric !== "logbook.complaints" && !(row.metric === "maintenance.reported" && row.dimension === "gates"),
+    );
+    const keys = csvKeys({ ...data, rows }, context(admin));
+    expect(has(keys, "logbook.complaints")).toBe(true);
+    expect(has(keys, "maintenance.reported", "gates")).toBe(true);
+    expect(has(keys, "parking.by_weekday", "7")).toBe(true);
+  });
+
+  it("un módulo apagado no sale aunque su área se muestre", () => {
+    const keys = csvKeys(dataFor(admin), context(admin, { modules: { ...allModules, parcels: false } }));
+    expect(keys.some((key) => key.metric.startsWith("parcels."))).toBe(false);
+    expect(has(keys, "visitors.entries", "visit")).toBe(true);
   });
 });
 

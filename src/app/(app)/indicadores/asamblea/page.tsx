@@ -78,6 +78,7 @@ async function AssemblySummary() {
         </section>
       )}
 
+      {sections.length === 0 && <p className="text-muted">Aún no hay movimiento en estos meses.</p>}
       {sections.map((section) => (
         <section key={section.id} aria-labelledby={`resumen-${section.id}`} className="break-inside-avoid space-y-3">
           <h2 id={`resumen-${section.id}`} className="text-lg font-bold">

@@ -1,4 +1,4 @@
-import { announcementKindLabels } from "@/lib/announcements";
+import { announcementKindLabels, announcementKinds } from "@/lib/announcements";
 import {
   canViewIndicator,
   canViewSnapshot,
@@ -11,6 +11,7 @@ import {
   resolvedWithinDue,
   topUnits,
   totalsByDimension,
+  type IndicatorCsvKey,
   type IndicatorData,
   type IndicatorDetailArea,
   type IndicatorMetric,
@@ -20,7 +21,7 @@ import { moduleHrefs } from "@/lib/navigation";
 import { petSpeciesLabels } from "@/lib/pets";
 import type { Actor } from "@/lib/roles";
 import { can } from "@/lib/roles";
-import { visitorKindLabels } from "@/lib/visitors";
+import { visitorKindLabels, visitorKinds } from "@/lib/visitors";
 import type { BreakdownItem } from "@/components/indicators/BreakdownBars";
 import { OTHER_KEY } from "@/components/indicators/DonutChart";
 import type { ChartPoint } from "@/components/indicators/MonthlyChart";
@@ -216,7 +217,23 @@ function ranking(
   };
 }
 
-/** Las secciones de la página, solo con lo que el perfil ve y los módulos encendidos. */
+/**
+ * * Un área con algún movimiento en los 12 meses: un gráfico, un reparto o una vivienda distintos de cero. Los números
+ * * destacados salen de esos mismos datos, así que no cuentan (ej: "Viviendas que nunca han ingresado" no es movimiento).
+ */
+function hasActivity(section: SectionView): boolean {
+  return (
+    section.charts.some((chart) => chart.points.some((point) => (point.value ?? 0) > 0)) ||
+    section.breakdowns.some((breakdown) => breakdown.items.some((item) => item.value > 0)) ||
+    section.rankings.some((item) => item.rows.length > 0)
+  );
+}
+
+/**
+ * * Las secciones de la página, solo con lo que el perfil ve, los módulos encendidos y algún movimiento: un área todo
+ * * en cero (ej: un módulo recién encendido) no se muestra, tampoco en el resumen para la asamblea, y aparece sola
+ * * cuando tenga datos. La caseta sin identificar se muestra siempre a quien la ve.
+ */
 export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): SectionView[] {
   const f = formatters(ctx.locale);
   const rows = data.rows;
@@ -604,7 +621,8 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
     });
   }
 
-  return sections;
+  // * La caseta siempre: un 0 % sin identificar es una buena noticia, no falta de datos.
+  return sections.filter((section) => section.id === "caseta" || hasActivity(section));
 }
 
 /** Nombre de cada indicador en "Lo que cambió" (en plural, para "subieron" o "bajaron"). */
@@ -637,6 +655,99 @@ export function indicatorHighlights(data: IndicatorData, ctx: IndicatorContext):
     }),
   );
   return highlights(data.rows, ctx.months, ctx.locale, names).map((item) => item.text);
+}
+
+/** El área de cada indicador, para el CSV: sale solo si su área se muestra. */
+const metricSections: Record<IndicatorMetric, SectionId> = {
+  "parking.reservations": "estacionamientos",
+  "parking.minutes": "estacionamientos",
+  "parking.by_weekday": "estacionamientos",
+  "parking.by_hour": "estacionamientos",
+  "parking.staff_cancelled": "estacionamientos",
+  "visitors.entries": "visitas",
+  "visitors.by_hour": "visitas",
+  "visitors.unidentified": "visitas",
+  "visitors.overstays": "visitas",
+  "parcels.received": "visitas",
+  "parcels.delivered": "visitas",
+  "parcels.delivery_hours": "visitas",
+  "logbook.novelties": "libro-avisos",
+  "logbook.complaints": "libro-avisos",
+  "logbook.complaints_answered": "libro-avisos",
+  "logbook.response_hours": "libro-avisos",
+  "announcements.published": "libro-avisos",
+  "announcements.target_units": "libro-avisos",
+  "announcements.read_units": "libro-avisos",
+  "concierge.actions": "caseta",
+  "concierge.unidentified": "caseta",
+  "maintenance.reported": "solicitudes",
+  "maintenance.reported_scope": "solicitudes",
+  "maintenance.resolved": "solicitudes",
+  "maintenance.resolved_hours": "solicitudes",
+  "maintenance.cost": "solicitudes",
+  "wall.posts": "comunidad",
+  "wall.likes": "comunidad",
+  "wall.comments": "comunidad",
+  "app.active_units": "comunidad",
+};
+
+/** El módulo de cada grupo de indicadores: dentro de un área, uno apagado no sale (ej: encomiendas en Visitas). */
+const metricModules: Partial<Record<string, ModuleKey>> = {
+  parking: "parking",
+  visitors: "visitors",
+  parcels: "parcels",
+  logbook: "logbook",
+  announcements: "announcements",
+  maintenance: "maintenance",
+  wall: "wall",
+};
+
+/**
+ * * Las opciones fijas de un indicador, que salen aunque estén en cero (ej: una categoría sin solicitudes). Las horas
+ * * no: 24 filas vacías por indicador no dicen nada; salen las que tienen registros.
+ */
+function fixedDimensions(metric: IndicatorMetric, ctx: IndicatorContext): string[] {
+  switch (metric) {
+    case "parking.by_weekday":
+      return ["1", "2", "3", "4", "5", "6", "7"];
+    case "visitors.entries":
+      return visitorKinds;
+    case "announcements.published":
+      return announcementKinds;
+    case "maintenance.reported":
+      return ctx.categories.map((category) => category.id);
+    case "maintenance.reported_scope":
+      return ["common", "unit"];
+    case "parking.by_hour":
+    case "visitors.by_hour":
+    case "maintenance.resolved_hours":
+      return [];
+    default:
+      return [""];
+  }
+}
+
+/**
+ * * Las filas del CSV: los indicadores de las áreas que se muestran, todos, también los que están en cero (un cero en
+ * * un área con movimiento es un dato: "0 reclamos en marzo"). Un área sin movimiento no sale, como en la página.
+ */
+export function csvKeys(data: IndicatorData, ctx: IndicatorContext): IndicatorCsvKey[] {
+  const visible = new Set(indicatorSections(data, ctx).map((section) => section.id));
+  return (Object.keys(metricSections) as IndicatorMetric[])
+    .filter((metric) => {
+      const moduleKey = metricModules[metric.split(".")[0]];
+      return (
+        visible.has(metricSections[metric]) &&
+        canViewIndicator(ctx.actor, metric) &&
+        (!moduleKey || ctx.modules[moduleKey])
+      );
+    })
+    .flatMap((metric) => {
+      const present = data.rows
+        .filter((row) => row.metric === metric && ctx.months.includes(row.month))
+        .map((row) => row.dimension);
+      return [...new Set([...fixedDimensions(metric, ctx), ...present])].map((dimension) => ({ metric, dimension }));
+    });
 }
 
 /** Nombre de cada fila del CSV. */

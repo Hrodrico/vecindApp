@@ -240,24 +240,23 @@ const csvCell = (value: string | number) => {
   return /[",;\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
+/** Una fila del CSV: el indicador y su opción (vacía si no tiene). */
+export type IndicatorCsvKey = { metric: IndicatorMetric; dimension: string };
+
 /**
- * * CSV de los meses dados: una fila por indicador y dimensión, una columna por mes. Con punto y coma, que es lo que
- * * Excel en español abre en columnas, y con BOM para que lea bien las tildes.
+ * * CSV de los meses dados: una fila por indicador y opción de `keys`, una columna por mes; lo que no tiene registros
+ * * en un mes va en cero. Con punto y coma, que es lo que Excel en español abre en columnas, y con BOM para que lea
+ * * bien las tildes.
  */
 export function indicatorsCsv(
   rows: IndicatorRow[],
+  keys: IndicatorCsvKey[],
   months: string[],
   locale: string,
   label: (metric: IndicatorMetric, dimension: string) => string,
 ): string {
-  const keys = [
-    ...new Set(rows.filter((row) => months.includes(row.month)).map((row) => `${row.metric}|${row.dimension}`)),
-  ];
   const lines = keys
-    .map((key) => {
-      const [metric, dimension] = key.split("|") as [IndicatorMetric, string];
-      return [label(metric, dimension), ...monthlyValues(rows, metric, months, dimension)];
-    })
+    .map(({ metric, dimension }) => [label(metric, dimension), ...monthlyValues(rows, metric, months, dimension)])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0]), locale));
   const header = ["Indicador", ...months.map((month) => monthLabel(month, locale, "long"))];
   return `\uFEFF${[header, ...lines].map((line) => line.map(csvCell).join(";")).join("\r\n")}\r\n`;
