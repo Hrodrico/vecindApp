@@ -12,6 +12,7 @@ import {
   INDICATOR_MONTHS,
   type IndicatorMetric,
   type IndicatorSnapshotMetric,
+  type IndicatorMineMetric,
   type IndicatorUnitMetric,
 } from "@/lib/indicators";
 import { parseNotification } from "@/lib/app-notifications";
@@ -1819,6 +1820,17 @@ export const supabaseStore: DataStore = {
         minutes: row.minutes,
       })),
     };
+  },
+
+  async getMyIndicators(viewer) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("indicator_mine", viewer.unitId ? { p_unit_id: viewer.unitId } : {});
+    if (error) fail("leer los indicadores de tu vivienda", error);
+    return (data ?? []).map((row) => ({
+      month: row.month,
+      metric: row.metric as IndicatorMineMetric,
+      value: Number(row.value),
+    }));
   },
 
   async getCloudUsage() {

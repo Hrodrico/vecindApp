@@ -14,7 +14,7 @@ import { StatTile } from "@/components/indicators/StatTile";
 import { UnitRanking } from "@/components/indicators/UnitRanking";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ChartIcon, DownloadIcon, PrinterIcon, ShieldCheckIcon } from "@/components/ui/icons";
+import { ChartIcon, DownloadIcon, HomeIcon, PrinterIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
 import { navIcons } from "@/components/layout/navIcons";
 import { panelIds, type PanelId } from "@/lib/collapsible-panels";
@@ -106,6 +106,7 @@ async function IndicatorsContent() {
 
 /** * El ícono y el panel de cada área: el ícono es el de su módulo en el menú; la caseta, el escudo. */
 const sectionPanels: Record<SectionView["id"], { panel: PanelId; Icon: typeof ChartIcon }> = {
+  "tu-vivienda": { panel: panelIds.indicatorsMine, Icon: HomeIcon },
   estacionamientos: { panel: panelIds.indicatorsParking, Icon: navIcons.parking },
   solicitudes: { panel: panelIds.indicatorsMaintenance, Icon: navIcons.maintenance },
   visitas: { panel: panelIds.indicatorsVisitors, Icon: navIcons.visitors },

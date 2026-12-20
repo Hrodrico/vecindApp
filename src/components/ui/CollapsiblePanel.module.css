@@ -16,6 +16,7 @@
 :global(html[data-closed-panels~="indicadores-visitas"]) .panel[data-panel="indicadores-visitas"] .body,
 :global(html[data-closed-panels~="indicadores-libro-avisos"]) .panel[data-panel="indicadores-libro-avisos"] .body,
 :global(html[data-closed-panels~="indicadores-comunidad"]) .panel[data-panel="indicadores-comunidad"] .body,
+:global(html[data-closed-panels~="indicadores-tu-vivienda"]) .panel[data-panel="indicadores-tu-vivienda"] .body,
 :global(html[data-closed-panels~="indicadores-caseta"]) .panel[data-panel="indicadores-caseta"] .body {
   display: none;
 }
@@ -34,6 +35,7 @@
 :global(html[data-closed-panels~="indicadores-visitas"]) .panel[data-panel="indicadores-visitas"] .chevron,
 :global(html[data-closed-panels~="indicadores-libro-avisos"]) .panel[data-panel="indicadores-libro-avisos"] .chevron,
 :global(html[data-closed-panels~="indicadores-comunidad"]) .panel[data-panel="indicadores-comunidad"] .chevron,
+:global(html[data-closed-panels~="indicadores-tu-vivienda"]) .panel[data-panel="indicadores-tu-vivienda"] .chevron,
 :global(html[data-closed-panels~="indicadores-caseta"]) .panel[data-panel="indicadores-caseta"] .chevron {
   rotate: none;
 }

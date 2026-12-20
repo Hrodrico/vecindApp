@@ -56,7 +56,14 @@ import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
 import { shortName } from "@/lib/wall";
 import { defaultRetention } from "@/lib/retention";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
-import { canViewIndicator, canViewSnapshot } from "@/lib/indicators";
+import {
+  canViewIndicator,
+  canViewSnapshot,
+  indicatorMonths,
+  monthOf,
+  type IndicatorMineMetric,
+  type IndicatorMineRow,
+} from "@/lib/indicators";
 import { can } from "@/lib/roles";
 import { demoIndicators } from "./demo-indicators";
 import type {
@@ -1809,6 +1816,38 @@ export const memoryStore: DataStore = {
       detailFrom: detail ? data.detailFrom : {},
       concierges: detail ? data.concierges : [],
     };
+  },
+
+  // * Como indicator_mine(): la vivienda activa y lo propio. En demo.ts no hay fecha de llegada a la vivienda.
+  async getMyIndicators(viewer, now) {
+    const timeZone = activeSite.config.timeZone;
+    const months = indicatorMonths(now, timeZone, 2);
+    const rows: IndicatorMineRow[] = [];
+    const add = (metric: IndicatorMineMetric, at: string, value = 1) => {
+      const month = monthOf(at, timeZone);
+      if (!months.includes(month)) return;
+      const row = rows.find((item) => item.month === month && item.metric === metric);
+      if (row) row.value += value;
+      else rows.push({ month, metric, value });
+    };
+    if (viewer.unitId) {
+      for (const entry of store.visitorEntries) if (entry.unitId === viewer.unitId) add("unit.visits", entry.enteredAt);
+      for (const reservation of store.reservations) {
+        if (reservation.unitId !== viewer.unitId || reservation.cancelledAt) continue;
+        add("unit.reservations", reservation.startsAt);
+        add(
+          "unit.parking_minutes",
+          reservation.startsAt,
+          Math.round((Date.parse(reservation.endsAt) - Date.parse(reservation.startsAt)) / 60_000),
+        );
+      }
+    }
+    const parcelViewer = { id: viewer.personId, holderUnitIds: viewer.holderUnitIds };
+    for (const parcel of store.parcels.parcels)
+      if (isParcelOwner(parcel, parcelViewer)) add("own.parcels", parcel.receivedAt);
+    for (const request of store.maintenance.requests)
+      if (request.reporterId === viewer.personId) add("own.requests", request.createdAt);
+    return rows.toSorted((a, b) => a.month.localeCompare(b.month) || a.metric.localeCompare(b.metric));
   },
 
   async getCloudUsage() {

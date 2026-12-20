@@ -1,4 +1,4 @@
-import type { IndicatorData } from "@/lib/indicators";
+import type { IndicatorData, IndicatorMineRow, IndicatorViewer } from "@/lib/indicators";
 import type { Actor } from "@/lib/roles";
 import type { AnnouncementViewer } from "@/lib/announcements";
 import type { LogbookCorrection } from "@/lib/logbook";
@@ -354,7 +354,12 @@ export type DataStore = {
    * * Indicadores de los últimos meses que el perfil puede ver (la base filtra con can_view_indicator(); el modo
    * * demo, con canViewIndicator()). El detalle por vivienda llega solo a la administración.
    */
-  getIndicators(actor: Actor & { blocked?: boolean }, now: Date): Promise<IndicatorData>;
+  getIndicators(actor: Actor & { blocked?: boolean }, now: Date): Promise<Omit<IndicatorData, "mine">>;
+  /**
+   * * "Tu vivienda": lo de quien mira en el mes en curso y en el anterior (indicator_mine() en la base, que toma a la
+   * * persona de la sesión). Nunca lo de otra persona.
+   */
+  getMyIndicators(viewer: IndicatorViewer, now: Date): Promise<IndicatorMineRow[]>;
   setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult>;
   /**
    * * Aviso de privacidad: lo que muestra la página pública, también sin sesión (el responsable y los plazos). El

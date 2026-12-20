@@ -31,12 +31,30 @@ test.describe("indicadores", () => {
     const sections = page.getByRole("heading", { level: 2 });
     await expect(sections.first()).toBeVisible();
     const names = await sections.allTextContents();
-    expect(names.filter((name) => !name.startsWith("Lo que cambió"))).toEqual([
+    // * "Tu vivienda" depende de lo que haya hecho esa casa este mes: otro test la prueba.
+    expect(names.filter((name) => !name.startsWith("Lo que cambió") && name !== "Tu vivienda")).toEqual([
       ...(config.modules.parking ? ["Estacionamientos de visitas"] : []),
       ...(config.modules.maintenance ? ["Solicitudes de mantención"] : []),
     ]);
     await expect(page.getByRole("link", { name: "Descargar CSV" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Resumen para la asamblea" })).toHaveCount(0);
+  });
+
+  test("cada vecina ve en Tu vivienda lo suyo del mes, primero", async ({ page }, testInfo) => {
+    test.skip(!config.modules.maintenance, "El condominio no tiene solicitudes.");
+    const title = `Indicador propio ${testInfo.project.name}`;
+    await actAs(page, { role: "resident", unitId: unit.id });
+    await page.goto("/solicitudes/mantencion/reportar");
+    await page.getByLabel("¿Qué pasa?").fill(title);
+    await page.getByLabel("Categoría").selectOption({ label: config.maintenance.categories[0].label });
+    await page.getByRole("button", { name: "Enviar reporte" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+
+    await page.goto("/indicadores");
+    await expect(page.getByRole("heading", { level: 2 }).filter({ hasNotText: "Lo que cambió" }).first()).toHaveText(
+      "Tu vivienda",
+    );
+    await expect(page.locator('[data-section="tu-vivienda"]').getByText("Tus solicitudes")).toBeVisible();
   });
 
   test("el comité abre el resumen para la asamblea, sin el detalle por vivienda", async ({ page }) => {

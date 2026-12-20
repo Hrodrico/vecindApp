@@ -507,6 +507,9 @@ export const getPrivacyReadSummary: DataStore["getPrivacyReadSummary"] = (versio
 /** Indicadores de los últimos 12 meses que el perfil puede ver. */
 export const getIndicators: DataStore["getIndicators"] = (actor, now) => store.getIndicators(actor, now);
 
+/** "Tu vivienda": lo de quien mira, en el mes en curso y en el anterior. */
+export const getMyIndicators: DataStore["getMyIndicators"] = (viewer, now) => store.getMyIndicators(viewer, now);
+
 /** Espacio usado en la nube (base y fotos), para el super administrador. */
 export function getCloudUsage(): Promise<CloudUsage | null> {
   return store.getCloudUsage();

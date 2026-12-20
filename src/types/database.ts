@@ -1822,6 +1822,11 @@ isOneToOne: false
 "indicator_intact_from":
 { Args: { "p_months": number,"p_time_zone": string }; Returns: string
                            },
+"indicator_mine":
+{ Args: { "p_unit_id"?: string }; Returns: {
+              "metric": string,"month": string,"value": number
+            }[]
+                           },
 "indicator_snapshot":
 { Args: Record<PropertyKey, never>; Returns: {
               "dimension": string,"metric": string,"value": number

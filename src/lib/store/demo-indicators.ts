@@ -31,7 +31,13 @@ function seeded(seed: number) {
   };
 }
 
-export function demoIndicators({ now, timeZone, unitIds, categories, concierges = [] }: DemoContext): IndicatorData {
+export function demoIndicators({
+  now,
+  timeZone,
+  unitIds,
+  categories,
+  concierges = [],
+}: DemoContext): Omit<IndicatorData, "mine"> {
   const months = indicatorMonths(now, timeZone);
   const rows: IndicatorRow[] = [];
   const units: IndicatorUnitRow[] = [];

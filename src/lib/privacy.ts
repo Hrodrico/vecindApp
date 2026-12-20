@@ -182,7 +182,7 @@ export const privacyPurposes: PrivacyPurpose[] = [
     data: ["Viviendas que ingresan a la app cada mes"],
     purpose:
       "Medir cuántas viviendas usan la app y cómo funciona el condominio mes a mes (reservas, solicitudes, visitas y encomiendas).",
-    who: "Nadie ve qué vivienda ingresó: solo el total del condominio. La administración ve además qué viviendas usan más los estacionamientos, las visitas y las encomiendas, calculado desde esos mismos datos y con sus plazos.",
+    who: "Nadie ve qué vivienda ingresó: solo el total del condominio. La administración ve además qué viviendas usan más los estacionamientos, las visitas y las encomiendas, calculado desde esos mismos datos y con sus plazos. En “Tu vivienda”, cada persona ve solo lo suyo del mes: las visitas y reservas de su vivienda desde que vive ahí, y sus encomiendas y solicitudes; nadie más lo ve.",
     durations: [
       { text: "Viviendas que ingresan: el mes en curso y el anterior; después queda solo el total del condominio." },
       { text: "Los totales del condominio por mes, que no identifican a nadie, se conservan." },

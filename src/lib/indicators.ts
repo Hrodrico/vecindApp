@@ -65,7 +65,20 @@ export type IndicatorData = {
   detailFrom: Partial<Record<IndicatorDetailArea, string>>;
   /** Horas y turnos de cada conserje en el último mes cerrado y en el en curso (solo la administración). */
   concierges: IndicatorConciergeRow[];
+  /** "Tu vivienda": lo de quien mira, en el mes en curso y en el anterior. */
+  mine: IndicatorMineRow[];
 };
+
+/**
+ * * "Tu vivienda": lo de quien mira, por mes. `unit.*` es de la vivienda activa (igual para toda la casa, desde que la
+ * * persona vive ahí); `own.*`, solo de la persona (sus encomiendas como destinataria y las solicitudes que reportó).
+ */
+export type IndicatorMineMetric =
+  "unit.visits" | "unit.reservations" | "unit.parking_minutes" | "own.parcels" | "own.requests";
+export type IndicatorMineRow = { month: string; metric: IndicatorMineMetric; value: number };
+
+/** De quién son los datos de "Tu vivienda" (el modo demo los filtra con esto; la base, con la sesión). */
+export type IndicatorViewer = { personId: string; unitId: string | null; holderUnitIds: string[] };
 
 /** Un conserje en un mes: sus turnos y los minutos que estuvo identificado. */
 export type IndicatorConciergeRow = {
@@ -127,6 +140,11 @@ export function indicatorMonths(now: Date, timeZone: string, count = INDICATOR_M
 }
 
 /** Nombre corto del mes ("dic") y largo ("diciembre 2026"). */
+/** El mes de un instante en la zona del condominio, como local_month() en la base: "AAAA-MM-01". */
+export function monthOf(iso: string, timeZone: string): string {
+  return `${localDate(new Date(iso), timeZone).slice(0, 7)}-01`;
+}
+
 export function monthLabel(month: string, locale: string, style: "short" | "long" = "short"): string {
   const date = new Date(`${month}T12:00:00Z`);
   if (style === "short") {

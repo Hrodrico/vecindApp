@@ -45,6 +45,7 @@ function dataFor(actor: Actor & { blocked?: boolean }): IndicatorData {
     units: detail ? full.units : [],
     detailFrom: detail ? full.detailFrom : {},
     concierges: detail ? full.concierges : [],
+    mine: [],
   };
 }
 
@@ -120,7 +121,7 @@ describe("secciones por perfil", () => {
     expect(ids(withoutRows)).not.toContain("libro-avisos");
     expect(ids(inZero)).not.toContain("libro-avisos");
     expect(ids(inZero)).toContain("estacionamientos");
-    expect(ids({ rows: [], snapshot: [], units: [], detailFrom: {}, concierges: [] })).toEqual(["caseta"]);
+    expect(ids({ rows: [], snapshot: [], units: [], detailFrom: {}, concierges: [], mine: [] })).toEqual(["caseta"]);
   });
 
   it("la caseta se muestra siempre a quien la ve, también en 0 %", () => {
@@ -176,6 +177,37 @@ describe("lo que cambió", () => {
     const resident = { role: "resident" as const };
     const texts = indicatorHighlights(dataFor(resident), context(resident));
     expect(texts.every((text) => /reservas|solicitudes/.test(text))).toBe(true);
+  });
+});
+
+describe("tu vivienda", () => {
+  const resident = { role: "resident" as const };
+  const [previous, current] = indicatorMonths(now, timeZone).slice(-2);
+  const mine = [
+    { month: current, metric: "unit.visits" as const, value: 12 },
+    { month: previous, metric: "unit.visits" as const, value: 9 },
+    { month: current, metric: "unit.parking_minutes" as const, value: 150 },
+    { month: current, metric: "own.parcels" as const, value: 30 },
+  ];
+  const section = (input = mine, overrides?: Partial<IndicatorContext>) =>
+    indicatorSections({ ...dataFor(resident), mine: input }, context(resident, overrides)).find(
+      (item) => item.id === "tu-vivienda",
+    );
+
+  it("va primero, con este mes y el anterior debajo", () => {
+    const ids = indicatorSections({ ...dataFor(resident), mine }, context(resident)).map((item) => item.id);
+    expect(ids[0]).toBe("tu-vivienda");
+    const visits = section()?.stats.find((stat) => stat.label === "Visitas de tu vivienda");
+    expect(visits).toEqual({ label: "Visitas de tu vivienda", value: "12", detail: "Noviembre: 9" });
+    expect(section()?.stats.find((stat) => stat.label === "Horas reservadas")?.value).toBe("2,5 h");
+    expect(section()?.stats.find((stat) => stat.label === "Tus encomiendas")?.value).toBe("30");
+  });
+
+  it("no se muestra sin nada en los dos meses, y un módulo apagado no sale", () => {
+    expect(section([])).toBeUndefined();
+    const labels = section(mine, { modules: { ...allModules, parcels: false } })?.stats.map((stat) => stat.label);
+    expect(labels).not.toContain("Tus encomiendas");
+    expect(labels).toContain("Visitas de tu vivienda");
   });
 });
 
