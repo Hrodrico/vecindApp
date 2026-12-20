@@ -6,6 +6,9 @@ import {
   indicatorMonths,
   indicatorsCsv,
   monthLabel,
+  monthOf,
+  favoriteKey,
+  isFavoriteKey,
   monthlyValues,
   occupancy,
   percentChange,
@@ -185,11 +188,43 @@ describe("CSV", () => {
   it("una fila por indicador, una columna por mes, con punto y coma y BOM", () => {
     const csv = indicatorsCsv(
       [row("2026-11-01", "parking.reservations", 4), row("2026-12-01", "parking.reservations", 2)],
+      [{ metric: "parking.reservations", dimension: "" }],
       ["2026-11-01", "2026-12-01"],
       "es-CL",
       () => "Reservas; estacionamientos",
     );
     expect(csv).toBe('\uFEFFIndicador;noviembre 2026;diciembre 2026\r\n"Reservas; estacionamientos";4;2\r\n');
+  });
+
+  it("un indicador sin registros va en cero", () => {
+    const csv = indicatorsCsv(
+      [row("2026-11-01", "parking.reservations", 4)],
+      [
+        { metric: "parking.reservations", dimension: "" },
+        { metric: "parking.staff_cancelled", dimension: "" },
+      ],
+      ["2026-11-01", "2026-12-01"],
+      "es-CL",
+      (metric) => metric,
+    );
+    expect(csv).toContain("parking.reservations;4;0");
+    expect(csv).toContain("parking.staff_cancelled;0;0");
+  });
+});
+
+describe("clave de un favorito", () => {
+  it("es área:indicador, con la misma regla que la base", () => {
+    expect(favoriteKey("tu-vivienda", "own.parcels")).toBe("tu-vivienda:own.parcels");
+    expect(isFavoriteKey("solicitudes:reportadas")).toBe(true);
+    expect(isFavoriteKey("No Vale")).toBe(false);
+    expect(isFavoriteKey(null)).toBe(false);
+  });
+});
+
+describe("mes de un instante", () => {
+  it("usa la zona del condominio: la medianoche del 1 en Chile sigue siendo el mes anterior en UTC", () => {
+    expect(monthOf("2026-12-01T02:00:00Z", tz)).toBe("2026-11-01");
+    expect(monthOf("2026-12-01T12:00:00Z", tz)).toBe("2026-12-01");
   });
 });
 

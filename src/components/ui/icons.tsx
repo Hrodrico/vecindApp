@@ -94,6 +94,13 @@ export const HeartIcon = (props: IconProps) => (
   </svg>
 );
 
+/** Favorito: con `fill="currentColor"`, marcado. */
+export const StarIcon = (props: IconProps) => (
+  <svg {...base} {...props}>
+    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" />
+  </svg>
+);
+
 export const CommentIcon = (props: IconProps) => (
   <svg {...base} {...props}>
     <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useChartSelection } from "./useChartSelection";
 
 export type ChartPoint = {
@@ -26,12 +27,16 @@ type Props = {
   currentLabel: string;
   /** Lo que dice el gráfico en una frase, para el lector de pantalla y bajo el título. */
   summary: string;
+  /** Arriba a la derecha (ej: la estrella de favoritos). */
+  action?: ReactNode;
 };
 
 const WIDTH = 360;
 const HEIGHT = 140;
 const LABELS = 18;
 const GAP = 6;
+/** Separación en px entre el globo y la barra. */
+const TIP_GAP = 6;
 
 /**
  * * Barras de los últimos meses, en SVG propio con los colores del tema (sin librería). El mes en curso va en el
@@ -39,7 +44,7 @@ const GAP = 6;
  * * anterior: con el mouse al pasar, en el celular al tocarla y con el teclado con las flechas. "Ver como tabla"
  * * muestra los mismos números, para el lector de pantalla y para copiarlos.
  */
-export function MonthlyChart({ id, title, description, points, currentLabel, summary }: Props) {
+export function MonthlyChart({ id, title, description, points, currentLabel, summary, action }: Props) {
   const { active, rootRef, mark, focusProps } = useChartSelection(points.length, points.length - 1);
   const max = Math.max(1, ...points.map((point) => point.value ?? 0));
   const slot = WIDTH / Math.max(1, points.length);
@@ -47,17 +52,31 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
   const area = HEIGHT - LABELS;
   const barHeight = (value: number | null) => (value ? Math.max(2, (value / max) * (area - 4)) : 0);
   const selected = active === null ? null : points[active];
+  const tipRef = useRef<HTMLDivElement>(null);
+  // * En una barra alta el globo no cabe encima (taparía la frase de resumen): va al lado, hacia el centro.
+  const [beside, setBeside] = useState(false);
+  const selectedTop = selected ? (area - barHeight(selected.value)) / HEIGHT : 0;
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const tip = tipRef.current;
+    if (!root || !tip) return;
+    setBeside(selectedTop * root.clientHeight - TIP_GAP < tip.offsetHeight);
+  }, [active, selectedTop, rootRef]);
+  const leftHalf = active !== null && active < points.length / 2;
   return (
     <figure
       aria-labelledby={`${id}-titulo`}
       className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4"
     >
-      <figcaption>
-        <h3 id={`${id}-titulo`} className="font-semibold">
-          {title}
-        </h3>
-        {description && <p className="text-sm text-muted">{description}</p>}
-        <p className="mt-1 text-sm">{summary}</p>
+      <figcaption className="flex items-start justify-between gap-2">
+        <div>
+          <h3 id={`${id}-titulo`} className="font-semibold">
+            {title}
+          </h3>
+          {description && <p className="text-sm text-muted">{description}</p>}
+          <p className="mt-1 text-sm">{summary}</p>
+        </div>
+        {action}
       </figcaption>
       <div ref={rootRef} className="relative">
         <svg
@@ -115,14 +134,27 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
         </div>
         {selected && active !== null && (
           <div
+            ref={tipRef}
             aria-hidden
+            data-placement={beside ? "beside" : "above"}
             className={`pointer-events-none absolute z-10 w-max max-w-48 rounded-lg bg-foreground px-2.5 py-1.5 text-xs text-background shadow-lg ${
-              active < 2 ? "" : active > points.length - 3 ? "-translate-x-full" : "-translate-x-1/2"
-            } -translate-y-full`}
-            style={{
-              left: `${((active < 2 ? active * slot : active > points.length - 3 ? (active + 1) * slot : active * slot + slot / 2) / WIDTH) * 100}%`,
-              top: `calc(${((area - barHeight(selected.value)) / HEIGHT) * 100}% - 6px)`,
-            }}
+              beside
+                ? leftHalf
+                  ? ""
+                  : "-translate-x-full"
+                : `-translate-y-full ${active < 2 ? "" : active > points.length - 3 ? "-translate-x-full" : "-translate-x-1/2"}`
+            }`}
+            style={
+              beside
+                ? {
+                    left: `calc(${(((leftHalf ? active + 1 : active) * slot) / WIDTH) * 100}% ${leftHalf ? "+" : "-"} ${TIP_GAP}px)`,
+                    top: `${selectedTop * 100}%`,
+                  }
+                : {
+                    left: `${((active < 2 ? active * slot : active > points.length - 3 ? (active + 1) * slot : active * slot + slot / 2) / WIDTH) * 100}%`,
+                    top: `calc(${selectedTop * 100}% - ${TIP_GAP}px)`,
+                  }
+            }
           >
             <p className="font-semibold first-letter:uppercase">{selected.longLabel}</p>
             <p className="tabular-nums">{selected.display}</p>

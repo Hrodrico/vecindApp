@@ -15,6 +15,7 @@ export const panelIds = {
   parcelEntry: "registrar-encomienda",
   parkingNotices: "antes-de-reservar",
   logbookEntry: "anotar-en-el-libro",
+  indicatorsMine: "indicadores-tu-vivienda",
   indicatorsParking: "indicadores-estacionamientos",
   indicatorsMaintenance: "indicadores-solicitudes",
   indicatorsVisitors: "indicadores-visitas",

@@ -71,6 +71,7 @@ truncate table
   public.privacy_notice_reads,
   public.vehicles,
   public.notification_settings,
+  public.indicator_favorites,
   public.push_subscriptions,
   public.unit_members,
   public.people,

@@ -549,6 +549,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"indicator_favorites": {
+                  Row: {
+                    "community_id": string,"created_at": string,"key": string,"person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"key": string,"person_id": string
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"key"?: string,"person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "indicator_favorites_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "indicator_favorites_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"indicator_months": {
                   Row: {
                     "community_id": string,"dimension": string,"metric": string,"month": string,"updated_at": string,"value": number
@@ -1809,6 +1835,11 @@ isOneToOne: false
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
+"indicator_concierges":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "concierge_id": string,"first_name": string,"last_name": string,"minutes": number,"month": string,"shifts": number
+            }[]
+                           },
 "indicator_detail_from":
 { Args: Record<PropertyKey, never>; Returns: {
               "area": string,"from_month": string
@@ -1816,6 +1847,11 @@ isOneToOne: false
                            },
 "indicator_intact_from":
 { Args: { "p_months": number,"p_time_zone": string }; Returns: string
+                           },
+"indicator_mine":
+{ Args: { "p_unit_id"?: string }; Returns: {
+              "metric": string,"month": string,"value": number
+            }[]
                            },
 "indicator_snapshot":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2233,6 +2269,9 @@ isOneToOne: false
                            },
 "set_concierge_settings":
 { Args: { "p_pin_length": number,"p_shift_times": (string)[] }; Returns: undefined
+                           },
+"set_indicator_favorite":
+{ Args: { "p_favorite": boolean,"p_key": string }; Returns: undefined
                            },
 "set_own_pet_notifications":
 { Args: { "p_enabled": boolean }; Returns: undefined

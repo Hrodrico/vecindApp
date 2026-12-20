@@ -1,4 +1,4 @@
-import { announcementKindLabels } from "@/lib/announcements";
+import { announcementKindLabels, announcementKinds } from "@/lib/announcements";
 import {
   canViewIndicator,
   canViewSnapshot,
@@ -11,8 +11,11 @@ import {
   resolvedWithinDue,
   topUnits,
   totalsByDimension,
+  favoriteKey,
+  type IndicatorCsvKey,
   type IndicatorData,
   type IndicatorDetailArea,
+  type IndicatorMineMetric,
   type IndicatorMetric,
   type IndicatorUnitMetric,
 } from "@/lib/indicators";
@@ -20,7 +23,8 @@ import { moduleHrefs } from "@/lib/navigation";
 import { petSpeciesLabels } from "@/lib/pets";
 import type { Actor } from "@/lib/roles";
 import { can } from "@/lib/roles";
-import { visitorKindLabels } from "@/lib/visitors";
+import { visitorKindLabels, visitorKinds } from "@/lib/visitors";
+import { shortName } from "@/lib/wall";
 import type { BreakdownItem } from "@/components/indicators/BreakdownBars";
 import { OTHER_KEY } from "@/components/indicators/DonutChart";
 import type { ChartPoint } from "@/components/indicators/MonthlyChart";
@@ -45,7 +49,8 @@ export type IndicatorContext = {
 };
 
 export type ChartView = { id: string; title: string; description?: string; points: ChartPoint[]; summary: string };
-export type StatView = { label: string; value: string; detail?: string };
+/** `id`: estable dentro del área, para los favoritos (el texto puede cambiar). */
+export type StatView = { id: string; label: string; value: string; detail?: string };
 export type BreakdownView = {
   id: string;
   title: string;
@@ -62,7 +67,8 @@ export type RankingView = {
   note?: string;
 };
 /** Las áreas de la página, en orden. */
-export type SectionId = "estacionamientos" | "solicitudes" | "visitas" | "libro-avisos" | "comunidad" | "caseta";
+export type SectionId =
+  "tu-vivienda" | "estacionamientos" | "solicitudes" | "visitas" | "libro-avisos" | "comunidad" | "caseta";
 
 export type SectionView = {
   id: SectionId;
@@ -216,7 +222,89 @@ function ranking(
   };
 }
 
-/** Las secciones de la página, solo con lo que el perfil ve y los módulos encendidos. */
+/** Lo de "Tu vivienda", en orden, con el módulo que lo muestra. */
+const mineStats: { metric: IndicatorMineMetric; module: ModuleKey; label: string }[] = [
+  { metric: "unit.visits", module: "visitors", label: "Visitas de tu vivienda" },
+  { metric: "unit.reservations", module: "parking", label: "Reservas de estacionamientos" },
+  { metric: "unit.parking_minutes", module: "parking", label: "Horas reservadas" },
+  { metric: "own.parcels", module: "parcels", label: "Tus encomiendas" },
+  { metric: "own.requests", module: "maintenance", label: "Tus solicitudes" },
+];
+
+/**
+ * * "Tu vivienda": lo de quien mira este mes, con el anterior debajo. Las visitas y las reservas son de toda la
+ * * vivienda; las encomiendas y las solicitudes, solo suyas. Sin nada en los dos meses, no se muestra.
+ */
+function mySection(data: IndicatorData, ctx: IndicatorContext): SectionView | null {
+  const f = formatters(ctx.locale);
+  const [previousMonth, currentMonth] = ctx.months.slice(-2);
+  const previousName = monthLabel(previousMonth, ctx.locale, "long").split(" ")[0];
+  const value = (metric: IndicatorMineMetric, month: string) =>
+    data.mine
+      .filter((row) => row.metric === metric && row.month === month)
+      .reduce((total, row) => total + row.value, 0);
+  const shown = mineStats.filter((stat) => ctx.modules[stat.module]);
+  if (!shown.some((stat) => value(stat.metric, currentMonth) > 0 || value(stat.metric, previousMonth) > 0)) return null;
+  const format = (metric: IndicatorMineMetric, amount: number) =>
+    metric === "unit.parking_minutes" ? f.hours(amount / 60) : f.count(amount);
+  return {
+    id: "tu-vivienda",
+    title: "Tu vivienda",
+    description:
+      "Este mes. Solo tú ves esto: visitas y reservas son de toda la vivienda; encomiendas y solicitudes, tuyas.",
+    stats: shown.map((stat) => ({
+      id: stat.metric,
+      label: stat.label,
+      value: format(stat.metric, value(stat.metric, currentMonth)),
+      detail: `${previousName.charAt(0).toUpperCase()}${previousName.slice(1)}: ${format(stat.metric, value(stat.metric, previousMonth))}`,
+    })),
+    charts: [],
+    breakdowns: [],
+    rankings: [],
+  };
+}
+
+/**
+ * * Horas de turno de cada conserje en un mes, de más a menos, con sus turnos al lado: solo el tiempo en que se
+ * * identificó (lo trabajado sin identificarse no es de nadie). Solo la administración.
+ */
+function conciergeHours(data: IndicatorData, ctx: IndicatorContext, month: string, id: string): BreakdownView {
+  const f = formatters(ctx.locale);
+  const current = month === ctx.months[ctx.months.length - 1];
+  const name = monthLabel(month, ctx.locale, "long").split(" ")[0];
+  return {
+    id,
+    title: current ? "Horas por conserje este mes" : `Horas por conserje en ${name}`,
+    description: current ? "Lo que va del mes, con sus turnos." : "Con sus turnos, solo el tiempo identificado.",
+    items: data.concierges
+      .filter((row) => row.month === month)
+      .sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name, ctx.locale))
+      .map((row) => ({
+        key: row.conciergeId,
+        label: shortName(row.name),
+        value: row.minutes,
+        display: `${f.hours(row.minutes / 60)} · ${f.count(row.shifts)} ${row.shifts === 1 ? "turno" : "turnos"}`,
+      })),
+  };
+}
+
+/**
+ * * Un área con algún movimiento en los 12 meses: un gráfico, un reparto o una vivienda distintos de cero. Los números
+ * * destacados salen de esos mismos datos, así que no cuentan (ej: "Viviendas que nunca han ingresado" no es movimiento).
+ */
+function hasActivity(section: SectionView): boolean {
+  return (
+    section.charts.some((chart) => chart.points.some((point) => (point.value ?? 0) > 0)) ||
+    section.breakdowns.some((breakdown) => breakdown.items.some((item) => item.value > 0)) ||
+    section.rankings.some((item) => item.rows.length > 0)
+  );
+}
+
+/**
+ * * Las secciones de la página, solo con lo que el perfil ve, los módulos encendidos y algún movimiento: un área todo
+ * * en cero (ej: un módulo recién encendido) no se muestra, tampoco en el resumen para la asamblea, y aparece sola
+ * * cuando tenga datos. La caseta se muestra siempre a quien la ve.
+ */
 export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): SectionView[] {
   const f = formatters(ctx.locale);
   const rows = data.rows;
@@ -227,6 +315,9 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
   const closed = months.slice(0, -1);
   const last = months.length - 2;
   const sections: SectionView[] = [];
+
+  const mine = mySection(data, ctx);
+  if (mine) sections.push(mine);
 
   if (ctx.modules.parking && sees("parking.reservations")) {
     const reservations = values("parking.reservations");
@@ -242,16 +333,24 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       description: "Reservas de las viviendas, visitas y servicios, sin las canceladas.",
       stats: [
         {
+          id: "reservas-mes",
           label: "Reservas del mes pasado",
           value: f.count(reservations[last]),
           detail: comparedText(reservations[last], reservations[last - 1], months, ctx.locale),
         },
         {
+          id: "horas-mes",
           label: "Horas reservadas del mes pasado",
           value: f.count(Math.round(minutes[last] / 60)),
         },
         ...(sees("parking.staff_cancelled")
-          ? [{ label: "Canceladas por la caseta (12 meses)", value: f.count(sum(values("parking.staff_cancelled"))) }]
+          ? [
+              {
+                id: "canceladas-caseta",
+                label: "Canceladas por la caseta (12 meses)",
+                value: f.count(sum(values("parking.staff_cancelled"))),
+              },
+            ]
           : []),
       ],
       charts: [
@@ -320,11 +419,13 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       description: "Lo que vecinos y personal reportan, y cuánto tarda en resolverse.",
       stats: [
         {
+          id: "dentro-del-plazo",
           label: "Resueltas dentro del plazo (mes pasado)",
           value: lastDue.percent === null ? "Sin resueltas" : f.percent(lastDue.percent),
           detail: lastDue.total ? `${lastDue.onTime} de ${lastDue.total}` : undefined,
         },
         {
+          id: "dias-resolver",
           label: "Días hasta resolver (mes pasado)",
           value: lastDue.averageDays === null ? "Sin resueltas" : f.days(lastDue.averageDays),
           detail: "En promedio",
@@ -373,6 +474,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.visitors
           ? [
               {
+                id: "visitas-mes-pasado",
                 label: "Visitas del mes pasado",
                 value: f.count(entries[last]),
                 detail: comparedText(entries[last], entries[last - 1], months, ctx.locale),
@@ -382,6 +484,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.parcels
           ? [
               {
+                id: "dias-retirar",
                 label: "Días hasta retirar una encomienda (mes pasado)",
                 value: lastPickup === null ? "Sin entregas" : f.days(lastPickup),
                 detail: "En promedio",
@@ -391,6 +494,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.visitors && sees("visitors.overstays")
           ? [
               {
+                id: "visitas-pasadas-plazo",
                 label: "Visitas que se pasaron del plazo (12 meses)",
                 value: f.count(sum(values("visitors.overstays"))),
               },
@@ -479,6 +583,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.logbook && complaints
           ? [
               {
+                id: "horas-responder",
                 label: "Horas hasta responder un reclamo (mes pasado)",
                 value: answered[last] ? f.hours(responseHours[last] / answered[last]) : "Sin respuestas",
                 detail: "En promedio",
@@ -488,6 +593,7 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
         ...(ctx.modules.announcements
           ? [
               {
+                id: "lectura-avisos",
                 label: "Viviendas que leen los avisos (mes pasado)",
                 value: readPercent[last] === null ? "Sin avisos" : f.percent(readPercent[last] as number),
               },
@@ -549,11 +655,13 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
       description: "Cuántas viviendas usan la app y cómo participa la comunidad.",
       stats: [
         {
+          id: "viviendas-activas-mes",
           label: "Viviendas que ingresaron el mes pasado",
           value: f.count(active[last]),
           detail: units ? `De ${f.count(units)} viviendas` : undefined,
         },
         {
+          id: "nunca-ingresaron",
           label: "Viviendas que nunca han ingresado",
           value: f.count(snapshot("app.never_units")),
           detail: "Hoy",
@@ -593,18 +701,84 @@ export function indicatorSections(data: IndicatorData, ctx: IndicatorContext): S
     const percent = months.map((_, index) => ratio(unidentified[index], actions[index]));
     sections.push({
       id: "caseta",
-      title: "Caseta sin identificar",
-      description: "Acciones de la cuenta de conserjería sin un conserje de turno identificado.",
+      title: "Caseta",
+      description: "Turnos de los conserjes y acciones sin identificar.",
       stats: [],
       charts: [
         chart("sin-identificar", "Sin identificar", percent, f.percent, ctx, "Del total de acciones del mes.", true),
       ],
-      breakdowns: [],
+      breakdowns: detail
+        ? [
+            conciergeHours(data, ctx, months[months.length - 2], "horas-conserje-anterior"),
+            conciergeHours(data, ctx, months[months.length - 1], "horas-conserje-actual"),
+          ]
+        : [],
       rankings: [],
     });
   }
 
-  return sections;
+  // * La caseta siempre: un 0 % sin identificar es una buena noticia, no falta de datos.
+  return sections.filter((section) => section.id === "caseta" || section.id === "tu-vivienda" || hasActivity(section));
+}
+
+/** Una tarjeta de favorito en el inicio: el área, el indicador y su número de ahora, con enlace a su gráfico. */
+export type FavoriteView = {
+  key: string;
+  /** Id del elemento en /indicadores, para llegar a él desde el inicio. */
+  anchor: string;
+  href: string;
+  area: string;
+  title: string;
+  value: string;
+  detail?: string;
+  /** Las barras de los 12 meses, si es un gráfico por mes. */
+  bars?: (number | null)[];
+};
+
+/** Id del elemento de un indicador en la página (el enlace del inicio lleva ahí). */
+export function itemAnchor(sectionId: SectionId, itemId: string): string {
+  return `${sectionId}--${itemId}`.replaceAll(".", "-");
+}
+
+/**
+ * * Todo lo que la persona puede marcar como favorito, con lo que muestra su tarjeta: los gráficos por mes (el mes
+ * * en curso y el anterior), los repartos (el total o el mayor) y los números destacados. Solo lo que ve ahora.
+ */
+export function favoriteCatalog(sections: SectionView[]): Map<string, FavoriteView> {
+  const catalog = new Map<string, FavoriteView>();
+  const add = (section: SectionView, id: string, view: Omit<FavoriteView, "key" | "anchor" | "href" | "area">) => {
+    const anchor = itemAnchor(section.id, id);
+    const key = favoriteKey(section.id, id);
+    catalog.set(key, { key, anchor, href: `${INDICATORS_HREF}#${anchor}`, area: section.title, ...view });
+  };
+  for (const section of sections) {
+    for (const stat of section.stats)
+      add(section, stat.id, { title: stat.label, value: stat.value, detail: stat.detail });
+    for (const item of section.charts) {
+      const [previous, current] = item.points.slice(-2);
+      add(section, item.id, {
+        title: item.title,
+        value: current?.display ?? "Sin datos",
+        detail: previous ? `${previous.longLabel.split(" ")[0]}: ${previous.display}` : undefined,
+        bars: item.points.map((point) => point.value),
+      });
+    }
+    for (const item of section.breakdowns) {
+      const [top] = item.items;
+      add(section, item.id, {
+        title: item.title,
+        value: item.donut ? item.donut.totalDisplay : (top?.label ?? "Sin datos"),
+        detail: top ? (item.donut ? `${item.donut.totalLabel} · más: ${top.label}` : top.display) : undefined,
+      });
+    }
+  }
+  return catalog;
+}
+
+/** Los favoritos de la persona que aún ve, en el orden en que los marcó. */
+export function favoriteViews(sections: SectionView[], keys: string[]): FavoriteView[] {
+  const catalog = favoriteCatalog(sections);
+  return keys.flatMap((key) => catalog.get(key) ?? []);
 }
 
 /** Nombre de cada indicador en "Lo que cambió" (en plural, para "subieron" o "bajaron"). */
@@ -637,6 +811,99 @@ export function indicatorHighlights(data: IndicatorData, ctx: IndicatorContext):
     }),
   );
   return highlights(data.rows, ctx.months, ctx.locale, names).map((item) => item.text);
+}
+
+/** El área de cada indicador, para el CSV: sale solo si su área se muestra. */
+const metricSections: Record<IndicatorMetric, SectionId> = {
+  "parking.reservations": "estacionamientos",
+  "parking.minutes": "estacionamientos",
+  "parking.by_weekday": "estacionamientos",
+  "parking.by_hour": "estacionamientos",
+  "parking.staff_cancelled": "estacionamientos",
+  "visitors.entries": "visitas",
+  "visitors.by_hour": "visitas",
+  "visitors.unidentified": "visitas",
+  "visitors.overstays": "visitas",
+  "parcels.received": "visitas",
+  "parcels.delivered": "visitas",
+  "parcels.delivery_hours": "visitas",
+  "logbook.novelties": "libro-avisos",
+  "logbook.complaints": "libro-avisos",
+  "logbook.complaints_answered": "libro-avisos",
+  "logbook.response_hours": "libro-avisos",
+  "announcements.published": "libro-avisos",
+  "announcements.target_units": "libro-avisos",
+  "announcements.read_units": "libro-avisos",
+  "concierge.actions": "caseta",
+  "concierge.unidentified": "caseta",
+  "maintenance.reported": "solicitudes",
+  "maintenance.reported_scope": "solicitudes",
+  "maintenance.resolved": "solicitudes",
+  "maintenance.resolved_hours": "solicitudes",
+  "maintenance.cost": "solicitudes",
+  "wall.posts": "comunidad",
+  "wall.likes": "comunidad",
+  "wall.comments": "comunidad",
+  "app.active_units": "comunidad",
+};
+
+/** El módulo de cada grupo de indicadores: dentro de un área, uno apagado no sale (ej: encomiendas en Visitas). */
+const metricModules: Partial<Record<string, ModuleKey>> = {
+  parking: "parking",
+  visitors: "visitors",
+  parcels: "parcels",
+  logbook: "logbook",
+  announcements: "announcements",
+  maintenance: "maintenance",
+  wall: "wall",
+};
+
+/**
+ * * Las opciones fijas de un indicador, que salen aunque estén en cero (ej: una categoría sin solicitudes). Las horas
+ * * no: 24 filas vacías por indicador no dicen nada; salen las que tienen registros.
+ */
+function fixedDimensions(metric: IndicatorMetric, ctx: IndicatorContext): string[] {
+  switch (metric) {
+    case "parking.by_weekday":
+      return ["1", "2", "3", "4", "5", "6", "7"];
+    case "visitors.entries":
+      return visitorKinds;
+    case "announcements.published":
+      return announcementKinds;
+    case "maintenance.reported":
+      return ctx.categories.map((category) => category.id);
+    case "maintenance.reported_scope":
+      return ["common", "unit"];
+    case "parking.by_hour":
+    case "visitors.by_hour":
+    case "maintenance.resolved_hours":
+      return [];
+    default:
+      return [""];
+  }
+}
+
+/**
+ * * Las filas del CSV: los indicadores de las áreas que se muestran, todos, también los que están en cero (un cero en
+ * * un área con movimiento es un dato: "0 reclamos en marzo"). Un área sin movimiento no sale, como en la página.
+ */
+export function csvKeys(data: IndicatorData, ctx: IndicatorContext): IndicatorCsvKey[] {
+  const visible = new Set(indicatorSections(data, ctx).map((section) => section.id));
+  return (Object.keys(metricSections) as IndicatorMetric[])
+    .filter((metric) => {
+      const moduleKey = metricModules[metric.split(".")[0]];
+      return (
+        visible.has(metricSections[metric]) &&
+        canViewIndicator(ctx.actor, metric) &&
+        (!moduleKey || ctx.modules[moduleKey])
+      );
+    })
+    .flatMap((metric) => {
+      const present = data.rows
+        .filter((row) => row.metric === metric && ctx.months.includes(row.month))
+        .map((row) => row.dimension);
+      return [...new Set([...fixedDimensions(metric, ctx), ...present])].map((dimension) => ({ metric, dimension }));
+    });
 }
 
 /** Nombre de cada fila del CSV. */

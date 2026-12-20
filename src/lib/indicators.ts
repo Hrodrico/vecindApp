@@ -63,6 +63,43 @@ export type IndicatorData = {
   units: IndicatorUnitRow[];
   /** Primer mes con detalle por vivienda en cada área ("AAAA-MM-01"): lo anterior se borró por plazo. */
   detailFrom: Partial<Record<IndicatorDetailArea, string>>;
+  /** Horas y turnos de cada conserje en el último mes cerrado y en el en curso (solo la administración). */
+  concierges: IndicatorConciergeRow[];
+  /** "Tu vivienda": lo de quien mira, en el mes en curso y en el anterior. */
+  mine: IndicatorMineRow[];
+};
+
+/**
+ * * "Tu vivienda": lo de quien mira, por mes. `unit.*` es de la vivienda activa (igual para toda la casa, desde que la
+ * * persona vive ahí); `own.*`, solo de la persona (sus encomiendas como destinataria y las solicitudes que reportó).
+ */
+export type IndicatorMineMetric =
+  "unit.visits" | "unit.reservations" | "unit.parking_minutes" | "own.parcels" | "own.requests";
+export type IndicatorMineRow = { month: string; metric: IndicatorMineMetric; value: number };
+
+/** De quién son los datos de "Tu vivienda" (el modo demo los filtra con esto; la base, con la sesión). */
+export type IndicatorViewer = { personId: string; unitId: string | null; holderUnitIds: string[] };
+
+/** Favoritos por persona, en su inicio. ! La base repite el número en set_indicator_favorite(). */
+export const MAX_INDICATOR_FAVORITES = 4;
+export const FAVORITES_FULL_MESSAGE = `Puedes tener hasta ${MAX_INDICATOR_FAVORITES} favoritos: quita uno para agregar otro.`;
+
+/** La clave de un favorito: "área:indicador" (ej: "solicitudes:reportadas"), la misma restricción de la base. */
+export function favoriteKey(sectionId: string, itemId: string): string {
+  return `${sectionId}:${itemId}`;
+}
+
+export function isFavoriteKey(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 80 && /^[a-z-]+:[a-z0-9._-]+$/.test(value);
+}
+
+/** Un conserje en un mes: sus turnos y los minutos que estuvo identificado. */
+export type IndicatorConciergeRow = {
+  month: string;
+  conciergeId: string;
+  name: string;
+  shifts: number;
+  minutes: number;
 };
 
 export const INDICATOR_MONTHS = 12;
@@ -116,6 +153,11 @@ export function indicatorMonths(now: Date, timeZone: string, count = INDICATOR_M
 }
 
 /** Nombre corto del mes ("dic") y largo ("diciembre 2026"). */
+/** El mes de un instante en la zona del condominio, como local_month() en la base: "AAAA-MM-01". */
+export function monthOf(iso: string, timeZone: string): string {
+  return `${localDate(new Date(iso), timeZone).slice(0, 7)}-01`;
+}
+
 export function monthLabel(month: string, locale: string, style: "short" | "long" = "short"): string {
   const date = new Date(`${month}T12:00:00Z`);
   if (style === "short") {
@@ -240,24 +282,23 @@ const csvCell = (value: string | number) => {
   return /[",;\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
+/** Una fila del CSV: el indicador y su opción (vacía si no tiene). */
+export type IndicatorCsvKey = { metric: IndicatorMetric; dimension: string };
+
 /**
- * * CSV de los meses dados: una fila por indicador y dimensión, una columna por mes. Con punto y coma, que es lo que
- * * Excel en español abre en columnas, y con BOM para que lea bien las tildes.
+ * * CSV de los meses dados: una fila por indicador y opción de `keys`, una columna por mes; lo que no tiene registros
+ * * en un mes va en cero. Con punto y coma, que es lo que Excel en español abre en columnas, y con BOM para que lea
+ * * bien las tildes.
  */
 export function indicatorsCsv(
   rows: IndicatorRow[],
+  keys: IndicatorCsvKey[],
   months: string[],
   locale: string,
   label: (metric: IndicatorMetric, dimension: string) => string,
 ): string {
-  const keys = [
-    ...new Set(rows.filter((row) => months.includes(row.month)).map((row) => `${row.metric}|${row.dimension}`)),
-  ];
   const lines = keys
-    .map((key) => {
-      const [metric, dimension] = key.split("|") as [IndicatorMetric, string];
-      return [label(metric, dimension), ...monthlyValues(rows, metric, months, dimension)];
-    })
+    .map(({ metric, dimension }) => [label(metric, dimension), ...monthlyValues(rows, metric, months, dimension)])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0]), locale));
   const header = ["Indicador", ...months.map((month) => monthLabel(month, locale, "long"))];
   return `\uFEFF${[header, ...lines].map((line) => line.map(csvCell).join(";")).join("\r\n")}\r\n`;

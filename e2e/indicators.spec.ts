@@ -31,12 +31,53 @@ test.describe("indicadores", () => {
     const sections = page.getByRole("heading", { level: 2 });
     await expect(sections.first()).toBeVisible();
     const names = await sections.allTextContents();
-    expect(names.filter((name) => !name.startsWith("Lo que cambió"))).toEqual([
+    // * "Tu vivienda" depende de lo que haya hecho esa casa este mes: otro test la prueba.
+    expect(names.filter((name) => !name.startsWith("Lo que cambió") && name !== "Tu vivienda")).toEqual([
       ...(config.modules.parking ? ["Estacionamientos de visitas"] : []),
       ...(config.modules.maintenance ? ["Solicitudes de mantención"] : []),
     ]);
     await expect(page.getByRole("link", { name: "Descargar CSV" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Resumen para la asamblea" })).toHaveCount(0);
+  });
+
+  test("cada vecina ve en Tu vivienda lo suyo del mes, primero", async ({ page }, testInfo) => {
+    test.skip(!config.modules.maintenance, "El condominio no tiene solicitudes.");
+    const title = `Indicador propio ${testInfo.project.name}`;
+    await actAs(page, { role: "resident", unitId: unit.id });
+    await page.goto("/solicitudes/mantencion/reportar");
+    await page.getByLabel("¿Qué pasa?").fill(title);
+    await page.getByLabel("Categoría").selectOption({ label: config.maintenance.categories[0].label });
+    await page.getByRole("button", { name: "Enviar reporte" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+
+    await page.goto("/indicadores");
+    await expect(page.getByRole("heading", { level: 2 }).filter({ hasNotText: "Lo que cambió" }).first()).toHaveText(
+      "Tu vivienda",
+    );
+    await expect(page.locator('[data-section="tu-vivienda"]').getByText("Tus solicitudes")).toBeVisible();
+  });
+
+  test("marca un indicador con la estrella, lo ve en su inicio y lo quita", async ({ page }, testInfo) => {
+    test.skip(!config.modules.parking, "El condominio no tiene estacionamientos.");
+    // * Los favoritos son de cada persona: cada proyecto usa un perfil distinto para no pisarse.
+    await actAs(page, testInfo.project.name === "desktop" ? { role: "admin" } : { role: "committee", unitId: unit.id });
+    await page.goto("/indicadores");
+    await page.getByRole("button", { name: "Agregar Reservas por mes a tu inicio" }).click();
+    await expect(page.getByRole("button", { name: "Quitar Reservas por mes de tu inicio" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.goto("/");
+    const favorites = page.getByRole("region", { name: "Tus indicadores" });
+    await expect(favorites.getByText("Reservas por mes")).toBeVisible();
+    await favorites.getByRole("link").filter({ hasText: "Reservas por mes" }).click();
+    await expect(page).toHaveURL(/\/indicadores#/);
+
+    await page.getByRole("button", { name: "Quitar Reservas por mes de tu inicio" }).click();
+    await expect(page.getByRole("button", { name: "Agregar Reservas por mes a tu inicio" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Tus indicadores" })).toHaveCount(0);
   });
 
   test("el comité abre el resumen para la asamblea, sin el detalle por vivienda", async ({ page }) => {

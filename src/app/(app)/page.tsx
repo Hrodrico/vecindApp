@@ -12,6 +12,7 @@ import {
   getEnabledFeatures,
   getExpectedParcels,
   getFrequentVisitors,
+  getIndicatorFavorites,
   getParkingReservations,
   getLostPets,
   getParcels,
@@ -60,6 +61,9 @@ import { reservationsFromFor, stayAlerts } from "./visitas/view";
 import { MAINTENANCE_HREF, MAINTENANCE_TITLE, maintenanceAlertLabel } from "./solicitudes/mantencion/view";
 import { maintenanceAlerts } from "@/lib/maintenance";
 import { PushInvite } from "@/components/push/PushInvite";
+import { FavoriteTile } from "@/components/indicators/FavoriteTile";
+import { loadIndicators } from "./indicadores/load";
+import { favoriteViews, INDICATORS_HREF, indicatorSections } from "./indicadores/view";
 import { pushDeviceProps } from "./perfil/push-view";
 import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 
@@ -311,6 +315,13 @@ async function HomeContent() {
         )}
       </div>
 
+      {/* * Sin favoritos no ocupa lugar: por eso sin esqueleto, que aparecería y se iría. */}
+      {modules.indicators && (
+        <Suspense fallback={null}>
+          <FavoriteIndicators personId={resident.id} />
+        </Suspense>
+      )}
+
       {modules.parking && unit && (
         <section aria-labelledby="tus-reservas" className="space-y-3">
           <h2 id="tus-reservas" className="font-semibold">
@@ -326,6 +337,47 @@ async function HomeContent() {
         </section>
       )}
     </>
+  );
+}
+
+/** Los indicadores favoritos de la persona (hasta 4), con enlace a cada gráfico. */
+async function FavoriteIndicators({ personId }: { personId: string }) {
+  const keys = await getIndicatorFavorites(personId);
+  if (keys.length === 0) return null;
+  const { loaded } = await loadIndicators();
+  if (!loaded) return null;
+  const favorites = favoriteViews(indicatorSections(loaded.data, loaded.ctx), keys);
+  if (favorites.length === 0) return null;
+  return (
+    <section aria-labelledby="tus-indicadores" className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="tus-indicadores" className="font-semibold">
+          Tus indicadores
+        </h2>
+        <Link
+          href={INDICATORS_HREF}
+          className="-my-2 flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        >
+          Ver todos
+          <span className="sr-only"> los indicadores</span>
+          <ChevronRightIcon aria-hidden className="h-4 w-4" />
+        </Link>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {favorites.map((item) => (
+          <li key={item.key}>
+            <FavoriteTile
+              href={item.href}
+              area={item.area}
+              title={item.title}
+              value={item.value}
+              detail={item.detail}
+              bars={item.bars}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

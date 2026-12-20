@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
-import { canViewSnapshot, monthLabel } from "@/lib/indicators";
+import { canViewSnapshot, favoriteKey, MAX_INDICATOR_FAVORITES, monthLabel } from "@/lib/indicators";
+import { getIndicatorFavorites } from "@/lib/data";
 import { ADMIN_HREF, INDICATORS_ASSEMBLY_HREF, INDICATORS_CSV_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { Container } from "@/components/layout/Container";
 import { BreakdownBars } from "@/components/indicators/BreakdownBars";
 import { DonutChart } from "@/components/indicators/DonutChart";
+import { FavoriteButton } from "@/components/indicators/FavoriteButton";
 import { MonthlyChart } from "@/components/indicators/MonthlyChart";
 import { StatTile } from "@/components/indicators/StatTile";
 import { UnitRanking } from "@/components/indicators/UnitRanking";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ChartIcon, DownloadIcon, PrinterIcon, ShieldCheckIcon } from "@/components/ui/icons";
+import { ChartIcon, DownloadIcon, HomeIcon, PrinterIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
 import { navIcons } from "@/components/layout/navIcons";
 import { panelIds, type PanelId } from "@/lib/collapsible-panels";
 import { PageTools } from "@/components/ui/PageTools";
 import { Skeleton, SkeletonGrid, SkeletonPage } from "@/components/ui/Skeleton";
 import { loadIndicators } from "./load";
-import { indicatorHighlights, indicatorSections, type SectionView } from "./view";
+import { toggleIndicatorFavoriteAction } from "./actions";
+import { indicatorHighlights, indicatorSections, itemAnchor, type SectionView } from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.indicators,
@@ -76,9 +79,26 @@ async function IndicatorsContent() {
       : []),
   ];
 
+  const favorites = new Set(await getIndicatorFavorites(resident.id));
+  const star: Star = (sectionId, itemId, title) => {
+    const key = favoriteKey(sectionId, itemId);
+    return (
+      <FavoriteButton
+        itemKey={key}
+        title={title}
+        favorite={favorites.has(key)}
+        action={toggleIndicatorFavoriteAction}
+      />
+    );
+  };
+
   return (
     <>
       <PageTools label="Herramientas de los indicadores" items={tools} />
+      <p className="text-sm text-muted">
+        Marca con la estrella hasta {MAX_INDICATOR_FAVORITES} indicadores para verlos en tu inicio
+        {favorites.size > 0 && ` (llevas ${favorites.size})`}.
+      </p>
       {changes.length > 0 && (
         <section aria-labelledby="cambios" className="rounded-2xl border border-border p-4">
           <h2 id="cambios" className="font-semibold">
@@ -98,7 +118,7 @@ async function IndicatorsContent() {
           description="Aparecen cuando se usen los módulos de la app."
         />
       ) : (
-        sections.map((section) => <IndicatorSection key={section.id} section={section} />)
+        sections.map((section) => <IndicatorSection key={section.id} section={section} star={star} />)
       )}
     </>
   );
@@ -106,6 +126,7 @@ async function IndicatorsContent() {
 
 /** * El ícono y el panel de cada área: el ícono es el de su módulo en el menú; la caseta, el escudo. */
 const sectionPanels: Record<SectionView["id"], { panel: PanelId; Icon: typeof ChartIcon }> = {
+  "tu-vivienda": { panel: panelIds.indicatorsMine, Icon: HomeIcon },
   estacionamientos: { panel: panelIds.indicatorsParking, Icon: navIcons.parking },
   solicitudes: { panel: panelIds.indicatorsMaintenance, Icon: navIcons.maintenance },
   visitas: { panel: panelIds.indicatorsVisitors, Icon: navIcons.visitors },
@@ -114,41 +135,90 @@ const sectionPanels: Record<SectionView["id"], { panel: PanelId; Icon: typeof Ch
   caseta: { panel: panelIds.indicatorsBooth, Icon: ShieldCheckIcon },
 };
 
-function IndicatorSection({ section }: { section: SectionView }) {
+/** La estrella de un indicador del área (`null` si la página no la muestra). */
+type Star = (sectionId: SectionView["id"], itemId: string, title: string) => ReactNode;
+
+/**
+ * * Cada área: si tiene números destacados y un anillo, arriba en dos columnas (los números uno sobre otro a la
+ * * izquierda y el anillo a la derecha) y abajo los gráficos por mes; si no, los números en una fila y todo lo demás
+ * * en la grilla. Cada indicador lleva su estrella y un id, para llegar a él desde el inicio.
+ */
+function IndicatorSection({ section, star }: { section: SectionView; star: Star }) {
   const { panel, Icon } = sectionPanels[section.id];
+  const lead = section.stats.length > 0 ? section.breakdowns.find((breakdown) => breakdown.donut) : undefined;
+  const breakdowns = section.breakdowns.filter((breakdown) => breakdown !== lead);
+  const stats = (className: string) => (
+    <dl className={className}>
+      {section.stats.map((stat) => (
+        <StatTile
+          key={stat.id}
+          label={stat.label}
+          value={stat.value}
+          detail={stat.detail}
+          anchorId={itemAnchor(section.id, stat.id)}
+          action={star(section.id, stat.id, stat.label)}
+        />
+      ))}
+    </dl>
+  );
   return (
     <CollapsiblePanel id={panel} title={section.title} description={section.description} icon={<Icon />}>
       <div data-section={section.id} className="space-y-4">
-        {section.stats.length > 0 && (
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {section.stats.map((stat) => (
-              <StatTile key={stat.label} {...stat} />
-            ))}
-          </dl>
+        {lead ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {stats("grid auto-rows-fr gap-3")}
+            <Breakdown section={section} breakdown={lead} star={star} />
+          </div>
+        ) : (
+          section.stats.length > 0 && stats("grid gap-3 sm:grid-cols-2 lg:grid-cols-3")
         )}
         <div className="grid gap-4 lg:grid-cols-2">
           {section.charts.map((chart) => (
-            <MonthlyChart key={chart.id} {...chart} id={`${section.id}-${chart.id}`} currentLabel="mes en curso" />
-          ))}
-          {section.breakdowns.map((breakdown) =>
-            breakdown.donut ? (
-              <DonutChart
-                key={breakdown.id}
-                {...breakdown}
-                {...breakdown.donut}
-                id={`${section.id}-${breakdown.id}`}
-                emptyText="Sin datos en estos meses."
+            <div key={chart.id} id={itemAnchor(section.id, chart.id)} className="scroll-mt-24">
+              <MonthlyChart
+                {...chart}
+                id={`${section.id}-${chart.id}`}
+                currentLabel="mes en curso"
+                action={star(section.id, chart.id, chart.title)}
               />
-            ) : (
-              <BreakdownBars key={breakdown.id} {...breakdown} emptyText="Sin datos en estos meses." />
-            ),
-          )}
+            </div>
+          ))}
+          {breakdowns.map((breakdown) => (
+            <Breakdown key={breakdown.id} section={section} breakdown={breakdown} star={star} />
+          ))}
           {section.rankings.map((item) => (
             <UnitRanking key={item.id} {...item} emptyText="Sin datos en estos meses." />
           ))}
         </div>
       </div>
     </CollapsiblePanel>
+  );
+}
+
+function Breakdown({
+  section,
+  breakdown,
+  star,
+}: {
+  section: SectionView;
+  breakdown: SectionView["breakdowns"][number];
+  star: Star;
+}) {
+  const action = star(section.id, breakdown.id, breakdown.title);
+  return (
+    <div id={itemAnchor(section.id, breakdown.id)} className="scroll-mt-24">
+      {breakdown.donut ? (
+        <DonutChart
+          {...breakdown}
+          {...breakdown.donut}
+          id={`${section.id}-${breakdown.id}`}
+          emptyText="Sin datos en estos meses."
+          action={action}
+        />
+      ) : (
+        <BreakdownBars {...breakdown} emptyText="Sin datos en estos meses." action={action} />
+      )}
+    </div>
   );
 }
 

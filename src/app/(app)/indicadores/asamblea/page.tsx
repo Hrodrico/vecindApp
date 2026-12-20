@@ -43,8 +43,11 @@ async function AssemblySummary() {
   const { resident, loaded } = await loadIndicators();
   if (!loaded || !canViewSnapshot(resident)) notFound();
   const { data, ctx } = loaded;
-  // * Sin el detalle por vivienda: el resumen se muestra a toda la asamblea.
-  const sections = indicatorSections({ ...data, units: [] }, ctx).map((section) => ({ ...section, rankings: [] }));
+  // * Sin el detalle por vivienda, las horas por conserje ni "Tu vivienda": el resumen se muestra a toda la asamblea.
+  const sections = indicatorSections({ ...data, units: [], concierges: [], mine: [] }, ctx).map((section) => ({
+    ...section,
+    rankings: [],
+  }));
   const changes = indicatorHighlights(data, ctx);
   const first = monthLabel(ctx.months[0], ctx.locale, "long");
   const last = monthLabel(ctx.months[ctx.months.length - 1], ctx.locale, "long");
@@ -78,6 +81,7 @@ async function AssemblySummary() {
         </section>
       )}
 
+      {sections.length === 0 && <p className="text-muted">Aún no hay movimiento en estos meses.</p>}
       {sections.map((section) => (
         <section key={section.id} aria-labelledby={`resumen-${section.id}`} className="break-inside-avoid space-y-3">
           <h2 id={`resumen-${section.id}`} className="text-lg font-bold">
