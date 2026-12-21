@@ -8,9 +8,13 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * * Aviso de privacidad (Ley 21.719): qué datos se guardan, para qué, cuánto tiempo, quién los ve y cómo ejercer los
  * * derechos. Cada persona lo lee una vez al entrar; si el texto cambia de fondo, se sube la versión y todos lo
  * * vuelven a ver. La base lo guarda en `privacy_notice_reads`.
- * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. Por eso no hay casillas.
+ * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. La casilla al entrar es una
+ * ! declaración de haberlo leído y entendido, no una aceptación.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-21";
+export const PRIVACY_NOTICE_VERSION = "2026-12-22";
+
+/** Casilla "Declaro haber leído y entendido…" que habilita "Entendido"; la Server Action la vuelve a exigir. */
+export const PRIVACY_ACKNOWLEDGE_FIELD = "acknowledged";
 
 export const PRIVACY_PATH = "/privacidad";
 export const PRIVACY_POSTER_PATH = "/privacidad/cartel";

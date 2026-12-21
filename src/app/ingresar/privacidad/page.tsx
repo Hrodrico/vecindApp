@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 import { getPublicPrivacyNotice } from "@/lib/data";
 import { PRIVACY_PATH, controllerLabel, mustReadPrivacyNotice } from "@/lib/privacy";
 import { getSessionForPrivacyNotice } from "@/lib/session";
-import { ActionForm } from "@/components/ui/ActionForm";
+import { PrivacyAcknowledgeForm } from "@/components/privacy/PrivacyAcknowledgeForm";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ShieldCheckIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 /**
  * Resumen del aviso de privacidad que cada persona ve una vez al entrar (y de nuevo si el aviso cambia): getSession()
- * la trae aquí. "Entendido" deja constancia de que se le informó; no es un consentimiento.
+ * la trae aquí. La casilla y "Entendido" dejan constancia de que se le informó; no es un consentimiento.
  */
 export default function PrivacyNoticePage() {
   return (
@@ -67,22 +67,20 @@ async function PrivacySummary() {
         </li>
       </ul>
       <p className="text-sm text-muted">Responsable: {controllerLabel(notice, site.name)}.</p>
-      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-start">
-        <ActionForm action={readPrivacyNoticeAction} className="flex">
-          <button type="submit" className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
-            Entendido
-          </button>
-        </ActionForm>
-        <Link
-          href={PRIVACY_PATH}
-          className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}
-          target="_blank"
-          rel="noopener"
-        >
-          Leer el aviso completo
-          <span className="sr-only"> (se abre en otra pestaña)</span>
-        </Link>
-      </div>
+      <PrivacyAcknowledgeForm
+        action={readPrivacyNoticeAction}
+        secondary={
+          <Link
+            href={PRIVACY_PATH}
+            className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}
+            target="_blank"
+            rel="noopener"
+          >
+            Leer el aviso completo
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </Link>
+        }
+      />
     </div>
   );
 }

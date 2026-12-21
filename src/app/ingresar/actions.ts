@@ -13,7 +13,7 @@ import {
 import { normalizeEmail } from "@/lib/contact";
 import { demoMode } from "@/lib/demo-mode";
 import { getLoginPasskeyEnabled, readPrivacyNotice } from "@/lib/data";
-import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+import { PRIVACY_ACKNOWLEDGE_FIELD, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { LOGIN_PATH, SECOND_FACTOR_PATH, getSessionForPrivacyNotice } from "@/lib/session";
 import { isCredentialJSON, type SignInChallengeResult } from "@/lib/webauthn";
 import type { ActionResult } from "@/components/ui/action-result";
@@ -77,9 +77,12 @@ export async function cancelSecondFactorAction(): Promise<void> {
   redirect(LOGIN_PATH);
 }
 
-/** "Entendido": deja constancia de que la persona leyó el aviso de privacidad vigente y entra a la app. */
-export async function readPrivacyNoticeAction(): Promise<ActionResult> {
+/** "Entendido": con la casilla marcada, deja constancia de que la persona leyó el aviso vigente y entra a la app. */
+export async function readPrivacyNoticeAction(_state: ActionResult, formData: FormData): Promise<ActionResult> {
   const { resident } = await getSessionForPrivacyNotice();
+  if (formData.get(PRIVACY_ACKNOWLEDGE_FIELD) !== "on") {
+    return { status: "error", message: "Marca la casilla para declarar que leíste el aviso." };
+  }
   const result = await readPrivacyNotice(resident.id, PRIVACY_NOTICE_VERSION);
   if (!result.ok) return { status: "error", message: result.message };
   redirect("/");
