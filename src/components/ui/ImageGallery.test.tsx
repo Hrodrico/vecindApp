@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ImageGallery } from "./ImageGallery";
 
@@ -39,6 +39,19 @@ describe("ImageGallery", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver imagen 2: Segunda foto" }));
     expect(stage()).toHaveAccessibleName("Ver en pantalla completa: Segunda foto");
     expect(screen.getByRole("button", { name: "Ver imagen 2: Segunda foto" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("muestra la miniatura mientras carga la foto completa y la quita al cargar", async () => {
+    const { container } = render(
+      <ImageGallery
+        images={[{ src: "/uno.jpg", thumbSrc: "/uno.thumb.jpg", alt: "Primera foto", unoptimized: true }]}
+        label="Fotos"
+      />,
+    );
+    const preview = () => container.querySelector("img[data-preview]");
+    expect(preview()).toHaveAttribute("src", "/uno.thumb.jpg");
+    fireEvent.load(screen.getAllByRole("img", { name: "Primera foto" })[0]);
+    await waitFor(() => expect(preview()).toBeNull());
   });
 
   it("no da la vuelta en los extremos", () => {

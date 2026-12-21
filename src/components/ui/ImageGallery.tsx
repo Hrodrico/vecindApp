@@ -221,6 +221,10 @@ function SwipeViewer({
     reducedMotion,
   });
   const total = images.length;
+  // * Fotos completas ya cargadas: hasta entonces se ve su miniatura, que suele estar en caché.
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
+  const markLoaded = (src: string) =>
+    setLoaded((previous) => (previous.has(src) ? previous : new Set(previous).add(src)));
 
   return (
     <div
@@ -236,8 +240,26 @@ function SwipeViewer({
           className="absolute inset-0 will-change-transform"
           style={slideStyle(index)}
         >
+          {/**
+           * * Vista previa: la miniatura agrandada debajo, mientras llega la foto completa (que la tapa al cargar).
+           * * Sin ella, la foto aparecería por partes sobre el fondo vacío.
+           */}
+          {!slide.blurDataURL && slide.thumbSrc && slide.thumbSrc !== slide.src && !loaded.has(slide.src) && (
+            <Image
+              src={slide.thumbSrc}
+              alt=""
+              aria-hidden
+              fill
+              unoptimized={slide.unoptimized}
+              sizes={sizes}
+              draggable={false}
+              data-preview
+              className={imageClassName}
+            />
+          )}
           <Image
             src={slide.src}
+            onLoad={() => markLoaded(slide.src)}
             alt={slide.alt}
             fill
             unoptimized={slide.unoptimized}
