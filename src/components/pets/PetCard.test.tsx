@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, describe, expect, it } from "vitest";
 import { PetCard, type PetCardItem } from "./PetCard";
 
 const pet: PetCardItem = {
@@ -8,6 +8,26 @@ const pet: PetCardItem = {
   name: "Rocco",
   summary: "Perro · Macho · 3 años",
   lost: false,
+};
+
+// * jsdom no implementa el modo modal de <dialog>.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
+
+const withPhotos: PetCardItem = {
+  ...pet,
+  photo: { src: "/mascotas/fotos/f1/miniatura", alt: "Foto de Rocco" },
+  photos: [
+    { src: "/mascotas/fotos/f1", alt: "Foto 1 de 2: Rocco", unoptimized: true },
+    { src: "/mascotas/fotos/f2", alt: "Foto 2 de 2: Rocco", unoptimized: true },
+  ],
 };
 
 describe("PetCard", () => {
@@ -35,5 +55,22 @@ describe("PetCard", () => {
   it("muestra la foto con su texto alternativo", () => {
     render(<PetCard pet={{ ...pet, photo: { src: "/mascotas/fotos/f1/miniatura", alt: "Foto de Rocco" } }} />);
     expect(screen.getByRole("img", { name: "Foto de Rocco" })).toBeInTheDocument();
+  });
+
+  it("al tocar la foto la agranda sin abrir la ficha, y se cierra", () => {
+    render(<PetCard pet={withPhotos} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver la foto de Rocco" }));
+    const dialog = screen.getByRole("dialog", { name: "Fotos de Rocco: imagen 1 de 2" });
+    expect(dialog).toHaveAttribute("open");
+    expect(screen.getByRole("img", { name: "Foto 1 de 2: Rocco" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(dialog).not.toHaveAttribute("open");
+    expect(screen.getByRole("link", { name: /Rocco/ })).toHaveAttribute("href", "/mascotas/m1");
+  });
+
+  it("sin foto no ofrece agrandarla", () => {
+    render(<PetCard pet={pet} />);
+    expect(screen.queryByRole("button", { name: /Ver la foto/ })).not.toBeInTheDocument();
   });
 });

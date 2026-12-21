@@ -81,6 +81,13 @@ test.describe("censo de mascotas", () => {
         await filter.getByRole("button", { name: unit.exterior ? "Exteriores" : "Interiores" }).click();
         await expect(page.getByText(/^1 de \d+$/)).toBeVisible();
       }
+      // * Tocar la foto la agranda sin abrir la ficha.
+      await page.getByRole("button", { name: `Ver la foto de ${name}` }).click();
+      const viewer = page.getByRole("dialog", { name: new RegExp(`^Fotos de ${name}`) });
+      await expect(viewer.getByRole("img", { name: `Foto de ${name}` })).toBeVisible();
+      await viewer.getByRole("button", { name: "Cerrar" }).click();
+      await expect(viewer).toBeHidden();
+      await expect(page).toHaveURL(/\/mascotas$/);
       await page.getByRole("link", { name: new RegExp(name) }).click();
       await page.getByRole("button", { name: "Marcar como encontrada" }).click();
       await expect(notification(page, `${name} quedó como encontrada`)).toBeVisible();
