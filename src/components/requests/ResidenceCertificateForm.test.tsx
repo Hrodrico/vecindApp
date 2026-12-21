@@ -45,6 +45,21 @@ describe("ResidenceCertificateForm", () => {
     expect(preview).not.toHaveTextContent("Ana Demo, RUT");
   });
 
+  it("el motivo se elige de la lista o se escribe", () => {
+    render(<ResidenceCertificateForm {...props} />);
+    const field = screen.getByRole("combobox", { name: /¿Para qué lo necesitas\?/ });
+    fireEvent.click(screen.getByRole("button", { name: "Ver opciones" }));
+    fireEvent.click(screen.getByRole("option", { name: "Registro Social de Hogares" }));
+    expect(field).toHaveValue("Registro Social de Hogares");
+    fireEvent.change(field, { target: { value: "Matrícula del colegio" } });
+    expect(field).toHaveValue("Matrícula del colegio");
+    fireEvent.blur(field);
+    expect(field).toHaveValue("Matrícula del colegio");
+    expect(screen.getByRole("region", { name: "Así le llegará a la administración" })).toHaveTextContent(
+      "Lo necesito para: Matrícula del colegio.",
+    );
+  });
+
   it("sin nadie marcado no deja enviar", () => {
     render(<ResidenceCertificateForm {...props} />);
     fireEvent.click(screen.getByRole("checkbox", { name: /Ana Demo/ }));

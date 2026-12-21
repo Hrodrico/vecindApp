@@ -2,6 +2,7 @@ import { petRow } from "./pet-row";
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { permitMessages } from "@/lib/work-permits";
+import { compactBase64 } from "@/lib/certificates";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
@@ -1840,7 +1841,7 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("certificate_signature_preview").maybeSingle();
     if (error) fail("leer la firma del certificado", error);
-    return data ? { pngBase64: data.png_base64, width: data.width, height: data.height } : null;
+    return data ? { pngBase64: compactBase64(data.png_base64), width: data.width, height: data.height } : null;
   },
 
   async setCertificateSignature(signature) {
@@ -1887,7 +1888,12 @@ export const supabaseStore: DataStore = {
           representativeRut: data.representative_rut,
           validityDays: data.validity_days,
         },
-        signature: { pngBase64: data.signature_base64, width: data.signature_width, height: data.signature_height },
+        // * encode(…, 'base64') de Postgres corta el texto en líneas de 76 caracteres.
+        signature: {
+          pngBase64: compactBase64(data.signature_base64),
+          width: data.signature_width,
+          height: data.signature_height,
+        },
       },
     };
   },

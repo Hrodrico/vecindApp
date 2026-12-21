@@ -5,7 +5,7 @@ import { certificateRequestText, MAX_PURPOSE, personLine, type CertificateDownlo
 import type { HouseholdMember } from "@/types/content";
 import { idle, type ActionResult, type ResultAction } from "@/components/ui/action-result";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { ClearableInput } from "@/components/ui/ClearableInput";
+import { ComboboxField } from "@/components/ui/ComboboxField";
 import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
@@ -101,28 +101,22 @@ export function ResidenceCertificateForm({ household, selfId, purposes, preview,
         </p>
       </fieldset>
 
-      <div>
-        <label htmlFor="certificate-purpose" className="mb-1 block text-sm font-semibold">
-          ¿Para qué lo necesitas? <span className="font-normal text-muted">(opcional)</span>
-        </label>
-        <ClearableInput
-          id="certificate-purpose"
-          clearLabel="Borrar el motivo"
-          name="purpose"
-          list="certificate-purposes"
-          maxLength={MAX_PURPOSE}
-          autoComplete="off"
-          value={purpose}
-          onChange={(event) => setPurpose(event.target.value)}
-          placeholder="Ej: Registro Social de Hogares"
-          className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
-        />
-        <datalist id="certificate-purposes">
-          {purposes.map((option) => (
-            <option key={option} value={option} />
-          ))}
-        </datalist>
-      </div>
+      <ComboboxField
+        id="certificate-purpose"
+        name="purpose"
+        label={
+          <>
+            ¿Para qué lo necesitas? <span className="font-normal text-muted">(opcional)</span>
+          </>
+        }
+        options={purposes.map((option) => ({ value: option, label: option }))}
+        value={purpose}
+        onValueChange={setPurpose}
+        placeholder="Elige uno o escríbelo"
+        clearLabel="Borrar el motivo"
+        freeText
+        maxLength={MAX_PURPOSE}
+      />
 
       {!pdf && (
         <section aria-labelledby="certificate-preview" className="space-y-2">
