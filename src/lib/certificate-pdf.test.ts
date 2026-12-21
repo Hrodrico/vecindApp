@@ -1,5 +1,5 @@
 import { crc32, deflateSync } from "node:zlib";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { certificatePdf, wrap } from "./certificate-pdf";
 
@@ -31,6 +31,7 @@ const document = {
     validityDays: 20,
   },
   signature: { pngBase64: PIXEL, width: 1, height: 1 },
+  logo: null,
 };
 const rules = {
   document: "{empresa} certifica que:\n\n{personas}\n\n{reside} en la {vivienda}.\n\n{motivo}\n\n{comuna}, {fecha}.",
@@ -67,6 +68,21 @@ function noisyPng(width: number, height: number): string {
 }
 
 describe("certificatePdf", () => {
+  it("con el símbolo del condominio y el logo de la administración, los dos van en la página", async () => {
+    const bytes = await certificatePdf({
+      document: { ...document, logo: { pngBase64: PIXEL, width: 300, height: 100 } },
+      rules,
+      verifyUrl: `https://app.example.com/certificado/${document.code}`,
+      symbol: { pngBase64: PIXEL, width: 1, height: 1 },
+      locale: "es-CL",
+      timeZone: "America/Santiago",
+    });
+    const pdf = await PDFDocument.load(bytes);
+    // * Firma, símbolo y logo: tres imágenes en la página.
+    const images = pdf.getPage(0).node.Resources()?.lookup(PDFName.of("XObject"), PDFDict);
+    expect(images?.keys()).toHaveLength(3);
+  });
+
   it("acepta la firma con los saltos de línea que agrega el base64 de Postgres (antes se colgaba)", async () => {
     const png = noisyPng(500, 330).replace(/(.{76})/g, "$1\n");
     const bytes = await certificatePdf({

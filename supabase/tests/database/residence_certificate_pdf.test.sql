@@ -1,7 +1,7 @@
 -- * Tests del certificado de residencia en PDF (pgTAP): la administración carga los datos y la firma, el vecino
 -- * emite para su vivienda con folio correlativo y la verificación pública no muestra el RUT. Se revierte al final.
 begin;
-select plan(17);
+select plan(20);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -71,10 +71,15 @@ select is(
     '{00000000-0000-0000-0000-0000000000b1,00000000-0000-0000-0000-0000000000b2}', 'Trámite')),
   1, 'el primero lleva el folio 1'
 );
-select is(
-  (select signature_base64 from public.issue_residence_certificate('00000000-0000-0000-0000-0000000000a1',
-    '{00000000-0000-0000-0000-0000000000b1}', null)),
-  encode('\x89504e47'::bytea, 'base64'), 'quien emite recibe la firma para el PDF'
+select results_eq(
+  $$select signature_base64, logo_base64 is null from public.issue_residence_certificate(
+    '00000000-0000-0000-0000-0000000000a1', '{00000000-0000-0000-0000-0000000000b1}', null)$$,
+  $$values (encode('\x89504e47'::bytea, 'base64'), true)$$,
+  'quien emite recibe la firma para el PDF; sin logo de la administración se emite igual'
+);
+select throws_ok(
+  $$select public.set_certificate_logo(encode('\x89504e47'::bytea, 'base64'), 200, 80)$$,
+  '42501', 'Solo la administración cambia el logo.', 'un vecino no cambia el logo'
 );
 select throws_ok(
   $$select * from public.issue_residence_certificate('00000000-0000-0000-0000-0000000000a1',
@@ -118,6 +123,18 @@ select ok(
 );
 select is(
   (select count(*)::int from public.verify_residence_certificate('no-existe')), 0, 'un código inventado no responde'
+);
+
+-- * Con el logo de la administración cargado, la emisión lo entrega para el PDF.
+set local role authenticated;
+select pg_temp.login('3');
+select public.set_certificate_logo(encode('\x89504e470d0a'::bytea, 'base64'), 200, 80);
+select is((select width from public.certificate_logo_preview()), 200, 'la administración ve el logo cargado');
+select pg_temp.login('1');
+select is(
+  (select logo_base64 from public.issue_residence_certificate('00000000-0000-0000-0000-0000000000a1',
+    '{00000000-0000-0000-0000-0000000000b1}', null)),
+  encode('\x89504e470d0a'::bytea, 'base64'), 'quien emite recibe el logo de la administración'
 );
 
 select * from finish();

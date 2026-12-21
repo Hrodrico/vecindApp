@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HeaderName } from "./HeaderName";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 type Props = {
   name: string;
@@ -57,19 +58,7 @@ export function AppHeader({ name, shortName, compactName, logo, logoDark, mark, 
               </>
             ) : (
               <>
-                {mark && (
-                  // * Máscara: la forma sale del PNG y el color del tema, así se ve en modo claro y oscuro.
-                  <span
-                    aria-hidden
-                    className="h-8 w-8 shrink-0 bg-primary"
-                    style={{
-                      maskImage: `url(${mark})`,
-                      maskSize: "contain",
-                      maskRepeat: "no-repeat",
-                      maskPosition: "center",
-                    }}
-                  />
-                )}
+                {mark && <BrandMark src={mark} className="h-8 w-8 bg-primary" />}
                 <HeaderName names={names} />
               </>
             )}

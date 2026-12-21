@@ -124,6 +124,12 @@ test.describe("certificado de residencia", () => {
     await page.getByRole("button", { name: "Guardar firma" }).click();
     await expect(notification(page, "Firma guardada")).toBeVisible();
     await expect(page.getByText("Firma cargada.")).toBeVisible();
+    // * El logo de la administración, opcional: su tarjeta parte cerrada.
+    await openCard(page, "Logo de la administración");
+    await page.getByLabel(/Elegir imagen del logo|Cambiar el logo/).setInputFiles("e2e/fixtures/logo-ficticio.png");
+    await page.getByRole("button", { name: "Guardar logo" }).click();
+    await expect(notification(page, "Logo guardado")).toBeVisible();
+    await expect(page.getByText("Logo cargado: va arriba a la derecha del PDF.")).toBeVisible();
 
     // * Enciende la sección (parte apagada).
     await setPdf(page, true);

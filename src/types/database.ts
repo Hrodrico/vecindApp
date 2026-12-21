@@ -187,6 +187,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"certificate_logos": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"png": string,"updated_at": string,"updated_by": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"png": string,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"png"?: string,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "certificate_logos_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: true
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"certificate_settings": {
                   Row: {
                     "address": string,"commune": string,"community_id": string,"community_rut": string,"company_name": string,"company_rut": string,"created_at": string,"created_by": string | null,"next_folio": number,"representative_name": string,"representative_rut": string,"updated_at": string,"updated_by": string | null,"validity_days": number
@@ -1687,6 +1707,11 @@ isOneToOne: false
 "cancel_visitor_passes_of":
 { Args: { "p_person_id": string,"p_unit_id": string }; Returns: undefined
                            },
+"certificate_logo_preview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "height": number,"png_base64": string,"updated_at": string,"width": number
+            }[]
+                           },
 "certificate_signature_preview":
 { Args: Record<PropertyKey, never>; Returns: {
               "height": number,"png_base64": string,"updated_at": string,"width": number
@@ -1959,7 +1984,7 @@ isOneToOne: false
                            },
 "issue_residence_certificate":
 { Args: { "p_person_ids": (string)[],"p_purpose": string,"p_unit_id": string }; Returns: {
-              "address": string,"code": string,"commune": string,"community_name": string,"community_rut": string,"company_name": string,"company_rut": string,"expires_at": string,"folio": number,"id": string,"issued_at": string,"people": Json,"representative_name": string,"representative_rut": string,"signature_base64": string,"signature_height": number,"signature_width": number,"unit_label": string,"validity_days": number
+              "address": string,"code": string,"commune": string,"community_name": string,"community_rut": string,"company_name": string,"company_rut": string,"expires_at": string,"folio": number,"id": string,"issued_at": string,"logo_base64": string,"logo_height": number,"logo_width": number,"people": Json,"representative_name": string,"representative_rut": string,"signature_base64": string,"signature_height": number,"signature_width": number,"unit_label": string,"validity_days": number
             }[]
                            },
 "list_concierges":
@@ -2348,6 +2373,9 @@ isOneToOne: false
                            },
 "set_announcement_document":
 { Args: { "p_bytes": number,"p_id": string,"p_name": string,"p_path": string }; Returns: undefined
+                           },
+"set_certificate_logo":
+{ Args: { "p_height": number,"p_png_base64": string,"p_width": number }; Returns: undefined
                            },
 "set_certificate_signature":
 { Args: { "p_height": number,"p_png_base64": string,"p_width": number }; Returns: undefined

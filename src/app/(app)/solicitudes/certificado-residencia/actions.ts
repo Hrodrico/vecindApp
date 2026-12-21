@@ -9,6 +9,7 @@ import {
   parseCertificateRequest,
 } from "@/lib/certificates";
 import { certificatePdf } from "@/lib/certificate-pdf";
+import { communitySymbol } from "@/lib/certificate-symbol";
 import { requestRelyingParty } from "@/lib/concierge-passkeys";
 import { demoMode } from "@/lib/demo-mode";
 import {
@@ -121,6 +122,7 @@ export async function downloadResidenceCertificateAction(formData: FormData): Pr
     document: issued.document,
     rules: site.residenceCertificate,
     verifyUrl: `${origin}${certificateVerifyHref(issued.document.code)}`,
+    symbol: await communitySymbol(origin, site.branding.mark, site.theme.primary),
     locale: site.locale,
     timeZone: site.timeZone,
   });

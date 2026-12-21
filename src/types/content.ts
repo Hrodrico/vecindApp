@@ -1119,8 +1119,8 @@ export type CertificateIssuer = {
   validityDays: number;
 };
 
-/** Firma del representante legal: PNG en base64 y su tamaño en píxeles. */
-export type CertificateSignature = { pngBase64: string; width: number; height: number };
+/** Una imagen del PDF (la firma del representante legal o el logo de la administración): PNG en base64 y su tamaño en píxeles. */
+export type CertificateImage = { pngBase64: string; width: number; height: number };
 
 /** Una persona tal como queda escrita en el certificado: nombre y documento ("RUT 12.345.678-5"). */
 export type CertificatePerson = { name: string; document: string | null };
@@ -1139,11 +1139,12 @@ export type IssuedCertificate = {
   expiresAt: string;
 };
 
-/** Todo lo que lleva el PDF: el certificado recién emitido, el emisor y la firma. */
+/** Todo lo que lleva el PDF: el certificado recién emitido, el emisor, la firma y, si lo cargó, el logo de la administración. */
 export type CertificateDocument = IssuedCertificate & {
   communityName: string;
   issuer: CertificateIssuer;
-  signature: CertificateSignature;
+  signature: CertificateImage;
+  logo: CertificateImage | null;
 };
 
 /** Lo que muestra la verificación pública (el QR): sin RUT ni motivo. */

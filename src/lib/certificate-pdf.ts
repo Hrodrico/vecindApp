@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import type { CertificateDocument } from "@/types/content";
+import type { CertificateDocument, CertificateImage } from "@/types/content";
 import type { ResidenceCertificateRules } from "@/types/site";
 import {
   certificateDocumentText,
@@ -23,17 +23,22 @@ const BODY = 11.5;
 const LEADING = 17;
 const INK = rgb(0.1, 0.1, 0.12);
 const MUTED = rgb(0.4, 0.4, 0.45);
+/** Alto de los logos del encabezado; el de la administración, además, hasta este ancho. */
+const LOGO_HEIGHT = 46;
+const LOGO_MAX_WIDTH = 150;
 
 export type CertificatePdfInput = {
   document: CertificateDocument;
   rules: Pick<ResidenceCertificateRules, "document" | "purposeLine" | "noPurposeLine">;
   /** Dirección completa de la verificación, ej: "https://…/certificado/<código>". */
   verifyUrl: string;
+  /** El símbolo del condominio, ya en su color (`communitySymbol()`); sin él, solo su nombre. */
+  symbol?: CertificateImage | null;
   locale: string;
   timeZone: string;
 };
 
-export async function certificatePdf({ document, rules, verifyUrl, locale, timeZone }: CertificatePdfInput) {
+export async function certificatePdf({ document, rules, verifyUrl, symbol, locale, timeZone }: CertificatePdfInput) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Certificado de residencia, folio ${document.folio}`);
   pdf.setSubject(`${document.unitLabel}, ${document.communityName}`);
@@ -47,13 +52,49 @@ export async function certificatePdf({ document, rules, verifyUrl, locale, timeZ
   const width = PAGE.width - MARGIN * 2;
   const write = writer(page);
 
-  // * Encabezado: el condominio y el folio, arriba.
-  let y = PAGE.height - MARGIN;
-  write(document.communityName, { x: MARGIN, y, size: 10, font: bold, color: MUTED });
+  /**
+   * * Encabezado: a la izquierda el símbolo y el nombre del condominio; a la derecha el logo de la administración
+   * * y el folio debajo. Sin logos, el nombre y el folio en la misma línea.
+   */
+  const top = PAGE.height - MARGIN + 16;
+  const withLogos = Boolean(symbol || document.logo);
+  const headerBottom = withLogos ? top - LOGO_HEIGHT : top - 10;
+  let nameX = MARGIN;
+  if (symbol) {
+    const image = await pdf.embedPng(compactBase64(symbol.pngBase64));
+    const symbolWidth = (symbol.width * LOGO_HEIGHT) / symbol.height;
+    page.drawImage(image, { x: MARGIN, y: headerBottom, width: symbolWidth, height: LOGO_HEIGHT });
+    nameX += symbolWidth + 10;
+  }
+  write(document.communityName, {
+    x: nameX,
+    y: withLogos ? headerBottom + LOGO_HEIGHT / 2 - 4 : headerBottom,
+    size: withLogos ? 11 : 10,
+    font: bold,
+    color: withLogos ? INK : MUTED,
+  });
+  if (document.logo) {
+    const image = await pdf.embedPng(compactBase64(document.logo.pngBase64));
+    const scale = Math.min(LOGO_HEIGHT / document.logo.height, LOGO_MAX_WIDTH / document.logo.width);
+    const logoWidth = document.logo.width * scale;
+    const logoHeight = document.logo.height * scale;
+    // * Al pie del encabezado: un logo bajo y ancho queda a la altura del símbolo.
+    page.drawImage(image, {
+      x: PAGE.width - MARGIN - logoWidth,
+      y: headerBottom,
+      width: logoWidth,
+      height: logoHeight,
+    });
+  }
   const folio = `Folio N° ${document.folio}`;
-  write(folio, { x: PAGE.width - MARGIN - bold.widthOfTextAtSize(safe(bold, folio), 10), y, size: 10, font: bold });
+  write(folio, {
+    x: PAGE.width - MARGIN - bold.widthOfTextAtSize(safe(bold, folio), 10),
+    y: document.logo ? headerBottom - 16 : headerBottom,
+    size: 10,
+    font: bold,
+  });
 
-  y -= 70;
+  let y = headerBottom - 60;
   const title = "CERTIFICADO DE RESIDENCIA";
   write(title, { x: (PAGE.width - bold.widthOfTextAtSize(title, 18)) / 2, y, size: 18, font: bold });
   y -= 48;

@@ -13,7 +13,7 @@ import {
   parseCertificateIssuer,
   parseCertificateRequest,
   personLine,
-  readSignaturePng,
+  readCertificatePng,
 } from "./certificates";
 
 const household = [
@@ -183,7 +183,7 @@ describe("certificado listo y vigente", () => {
   });
 });
 
-describe("readSignaturePng", () => {
+describe("readCertificatePng", () => {
   /** Lo mínimo de un PNG: la firma del formato y la cabecera con el ancho y el alto. */
   function png(width: number, height: number, extra = 20) {
     const bytes = new Uint8Array(33 + extra);
@@ -195,15 +195,15 @@ describe("readSignaturePng", () => {
   }
 
   it("lee el tamaño de un PNG", () => {
-    expect(readSignaturePng(png(600, 200))).toEqual({ width: 600, height: 200 });
+    expect(readCertificatePng(png(600, 200))).toEqual({ width: 600, height: 200 });
   });
 
   it("rechaza lo que no es PNG, lo que pesa de más o un tamaño imposible", () => {
     const jpeg = png(600, 200);
     jpeg[0] = 0xff;
-    expect(readSignaturePng(jpeg)).toBeNull();
-    expect(readSignaturePng(png(600, 200, 300_000))).toBeNull();
-    expect(readSignaturePng(png(0, 200))).toBeNull();
-    expect(readSignaturePng(png(5000, 200))).toBeNull();
+    expect(readCertificatePng(jpeg)).toBeNull();
+    expect(readCertificatePng(png(600, 200, 300_000))).toBeNull();
+    expect(readCertificatePng(png(0, 200))).toBeNull();
+    expect(readCertificatePng(png(5000, 200))).toBeNull();
   });
 });

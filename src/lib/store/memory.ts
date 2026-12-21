@@ -45,7 +45,7 @@ import type {
   WallPost,
   WallTag,
   CertificateIssuer,
-  CertificateSignature,
+  CertificateImage,
   IssuedCertificate,
 } from "@/types/content";
 import { certificateReady } from "@/lib/certificates";
@@ -130,11 +130,18 @@ const photoVersion = (photo: StoredPhoto, thumb = false) =>
 
 type CertificateStore = {
   issuer: CertificateIssuer | null;
-  signature: CertificateSignature | null;
+  signature: CertificateImage | null;
+  logo: CertificateImage | null;
   nextFolio: number;
   issued: (IssuedCertificate & { requesterId: string })[];
 };
-const emptyCertificates = (): CertificateStore => ({ issuer: null, signature: null, nextFolio: 1, issued: [] });
+const emptyCertificates = (): CertificateStore => ({
+  issuer: null,
+  signature: null,
+  logo: null,
+  nextFolio: 1,
+  issued: [],
+});
 /** Un certificado del registro, sin quién lo pidió (como en la base, que entrega solo su nombre). */
 const issuedView = (certificate: CertificateStore["issued"][number]): IssuedCertificate => ({
   id: certificate.id,
@@ -1845,9 +1852,18 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
+  async getCertificateLogo() {
+    return store.certificates.logo && { ...store.certificates.logo };
+  },
+
+  async setCertificateLogo(logo) {
+    store.certificates.logo = logo && { ...logo };
+    return { ok: true };
+  },
+
   // * Repite issue_residence_certificate(): la sección encendida, personas de la vivienda, datos y firma cargados.
   async issueResidenceCertificate({ unitId, personIds, purpose, requesterId }) {
-    const { issuer, signature } = store.certificates;
+    const { issuer, signature, logo } = store.certificates;
     const enabled =
       store.enabledToggles.includes("residenceCertificatePdf") &&
       !store.disabledToggles.some((key) => key === "maintenance" || key === "residenceCertificate");
@@ -1893,6 +1909,7 @@ export const memoryStore: DataStore = {
         communityName: config.name,
         issuer: { ...issuer },
         signature: { ...signature },
+        logo: logo && { ...logo },
       },
     };
   },

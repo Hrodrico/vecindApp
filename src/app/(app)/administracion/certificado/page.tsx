@@ -9,24 +9,39 @@ import {
   DEFAULT_VALIDITY_DAYS,
   displayRut,
   issuerComplete,
-  MAX_SIGNATURE_BYTES,
+  MAX_CERTIFICATE_IMAGE_BYTES,
   MAX_VALIDITY_DAYS,
+  LOGO_MAX_WIDTH,
+  LOGO_TEXTS,
   MIN_VALIDITY_DAYS,
   SIGNATURE_MAX_WIDTH,
+  SIGNATURE_TEXTS,
 } from "@/lib/certificates";
-import { getCertificateIssuer, getCertificateSignature, getEnabledFeatures, getIssuedCertificates } from "@/lib/data";
+import {
+  getCertificateIssuer,
+  getCertificateLogo,
+  getCertificateSignature,
+  getEnabledFeatures,
+  getIssuedCertificates,
+} from "@/lib/data";
 import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { CertificateIssuerForm } from "@/components/requests/CertificateIssuerForm";
-import { CertificateSignatureForm } from "@/components/requests/CertificateSignatureForm";
+import { CertificateImageForm } from "@/components/requests/CertificateImageForm";
 import { IssuedCertificateList } from "@/components/requests/IssuedCertificateList";
 import { Alert } from "@/components/ui/Alert";
 import { BackLink } from "@/components/ui/BackLink";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { notificationDate } from "../../notificaciones/view";
-import { removeCertificateSignatureAction, setCertificateIssuerAction, setCertificateSignatureAction } from "./actions";
+import {
+  removeCertificateLogoAction,
+  removeCertificateSignatureAction,
+  setCertificateIssuerAction,
+  setCertificateLogoAction,
+  setCertificateSignatureAction,
+} from "./actions";
 
 export const metadata: Metadata = {
   title: "Certificado de residencia",
@@ -68,9 +83,10 @@ export default function CertificateAdminPage() {
 async function CertificateAdminContent() {
   const { resident } = await getSession();
   if (!can(resident, "certificates:manage")) notFound();
-  const [issuer, signature, issued, features, now] = await Promise.all([
+  const [issuer, signature, logo, issued, features, now] = await Promise.all([
     getCertificateIssuer(),
     getCertificateSignature(),
+    getCertificateLogo(),
     getIssuedCertificates(RECENT),
     getEnabledFeatures(),
     getNow(),
@@ -132,12 +148,30 @@ async function CertificateAdminContent() {
         summary={signature ? "Firma cargada." : "Aún no hay una firma: sin ella el PDF no se emite."}
         open={!signature}
       >
-        <CertificateSignatureForm
-          signature={signature}
+        <CertificateImageForm
+          image={signature}
+          texts={SIGNATURE_TEXTS}
           maxWidth={SIGNATURE_MAX_WIDTH}
-          maxBytes={MAX_SIGNATURE_BYTES}
+          maxBytes={MAX_CERTIFICATE_IMAGE_BYTES}
           saveAction={setCertificateSignatureAction}
           removeAction={removeCertificateSignatureAction}
+        />
+      </SettingsCard>
+
+      {/* * Opcional: parte cerrada aunque falte, porque sin él el certificado se emite igual. */}
+      <SettingsCard
+        id="logo"
+        title="Logo de la administración"
+        summary={logo ? "Logo cargado: va arriba a la derecha del PDF." : "Opcional: sin logo, el PDF sale igual."}
+        open={false}
+      >
+        <CertificateImageForm
+          image={logo}
+          texts={LOGO_TEXTS}
+          maxWidth={LOGO_MAX_WIDTH}
+          maxBytes={MAX_CERTIFICATE_IMAGE_BYTES}
+          saveAction={setCertificateLogoAction}
+          removeAction={removeCertificateLogoAction}
         />
       </SettingsCard>
 

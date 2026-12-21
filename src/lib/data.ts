@@ -509,6 +509,8 @@ export const setCertificateIssuer: DataStore["setCertificateIssuer"] = (issuer) 
 export const getCertificateSignature: DataStore["getCertificateSignature"] = () => store.getCertificateSignature();
 export const setCertificateSignature: DataStore["setCertificateSignature"] = (signature) =>
   store.setCertificateSignature(signature);
+export const getCertificateLogo: DataStore["getCertificateLogo"] = () => store.getCertificateLogo();
+export const setCertificateLogo: DataStore["setCertificateLogo"] = (logo) => store.setCertificateLogo(logo);
 export const issueResidenceCertificate: DataStore["issueResidenceCertificate"] = (input) =>
   store.issueResidenceCertificate(input);
 export const getIssuedCertificates: DataStore["getIssuedCertificates"] = (limit) => store.getIssuedCertificates(limit);

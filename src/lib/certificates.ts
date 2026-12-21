@@ -2,7 +2,7 @@ import type {
   CertificateDocument,
   CertificateIssuer,
   CertificatePerson,
-  CertificateSignature,
+  CertificateImage,
   HouseholdMember,
 } from "@/types/content";
 import type { ResidenceCertificateRules } from "@/types/site";
@@ -160,22 +160,52 @@ export function issuerComplete(issuer: CertificateIssuer | null): issuer is Cert
 }
 
 /** El PDF se puede emitir: datos completos y la firma cargada. */
-export function certificateReady(issuer: CertificateIssuer | null, signature: CertificateSignature | null): boolean {
+export function certificateReady(issuer: CertificateIssuer | null, signature: CertificateImage | null): boolean {
   return Boolean(signature) && issuerComplete(issuer);
 }
 
-/** La firma pesa poco: es una imagen chica, achicada en el navegador antes de subirla. */
-export const MAX_SIGNATURE_BYTES = 300_000;
-/** Ancho máximo de la firma: el navegador la achica a esto antes de subirla. */
+/** La firma y el logo pesan poco: son imágenes chicas, achicadas en el navegador antes de subirlas. */
+export const MAX_CERTIFICATE_IMAGE_BYTES = 300_000;
+/** Ancho máximo de la firma y del logo: el navegador los achica a esto antes de subirlos. */
 export const SIGNATURE_MAX_WIDTH = 900;
+export const LOGO_MAX_WIDTH = 600;
+
+/** Los textos del formulario de cada imagen (`CertificateImageForm`). */
+export const SIGNATURE_TEXTS = {
+  choose: "Elegir imagen de la firma",
+  change: "Cambiar la firma",
+  save: "Guardar firma",
+  remove: "Quitar firma",
+  keep: "Mantener firma",
+  removeQuestion: "¿Quitar la firma?",
+  removeDetail: "Sin firma, los vecinos no pueden descargar el certificado en PDF.",
+  savedAlt: "Firma guardada",
+  chosenAlt: "Firma elegida, aún sin guardar",
+  chosenCaption: "Así quedará en el PDF. Guárdala para usarla.",
+  hint: "Una foto o un escaneo de la firma sobre papel blanco, recortada. Se guarda en la base de la app, nunca en un archivo aparte.",
+};
+
+export const LOGO_TEXTS = {
+  choose: "Elegir imagen del logo",
+  change: "Cambiar el logo",
+  save: "Guardar logo",
+  remove: "Quitar logo",
+  keep: "Mantener logo",
+  removeQuestion: "¿Quitar el logo?",
+  removeDetail: "El certificado se sigue emitiendo, sin el logo de la administración.",
+  savedAlt: "Logo guardado",
+  chosenAlt: "Logo elegido, aún sin guardar",
+  chosenCaption: "Así quedará en el PDF. Guárdalo para usarlo.",
+  hint: "El logo de la empresa administradora, en PNG (mejor con fondo transparente) o JPG. Va arriba a la derecha del PDF; es opcional.",
+};
 
 /**
- * Lee una firma en PNG: revisa la firma del formato y el tamaño en la cabecera (IHDR). Null si no es un PNG
+ * Lee una imagen del certificado en PNG (firma o logo): revisa la firma del formato y el tamaño en la cabecera (IHDR). Null si no es un PNG
  * o pesa de más. Se valida por el contenido, nunca por el nombre ni el tipo que dice el navegador.
  */
-export function readSignaturePng(bytes: Uint8Array): { width: number; height: number } | null {
+export function readCertificatePng(bytes: Uint8Array): { width: number; height: number } | null {
   const magic = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (bytes.length < 33 || bytes.length > MAX_SIGNATURE_BYTES) return null;
+  if (bytes.length < 33 || bytes.length > MAX_CERTIFICATE_IMAGE_BYTES) return null;
   if (magic.some((byte, index) => bytes[index] !== byte)) return null;
   // * El primer bloque es IHDR: largo (4), tipo (4), ancho (4) y alto (4).
   if (String.fromCharCode(...bytes.slice(12, 16)) !== "IHDR") return null;
