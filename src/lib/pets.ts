@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { REQUIRED_MESSAGE, requiredText } from "@/lib/form-schemas";
-import { normalizeSearch, searchWords } from "@/lib/search";
+import { matchesExactNumbers, normalizeSearch, searchWords } from "@/lib/search";
 import type { Pet, PetInput, PetPhoto, PetSex, PetSize, PetSpecies, UnitRelation } from "@/types/content";
 import { can, type Actor } from "@/lib/roles";
 import { isUnitHolder } from "@/lib/residents";
@@ -117,8 +117,7 @@ export function petSearchText(pet: Pet, unitLabel: string): string {
 
 /** ¿Calza con lo buscado? Un número busca esa casa exacta: "casa 4" no trae la 14 ni la 40. */
 export function matchesPetSearch(text: string, words: string[]): boolean {
-  const numbers = (text.match(/\d+/g) ?? []).map(Number);
-  return words.every((word) => (/^\d+$/.test(word) ? numbers.includes(Number(word)) : text.includes(word)));
+  return matchesExactNumbers(text, words);
 }
 
 export function matchesPet(pet: Pet, unitLabel: string, query: string): boolean {

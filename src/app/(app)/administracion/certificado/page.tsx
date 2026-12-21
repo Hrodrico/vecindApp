@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
+import Link from "next/link";
 import {
-  certificatePersonLine,
   certificateReady,
-  certificateValid,
   DEFAULT_VALIDITY_DAYS,
   displayRut,
   issuerComplete,
@@ -17,24 +16,17 @@ import {
   SIGNATURE_MAX_WIDTH,
   SIGNATURE_TEXTS,
 } from "@/lib/certificates";
-import {
-  getCertificateIssuer,
-  getCertificateLogo,
-  getCertificateSignature,
-  getEnabledFeatures,
-  getIssuedCertificates,
-} from "@/lib/data";
+import { getCertificateIssuer, getCertificateLogo, getCertificateSignature, getEnabledFeatures } from "@/lib/data";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { CertificateIssuerForm } from "@/components/requests/CertificateIssuerForm";
 import { CertificateImageForm } from "@/components/requests/CertificateImageForm";
-import { IssuedCertificateList } from "@/components/requests/IssuedCertificateList";
 import { Alert } from "@/components/ui/Alert";
 import { BackLink } from "@/components/ui/BackLink";
 import { ChevronDownIcon } from "@/components/ui/icons";
-import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { notificationDate } from "../../notificaciones/view";
+import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { CERTIFICATE_HREF } from "../../solicitudes/view";
 import {
   removeCertificateLogoAction,
   removeCertificateSignatureAction,
@@ -47,10 +39,7 @@ export const metadata: Metadata = {
   title: "Certificado de residencia",
 };
 
-/** Cuántos certificados emitidos se muestran: los más recientes. */
-const RECENT = 30;
-
-/** Lo que lleva el PDF del certificado (empresa, representante, comunidad y firma) y los emitidos. Administración. */
+/** Lo que lleva el PDF del certificado: empresa, representante, comunidad, firma y logo. Administración. */
 export default function CertificateAdminPage() {
   if (!site.modules.maintenance || !site.features.residenceCertificatePdf) notFound();
   return (
@@ -61,15 +50,19 @@ export default function CertificateAdminPage() {
         <p className="text-muted">
           Lo que lleva el PDF que descargan los vecinos. Son datos reales: solo los ve la administración.
         </p>
+        <p className="text-sm text-muted">
+          Los emitidos se buscan por vivienda en{" "}
+          <Link href={CERTIFICATE_HREF} className="font-semibold text-primary underline">
+            {site.labels.maintenance} → Certificado de residencia
+          </Link>
+          .
+        </p>
       </header>
       <Suspense
         fallback={
           <SkeletonPage>
             <SkeletonSection card>
               <SkeletonForm fields={6} />
-            </SkeletonSection>
-            <SkeletonSection card>
-              <SkeletonList rows={3} />
             </SkeletonSection>
           </SkeletonPage>
         }
@@ -83,13 +76,11 @@ export default function CertificateAdminPage() {
 async function CertificateAdminContent() {
   const { resident } = await getSession();
   if (!can(resident, "certificates:manage")) notFound();
-  const [issuer, signature, logo, issued, features, now] = await Promise.all([
+  const [issuer, signature, logo, features] = await Promise.all([
     getCertificateIssuer(),
     getCertificateSignature(),
     getCertificateLogo(),
-    getIssuedCertificates(RECENT),
     getEnabledFeatures(),
-    getNow(),
   ]);
   const ready = certificateReady(issuer, signature);
   const enabled = features.residenceCertificate && features.residenceCertificatePdf;
@@ -174,30 +165,6 @@ async function CertificateAdminContent() {
           removeAction={removeCertificateLogoAction}
         />
       </SettingsCard>
-
-      <section aria-labelledby="emitidos" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
-        <div>
-          <h2 id="emitidos" className="text-lg font-semibold">
-            Certificados emitidos
-          </h2>
-          <p className="text-sm text-muted">
-            Los {RECENT} más recientes. Cada uno se puede verificar con el QR de su PDF mientras se conserve.
-          </p>
-        </div>
-        <IssuedCertificateList
-          items={issued.map((certificate) => ({
-            id: certificate.id,
-            folio: certificate.folio,
-            unitLabel: certificate.unitLabel,
-            people: certificate.people.map(certificatePersonLine),
-            purpose: certificate.purpose,
-            requestedBy: certificate.requestedBy,
-            issuedLabel: notificationDate(certificate.issuedAt),
-            expiresLabel: notificationDate(certificate.expiresAt),
-            valid: certificateValid(certificate.expiresAt, now),
-          }))}
-        />
-      </section>
     </div>
   );
 }
