@@ -1,30 +1,56 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState, type ChangeEvent } from "react";
-import type { CertificateSignature } from "@/types/content";
+import { useActionState, useId, useState, type ChangeEvent } from "react";
+import type { CertificateImage } from "@/types/content";
 import { Alert } from "@/components/ui/Alert";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { idle, type ActionResult, type ResultAction } from "@/components/ui/action-result";
 import { buttonClass } from "@/components/ui/button-styles";
 import { FormMessage } from "@/components/ui/FormMessage";
 
+/** Los textos de cada imagen: la firma y el logo dicen lo mismo con su nombre y su género. */
+export type CertificateImageTexts = {
+  /** "Elegir imagen de la firma". */
+  choose: string;
+  /** "Cambiar la firma". */
+  change: string;
+  /** "Guardar firma". */
+  save: string;
+  /** "Quitar firma". */
+  remove: string;
+  /** "Mantener firma". */
+  keep: string;
+  /** "¿Quitar la firma?" y lo que pasa sin ella. */
+  removeQuestion: string;
+  removeDetail: string;
+  /** Nombre accesible de la imagen: "Firma guardada" y "Firma elegida, aún sin guardar". */
+  savedAlt: string;
+  chosenAlt: string;
+  /** "Así quedará en el PDF. Guárdala para usarla." */
+  chosenCaption: string;
+  hint: string;
+};
+
 type Props = {
-  signature: CertificateSignature | null;
+  image: CertificateImage | null;
+  texts: CertificateImageTexts;
   /** Ancho máximo de la imagen y su peso: el navegador la achica antes de subirla. */
   maxWidth: number;
   maxBytes: number;
-  /** Recibe `signature`: el PNG en base64. */
+  /** Recibe `image`: el PNG en base64. */
   saveAction: ResultAction;
   removeAction: ResultAction;
 };
 
 /**
- * La firma del representante legal que lleva el PDF. Se elige una foto o un escaneo (PNG o JPG), el navegador la
- * pasa a PNG y la achica, y se ve cómo quedará antes de guardarla.
+ * Una imagen que lleva el PDF del certificado (la firma del representante legal o el logo de la administración).
+ * Se elige una foto o un escaneo (PNG o JPG), el navegador la pasa a PNG y la achica, y se ve cómo quedará antes
+ * de guardarla.
  */
-export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAction, removeAction }: Props) {
-  const [chosen, setChosen] = useState<CertificateSignature | null>(null);
+export function CertificateImageForm({ image, texts, maxWidth, maxBytes, saveAction, removeAction }: Props) {
+  const fileId = useId();
+  const [chosen, setChosen] = useState<CertificateImage | null>(null);
   // * Guardada, vuelve a los botones de siempre; con un error, la imagen elegida sigue para reintentar.
   const [state, formAction, pending] = useActionState(async (previous: ActionResult, formData: FormData) => {
     const result = await saveAction(previous, formData);
@@ -33,9 +59,9 @@ export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAc
   }, idle);
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const shown = chosen ?? signature;
-  // * Quitada la firma, la confirmación se cierra: no queda nada que quitar.
-  const confirming = confirmRemove && signature !== null;
+  const shown = chosen ?? image;
+  // * Quitada la imagen, la confirmación se cierra: no queda nada que quitar.
+  const confirming = confirmRemove && image !== null;
   async function remove(previous: ActionResult, formData: FormData) {
     const result = await removeAction(previous, formData);
     if (result.status === "success") setConfirmRemove(false);
@@ -60,16 +86,14 @@ export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAc
           <div className="flex justify-center rounded-2xl border border-border bg-white p-4">
             <Image
               src={`data:image/png;base64,${shown.pngBase64}`}
-              alt={chosen ? "Firma elegida, aún sin guardar" : "Firma guardada"}
+              alt={chosen ? texts.chosenAlt : texts.savedAlt}
               width={shown.width}
               height={shown.height}
               unoptimized
               className="h-auto max-h-28 w-auto max-w-full object-contain"
             />
           </div>
-          <figcaption className="text-sm text-muted">
-            {chosen ? "Así quedará en el PDF. Guárdala para usarla." : "Así sale en el PDF."}
-          </figcaption>
+          <figcaption className="text-sm text-muted">{chosen ? texts.chosenCaption : "Así sale en el PDF."}</figcaption>
         </figure>
       ) : null}
 
@@ -82,11 +106,11 @@ export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAc
       {chosen ? (
         // * Con una imagen elegida, solo se guarda o se descarta: lo demás espera.
         <form action={formAction} className="space-y-3">
-          <input type="hidden" name="signature" value={chosen.pngBase64} />
+          <input type="hidden" name="image" value={chosen.pngBase64} />
           <FormMessage state={state} />
           <div className="flex flex-col gap-3 sm:flex-row">
             <button type="submit" disabled={pending} className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
-              {pending ? "Guardando…" : "Guardar firma"}
+              {pending ? "Guardando…" : texts.save}
             </button>
             <button
               type="button"
@@ -100,13 +124,13 @@ export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAc
       ) : confirming ? (
         <div className="space-y-3 rounded-2xl bg-background p-4">
           <Alert severity="warning">
-            <p className="font-semibold">¿Quitar la firma?</p>
-            <p className="mt-0.5">Sin firma, los vecinos no pueden descargar el certificado en PDF.</p>
+            <p className="font-semibold">{texts.removeQuestion}</p>
+            <p className="mt-0.5">{texts.removeDetail}</p>
           </Alert>
           <div className="flex flex-col gap-3 sm:flex-row">
             <ActionForm action={remove}>
               <button type="submit" className={`${buttonClass("danger", "md")} w-full sm:w-auto`}>
-                Quitar firma
+                {texts.remove}
               </button>
             </ActionForm>
             <button
@@ -114,7 +138,7 @@ export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAc
               onClick={() => setConfirmRemove(false)}
               className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}
             >
-              Mantener firma
+              {texts.keep}
             </button>
           </div>
         </div>
@@ -124,32 +148,31 @@ export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAc
           <div className="flex flex-col gap-3 sm:flex-row">
             {/* * El campo del navegador se ve distinto en cada uno y en su idioma: se elige con un botón de la app. */}
             <input
-              id="signature-file"
+              id={fileId}
               type="file"
               accept="image/png,image/jpeg"
               onChange={choose}
-              aria-describedby="signature-hint"
+              aria-describedby={`${fileId}-hint`}
               className="peer sr-only"
             />
             <label
-              htmlFor="signature-file"
+              htmlFor={fileId}
               className={`${buttonClass("secondary", "md")} w-full cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-primary sm:w-auto`}
             >
-              {signature ? "Cambiar la firma" : "Elegir imagen de la firma"}
+              {image ? texts.change : texts.choose}
             </label>
-            {signature && (
+            {image && (
               <button
                 type="button"
                 onClick={() => setConfirmRemove(true)}
                 className={`${buttonClass("danger", "md")} w-full sm:w-auto`}
               >
-                Quitar firma
+                {texts.remove}
               </button>
             )}
           </div>
-          <p id="signature-hint" className="text-xs text-muted">
-            Una foto o un escaneo de la firma sobre papel blanco, recortada. Se guarda en la base de la app, nunca en un
-            archivo aparte.
+          <p id={`${fileId}-hint`} className="text-xs text-muted">
+            {texts.hint}
           </p>
         </div>
       )}
@@ -158,7 +181,7 @@ export function CertificateSignatureForm({ signature, maxWidth, maxBytes, saveAc
 }
 
 /** La imagen como PNG de hasta `maxWidth` px; si aún pesa de más, más chica. Null si no se puede leer. */
-async function toPng(file: File, maxWidth: number, maxBytes: number): Promise<CertificateSignature | null> {
+async function toPng(file: File, maxWidth: number, maxBytes: number): Promise<CertificateImage | null> {
   try {
     const bitmap = await createImageBitmap(file);
     let width = Math.min(bitmap.width, maxWidth);

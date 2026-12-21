@@ -61,6 +61,7 @@ truncate table
   public.residence_certificates,
   -- Tablas base de la comunidad.
   public.certificate_signatures,
+  public.certificate_logos,
   public.certificate_settings,
   public.wall_tags,
   public.pet_photos,

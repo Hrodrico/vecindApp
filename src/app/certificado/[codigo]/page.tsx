@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { certificateValid, isCertificateCode, longDate } from "@/lib/certificates";
 import { verifyResidenceCertificate } from "@/lib/data";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { Alert } from "@/components/ui/Alert";
 import { FileTextIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -25,10 +26,18 @@ export function generateStaticParams() {
 export default function VerifyCertificatePage({ params }: PageProps<"/certificado/[codigo]">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 py-16 text-center">
+      {/* * El símbolo del condominio: quien escanea reconoce de inmediato de dónde viene. */}
+      {site.branding.mark ? (
+        <BrandMark src={site.branding.mark} className="h-20 w-20 bg-primary" />
+      ) : (
+        <span
+          aria-hidden
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/12 text-primary"
+        >
+          <FileTextIcon className="h-8 w-8" />
+        </span>
+      )}
       <p className="text-sm font-semibold tracking-wider text-accent-text uppercase">{site.shortName}</p>
-      <span aria-hidden className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/12 text-primary">
-        <FileTextIcon className="h-8 w-8" />
-      </span>
       <h1 className="text-3xl font-bold tracking-tight">Certificado de residencia</h1>
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-2xl" />}>
         <VerifyContent params={params} />

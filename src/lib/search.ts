@@ -18,6 +18,12 @@ export function matchesSearch(text: string | undefined, words: string[]): boolea
   return words.every((word) => text?.includes(word));
 }
 
+/** Como `matchesSearch`, pero un número busca esa casa exacta: "casa 4" no trae la 14 ni la 40. */
+export function matchesExactNumbers(text: string, words: string[]): boolean {
+  const numbers = (text.match(/\d+/g) ?? []).map(Number);
+  return words.every((word) => (/^\d+$/.test(word) ? numbers.includes(Number(word)) : text.includes(word)));
+}
+
 const numbersIn = (text: string) => text.match(/\d+/g) ?? [];
 
 /**

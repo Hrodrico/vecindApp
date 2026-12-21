@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exactOption, matchesSearch, normalizeSearch, searchOptions, searchWords } from "./search";
+import { exactOption, matchesExactNumbers, matchesSearch, normalizeSearch, searchOptions, searchWords } from "./search";
 
 describe("búsqueda", () => {
   it("normaliza sin tildes, en minúsculas y con un solo espacio", () => {
@@ -15,6 +15,14 @@ describe("búsqueda", () => {
     expect(matchesSearch("casa 7 jose perez bbcc12", ["perez", "bbcc12"])).toBe(true);
     expect(matchesSearch("casa 7 jose perez", ["soto"])).toBe(false);
     expect(matchesSearch(undefined, [])).toBe(true);
+  });
+
+  it("un número busca esa casa exacta: la 4 no trae la 14 ni la 40", () => {
+    expect(matchesExactNumbers("casa 4", ["4"])).toBe(true);
+    expect(matchesExactNumbers("casa 14", ["4"])).toBe(false);
+    expect(matchesExactNumbers("casa 40", ["casa", "4"])).toBe(false);
+    expect(matchesExactNumbers("casa 04", ["4"])).toBe(true);
+    expect(matchesExactNumbers("depto 14b", ["dep"])).toBe(true);
   });
 
   const units = ["Casa 1", "Casa 14", "Casa 114", "Casa 140", "Depto 14B"].map((label) => ({ label }));

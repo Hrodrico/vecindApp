@@ -14,7 +14,7 @@ import type {
   PublicPrivacyNotice,
   CertificateDocument,
   CertificateIssuer,
-  CertificateSignature,
+  CertificateImage,
   CertificateVerification,
   IssuedCertificate,
   AppNotification,
@@ -388,9 +388,13 @@ export type DataStore = {
    */
   getCertificateIssuer(): Promise<CertificateIssuer | null>;
   setCertificateIssuer(issuer: CertificateIssuer): Promise<ChangeResult>;
-  getCertificateSignature(): Promise<CertificateSignature | null>;
+  getCertificateSignature(): Promise<CertificateImage | null>;
   /** Null quita la firma. */
-  setCertificateSignature(signature: CertificateSignature | null): Promise<ChangeResult>;
+  setCertificateSignature(signature: CertificateImage | null): Promise<ChangeResult>;
+  /** El logo de la administración, opcional: sin él el PDF se emite igual. */
+  getCertificateLogo(): Promise<CertificateImage | null>;
+  /** Null quita el logo. */
+  setCertificateLogo(logo: CertificateImage | null): Promise<ChangeResult>;
   /** Toma el folio, lo registra y avisa a la administración; entrega todo lo que lleva el PDF. */
   issueResidenceCertificate(input: {
     unitId: string;
