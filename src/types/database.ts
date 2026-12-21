@@ -187,6 +187,46 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"certificate_settings": {
+                  Row: {
+                    "address": string,"commune": string,"community_id": string,"community_rut": string,"company_name": string,"company_rut": string,"created_at": string,"created_by": string | null,"next_folio": number,"representative_name": string,"representative_rut": string,"updated_at": string,"updated_by": string | null,"validity_days": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string,"commune"?: string,"community_id": string,"community_rut"?: string,"company_name"?: string,"company_rut"?: string,"created_at"?: string,"created_by"?: string | null,"next_folio"?: number,"representative_name"?: string,"representative_rut"?: string,"updated_at"?: string,"updated_by"?: string | null,"validity_days"?: number
+                  }
+                  Update: {
+                    "address"?: string,"commune"?: string,"community_id"?: string,"community_rut"?: string,"company_name"?: string,"company_rut"?: string,"created_at"?: string,"created_by"?: string | null,"next_folio"?: number,"representative_name"?: string,"representative_rut"?: string,"updated_at"?: string,"updated_by"?: string | null,"validity_days"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "certificate_settings_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: true
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"certificate_signatures": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"height": number,"png": string,"updated_at": string,"updated_by": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"height": number,"png": string,"updated_at"?: string,"updated_by"?: string | null,"width": number
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"height"?: number,"png"?: string,"updated_at"?: string,"updated_by"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "certificate_signatures_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: true
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"communities": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": string,"name": string,"time_zone": string,"updated_at": string,"updated_by": string | null
@@ -203,14 +243,14 @@ isOneToOne: true
                   ]
                 },"community_settings": {
                   Row: {
-                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"logbook_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"parking_booking_window_days": number,"parking_max_active_per_unit": number,"parking_max_hours": number,"parking_slot_minutes": number,"pet_retention_months": number,"plan_toggles": (string)[],"privacy_contact_email": string | null,"privacy_controller_name": string | null,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
+                    "announcement_retention_months": number,"audit_retention_months": number,"booth_term": string,"certificate_retention_months": number,"cloud_warning_sent": boolean,"community_id": string,"concierge_pin_length": number,"concierge_shift_times": (string)[],"created_at": string,"created_by": string | null,"disabled_toggles": (string)[],"email_from_address": string | null,"email_from_name": string | null,"email_reply_to": string | null,"enabled_toggles": (string)[],"frequent_visitor_retention_months": number,"frequent_visitors_per_unit": number,"inactive_person_retention_months": number,"logbook_retention_months": number,"maintenance_photo_retention_months": number,"notification_retention_months": number,"parcel_admin_alert_days": number,"parcel_reminder_days": number,"parcel_retention_months": number,"parking_booking_window_days": number,"parking_max_active_per_unit": number,"parking_max_hours": number,"parking_slot_minutes": number,"pet_retention_months": number,"plan_toggles": (string)[],"privacy_contact_email": string | null,"privacy_controller_name": string | null,"reservation_retention_months": number,"updated_at": string,"updated_by": string | null,"visitor_retention_months": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"parking_booking_window_days"?: number,"parking_max_active_per_unit"?: number,"parking_max_hours"?: number,"parking_slot_minutes"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"certificate_retention_months"?: number,"cloud_warning_sent"?: boolean,"community_id": string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"parking_booking_window_days"?: number,"parking_max_active_per_unit"?: number,"parking_max_hours"?: number,"parking_slot_minutes"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Update: {
-                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"parking_booking_window_days"?: number,"parking_max_active_per_unit"?: number,"parking_max_hours"?: number,"parking_slot_minutes"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
+                    "announcement_retention_months"?: number,"audit_retention_months"?: number,"booth_term"?: string,"certificate_retention_months"?: number,"cloud_warning_sent"?: boolean,"community_id"?: string,"concierge_pin_length"?: number,"concierge_shift_times"?: (string)[],"created_at"?: string,"created_by"?: string | null,"disabled_toggles"?: (string)[],"email_from_address"?: string | null,"email_from_name"?: string | null,"email_reply_to"?: string | null,"enabled_toggles"?: (string)[],"frequent_visitor_retention_months"?: number,"frequent_visitors_per_unit"?: number,"inactive_person_retention_months"?: number,"logbook_retention_months"?: number,"maintenance_photo_retention_months"?: number,"notification_retention_months"?: number,"parcel_admin_alert_days"?: number,"parcel_reminder_days"?: number,"parcel_retention_months"?: number,"parking_booking_window_days"?: number,"parking_max_active_per_unit"?: number,"parking_max_hours"?: number,"parking_slot_minutes"?: number,"pet_retention_months"?: number,"plan_toggles"?: (string)[],"privacy_contact_email"?: string | null,"privacy_controller_name"?: string | null,"reservation_retention_months"?: number,"updated_at"?: string,"updated_by"?: string | null,"visitor_retention_months"?: number
                   }
                   Relationships: [
                     {
@@ -1205,6 +1245,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"residence_certificates": {
+                  Row: {
+                    "code": string,"community_id": string,"created_at": string,"created_by": string | null,"expires_at": string,"folio": number,"id": string,"issued_at": string,"people": NonNullable<Json>,"purpose": string | null,"requested_by": string | null,"unit_id": string | null,"unit_label": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"folio": number,"id"?: string,"issued_at"?: string,"people": NonNullable<Json>,"purpose"?: string | null,"requested_by"?: string | null,"unit_id"?: string | null,"unit_label": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"folio"?: number,"id"?: string,"issued_at"?: string,"people"?: NonNullable<Json>,"purpose"?: string | null,"requested_by"?: string | null,"unit_id"?: string | null,"unit_label"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "residence_certificates_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "residence_certificates_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "residence_certificates_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"unit_members": {
                   Row: {
                     "community_id": string,"created_at": string,"created_by": string | null,"person_id": string,"relation": Database["public"]['Enums']["unit_relation"],"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -1615,6 +1687,11 @@ isOneToOne: false
 "cancel_visitor_passes_of":
 { Args: { "p_person_id": string,"p_unit_id": string }; Returns: undefined
                            },
+"certificate_signature_preview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "height": number,"png_base64": string,"updated_at": string,"width": number
+            }[]
+                           },
 "change_maintenance_status":
 { Args: { "p_amount"?: number,"p_assignee"?: string,"p_id": string,"p_note"?: string,"p_provider"?: string,"p_status": Database["public"]['Enums']["maintenance_status"] }; Returns: undefined
                            },
@@ -1880,6 +1957,11 @@ isOneToOne: false
 "is_unit_member":
 { Args: { "p_unit_id": string }; Returns: boolean
                            },
+"issue_residence_certificate":
+{ Args: { "p_person_ids": (string)[],"p_purpose": string,"p_unit_id": string }; Returns: {
+              "address": string,"code": string,"commune": string,"community_name": string,"community_rut": string,"company_name": string,"company_rut": string,"expires_at": string,"folio": number,"id": string,"issued_at": string,"people": Json,"representative_name": string,"representative_rut": string,"signature_base64": string,"signature_height": number,"signature_width": number,"unit_label": string,"validity_days": number
+            }[]
+                           },
 "list_concierges":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"first_name": string,"has_passkey": boolean,"has_pin": boolean,"id": string,"last_name": string,"locked_until": string,"rut": string,"status": string
@@ -2101,7 +2183,7 @@ isOneToOne: false
                            },
 "public_privacy_notice":
 { Args: { "p_community": string }; Returns: {
-              "announcement_months": number,"audit_months": number,"contact_email": string,"controller_name": string,"frequent_visitor_months": number,"inactive_person_months": number,"logbook_months": number,"maintenance_photo_months": number,"notification_months": number,"parcel_months": number,"pet_months": number,"reservation_months": number,"visitor_months": number
+              "announcement_months": number,"audit_months": number,"certificate_months": number,"contact_email": string,"controller_name": string,"frequent_visitor_months": number,"inactive_person_months": number,"logbook_months": number,"maintenance_photo_months": number,"notification_months": number,"parcel_months": number,"pet_months": number,"reservation_months": number,"visitor_months": number
             }[]
                            },
 "publish_announcement":
@@ -2114,6 +2196,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_old_audit_log":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_old_certificates":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_old_concierge_data":
@@ -2244,6 +2329,9 @@ isOneToOne: false
 "review_frequent_visitor":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
                            },
+"save_certificate_settings":
+{ Args: { "p_address": string,"p_commune": string,"p_community_rut": string,"p_company_name": string,"p_company_rut": string,"p_representative_name": string,"p_representative_rut": string,"p_validity_days": number }; Returns: undefined
+                           },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: string
                            },
@@ -2260,6 +2348,9 @@ isOneToOne: false
                            },
 "set_announcement_document":
 { Args: { "p_bytes": number,"p_id": string,"p_name": string,"p_path": string }; Returns: undefined
+                           },
+"set_certificate_signature":
+{ Args: { "p_height": number,"p_png_base64": string,"p_width": number }; Returns: undefined
                            },
 "set_committee_email":
 { Args: { "p_email": string }; Returns: undefined
@@ -2347,6 +2438,11 @@ isOneToOne: false
                            },
 "valid_concierge_pin":
 { Args: { "p_community": string,"p_pin": string }; Returns: boolean
+                           },
+"verify_residence_certificate":
+{ Args: { "p_code": string }; Returns: {
+              "community_name": string,"expires_at": string,"folio": number,"issued_at": string,"names": (string)[],"unit_label": string
+            }[]
                            },
 "withdraw_own_maintenance":
 { Args: { "p_id": string }; Returns: undefined

@@ -35,6 +35,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
   "modulo:solicitudes": [
     lib("maintenance"),
     lib("certificates"),
+    lib("certificate-pdf"),
     dir("components/maintenance"),
     dir("components/requests"),
   ],

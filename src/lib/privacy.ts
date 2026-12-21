@@ -128,6 +128,17 @@ export const privacyPurposes: PrivacyPurpose[] = [
     ],
   },
   {
+    id: "certificados",
+    title: "Certificados de residencia",
+    module: "maintenance",
+    feature: "residenceCertificatePdf",
+    data: ["Nombre y RUT de las personas del certificado", "Vivienda", "Motivo", "Quién lo descargó"],
+    purpose:
+      "Emitir el certificado en PDF y que quien lo recibe pueda verificarlo con su código QR. La verificación muestra solo los nombres, la vivienda y las fechas, nunca el RUT.",
+    who: "La administración, que recibe un aviso de cada uno.",
+    durations: [{ retention: "certificates", text: (months) => `${months} desde que vence.` }],
+  },
+  {
     id: "muro",
     title: "Muro",
     module: "wall",

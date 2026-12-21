@@ -32,6 +32,7 @@ const context: NotificationContext = {
     profile: "/perfil",
     cloud: "/administracion#almacenamiento",
     concierges: "/administracion/conserjes",
+    certificates: "/administracion/certificado",
     contactChange: null,
   },
 };

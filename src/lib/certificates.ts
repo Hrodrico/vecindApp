@@ -1,9 +1,16 @@
-import type { HouseholdMember } from "@/types/content";
-import { formatDocument } from "./rut";
+import type {
+  CertificateDocument,
+  CertificateIssuer,
+  CertificatePerson,
+  CertificateSignature,
+  HouseholdMember,
+} from "@/types/content";
+import type { ResidenceCertificateRules } from "@/types/site";
+import { formatDocument, formatRut, normalizeRut } from "@/lib/rut";
 
 /**
- * Certificado de residencia: reglas puras para armar la solicitud que se envía a la administración.
- * * Hoy se envía por correo; el mismo texto y las mismas personas servirán para generar el PDF.
+ * Certificado de residencia: reglas puras para armar la solicitud que se envía a la administración por correo y,
+ * con la sección `residenceCertificatePdf`, el texto del PDF que el vecino descarga.
  */
 
 export type CertificateRequest = {
@@ -27,26 +34,153 @@ export function longDate(date: Date, locale: string, timeZone: string): string {
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone }).format(date);
 }
 
-/** Completa la plantilla de la config ({vivienda}, {personas}…). Una línea vacía (ej: sin motivo) se quita. */
+/** Completa una plantilla ({vivienda}, {personas}…) y la separa en párrafos; uno vacío (ej: sin motivo) se quita. */
+function fillTemplate(template: string, values: Record<string, string>): string[] {
+  return template
+    .replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
+    .split(/\n{2,}/)
+    .filter((paragraph) => paragraph.trim());
+}
+
+/** Completa la plantilla del correo de la config. */
 export function certificateRequestText(
   template: string,
   request: CertificateRequest,
   locale: string,
   timeZone: string,
 ): string {
-  const values: Record<string, string> = {
+  return fillTemplate(template, {
     condominio: request.communityName,
     vivienda: request.unitLabel,
     personas: request.people.map((person) => `- ${personLine(person)}`).join("\n"),
     motivo: request.purpose ? `Lo necesito para: ${request.purpose}.` : "",
     solicitante: request.requesterName,
     fecha: longDate(request.date, locale, timeZone),
-  };
-  return template
-    .replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
-    .split(/\n{2,}/)
-    .filter((paragraph) => paragraph.trim())
-    .join("\n\n");
+  }).join("\n\n");
+}
+
+/** Cómo queda cada persona en el certificado: lo que la base copió al emitirlo. */
+export function certificatePersonLine(person: CertificatePerson): string {
+  return person.document ? `${person.name}, ${person.document}` : `${person.name}, sin RUT registrado`;
+}
+
+/** Los párrafos del PDF con los datos del emisor; las personas, una por línea. */
+export function certificateDocumentText(
+  rules: Pick<ResidenceCertificateRules, "document" | "purposeLine" | "noPurposeLine">,
+  document: Pick<CertificateDocument, "communityName" | "issuer" | "unitLabel" | "people" | "purpose" | "issuedAt">,
+  locale: string,
+  timeZone: string,
+): string[] {
+  const { issuer } = document;
+  return fillTemplate(rules.document, {
+    empresa: issuer.companyName,
+    rutEmpresa: displayRut(issuer.companyRut),
+    condominio: document.communityName,
+    rutCondominio: displayRut(issuer.communityRut),
+    direccion: issuer.address,
+    comuna: issuer.commune,
+    personas: document.people.map(certificatePersonLine).join("\n"),
+    reside: document.people.length > 1 ? "Residen" : "Reside",
+    vivienda: document.unitLabel,
+    motivo: document.purpose ? rules.purposeLine.replace("{motivo}", document.purpose) : rules.noPurposeLine,
+    fecha: longDate(new Date(document.issuedAt), locale, timeZone),
+  });
+}
+
+/** Un RUT guardado ("76123456-7") con puntos; si no calza, tal cual. */
+export function displayRut(rut: string): string {
+  return normalizeRut(rut) ? formatRut(normalizeRut(rut) as string) : rut;
+}
+
+/** Resultado de la descarga: el PDF en base64, que el navegador guarda como archivo. */
+export type CertificateDownload =
+  { status: "error"; message: string } | { status: "success"; message: string; fileName: string; base64: string };
+
+/** La página pública que abre el QR del certificado. */
+export const CERTIFICATE_VERIFY_PATH = "/certificado";
+export const certificateVerifyHref = (code: string) => `${CERTIFICATE_VERIFY_PATH}/${code}`;
+
+/** El código del QR: 32 caracteres hexadecimales (la base lo genera al azar). */
+export const isCertificateCode = (code: string) => /^[0-9a-f]{32}$/.test(code);
+
+/** Nombre del archivo que se descarga: "certificado-residencia-folio-12.pdf". */
+export const certificateFileName = (folio: number) => `certificado-residencia-folio-${folio}.pdf`;
+
+/** Sigue vigente si aún no pasa su fecha de término. */
+export const certificateValid = (expiresAt: string, now: Date) => new Date(expiresAt).getTime() > now.getTime();
+
+export const MIN_VALIDITY_DAYS = 1;
+export const MAX_VALIDITY_DAYS = 90;
+export const DEFAULT_VALIDITY_DAYS = 20;
+
+/** Lo que trae cada campo del emisor y su largo máximo (la base repite los máximos). */
+export const issuerFields = {
+  companyName: { label: "Empresa administradora", max: 120 },
+  companyRut: { label: "RUT de la empresa", max: 20 },
+  representativeName: { label: "Representante legal", max: 120 },
+  representativeRut: { label: "RUT del representante legal", max: 20 },
+  communityRut: { label: "RUT de la comunidad", max: 20 },
+  address: { label: "Dirección del condominio", max: 200 },
+  commune: { label: "Comuna", max: 80 },
+} as const satisfies Partial<Record<keyof CertificateIssuer, { label: string; max: number }>>;
+
+type IssuerField = keyof typeof issuerFields;
+const rutFields: IssuerField[] = ["companyRut", "representativeRut", "communityRut"];
+
+/** Valida los datos del emisor. Todos son obligatorios: sin ellos el PDF no se emite. */
+export function parseCertificateIssuer(
+  read: (field: IssuerField | "validityDays") => string,
+): { ok: true; issuer: CertificateIssuer } | { ok: false; message: string } {
+  const values = {} as Record<IssuerField, string>;
+  for (const [field, { label, max }] of Object.entries(issuerFields) as [
+    IssuerField,
+    { label: string; max: number },
+  ][]) {
+    const value = read(field).trim().replace(/\s+/g, " ");
+    if (!value) return { ok: false, message: `Falta "${label}".` };
+    if (value.length > max) return { ok: false, message: `"${label}" admite hasta ${max} caracteres.` };
+    if (rutFields.includes(field)) {
+      const rut = normalizeRut(value);
+      if (!rut) return { ok: false, message: `"${label}" no es válido. Revisa el número y el dígito verificador.` };
+      values[field] = rut;
+    } else values[field] = value;
+  }
+  const validityDays = Number(read("validityDays"));
+  if (!Number.isInteger(validityDays) || validityDays < MIN_VALIDITY_DAYS || validityDays > MAX_VALIDITY_DAYS)
+    return { ok: false, message: `La vigencia va de ${MIN_VALIDITY_DAYS} a ${MAX_VALIDITY_DAYS} días.` };
+  return { ok: true, issuer: { ...values, validityDays } };
+}
+
+/** Los datos del emisor están todos. */
+export function issuerComplete(issuer: CertificateIssuer | null): issuer is CertificateIssuer {
+  return Boolean(issuer && (Object.keys(issuerFields) as IssuerField[]).every((field) => issuer[field].trim()));
+}
+
+/** El PDF se puede emitir: datos completos y la firma cargada. */
+export function certificateReady(issuer: CertificateIssuer | null, signature: CertificateSignature | null): boolean {
+  return Boolean(signature) && issuerComplete(issuer);
+}
+
+/** La firma pesa poco: es una imagen chica, achicada en el navegador antes de subirla. */
+export const MAX_SIGNATURE_BYTES = 300_000;
+/** Ancho máximo de la firma: el navegador la achica a esto antes de subirla. */
+export const SIGNATURE_MAX_WIDTH = 900;
+
+/**
+ * Lee una firma en PNG: revisa la firma del formato y el tamaño en la cabecera (IHDR). Null si no es un PNG
+ * o pesa de más. Se valida por el contenido, nunca por el nombre ni el tipo que dice el navegador.
+ */
+export function readSignaturePng(bytes: Uint8Array): { width: number; height: number } | null {
+  const magic = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 33 || bytes.length > MAX_SIGNATURE_BYTES) return null;
+  if (magic.some((byte, index) => bytes[index] !== byte)) return null;
+  // * El primer bloque es IHDR: largo (4), tipo (4), ancho (4) y alto (4).
+  if (String.fromCharCode(...bytes.slice(12, 16)) !== "IHDR") return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const width = view.getUint32(16);
+  const height = view.getUint32(20);
+  if (!width || !height || width > 4000 || height > 4000) return null;
+  return { width, height };
 }
 
 /** Valida lo que llega del formulario: personas de la vivienda (al menos una) y el motivo opcional. */

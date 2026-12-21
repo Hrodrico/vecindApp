@@ -602,7 +602,8 @@ export type RetentionKey =
   | "pets"
   | "parcels"
   | "announcements"
-  | "logbook";
+  | "logbook"
+  | "certificates";
 
 /** Meses que se guarda cada uno antes de borrarse. */
 export type RetentionSettings = Record<RetentionKey, number>;
@@ -705,7 +706,9 @@ export type NotificationData =
   | { kind: "logbook-complaint"; entryId: string; activity: string; unitLabel: string | null }
   /** A todos: el super administrador programó una mantención de la app. `reminder`: el del día antes (al celular). */
   | ({ kind: "downtime-scheduled" } & DowntimeNoticeData)
-  | ({ kind: "downtime-reminder" } & DowntimeNoticeData);
+  | ({ kind: "downtime-reminder" } & DowntimeNoticeData)
+  /** A la administración: un vecino descargó un certificado de residencia en PDF. */
+  | { kind: "certificate-issued"; certificateId: string; folio: number; unitLabel: string };
 
 export type DowntimeNoticeData = { downtimeId: string; startsAt: string; endsAt: string; reason: string | null };
 
@@ -1098,4 +1101,57 @@ export type ParkingRules = {
   bookingWindowDays: number;
   /** Bloques de tiempo en minutos para la hora de inicio y la duración. */
   slotMinutes: number;
+};
+
+/**
+ * * Certificado de residencia en PDF: quién lo emite. Son datos reales de la administración y de la comunidad, que
+ * * ella carga en la app: nunca van en la config ni en el repo.
+ */
+export type CertificateIssuer = {
+  communityRut: string;
+  address: string;
+  commune: string;
+  companyName: string;
+  companyRut: string;
+  representativeName: string;
+  representativeRut: string;
+  /** Días que el certificado es válido desde que se emite. */
+  validityDays: number;
+};
+
+/** Firma del representante legal: PNG en base64 y su tamaño en píxeles. */
+export type CertificateSignature = { pngBase64: string; width: number; height: number };
+
+/** Una persona tal como queda escrita en el certificado: nombre y documento ("RUT 12.345.678-5"). */
+export type CertificatePerson = { name: string; document: string | null };
+
+/** Un certificado emitido, para el registro de la administración. */
+export type IssuedCertificate = {
+  id: string;
+  folio: number;
+  code: string;
+  unitLabel: string;
+  people: CertificatePerson[];
+  purpose: string | null;
+  /** Nombre de quien lo descargó; null si ya no está en la app. */
+  requestedBy: string | null;
+  issuedAt: string;
+  expiresAt: string;
+};
+
+/** Todo lo que lleva el PDF: el certificado recién emitido, el emisor y la firma. */
+export type CertificateDocument = IssuedCertificate & {
+  communityName: string;
+  issuer: CertificateIssuer;
+  signature: CertificateSignature;
+};
+
+/** Lo que muestra la verificación pública (el QR): sin RUT ni motivo. */
+export type CertificateVerification = {
+  folio: number;
+  communityName: string;
+  unitLabel: string;
+  names: string[];
+  issuedAt: string;
+  expiresAt: string;
 };

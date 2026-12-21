@@ -69,6 +69,7 @@ export type FeatureKey =
   | "visitorsPass"
   | "maintenanceSupport"
   | "residenceCertificate"
+  | "residenceCertificatePdf"
   | "requestsCommitteeCopy"
   | "committeeVehicles"
   | "contactChangeConcierge"
@@ -157,6 +158,15 @@ export type ResidenceCertificateRules = {
   template: string;
   /** Motivos que se sugieren al escribirlo (ej: "Registro Social de Hogares"). */
   purposes: string[];
+  /**
+   * Texto del certificado en PDF (sección `residenceCertificatePdf`), en párrafos separados por una línea en
+   * blanco: {empresa}, {rutEmpresa}, {condominio}, {rutCondominio}, {direccion}, {comuna}, {personas}, {reside}
+   * ("Reside" o "Residen"), {vivienda}, {motivo} y {fecha}. La firma, el folio y el QR los agrega la app.
+   */
+  document: string;
+  /** El párrafo de {motivo} si se escribió uno ({motivo} dentro es el texto del vecino) y si no. */
+  purposeLine: string;
+  noPurposeLine: string;
 };
 
 /** Censo de mascotas: fotos de cada una. */

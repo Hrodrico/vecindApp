@@ -69,7 +69,11 @@ test("el buscador de Administración lleva a la opción, aunque su panel esté c
   await page.goto("/administracion");
   const search = page.getByRole("searchbox", { name: "Buscar una opción" });
   await search.fill("certificado");
-  await page.getByRole("link", { name: /Certificado de residencia/ }).click();
+  // * También aparecen los datos del PDF: se elige el interruptor, por su descripción.
+  await page
+    .getByRole("link", { name: /Certificado de residencia/ })
+    .filter({ hasText: "Los vecinos lo piden desde la app" })
+    .click();
   const toggle = page.getByRole("switch", { name: "Certificado de residencia" });
   await expect(toggle).toBeInViewport();
   await expect(toggle).toBeFocused();

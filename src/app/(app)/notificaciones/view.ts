@@ -11,6 +11,7 @@ import {
   ADMIN_HREF,
   announcementHref,
   logbookHref,
+  CERTIFICATE_ADMIN_HREF,
   CONCIERGES_HREF,
   FREQUENT_REVIEW_HREF,
   FREQUENT_VISITORS_HREF,
@@ -60,6 +61,7 @@ export function notificationContext(actor: Actor, now: Date): NotificationContex
       profile: PROFILE_HREF,
       cloud: `${ADMIN_HREF}#almacenamiento`,
       concierges: CONCIERGES_HREF,
+      certificates: CERTIFICATE_ADMIN_HREF,
       // * Conserjería recibe el cambio pero no tiene una página de vecinos: el aviso basta.
       contactChange: can(actor, "residents:manage") ? NEIGHBORS_HREF : null,
     },

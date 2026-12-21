@@ -153,6 +153,7 @@ export const PARKING_OCCUPANCY_HREF = "/estacionamientos/ocupacion";
 
 /** Conserjes de la caseta (gestión) y la pantalla del turno (cuenta de conserjería). */
 export const CONCIERGES_HREF = "/administracion/conserjes";
+export const CERTIFICATE_ADMIN_HREF = "/administracion/certificado";
 export const CONCIERGE_SHIFT_HREF = "/turno";
 /** Registrar la huella del conserje de turno (después de su PIN, o desde el menú de la cuenta). */
 export const CONCIERGE_FINGERPRINT_HREF = "/turno/huella";
