@@ -30,6 +30,9 @@ export const DEFAULT_ANNOUNCEMENTS_MONTHS = 12;
 /** Libro de novedades: como la auditoría, un reclamo puede volver a discutirse en la asamblea del año siguiente. */
 export const DEFAULT_LOGBOOK_MONTHS = 24;
 
+/** Certificados de residencia emitidos: desde que vencen; un año alcanza para revisar uno que alguien presentó. */
+export const DEFAULT_CERTIFICATES_MONTHS = 12;
+
 export const retentionKeys: RetentionKey[] = [
   "visitors",
   "frequentVisitors",
@@ -39,6 +42,7 @@ export const retentionKeys: RetentionKey[] = [
   "parcels",
   "announcements",
   "logbook",
+  "certificates",
   "inactivePeople",
   "audit",
   "notifications",
@@ -84,6 +88,11 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
     description:
       "Pasado el plazo desde que ocurrió, se borran el registro, sus fotos, sus correcciones y la respuesta a un reclamo.",
   },
+  certificates: {
+    label: "Certificados de residencia",
+    description:
+      "Pasado el plazo desde que vencen, se borra el registro de cada certificado emitido: folio, vivienda, nombres, RUT y motivo. Desde ahí su código ya no se puede verificar.",
+  },
   inactivePeople: {
     label: "Personas dadas de baja",
     description:
@@ -116,6 +125,7 @@ export const defaultRetention = (): RetentionSettings => ({
   parcels: DEFAULT_PARCELS_MONTHS,
   announcements: DEFAULT_ANNOUNCEMENTS_MONTHS,
   logbook: DEFAULT_LOGBOOK_MONTHS,
+  certificates: DEFAULT_CERTIFICATES_MONTHS,
 });
 
 export const isRetentionOption = (key: RetentionKey, months: number): boolean => retentionOptions(key).includes(months);

@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { certificateRequestText, MAX_PURPOSE, personLine } from "@/lib/certificates";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { certificateRequestText, MAX_PURPOSE, personLine, type CertificateDownload } from "@/lib/certificates";
 import type { HouseholdMember } from "@/types/content";
-import { idle, type ResultAction } from "@/components/ui/action-result";
+import { idle, type ActionResult, type ResultAction } from "@/components/ui/action-result";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { ClearableInput } from "@/components/ui/ClearableInput";
+import { buttonClass } from "@/components/ui/button-styles";
 
 type Props = {
   /** Personas activas de la vivienda; `selfId` parte marcada. */
@@ -26,14 +27,20 @@ type Props = {
   };
   /** Recibe `personIds` (uno o varios) y `purpose`. */
   action: ResultAction;
+  /** Con la sección "Certificado en PDF": lo emite al instante y reemplaza a la solicitud por correo. */
+  pdf?: { action: (formData: FormData) => Promise<CertificateDownload> };
 };
 
 /**
  * Certificado de residencia: para quién (uno o varios de la vivienda, ej: la cónyuge lo pide para el
- * marido) y el motivo opcional. Muestra el correo tal como le llegará a la administración.
+ * marido) y el motivo opcional. Es una vía o la otra: con el PDF encendido se descarga al instante; si no,
+ * se pide por correo y se muestra tal como le llegará a la administración.
  */
-export function ResidenceCertificateForm({ household, selfId, purposes, preview, action }: Props) {
+export function ResidenceCertificateForm({ household, selfId, purposes, preview, action, pdf }: Props) {
   const [state, formAction, pending] = useActionState(action, idle);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [downloading, startDownload] = useTransition();
+  const [downloadState, setDownloadState] = useState<ActionResult>(idle);
   const [selected, setSelected] = useState<string[]>(household.some((p) => p.id === selfId) ? [selfId] : []);
   const [purpose, setPurpose] = useState("");
   const people = household.filter((person) => selected.includes(person.id));
@@ -48,8 +55,29 @@ export function ResidenceCertificateForm({ household, selfId, purposes, preview,
     setSelected((current) => (checked ? [...current, id] : current.filter((value) => value !== id)));
   }
 
+  function download() {
+    if (!pdf || !formRef.current) return;
+    const data = new FormData(formRef.current);
+    setDownloadState(idle);
+    startDownload(async () => {
+      const result = await pdf.action(data);
+      if (result.status === "success") saveFile(result.fileName, result.base64);
+      setDownloadState({ status: result.status, message: result.message });
+    });
+  }
+
+  const busy = pending || downloading;
   return (
-    <form action={formAction} className="space-y-5">
+    <form
+      ref={formRef}
+      action={pdf ? undefined : formAction}
+      onSubmit={(event) => {
+        if (!pdf) return;
+        event.preventDefault();
+        download();
+      }}
+      className="space-y-5"
+    >
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-semibold">¿Para quién es?</legend>
         {household.map((person) => (
@@ -96,21 +124,42 @@ export function ResidenceCertificateForm({ household, selfId, purposes, preview,
         </datalist>
       </div>
 
-      <section aria-labelledby="certificate-preview" className="space-y-2">
-        <h2 id="certificate-preview" className="text-sm font-semibold">
-          Así le llegará a la administración
-        </h2>
-        <p className="rounded-2xl border border-border bg-background p-4 text-sm whitespace-pre-line">{text}</p>
-      </section>
+      {!pdf && (
+        <section aria-labelledby="certificate-preview" className="space-y-2">
+          <h2 id="certificate-preview" className="text-sm font-semibold">
+            Así le llegará a la administración
+          </h2>
+          <p className="rounded-2xl border border-border bg-background p-4 text-sm whitespace-pre-line">{text}</p>
+        </section>
+      )}
 
-      <FormMessage state={state} reserveSpace />
+      <FormMessage state={pdf ? downloadState : state} reserveSpace />
+      {pdf && (
+        <p className="text-sm text-muted">
+          El PDF sale al instante, firmado por la administración y con un código QR que cualquiera puede escanear para
+          verificarlo.
+        </p>
+      )}
       <button
         type="submit"
-        disabled={pending || !selected.length}
-        className="h-12 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
+        disabled={busy || !selected.length}
+        className={`${buttonClass("primary", "md")} w-full sm:w-auto`}
       >
-        {pending ? "Enviando…" : "Enviar solicitud"}
+        {pdf ? (downloading ? "Preparando el PDF…" : "Descargar PDF") : pending ? "Enviando…" : "Enviar solicitud"}
       </button>
     </form>
   );
+}
+
+/** Guarda el PDF en el equipo: un enlace temporal al archivo, como una descarga normal. */
+function saveFile(fileName: string, base64: string) {
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

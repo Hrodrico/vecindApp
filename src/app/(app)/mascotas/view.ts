@@ -66,6 +66,7 @@ export function petCardItem(pet: Pet, units: Unit[], now: Date, withUnit = false
     summary: petSummary(pet, now),
     unitLabel: withUnit ? unitLabelOf(units, pet.unitId) : undefined,
     photo: cover ? { src: petThumbSrc(cover.id), alt: `Foto de ${pet.name}` } : undefined,
+    photos: petImages(pet).map(({ src, alt, unoptimized }) => ({ src, alt, unoptimized })),
     lost: Boolean(pet.lostAt),
   };
 }

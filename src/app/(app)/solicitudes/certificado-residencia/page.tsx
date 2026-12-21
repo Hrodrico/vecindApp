@@ -8,7 +8,7 @@ import { Container } from "@/components/layout/Container";
 import { ResidenceCertificateForm } from "@/components/requests/ResidenceCertificateForm";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { CERTIFICATE_TITLE, REQUESTS_HREF } from "../view";
-import { requestResidenceCertificateAction } from "./actions";
+import { downloadResidenceCertificateAction, requestResidenceCertificateAction } from "./actions";
 import { BackLink } from "@/components/ui/BackLink";
 import { Alert } from "@/components/ui/Alert";
 
@@ -24,7 +24,7 @@ export default function ResidenceCertificatePage() {
       <header>
         <BackLink href={REQUESTS_HREF} to={site.labels.maintenance} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">{CERTIFICATE_TITLE}</h1>
-        <p className="mt-1 text-muted">Lo emite la administración y te responde a tu correo.</p>
+        <p className="mt-1 text-muted">Para ti o para alguien de tu vivienda.</p>
       </header>
       <Suspense
         fallback={
@@ -80,6 +80,7 @@ async function CertificateContent() {
           now: now.toISOString(),
         }}
         action={requestResidenceCertificateAction}
+        pdf={features.residenceCertificatePdf ? { action: downloadResidenceCertificateAction } : undefined}
       />
     </section>
   );

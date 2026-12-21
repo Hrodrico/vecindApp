@@ -6,6 +6,7 @@ import { createSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
+import { formatRut, normalizeRut } from "@/lib/rut";
 import { can } from "@/lib/roles";
 import {
   canViewSnapshot,
@@ -18,6 +19,7 @@ import {
 import { parseNotification } from "@/lib/app-notifications";
 import type {
   AuditAction,
+  CertificatePerson,
   Concierge,
   ConciergePasskeyRequest,
   ConciergePasskeyRequestStatus,
@@ -786,6 +788,21 @@ function changeError(what: string, error: { code?: string; message: string }): C
   if (error.code === "P0002" || error.code === "22P02")
     return { ok: false, message: "Ya no existe. Recarga la página." };
   fail(what, error);
+}
+
+/**
+ * Las personas de un certificado tal como las copió la base. Su RUT viene sin puntos ("RUT 12345678-5"): se muestra
+ * como en el resto de la app.
+ */
+function certificatePeople(raw: unknown): CertificatePerson[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const { name, document } = item as { name?: unknown; document?: unknown };
+    if (typeof name !== "string") return [];
+    const rut = typeof document === "string" && document.startsWith("RUT ") ? normalizeRut(document.slice(4)) : null;
+    return [{ name, document: rut ? `RUT ${formatRut(rut)}` : typeof document === "string" ? document : null }];
+  });
 }
 
 /** El modo mantención: la base explica cada rechazo (permiso, fechas, ya hay una, ya terminó). */
@@ -1672,7 +1689,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("community_settings")
       .select(
-        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months, notification_retention_months, pet_retention_months, parcel_retention_months, announcement_retention_months, logbook_retention_months",
+        "reservation_retention_months, visitor_retention_months, frequent_visitor_retention_months, audit_retention_months, inactive_person_retention_months, maintenance_photo_retention_months, notification_retention_months, pet_retention_months, parcel_retention_months, announcement_retention_months, logbook_retention_months, certificate_retention_months",
       )
       .eq("community_id", communityId)
       .maybeSingle();
@@ -1690,6 +1707,7 @@ export const supabaseStore: DataStore = {
       parcels: data?.parcel_retention_months ?? fallback.parcels,
       announcements: data?.announcement_retention_months ?? fallback.announcements,
       logbook: data?.logbook_retention_months ?? fallback.logbook,
+      certificates: data?.certificate_retention_months ?? fallback.certificates,
     };
   },
 
@@ -1709,6 +1727,7 @@ export const supabaseStore: DataStore = {
         parcel_retention_months: settings.parcels,
         announcement_retention_months: settings.announcements,
         logbook_retention_months: settings.logbook,
+        certificate_retention_months: settings.certificates,
       })
       .eq("community_id", communityId)
       .select("community_id");
@@ -1737,6 +1756,7 @@ export const supabaseStore: DataStore = {
         parcels: data?.parcel_months ?? fallback.parcels,
         announcements: data?.announcement_months ?? fallback.announcements,
         logbook: data?.logbook_months ?? fallback.logbook,
+        certificates: data?.certificate_months ?? fallback.certificates,
       },
     };
   },
@@ -1776,6 +1796,139 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase.rpc("privacy_notice_summary", { p_version: version }).maybeSingle();
     if (error) fail("contar quiénes leyeron el aviso de privacidad", error);
     return { read: data?.read_count ?? 0, total: data?.total ?? 0 };
+  },
+
+  async getCertificateIssuer() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("certificate_settings")
+      .select(
+        "community_rut, address, commune, company_name, company_rut, representative_name, representative_rut, validity_days",
+      )
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer los datos del certificado", error);
+    if (!data) return null;
+    return {
+      communityRut: data.community_rut,
+      address: data.address,
+      commune: data.commune,
+      companyName: data.company_name,
+      companyRut: data.company_rut,
+      representativeName: data.representative_name,
+      representativeRut: data.representative_rut,
+      validityDays: data.validity_days,
+    };
+  },
+
+  async setCertificateIssuer(issuer) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("save_certificate_settings", {
+      p_community_rut: issuer.communityRut,
+      p_address: issuer.address,
+      p_commune: issuer.commune,
+      p_company_name: issuer.companyName,
+      p_company_rut: issuer.companyRut,
+      p_representative_name: issuer.representativeName,
+      p_representative_rut: issuer.representativeRut,
+      p_validity_days: issuer.validityDays,
+    });
+    return error ? changeError("cambiar los datos del certificado", error) : { ok: true };
+  },
+
+  async getCertificateSignature() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("certificate_signature_preview").maybeSingle();
+    if (error) fail("leer la firma del certificado", error);
+    return data ? { pngBase64: data.png_base64, width: data.width, height: data.height } : null;
+  },
+
+  async setCertificateSignature(signature) {
+    const supabase = await createSupabaseClient();
+    // * Los tipos generados no saben que null quita la firma.
+    const { error } = await supabase.rpc("set_certificate_signature", {
+      p_png_base64: (signature?.pngBase64 ?? null) as string,
+      p_width: (signature?.width ?? null) as number,
+      p_height: (signature?.height ?? null) as number,
+    });
+    return error ? changeError("cambiar la firma del certificado", error) : { ok: true };
+  },
+
+  async issueResidenceCertificate({ unitId, personIds, purpose }) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .rpc("issue_residence_certificate", { p_unit_id: unitId, p_person_ids: personIds, p_purpose: purpose ?? "" })
+      .single();
+    // * 42501: sin permiso o la sección apagada; 22023: personas ajenas o faltan datos. La base explica el motivo.
+    if (error) {
+      if (error.code === "42501" || error.code === "22023") return { ok: false, message: error.message };
+      fail("emitir el certificado de residencia", error);
+    }
+    return {
+      ok: true,
+      document: {
+        id: data.id,
+        folio: data.folio,
+        code: data.code,
+        unitLabel: data.unit_label,
+        people: certificatePeople(data.people),
+        purpose: purpose?.trim() || null,
+        requestedBy: null,
+        issuedAt: data.issued_at,
+        expiresAt: data.expires_at,
+        communityName: data.community_name,
+        issuer: {
+          communityRut: data.community_rut,
+          address: data.address,
+          commune: data.commune,
+          companyName: data.company_name,
+          companyRut: data.company_rut,
+          representativeName: data.representative_name,
+          representativeRut: data.representative_rut,
+          validityDays: data.validity_days,
+        },
+        signature: { pngBase64: data.signature_base64, width: data.signature_width, height: data.signature_height },
+      },
+    };
+  },
+
+  async verifyResidenceCertificate(code) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("verify_residence_certificate", { p_code: code }).maybeSingle();
+    if (error) fail("verificar el certificado de residencia", error);
+    if (!data) return null;
+    return {
+      folio: data.folio,
+      communityName: data.community_name,
+      unitLabel: data.unit_label,
+      names: data.names,
+      issuedAt: data.issued_at,
+      expiresAt: data.expires_at,
+    };
+  },
+
+  async getIssuedCertificates(limit) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("residence_certificates")
+      .select(
+        "id, folio, code, unit_label, people, purpose, issued_at, expires_at, requester:people!residence_certificates_requested_by_fkey(full_name)",
+      )
+      .eq("community_id", communityId)
+      .order("folio", { ascending: false })
+      .limit(limit);
+    if (error) fail("leer los certificados emitidos", error);
+    return data.map((row) => ({
+      id: row.id,
+      folio: row.folio,
+      code: row.code,
+      unitLabel: row.unit_label,
+      people: certificatePeople(row.people),
+      purpose: row.purpose,
+      requestedBy: row.requester?.full_name ?? null,
+      issuedAt: row.issued_at,
+      expiresAt: row.expires_at,
+    }));
   },
 
   async getIndicators(actor) {

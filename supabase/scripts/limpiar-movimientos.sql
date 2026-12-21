@@ -54,6 +54,7 @@ truncate table
   public.announcement_photos,
   public.announcement_units,
   public.announcements,
+  public.residence_certificates,
   public.notifications,
   public.concierge_passkey_requests,
   public.concierge_shifts,
@@ -70,6 +71,7 @@ union all select 'mantención', count(*) from public.maintenance_requests
 union all select 'encomiendas', count(*) from public.parcels
 union all select 'avisos', count(*) from public.announcements
 union all select 'libro de novedades', count(*) from public.logbook_entries
+union all select 'certificados', count(*) from public.residence_certificates
 union all select 'notificaciones', count(*) from public.notifications
 union all select 'indicadores', count(*) from public.indicator_months
 union all select 'auditoría', count(*) from public.audit_log;

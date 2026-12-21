@@ -21,7 +21,13 @@ import { directoryAccess } from "@/lib/directory";
 import { featureParents, isContractedToggle, togglePermission } from "@/lib/features";
 import { retentionLabels } from "@/lib/retention";
 import { secureLoginOffNotice } from "@/lib/residents";
-import { COMMITTEE_HREF, CONCIERGES_HREF, FREQUENT_REVIEW_HREF, PLAN_HREF } from "@/lib/navigation";
+import {
+  CERTIFICATE_ADMIN_HREF,
+  COMMITTEE_HREF,
+  CONCIERGES_HREF,
+  FREQUENT_REVIEW_HREF,
+  PLAN_HREF,
+} from "@/lib/navigation";
 import { can, committeeCan, committeeFeatures } from "@/lib/roles";
 import { boothText, roleLabel } from "@/lib/booth-terms";
 import { getSession } from "@/lib/session";
@@ -159,6 +165,9 @@ async function AdminContent() {
   const showRetention = can(resident, "retention:manage");
   const showAudit = can(resident, "audit:view");
   const showDowntime = can(resident, "downtime:manage");
+  // * Se prepara antes de encender la sección: aparece mientras esté contratada.
+  const showCertificate =
+    can(resident, "certificates:manage") && site.modules.maintenance && site.features.residenceCertificatePdf;
   // * Lo que muestra cada grupo cerrado, en el mismo orden que sus secciones.
   const dailySections = [
     showFrequent && "Visitas frecuentes",
@@ -173,6 +182,7 @@ async function AdminContent() {
     showCommittee && "Comité",
     noticeToggles.length > 0 && "Notificaciones",
     parcelSettings && site.labels.parcels,
+    showCertificate && "Certificado de residencia",
     securityToggles.length > 0 && "Ingreso",
     showRetention && "Privacidad",
     showAudit && "Auditoría",
@@ -271,6 +281,13 @@ async function AdminContent() {
       description: "Cada cuánto se recuerdan las que nadie retira.",
       keywords: "recordatorio días aviso a la administración",
       href: "#encomiendas",
+    },
+    showCertificate && {
+      label: "Certificado de residencia",
+      path: settings,
+      description: "Empresa, representante legal y firma del PDF, y los emitidos.",
+      keywords: "pdf folio firma vigencia qr verificar rut empresa administradora",
+      href: CERTIFICATE_ADMIN_HREF,
     },
     ...toggleEntries(`${settings} › Ingreso`, securityToggles),
     showRetention && {
@@ -475,6 +492,15 @@ async function AdminContent() {
                 <div className="rounded-2xl border border-border bg-background p-4">
                   <ParcelSettingsForm settings={parcelSettings} action={setParcelSettingsAction} />
                 </div>
+              </AdminSection>
+            )}
+            {showCertificate && (
+              <AdminSection id="certificado" title="Certificado de residencia">
+                <AdminLink
+                  href={CERTIFICATE_ADMIN_HREF}
+                  title="Datos y firma del PDF"
+                  description="Empresa, representante legal, firma y vigencia, y los certificados emitidos."
+                />
               </AdminSection>
             )}
             {securityToggles.length > 0 && (

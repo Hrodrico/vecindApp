@@ -504,6 +504,21 @@ export const readPrivacyNotice: DataStore["readPrivacyNotice"] = (personId, vers
 export const getPrivacyReadSummary: DataStore["getPrivacyReadSummary"] = (version) =>
   store.getPrivacyReadSummary(version);
 
+export const getCertificateIssuer: DataStore["getCertificateIssuer"] = () => store.getCertificateIssuer();
+export const setCertificateIssuer: DataStore["setCertificateIssuer"] = (issuer) => store.setCertificateIssuer(issuer);
+export const getCertificateSignature: DataStore["getCertificateSignature"] = () => store.getCertificateSignature();
+export const setCertificateSignature: DataStore["setCertificateSignature"] = (signature) =>
+  store.setCertificateSignature(signature);
+export const issueResidenceCertificate: DataStore["issueResidenceCertificate"] = (input) =>
+  store.issueResidenceCertificate(input);
+export const getIssuedCertificates: DataStore["getIssuedCertificates"] = (limit) => store.getIssuedCertificates(limit);
+
+/** La verificación pública del QR: sin sesión y siempre en la petición. */
+export async function verifyResidenceCertificate(code: string) {
+  await connection();
+  return store.verifyResidenceCertificate(code);
+}
+
 /** Indicadores de los últimos 12 meses que el perfil puede ver. */
 export const getIndicators: DataStore["getIndicators"] = (actor, now) => store.getIndicators(actor, now);
 

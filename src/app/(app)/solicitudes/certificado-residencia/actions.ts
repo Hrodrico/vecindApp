@@ -1,9 +1,23 @@
 "use server";
 
 import { site } from "@/lib/site";
-import { certificateRequestText, parseCertificateRequest } from "@/lib/certificates";
+import {
+  certificateFileName,
+  certificateRequestText,
+  type CertificateDownload,
+  certificateVerifyHref,
+  parseCertificateRequest,
+} from "@/lib/certificates";
+import { certificatePdf } from "@/lib/certificate-pdf";
+import { requestRelyingParty } from "@/lib/concierge-passkeys";
 import { demoMode } from "@/lib/demo-mode";
-import { getAdministrationEmails, getCommitteeEmail, getEnabledFeatures, getHousehold } from "@/lib/data";
+import {
+  getAdministrationEmails,
+  getCommitteeEmail,
+  getEnabledFeatures,
+  getHousehold,
+  issueResidenceCertificate,
+} from "@/lib/data";
 import { sendEmail } from "@/lib/email";
 import { residenceCertificateEmail } from "@/lib/notifications";
 import { getSession, getVisibleModules } from "@/lib/session";
@@ -12,7 +26,7 @@ import type { ActionResult } from "@/components/ui/action-result";
 /**
  * Pide el certificado de residencia: arma el texto con la plantilla del condominio y los datos de la
  * vivienda, y lo envía a la administración (con copia al correo del comité si "Copia al comité" está encendida). La respuesta
- * le llega a quien lo pidió (Reply-To). No se guarda en la base: eso vendrá con el PDF.
+ * le llega a quien lo pidió (Reply-To). No se guarda en la base.
  */
 export async function requestResidenceCertificateAction(
   _prev: ActionResult,
@@ -21,6 +35,9 @@ export async function requestResidenceCertificateAction(
   const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   if (!modules.maintenance || !features.residenceCertificate)
     return { status: "error", message: "El certificado de residencia está desactivado por la administración." };
+  // * Es una vía o la otra: con el PDF encendido se descarga, no se pide por correo.
+  if (features.residenceCertificatePdf)
+    return { status: "error", message: "El certificado se descarga en PDF desde esta página." };
   const { resident, unit } = session;
   if (!unit) return { status: "error", message: "El certificado se pide para una vivienda: tu perfil no tiene una." };
 
@@ -70,5 +87,47 @@ export async function requestResidenceCertificateAction(
     message: demoMode
       ? "En el modo demo no se envían correos: la solicitud no se envió."
       : "No se pudo enviar la solicitud. Inténtalo más tarde o escríbele a la administración.",
+  };
+}
+
+/**
+ * Emite el certificado en PDF (sección "Certificado en PDF"): la base toma el folio, lo registra y avisa a la
+ * administración; aquí se arma el PDF con la firma y el QR a la verificación pública.
+ */
+export async function downloadResidenceCertificateAction(formData: FormData): Promise<CertificateDownload> {
+  const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
+  if (!modules.maintenance || !features.residenceCertificate || !features.residenceCertificatePdf)
+    return { status: "error", message: "El certificado en PDF está desactivado por la administración." };
+  const { resident, unit } = session;
+  if (!unit) return { status: "error", message: "El certificado se emite para una vivienda: tu perfil no tiene una." };
+
+  const household = await getHousehold(unit.id);
+  const parsed = parseCertificateRequest(
+    { personIds: formData.getAll("personIds").map(String), purpose: String(formData.get("purpose") ?? "") },
+    household,
+  );
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+
+  const issued = await issueResidenceCertificate({
+    unitId: unit.id,
+    personIds: parsed.people.map((person) => person.id),
+    purpose: parsed.purpose,
+    requesterId: resident.id,
+  });
+  if (!issued.ok) return { status: "error", message: issued.message };
+
+  const { origin } = await requestRelyingParty();
+  const bytes = await certificatePdf({
+    document: issued.document,
+    rules: site.residenceCertificate,
+    verifyUrl: `${origin}${certificateVerifyHref(issued.document.code)}`,
+    locale: site.locale,
+    timeZone: site.timeZone,
+  });
+  return {
+    status: "success",
+    message: `Certificado folio ${issued.document.folio} descargado`,
+    fileName: certificateFileName(issued.document.folio),
+    base64: Buffer.from(bytes).toString("base64"),
   };
 }

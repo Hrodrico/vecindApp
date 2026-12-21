@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ResidenceCertificateForm } from "./ResidenceCertificateForm";
 
@@ -49,5 +49,45 @@ describe("ResidenceCertificateForm", () => {
     render(<ResidenceCertificateForm {...props} />);
     fireEvent.click(screen.getByRole("checkbox", { name: /Ana Demo/ }));
     expect(screen.getByRole("button", { name: "Enviar solicitud" })).toBeDisabled();
+  });
+
+  it("sin el PDF no muestra la descarga", () => {
+    render(<ResidenceCertificateForm {...props} />);
+    expect(screen.queryByRole("button", { name: "Descargar PDF" })).not.toBeInTheDocument();
+  });
+
+  it("con el PDF no ofrece el correo ni su vista previa: es una vía o la otra", () => {
+    render(<ResidenceCertificateForm {...props} pdf={{ action: vi.fn() }} />);
+    expect(screen.getByRole("button", { name: "Descargar PDF" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Enviar solicitud|Pedir por correo/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Así le llegará a la administración" })).not.toBeInTheDocument();
+  });
+
+  it("con el PDF lo pide con las personas marcadas y muestra el error junto al formulario", async () => {
+    const download = vi.fn(async (formData: FormData) => {
+      expect(formData.getAll("personIds")).toEqual(["p1"]);
+      return { status: "error" as const, message: "La administración aún no completa los datos del certificado." };
+    });
+    render(<ResidenceCertificateForm {...props} pdf={{ action: download }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Descargar PDF" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("aún no completa los datos");
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+  });
+
+  it("con el PDF listo lo guarda como archivo", async () => {
+    const createObjectURL = vi.fn(() => "blob:certificado");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const download = vi.fn(async () => ({
+      status: "success" as const,
+      message: "Certificado folio 3 descargado",
+      fileName: "certificado-residencia-folio-3.pdf",
+      base64: btoa("%PDF-1.7"),
+    }));
+    render(<ResidenceCertificateForm {...props} pdf={{ action: download }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Descargar PDF" }));
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    click.mockRestore();
   });
 });

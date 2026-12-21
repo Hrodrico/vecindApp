@@ -58,7 +58,10 @@ truncate table
   public.concierge_shifts,
   public.downtimes,
   public.audit_log,
+  public.residence_certificates,
   -- Tablas base de la comunidad.
+  public.certificate_signatures,
+  public.certificate_settings,
   public.wall_tags,
   public.pet_photos,
   public.pets,

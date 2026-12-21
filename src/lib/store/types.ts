@@ -12,6 +12,11 @@ import type {
   PrivacyContact,
   PrivacyReadSummary,
   PublicPrivacyNotice,
+  CertificateDocument,
+  CertificateIssuer,
+  CertificateSignature,
+  CertificateVerification,
+  IssuedCertificate,
   AppNotification,
   Downtime,
   DowntimeInput,
@@ -377,6 +382,25 @@ export type DataStore = {
   readPrivacyNotice(personId: string, version: string): Promise<ChangeResult>;
   /** Cuántas personas leyeron esta versión, de las que deben leerla (solo la gestión). */
   getPrivacyReadSummary(version: string): Promise<PrivacyReadSummary>;
+  /**
+   * * Certificado de residencia en PDF: los datos del emisor y la firma (solo la administración los lee y cambia),
+   * * emitir uno para personas de la propia vivienda y verificarlo por su código, también sin sesión.
+   */
+  getCertificateIssuer(): Promise<CertificateIssuer | null>;
+  setCertificateIssuer(issuer: CertificateIssuer): Promise<ChangeResult>;
+  getCertificateSignature(): Promise<CertificateSignature | null>;
+  /** Null quita la firma. */
+  setCertificateSignature(signature: CertificateSignature | null): Promise<ChangeResult>;
+  /** Toma el folio, lo registra y avisa a la administración; entrega todo lo que lleva el PDF. */
+  issueResidenceCertificate(input: {
+    unitId: string;
+    personIds: string[];
+    purpose?: string;
+    requesterId: string;
+  }): Promise<{ ok: true; document: CertificateDocument } | { ok: false; message: string }>;
+  verifyResidenceCertificate(code: string): Promise<CertificateVerification | null>;
+  /** Los últimos emitidos, del más nuevo al más antiguo (solo la administración). */
+  getIssuedCertificates(limit: number): Promise<IssuedCertificate[]>;
   /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
   findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;
   /**

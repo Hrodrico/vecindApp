@@ -44,7 +44,12 @@ import type {
   WallComment,
   WallPost,
   WallTag,
+  CertificateIssuer,
+  CertificateSignature,
+  IssuedCertificate,
 } from "@/types/content";
+import { certificateReady } from "@/lib/certificates";
+import { formatDocument } from "@/lib/rut";
 import type { ToggleKey } from "@/types/site";
 import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
 import { isOptInToggle, planKeys, type PlanKey } from "@/lib/features";
@@ -123,6 +128,26 @@ const storedPhoto = (photo: NewPhoto): StoredPhoto => ({
 const photoVersion = (photo: StoredPhoto, thumb = false) =>
   thumb && photo.thumb ? photo.thumb : { bytes: photo.bytes, type: photo.type };
 
+type CertificateStore = {
+  issuer: CertificateIssuer | null;
+  signature: CertificateSignature | null;
+  nextFolio: number;
+  issued: (IssuedCertificate & { requesterId: string })[];
+};
+const emptyCertificates = (): CertificateStore => ({ issuer: null, signature: null, nextFolio: 1, issued: [] });
+/** Un certificado del registro, sin quién lo pidió (como en la base, que entrega solo su nombre). */
+const issuedView = (certificate: CertificateStore["issued"][number]): IssuedCertificate => ({
+  id: certificate.id,
+  folio: certificate.folio,
+  code: certificate.code,
+  unitLabel: certificate.unitLabel,
+  people: certificate.people.map((person) => ({ ...person })),
+  purpose: certificate.purpose,
+  requestedBy: certificate.requestedBy,
+  issuedAt: certificate.issuedAt,
+  expiresAt: certificate.expiresAt,
+});
+
 /**
  * Almacenamiento del modo demo y de los tests: datos ficticios de `demo.ts` y reservas en memoria.
  * ! Se pierde al reiniciar el servidor y no se comparte entre instancias.
@@ -141,6 +166,8 @@ type Store = {
   retention: RetentionSettings;
   /** Aviso de privacidad: el responsable y la versión que leyó cada persona. */
   privacy: { contact: PrivacyContact; reads: Map<string, string> };
+  /** Certificado de residencia en PDF: emisor, firma, el próximo folio y los emitidos. */
+  certificates: CertificateStore;
   wall: {
     tags: WallTag[];
     posts: StoredPost[];
@@ -639,6 +666,7 @@ const store: Store = (globalStore.__vecindappStore ??= {
   frequentVisitorLimit: DEFAULT_FREQUENT_LIMIT,
   retention: defaultRetention(),
   privacy: emptyPrivacy(),
+  certificates: emptyCertificates(),
   wall: emptyWall(),
   disabledToggles: [],
   enabledToggles: [],
@@ -671,6 +699,7 @@ store.workPermits ??= [];
 store.frequentVisitorLimit ??= DEFAULT_FREQUENT_LIMIT;
 store.retention ??= defaultRetention();
 store.privacy ??= emptyPrivacy();
+store.certificates ??= emptyCertificates();
 store.wall ??= emptyWall();
 store.people ??= demoPeople();
 /** Las personas que trae el demo (no las que se crean en él): ya leyeron el aviso de privacidad. */
@@ -1796,6 +1825,90 @@ export const memoryStore: DataStore = {
   async readPrivacyNotice(personId, version) {
     store.privacy.reads.set(personId, version);
     return { ok: true };
+  },
+
+  async getCertificateIssuer() {
+    return store.certificates.issuer && { ...store.certificates.issuer };
+  },
+
+  async setCertificateIssuer(issuer) {
+    store.certificates.issuer = { ...issuer };
+    return { ok: true };
+  },
+
+  async getCertificateSignature() {
+    return store.certificates.signature && { ...store.certificates.signature };
+  },
+
+  async setCertificateSignature(signature) {
+    store.certificates.signature = signature && { ...signature };
+    return { ok: true };
+  },
+
+  // * Repite issue_residence_certificate(): la sección encendida, personas de la vivienda, datos y firma cargados.
+  async issueResidenceCertificate({ unitId, personIds, purpose, requesterId }) {
+    const { issuer, signature } = store.certificates;
+    const enabled =
+      store.enabledToggles.includes("residenceCertificatePdf") &&
+      !store.disabledToggles.some((key) => key === "maintenance" || key === "residenceCertificate");
+    if (!enabled) return { ok: false, message: "El certificado en PDF está desactivado." };
+    const requester = store.people.find((person) => person.id === requesterId && person.active);
+    if (!requester?.memberships.some((m) => m.unitId === unitId))
+      return { ok: false, message: "Solo se emite para tu propia vivienda." };
+    const household = await memoryStore.getHousehold(unitId);
+    const people = household.filter((person) => personIds.includes(person.id));
+    if (!people.length || people.length !== new Set(personIds).size)
+      return { ok: false, message: "Elige personas de tu vivienda." };
+    if (!issuer || !signature || !certificateReady(issuer, signature))
+      return { ok: false, message: "La administración aún no completa los datos del certificado." };
+    const unit = store.units.find((candidate) => candidate.id === unitId);
+    const issuedAt = new Date();
+    const certificate = {
+      id: crypto.randomUUID(),
+      folio: store.certificates.nextFolio++,
+      code: crypto.randomUUID().replaceAll("-", ""),
+      unitLabel: unit?.label ?? "",
+      people: people.map((person) => ({ name: person.name, document: formatDocument(person) ?? null })),
+      purpose: purpose?.trim() || null,
+      requestedBy: requester.name,
+      requesterId,
+      issuedAt: issuedAt.toISOString(),
+      expiresAt: new Date(issuedAt.getTime() + issuer.validityDays * 86_400_000).toISOString(),
+    };
+    store.certificates.issued.push(certificate);
+    notifyPeople(
+      peopleWithRole("admin"),
+      {
+        kind: "certificate-issued",
+        certificateId: certificate.id,
+        folio: certificate.folio,
+        unitLabel: certificate.unitLabel,
+      },
+      requesterId,
+    );
+    return {
+      ok: true,
+      document: {
+        ...issuedView(certificate),
+        communityName: config.name,
+        issuer: { ...issuer },
+        signature: { ...signature },
+      },
+    };
+  },
+
+  async verifyResidenceCertificate(code) {
+    const certificate = store.certificates.issued.find((candidate) => candidate.code === code.trim().toLowerCase());
+    if (!certificate) return null;
+    const { folio, unitLabel, people, issuedAt, expiresAt } = certificate;
+    return { folio, communityName: config.name, unitLabel, names: people.map((p) => p.name), issuedAt, expiresAt };
+  },
+
+  async getIssuedCertificates(limit) {
+    return store.certificates.issued
+      .toSorted((a, b) => b.folio - a.folio)
+      .slice(0, limit)
+      .map(issuedView);
   },
 
   async getPrivacyReadSummary(version) {
@@ -3440,6 +3553,7 @@ export function resetMemoryStore() {
   store.frequentVisitorLimit = DEFAULT_FREQUENT_LIMIT;
   store.retention = defaultRetention();
   store.privacy = emptyPrivacy();
+  store.certificates = emptyCertificates();
   store.wall = emptyWall();
   store.disabledToggles = [];
   store.enabledToggles = [];

@@ -26,21 +26,10 @@ const navButtonClass =
 export function ImageGallery({ images, label, className = "" }: Props) {
   const [current, setCurrent] = useState(0);
   const [expanded, setExpanded] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const total = images.length;
   const image = images[current];
   const go = (index: number) => setCurrent(Math.min(total - 1, Math.max(0, index)));
-
-  // <dialog> modal: atrapa el foco y cierra con Esc de forma nativa. El scroll de la página se
-  // bloquea por CSS (overscroll-contain), no con overflow en <html>: eso quita la barra de
-  // desplazamiento y mueve el contenido.
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (expanded && !dialog.open) dialog.showModal();
-    if (!expanded && dialog.open) dialog.close();
-  }, [expanded]);
 
   return (
     <div role="region" aria-roledescription="galería" aria-label={label} className={className}>
@@ -57,7 +46,7 @@ export function ImageGallery({ images, label, className = "" }: Props) {
           type="button"
           onClick={() => setExpanded(true)}
           aria-label={`Ver en pantalla completa: ${image.alt}`}
-          className="group absolute inset-0 cursor-zoom-in"
+          className="group absolute inset-0"
         >
           <span className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/85 text-foreground shadow transition group-hover:bg-background group-active:scale-95">
             <ExpandIcon className="h-5 w-5" />
@@ -102,50 +91,95 @@ export function ImageGallery({ images, label, className = "" }: Props) {
         </ul>
       )}
 
-      <dialog
-        ref={dialogRef}
-        aria-label={`${label}: imagen ${current + 1} de ${total}`}
+      <ImageLightbox
+        images={images}
+        label={label}
+        current={current}
+        onChange={go}
+        open={expanded}
         onClose={() => setExpanded(false)}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowRight") go(current + 1);
-          if (event.key === "ArrowLeft") go(current - 1);
-        }}
-        // El visor siempre es oscuro: en modo oscuro foreground es claro, por eso se invierte.
-        className="modal-dialog m-0 h-dvh max-h-none w-screen max-w-none overscroll-contain bg-foreground p-0 text-background backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-foreground dark:bg-background dark:text-foreground dark:backdrop:bg-background"
-      >
-        {expanded && (
-          <div className="flex h-full w-full flex-col">
-            <SwipeViewer
-              images={images}
-              current={current}
-              onChange={go}
-              sizes="100vw"
-              className="flex-1"
-              imageClassName="object-contain"
-              arrowsClassName="sm:mx-3"
-            >
-              <button
-                type="button"
-                onClick={() => setExpanded(false)}
-                aria-label="Cerrar"
-                className={`${navButtonClass} absolute top-4 right-4`}
-                autoFocus
-              >
-                <CloseIcon className="h-5 w-5" />
-              </button>
-            </SwipeViewer>
-            <p className="px-4 py-4 text-center text-sm sm:text-base">
-              {image.alt}
-              {total > 1 && (
-                <span className="ml-2 opacity-75">
-                  ({current + 1} / {total})
-                </span>
-              )}
-            </p>
-          </div>
-        )}
-      </dialog>
+      />
     </div>
+  );
+}
+
+type LightboxProps = {
+  images: ImageAsset[];
+  /** Nombre accesible, ej: "Fotos de Rocco". */
+  label: string;
+  /** Imagen que se muestra; la controla quien lo abre. */
+  current: number;
+  onChange: (index: number) => void;
+  open: boolean;
+  onClose: () => void;
+};
+
+/**
+ * Vista a pantalla completa (sin recorte): la usan la galería y quien muestre una miniatura que se agranda
+ * (ej: la foto de una mascota en el censo). Se navega con botones, teclas ← → y deslizando.
+ */
+export function ImageLightbox({ images, label, current, onChange, open, onClose }: LightboxProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const total = images.length;
+  const image = images[current];
+  const go = (index: number) => onChange(Math.min(total - 1, Math.max(0, index)));
+
+  /**
+   * * <dialog> modal: atrapa el foco y cierra con Esc de forma nativa. El scroll de la página se
+   * * bloquea por CSS (overscroll-contain), no con overflow en <html>: eso quita la barra de
+   * * desplazamiento y mueve el contenido.
+   */
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label={`${label}: imagen ${current + 1} de ${total}`}
+      onClose={onClose}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowRight") go(current + 1);
+        if (event.key === "ArrowLeft") go(current - 1);
+      }}
+      // * El visor siempre es oscuro: en modo oscuro foreground es claro, por eso se invierte.
+      className="modal-dialog m-0 h-dvh max-h-none w-screen max-w-none overscroll-contain bg-foreground p-0 text-background backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-foreground dark:bg-background dark:text-foreground dark:backdrop:bg-background"
+    >
+      {open && (
+        <div className="flex h-full w-full flex-col">
+          <SwipeViewer
+            images={images}
+            current={current}
+            onChange={go}
+            sizes="100vw"
+            className="flex-1"
+            imageClassName="object-contain"
+            arrowsClassName="sm:mx-3"
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className={`${navButtonClass} absolute top-4 right-4`}
+              autoFocus
+            >
+              <CloseIcon className="h-5 w-5" />
+            </button>
+          </SwipeViewer>
+          <p className="px-4 py-4 text-center text-sm sm:text-base">
+            {image.alt}
+            {total > 1 && (
+              <span className="ml-2 opacity-75">
+                ({current + 1} / {total})
+              </span>
+            )}
+          </p>
+        </div>
+      )}
+    </dialog>
   );
 }
 
@@ -211,7 +245,7 @@ function SwipeViewer({
             draggable={false}
             placeholder={slide.blurDataURL ? "blur" : "empty"}
             blurDataURL={slide.blurDataURL}
-            // Las vecinas se cargan antes de llegar a verse al deslizar.
+            // * Las vecinas se cargan antes de llegar a verse al deslizar.
             loading={distance(index) <= 1 ? "eager" : "lazy"}
             fetchPriority={index !== current ? "low" : highPriorityFirst && index === 0 ? "high" : undefined}
             className={imageClassName}

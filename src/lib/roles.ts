@@ -9,6 +9,7 @@ export type Permission =
   | "announcements:readers"
   | "announcements:templates"
   | "audit:view"
+  | "certificates:manage"
   | "cloud:view"
   | "committee:manage"
   | "directory:manage"
@@ -76,6 +77,7 @@ const grants: Record<Permission, ResidentRole[]> = {
   // * Directorio de Comunidad completo (contactos, correos, enlaces, cuenta bancaria) y decidir si el comité
   // * edita lo simple (teléfonos, cargos): solo la administración.
   "directory:manage": ["admin"],
+  "certificates:manage": ["admin"],
   // * Visitas frecuentes: aprobar o rechazar las que pide cada vivienda, cargarlas directo y fijar el límite.
   // * El comité no ve el libro (datos de personas externas).
   "frequent-visitors:review": ["admin"],

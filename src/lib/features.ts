@@ -16,6 +16,7 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   visitorsPass: "visitors",
   maintenanceSupport: "maintenance",
   residenceCertificate: "maintenance",
+  residenceCertificatePdf: "maintenance",
   requestsCommitteeCopy: "maintenance",
   committeeVehicles: null,
   // * Permisos del comité (Administración → Comité): valen solo para sus responsables.
@@ -52,6 +53,8 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
  */
 export const featureRequires: Partial<Record<FeatureKey, FeatureKey>> = {
   conciergeFingerprint: "conciergeShift",
+  // * El PDF es otra forma de pedir el certificado: sin la solicitud no hay PDF.
+  residenceCertificatePdf: "residenceCertificate",
 };
 
 /** Encendida si su módulo lo está (o si no depende de ninguno). */
@@ -81,6 +84,7 @@ export const optInFeatures: readonly FeatureKey[] = [
   "conciergeMaintenance",
   "pushNotices",
   "intercom",
+  "residenceCertificatePdf",
 ];
 
 export function isOptInToggle(key: ToggleKey): boolean {
@@ -119,6 +123,8 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   conciergeMaintenance: "residents:manage",
   // * Que un residente use un estacionamiento de visitas lo decide la administración.
   parkingWorkPermit: "residents:manage",
+  // * El PDF lleva la firma de la administración: lo decide ella.
+  residenceCertificatePdf: "certificates:manage",
 };
 
 export function togglePermission(key: ToggleKey): Permission {

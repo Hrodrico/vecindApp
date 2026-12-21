@@ -87,7 +87,12 @@ export const features: Record<FeatureKey, ToggleInfo> = {
   residenceCertificate: {
     label: "Certificado de residencia",
     description: "Los vecinos lo piden desde la app.",
-    help: "Para sí o para alguien de su vivienda. Llega a la administración por correo, ya escrito con nombre, RUT y casa.",
+    help: "Para sí o para alguien de su vivienda. Llega a la administración por correo, ya escrito con nombre, RUT y casa (con el certificado en PDF, lo descarga en vez de pedirlo).",
+  },
+  residenceCertificatePdf: {
+    label: "Certificado en PDF",
+    description: "El vecino lo descarga al instante, firmado, en vez de pedirlo por correo.",
+    help: "Con folio, vigencia y un QR que cualquiera puede escanear para verificarlo. Antes de encenderlo, completa los datos de la empresa y carga la firma en Administración → Certificado de residencia. Reemplaza a la solicitud por correo: al apagarlo, vuelve el correo.",
   },
   committeeVehicles: {
     label: "Editar patentes",

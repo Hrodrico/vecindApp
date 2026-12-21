@@ -97,6 +97,9 @@ export const config: SiteConfig = {
     maintenanceSupport: true,
     // * Solicitudes: pedir el certificado de residencia desde la app (correo a la administración).
     residenceCertificate: true,
+    // * El vecino descarga el certificado en PDF, con folio, firma y un QR que lo verifica; parte apagado y lo
+    // * enciende la administración cuando cargó los datos de la empresa y la firma.
+    residenceCertificatePdf: true,
     // * Copia de las solicitudes al correo del grupo del comité en el directorio (se edita en Administración).
     requestsCommitteeCopy: true,
     // * El comité agrega y quita patentes de las viviendas; parte apagado y lo enciende la administración.
@@ -288,5 +291,15 @@ export const config: SiteConfig = {
       "{fecha}",
     ].join("\n\n"),
     purposes: ["Registro Social de Hogares", "Trámite municipal", "Trámite bancario", "Postulación o beca"],
+    document: [
+      "{empresa}, RUT {rutEmpresa}, en su calidad de administradora del condominio {condominio}, RUT {rutCondominio}, ubicado en {direccion}, comuna de {comuna}, certifica que:",
+      "{personas}",
+      "{reside} en la {vivienda} del condominio {condominio}.",
+      "{motivo}",
+      "{comuna}, {fecha}.",
+    ].join("\n\n"),
+    purposeLine: "Se extiende el presente certificado a petición del interesado para ser presentado en: {motivo}.",
+    noPurposeLine:
+      "Se extiende el presente certificado a petición del interesado, para los fines que estime conveniente.",
   },
 };

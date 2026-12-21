@@ -41,6 +41,7 @@ export type NotificationContext = {
     profile: string;
     cloud: string;
     concierges: string;
+    certificates: string;
     /** A dónde lleva un cambio de contacto; null si el perfil no tiene dónde verlo (conserjería). */
     contactChange: string | null;
   };
@@ -332,6 +333,12 @@ export function notificationView(notification: NotificationData, context: Notifi
         href: null,
       };
     }
+    case "certificate-issued":
+      return {
+        title: `Certificado de residencia emitido: folio ${notification.folio}`,
+        body: join(notification.unitLabel, "Lo descargó en PDF desde la app"),
+        href: hrefs.certificates,
+      };
   }
 }
 
@@ -440,5 +447,6 @@ const kindRegistry: Record<NotificationData["kind"], true> = {
   "announcement-alert": true,
   "downtime-scheduled": true,
   "downtime-reminder": true,
+  "certificate-issued": true,
 };
 const knownKinds = new Set<string>(Object.keys(kindRegistry));
