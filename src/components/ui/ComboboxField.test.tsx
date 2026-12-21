@@ -71,4 +71,37 @@ describe("ComboboxField", () => {
     expect(input).toHaveValue("");
     expect(input).toHaveFocus();
   });
+
+  it("con texto libre: sugiere, acepta lo escrito y Enter no lo cambia por una opción", () => {
+    function Free() {
+      const [value, setValue] = useState("");
+      return (
+        <form onSubmit={(e) => e.preventDefault()}>
+          <ComboboxField
+            id="purpose"
+            name="purpose"
+            label="Motivo"
+            options={["Trámite municipal", "Trámite bancario"].map((label) => ({ value: label, label }))}
+            value={value}
+            onValueChange={setValue}
+            clearLabel="Borrar el motivo"
+            freeText
+          />
+          <span data-testid="value">{value}</span>
+        </form>
+      );
+    }
+    render(<Free />);
+    const input = screen.getByRole("combobox", { name: "Motivo" });
+    fireEvent.change(input, { target: { value: "Trámite" } });
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("value")).toHaveTextContent(/^Trámite$/);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("value")).toHaveTextContent("Trámite municipal");
+    fireEvent.change(input, { target: { value: "Beca" } });
+    fireEvent.blur(input);
+    expect(input).toHaveValue("Beca");
+  });
 });

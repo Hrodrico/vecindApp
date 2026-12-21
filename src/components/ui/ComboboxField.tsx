@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { exactOption, searchOptions } from "@/lib/search";
 import { ClearButton } from "./ClearableInput";
+import { ChevronDownIcon } from "./icons";
 import { controlClass, describedBy, FieldText, labelClass } from "./FormField";
 
 type Option = { value: string; label: string };
@@ -11,7 +12,7 @@ type Props = {
   id: string;
   /** Nombre del input oculto con el valor elegido. */
   name: string;
-  label: string;
+  label: ReactNode;
   options: Option[];
   /** Valor elegido ("" si ninguno). */
   value: string;
@@ -23,8 +24,14 @@ type Props = {
   placeholder?: string;
   /** Nombre accesible de la X, ej: "Borrar la vivienda". */
   clearLabel: string;
-  /** Texto cuando nada coincide, ej: "Ninguna vivienda con ese número". */
-  emptyMessage: string;
+  /** Texto cuando nada coincide, ej: "Ninguna vivienda con ese número". Con `freeText`, no se usa. */
+  emptyMessage?: string;
+  /**
+   * Texto libre: la lista sugiere y lo escrito es el valor aunque no esté en ella (ej: el motivo del
+   * certificado). El valor es el texto, no el `value` de la opción. Muestra un chevron que abre la lista.
+   */
+  freeText?: boolean;
+  maxLength?: number;
   className?: string;
 };
 
@@ -46,6 +53,8 @@ export function ComboboxField({
   placeholder,
   clearLabel,
   emptyMessage,
+  freeText = false,
+  maxLength,
   className,
 }: Props) {
   const listId = useId();
@@ -54,10 +63,13 @@ export function ComboboxField({
   // * null: no se está escribiendo y el campo muestra la opción elegida.
   const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
+  // * Con texto libre ninguna parte marcada: Enter no cambia lo escrito por una opción.
+  const [active, setActive] = useState(freeText ? -1 : 0);
   const selected = options.find((option) => option.value === value);
-  const text = query ?? selected?.label ?? "";
-  const matches = query ? searchOptions(options, query) : options;
+  const text = freeText ? value : (query ?? selected?.label ?? "");
+  // * Con texto libre, si lo escrito ya es una opción, la lista abre completa para cambiarla.
+  const search = freeText ? (options.some((option) => option.label === value) ? "" : value) : query;
+  const matches = search ? searchOptions(options, search) : options;
   // * Abierta y sin coincidencias se muestra `emptyMessage` en vez de la lista.
   const activeOption = open ? matches[active] : undefined;
   const optionId = (index: number) => `${listId}-${index}`;
@@ -69,14 +81,14 @@ export function ComboboxField({
   }, [open, active]);
 
   function choose(option: Option) {
-    onValueChange(option.value);
+    onValueChange(freeText ? option.label : option.value);
     setQuery(null);
     setOpen(false);
   }
 
   function leave() {
     setOpen(false);
-    if (query === null) return onBlur?.(value);
+    if (freeText || query === null) return onBlur?.(value);
     const found = query.trim() ? exactOption(options, query) : undefined;
     const next = found?.value ?? "";
     if (next !== value) onValueChange(next);
@@ -90,7 +102,13 @@ export function ComboboxField({
       event.preventDefault();
       if (!open) return setOpen(true);
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((current) => (current + step + matches.length) % Math.max(matches.length, 1));
+      setActive((current) =>
+        current < 0
+          ? step > 0
+            ? 0
+            : matches.length - 1
+          : (current + step + matches.length) % Math.max(matches.length, 1),
+      );
     } else if (event.key === "Enter" && activeOption) {
       // * Enter elige la opción, no envía el formulario.
       event.preventDefault();
@@ -123,30 +141,49 @@ export function ComboboxField({
           placeholder={placeholder}
           value={text}
           onChange={(e) => {
-            setQuery(e.target.value);
-            setActive(0);
+            // * Con texto libre no se marca la primera: Enter no debe cambiar lo escrito por una opción.
+            if (freeText) onValueChange(e.target.value);
+            else setQuery(e.target.value);
+            setActive(freeText ? -1 : 0);
             setOpen(true);
           }}
           onClick={() => setOpen(true)}
           onKeyDown={onKeyDown}
           onBlur={leave}
-          className={`${controlClass(error)} pr-12`}
+          maxLength={maxLength}
+          className={`${controlClass(error)} ${freeText ? "pr-24" : "pr-12"}`}
         />
         <input type="hidden" name={name} value={value} />
-        {text && (
-          <div className="absolute inset-y-0 right-0 flex items-center pr-1">
+        <div className="absolute inset-y-0 right-0 flex items-center pr-1">
+          {text && (
             <ClearButton
               label={clearLabel}
               onClear={() => {
                 onValueChange("");
-                setQuery("");
-                setActive(0);
+                setQuery(freeText ? null : "");
+                setActive(freeText ? -1 : 0);
                 setOpen(true);
                 inputRef.current?.focus();
               }}
             />
-          </div>
-        )}
+          )}
+          {freeText && (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Ver opciones"
+              // * mousedown sin foco: el campo conserva el foco y la lista no se cierra antes del clic.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setOpen((current) => !current);
+                inputRef.current?.focus();
+              }}
+              className="flex h-11 w-11 items-center justify-center border-l border-border text-muted"
+            >
+              <ChevronDownIcon className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
+          )}
+        </div>
         <ul
           ref={listRef}
           id={listId}
@@ -171,7 +208,7 @@ export function ComboboxField({
             </li>
           ))}
         </ul>
-        {open && !matches.length && (
+        {open && !matches.length && !freeText && emptyMessage && (
           <p
             role="status"
             className="absolute top-full right-0 left-0 z-30 mt-1 rounded-xl border border-border bg-background px-3 py-3 text-sm text-muted shadow-lg"
