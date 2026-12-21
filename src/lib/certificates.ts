@@ -87,6 +87,9 @@ export function certificateDocumentText(
   });
 }
 
+/** El base64 sin espacios ni saltos de línea (Postgres los agrega cada 76 caracteres). */
+export const compactBase64 = (value: string) => value.replace(/\s+/g, "");
+
 /** Un RUT guardado ("76123456-7") con puntos; si no calza, tal cual. */
 export function displayRut(rut: string): string {
   return normalizeRut(rut) ? formatRut(normalizeRut(rut) as string) : rut;

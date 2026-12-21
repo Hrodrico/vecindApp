@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from "node:zlib";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { certificatePdf, wrap } from "./certificate-pdf";
@@ -37,7 +38,47 @@ const rules = {
   noPurposeLine: "Para los fines que estime conveniente.",
 };
 
+/** Un PNG RGBA con ruido, del tamaño de una firma escaneada (el ruido evita que se comprima a casi nada). */
+function noisyPng(width: number, height: number): string {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  const rows = Buffer.alloc((width * 4 + 1) * height);
+  let seed = 7;
+  for (let i = 0; i < rows.length; i++) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    rows[i] = i % (width * 4 + 1) === 0 ? 0 : seed % 256;
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]).toString("base64");
+}
+
 describe("certificatePdf", () => {
+  it("acepta la firma con los saltos de línea que agrega el base64 de Postgres (antes se colgaba)", async () => {
+    const png = noisyPng(500, 330).replace(/(.{76})/g, "$1\n");
+    const bytes = await certificatePdf({
+      document: { ...document, signature: { pngBase64: png, width: 500, height: 330 } },
+      rules,
+      verifyUrl: `https://app.example.com/certificado/${document.code}`,
+      locale: "es-CL",
+      timeZone: "America/Santiago",
+    });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  }, 10_000);
+
   it("arma un PDF de una página con el folio en sus datos, aunque un nombre traiga letras fuera de Latin-1", async () => {
     const bytes = await certificatePdf({
       document,

@@ -1,7 +1,13 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import type { CertificateDocument } from "@/types/content";
 import type { ResidenceCertificateRules } from "@/types/site";
-import { certificateDocumentText, certificatePersonLine, displayRut, longDate } from "@/lib/certificates";
+import {
+  certificateDocumentText,
+  certificatePersonLine,
+  compactBase64,
+  displayRut,
+  longDate,
+} from "@/lib/certificates";
 import { qrModules } from "@/lib/qr";
 
 /**
@@ -66,8 +72,12 @@ export async function certificatePdf({ document, rules, verifyUrl, locale, timeZ
     y -= LEADING * 0.6;
   }
 
-  // * Firma: la imagen sobre la línea, centrada, y debajo quién firma.
-  const signature = await pdf.embedPng(document.signature.pngBase64);
+  /**
+   * * Firma: la imagen sobre la línea, centrada, y debajo quién firma.
+   * ! Sin espacios ni saltos de línea: Postgres los agrega cada 76 caracteres y pdf-lib los decodifica como
+   * ! bytes de más, con los que la lectura del PNG queda en un ciclo sin fin.
+   */
+  const signature = await pdf.embedPng(compactBase64(document.signature.pngBase64));
   const scale = Math.min(190 / document.signature.width, 80 / document.signature.height, 1);
   const signatureWidth = document.signature.width * scale;
   const signatureHeight = document.signature.height * scale;
