@@ -1,5 +1,10 @@
+"use client";
+
+import { useState } from "react";
+import { matchesExactNumbers, normalizeSearch, searchWords } from "@/lib/search";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FileTextIcon } from "@/components/ui/icons";
+import { SearchField } from "@/components/ui/SearchField";
 
 export type IssuedCertificateItem = {
   id: string;
@@ -17,8 +22,15 @@ export type IssuedCertificateItem = {
 
 type Props = { items: IssuedCertificateItem[] };
 
-/** Registro de los certificados emitidos en PDF: folio, para quién, quién lo descargó y hasta cuándo vale. */
+/**
+ * Registro de los certificados emitidos en PDF: folio, para quién, quién lo descargó y hasta cuándo vale.
+ * * Se busca por vivienda, con el número exacto: la Casa 4 no trae la 14 ni la 40.
+ */
 export function IssuedCertificateList({ items }: Props) {
+  const [query, setQuery] = useState("");
+  const words = searchWords(query);
+  const shown = items.filter((item) => matchesExactNumbers(normalizeSearch(item.unitLabel), words));
+
   if (!items.length)
     return (
       <EmptyState
@@ -29,7 +41,20 @@ export function IssuedCertificateList({ items }: Props) {
       />
     );
   return (
-    <ul className="space-y-3">
+    <div className="space-y-3">
+      <SearchField id="buscar-certificados" label="Buscar por vivienda" value={query} onChange={setQuery} />
+      {shown.length ? (
+        <CertificateItems items={shown} />
+      ) : (
+        <EmptyState size="compact" icon={<FileTextIcon />} title="Ningún certificado de esa vivienda" />
+      )}
+    </div>
+  );
+}
+
+function CertificateItems({ items }: Props) {
+  return (
+    <ul aria-label="Certificados emitidos" className="space-y-3">
       {items.map((item) => (
         <li key={item.id} className="rounded-2xl border border-border bg-background p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

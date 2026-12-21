@@ -124,6 +124,12 @@ test.describe("certificado de residencia", () => {
     await page.getByRole("button", { name: "Guardar firma" }).click();
     await expect(notification(page, "Firma guardada")).toBeVisible();
     await expect(page.getByText("Firma cargada.")).toBeVisible();
+    // * El logo de la administración, opcional: su tarjeta parte cerrada.
+    await openCard(page, "Logo de la administración");
+    await page.getByLabel(/Elegir imagen del logo|Cambiar el logo/).setInputFiles("e2e/fixtures/logo-ficticio.png");
+    await page.getByRole("button", { name: "Guardar logo" }).click();
+    await expect(notification(page, "Logo guardado")).toBeVisible();
+    await expect(page.getByText("Logo cargado: va arriba a la derecha del PDF.")).toBeVisible();
 
     // * Enciende la sección (parte apagada).
     await setPdf(page, true);
@@ -138,9 +144,11 @@ test.describe("certificado de residencia", () => {
     expect((await download).suggestedFilename()).toMatch(/^certificado-residencia-folio-\d+\.pdf$/);
     await expect(notification(page, /Certificado folio \d+ descargado/)).toBeVisible();
 
-    // * Queda en el registro de la administración.
+    // * Queda en el registro de la administración, que lo busca por vivienda en la misma página.
+    await expect(page.getByRole("heading", { name: "Certificados emitidos" })).toHaveCount(0);
     await actAs(page, { role: "admin" });
-    await page.goto("/administracion/certificado");
+    await page.goto("/solicitudes/certificado-residencia");
+    await page.getByLabel("Buscar por vivienda").fill(unit?.label ?? "");
     await expect(page.getByText(new RegExp(`^Folio \\d+ · ${unit?.label}$`)).first()).toBeVisible();
 
     // * Apagado, vuelve el correo.

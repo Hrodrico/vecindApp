@@ -1855,6 +1855,24 @@ export const supabaseStore: DataStore = {
     return error ? changeError("cambiar la firma del certificado", error) : { ok: true };
   },
 
+  async getCertificateLogo() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("certificate_logo_preview").maybeSingle();
+    if (error) fail("leer el logo del certificado", error);
+    return data ? { pngBase64: compactBase64(data.png_base64), width: data.width, height: data.height } : null;
+  },
+
+  async setCertificateLogo(logo) {
+    const supabase = await createSupabaseClient();
+    // * Los tipos generados no saben que null quita el logo.
+    const { error } = await supabase.rpc("set_certificate_logo", {
+      p_png_base64: (logo?.pngBase64 ?? null) as string,
+      p_width: (logo?.width ?? null) as number,
+      p_height: (logo?.height ?? null) as number,
+    });
+    return error ? changeError("cambiar el logo del certificado", error) : { ok: true };
+  },
+
   async issueResidenceCertificate({ unitId, personIds, purpose }) {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase
@@ -1894,6 +1912,9 @@ export const supabaseStore: DataStore = {
           width: data.signature_width,
           height: data.signature_height,
         },
+        logo: data.logo_base64
+          ? { pngBase64: compactBase64(data.logo_base64), width: data.logo_width, height: data.logo_height }
+          : null,
       },
     };
   },

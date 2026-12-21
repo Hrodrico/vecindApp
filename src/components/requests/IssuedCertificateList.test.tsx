@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { IssuedCertificateList } from "./IssuedCertificateList";
 
@@ -23,6 +23,25 @@ describe("IssuedCertificateList", () => {
     expect(screen.getAllByText("21/12/2026 por Ana Demo")).toHaveLength(2);
     expect(screen.getByText("Vigente")).toBeInTheDocument();
     expect(screen.getByText("Vencido")).toBeInTheDocument();
+  });
+
+  it("busca por vivienda con el número exacto", () => {
+    render(
+      <IssuedCertificateList
+        items={[
+          item,
+          { ...item, id: "c2", folio: 8, unitLabel: "Casa 14" },
+          { ...item, id: "c3", folio: 9, unitLabel: "Casa 40" },
+        ]}
+      />,
+    );
+    const search = screen.getByLabelText("Buscar por vivienda");
+    fireEvent.change(search, { target: { value: "4" } });
+    expect(screen.getByText("Folio 7 · Casa 4")).toBeInTheDocument();
+    expect(screen.queryByText("Folio 8 · Casa 14")).not.toBeInTheDocument();
+    expect(screen.queryByText("Folio 9 · Casa 40")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "7" } });
+    expect(screen.getByText("Ningún certificado de esa vivienda")).toBeInTheDocument();
   });
 
   it("sin certificados lo dice", () => {
