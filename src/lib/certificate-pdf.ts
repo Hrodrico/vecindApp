@@ -26,6 +26,8 @@ const MUTED = rgb(0.4, 0.4, 0.45);
 /** Alto de los logos del encabezado; el de la administración, además, hasta este ancho. */
 const LOGO_HEIGHT = 46;
 const LOGO_MAX_WIDTH = 150;
+/** Aire entre el marco y el texto, a cada lado. */
+const FRAME_PADDING = 16;
 
 export type CertificatePdfInput = {
   document: CertificateDocument;
@@ -94,7 +96,22 @@ export async function certificatePdf({ document, rules, verifyUrl, symbol, local
     font: bold,
   });
 
-  let y = headerBottom - 60;
+  /**
+   * * Marco como el del certificado en papel: los logos y el folio quedan arriba, fuera; adentro, del título al QR.
+   * * El texto no se mueve: el marco usa el margen, con `FRAME_PADDING` de aire.
+   */
+  const frameTop = (document.logo ? headerBottom - 16 : headerBottom) - 18;
+  const frameBottom = MARGIN - 8 - FRAME_PADDING;
+  page.drawRectangle({
+    x: MARGIN - FRAME_PADDING,
+    y: frameBottom,
+    width: width + FRAME_PADDING * 2,
+    height: frameTop - frameBottom,
+    borderColor: INK,
+    borderWidth: 0.75,
+  });
+
+  let y = frameTop - 44;
   const title = "CERTIFICADO DE RESIDENCIA";
   write(title, { x: (PAGE.width - bold.widthOfTextAtSize(title, 18)) / 2, y, size: 18, font: bold });
   y -= 48;
