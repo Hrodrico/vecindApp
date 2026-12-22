@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getBoothTerm, getConciergeNames, getEnabledFeatures, getParcels, getPeople, getUnits } from "@/lib/data";
 import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
+import { PAGE_SIZE, pageCount, pageSlice, parsePage } from "@/lib/pagination";
 import { can } from "@/lib/roles";
 import { matchesSearch, searchWords } from "@/lib/search";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
@@ -13,6 +14,8 @@ import { BackLink } from "@/components/ui/BackLink";
 import { buttonClass } from "@/components/ui/button-styles";
 import { DateField } from "@/components/ui/DateField";
 import { TextField } from "@/components/ui/FormField";
+import { Pagination } from "@/components/ui/Pagination";
+import { PendingContent, PendingNavigation } from "@/components/ui/PendingNavigation";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { closeParcelAction, correctParcelAction, deliverParcelAction, noteParcelAction } from "../actions";
 import { PARCELS_HREF, parcelItem, parcelPeople, parcelViewer } from "../view";
@@ -23,8 +26,6 @@ export const metadata: Metadata = {
 
 /** Días que muestra si no se eligen fechas: una consulta por un paquete suele ser del último mes. */
 const DEFAULT_DAYS = 30;
-/** Tope de tarjetas en pantalla: con más, se pide acotar. */
-const MAX_RESULTS = 200;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -77,6 +78,14 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
   const found = parcels
     .map((parcel) => parcelItem(parcel, { units, now, people, conciergeNames, term }))
     .filter((item) => matchesSearch(item.searchText, words));
+  const pages = pageCount(found.length, PAGE_SIZE.list);
+  const page = parsePage(params.pagina, pages);
+  const hrefFor = (n: number) => {
+    const search = new URLSearchParams({ desde: from, hasta: to });
+    if (query) search.set("buscar", query);
+    if (n > 1) search.set("pagina", String(n));
+    return `${PARCELS_HREF}/historial?${search}`;
+  };
 
   return (
     <>
@@ -106,25 +115,26 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
             del {from.split("-").reverse().join("/")} al {to.split("-").reverse().join("/")}
           </span>
         </h2>
-        {found.length > MAX_RESULTS && (
-          <p role="status" className="text-sm text-muted">
-            Se muestran las {MAX_RESULTS} más recientes: acota las fechas o la búsqueda para ver las demás.
-          </p>
-        )}
-        <ParcelList
-          items={found.slice(0, MAX_RESULTS)}
-          emptyText="No hay encomiendas que coincidan"
-          emptyHint="Prueba con otras fechas u otra búsqueda."
-          staff={{
-            units: units.map(({ id, label }) => ({ value: id, label })),
-            people: parcelPeople(people),
-            intercom: features.intercom,
-            deliver: deliverParcelAction,
-            correct: correctParcelAction,
-            close: closeParcelAction,
-            note: noteParcelAction,
-          }}
-        />
+        {/* * Al cambiar de página, la lista muestra su esqueleto mientras carga. */}
+        <PendingNavigation>
+          <PendingContent fallback={<SkeletonList rows={4} />}>
+            <ParcelList
+              items={pageSlice(found, page, PAGE_SIZE.list)}
+              emptyText="No hay encomiendas que coincidan"
+              emptyHint="Prueba con otras fechas u otra búsqueda."
+              staff={{
+                units: units.map(({ id, label }) => ({ value: id, label })),
+                people: parcelPeople(people),
+                intercom: features.intercom,
+                deliver: deliverParcelAction,
+                correct: correctParcelAction,
+                close: closeParcelAction,
+                note: noteParcelAction,
+              }}
+            />
+          </PendingContent>
+          <Pagination page={page} pageCount={pages} hrefFor={hrefFor} />
+        </PendingNavigation>
       </section>
     </>
   );
