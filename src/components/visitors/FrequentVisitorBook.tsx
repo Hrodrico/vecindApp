@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { PAGE_SIZE } from "@/lib/pagination";
 import { matchesSearch, searchWords } from "@/lib/search";
+import { Pagination } from "@/components/ui/Pagination";
 import { SearchField } from "@/components/ui/SearchField";
+import { usePagedList } from "@/components/ui/usePagedList";
 import type { ResultAction } from "@/components/ui/action-result";
 import { FrequentVisitorCard, type FrequentVisitorItem } from "./FrequentVisitorCard";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -33,7 +36,8 @@ export function FrequentVisitorBook({
 }: Props) {
   const [query, setQuery] = useState("");
   const words = searchWords(query);
-  const shown = items.filter((item) => matchesSearch(item.searchText, words));
+  const found = items.filter((item) => matchesSearch(item.searchText, words));
+  const { shown, pagination } = usePagedList(found, PAGE_SIZE.list, query);
 
   if (!items.length) return <EmptyState size="compact" icon={<UsersIcon />} title={emptyText} />;
   return (
@@ -45,18 +49,22 @@ export function FrequentVisitorBook({
         onChange={setQuery}
       />
       <p aria-live="polite" className="text-sm text-muted">
-        {shown.length === items.length ? `${items.length} en el libro` : `${shown.length} de ${items.length}`}
+        {found.length === items.length ? `${items.length} en el libro` : `${found.length} de ${items.length}`}
       </p>
-      {shown.map((item) => (
-        <FrequentVisitorCard
-          key={item.id}
-          item={item}
-          removeAction={removeAction}
-          removePlateAction={removePlateAction}
-          maxPlates={maxPlates}
-          maxNoteLength={maxNoteLength}
-        />
-      ))}
+      {/* * Las tarjetas van juntas: al cambiar de página, el paginador lleva el foco a este bloque. */}
+      <div className="space-y-3">
+        {shown.map((item) => (
+          <FrequentVisitorCard
+            key={item.id}
+            item={item}
+            removeAction={removeAction}
+            removePlateAction={removePlateAction}
+            maxPlates={maxPlates}
+            maxNoteLength={maxNoteLength}
+          />
+        ))}
+      </div>
+      <Pagination {...pagination} />
     </div>
   );
 }

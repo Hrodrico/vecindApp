@@ -56,4 +56,26 @@ describe("PetCensus", () => {
     render(<PetCensus items={[]} />);
     expect(screen.getByText("Aún no hay mascotas en el censo")).toBeInTheDocument();
   });
+
+  it("muestra el censo de a 12 y una búsqueda nueva vuelve a la primera página", async () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({
+      ...items[0],
+      id: String(i + 1),
+      href: `/mascotas/${i + 1}`,
+      name: `Mascota ${i + 1}`,
+      searchText: `mascota ${i + 1} perro casa ${i + 1}`,
+    }));
+    render(<PetCensus items={many} />);
+    const census = () => screen.getByRole("list", { name: "Censo de mascotas" });
+    expect(census().children).toHaveLength(12);
+    expect(screen.getByText("14 en el censo")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Página 2" }));
+    expect(census().children).toHaveLength(2);
+    expect(screen.getByText("Mascota 14")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole("searchbox"), "perro");
+    expect(census().children).toHaveLength(12);
+    expect(screen.getByRole("button", { name: "Página 1" })).toHaveAttribute("aria-current", "page");
+  });
 });

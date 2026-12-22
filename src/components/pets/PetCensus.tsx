@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { PAGE_SIZE } from "@/lib/pagination";
 import { matchesPetSearch } from "@/lib/pets";
 import { searchWords } from "@/lib/search";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { filterChipClass, filterLabelClass } from "@/components/ui/filter-styles";
 import { PawIcon } from "@/components/ui/icons";
+import { Pagination } from "@/components/ui/Pagination";
 import { SearchField } from "@/components/ui/SearchField";
+import { usePagedList } from "@/components/ui/usePagedList";
 import { PetCard, type PetCardItem } from "./PetCard";
 
 type Props = {
@@ -33,10 +36,11 @@ export function PetCensus({ items }: Props) {
   const words = searchWords(query);
   // * Sin casas de los dos tipos, el filtro no separa nada: no se muestra.
   const hasBoth = items.some((item) => item.exterior) && items.some((item) => !item.exterior);
-  const shown = items.filter(
+  const found = items.filter(
     (item) =>
       (location === "all" || item.exterior === (location === "exterior")) && matchesPetSearch(item.searchText, words),
   );
+  const { shown, pagination } = usePagedList(found, PAGE_SIZE.grid, `${location}|${query}`);
 
   if (!items.length)
     return (
@@ -76,16 +80,19 @@ export function PetCensus({ items }: Props) {
         </div>
       )}
       <p aria-live="polite" className="text-sm text-muted">
-        {shown.length === items.length ? `${items.length} en el censo` : `${shown.length} de ${items.length}`}
+        {found.length === items.length ? `${items.length} en el censo` : `${found.length} de ${items.length}`}
       </p>
       {shown.length ? (
-        <ul aria-label="Censo de mascotas" className="grid gap-3 sm:grid-cols-2">
-          {shown.map((item) => (
-            <li key={item.id}>
-              <PetCard pet={item} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul aria-label="Censo de mascotas" className="grid gap-3 sm:grid-cols-2">
+            {shown.map((item) => (
+              <li key={item.id}>
+                <PetCard pet={item} />
+              </li>
+            ))}
+          </ul>
+          <Pagination {...pagination} />
+        </>
       ) : (
         <EmptyState size="compact" icon={<PawIcon />} title="Ninguna mascota calza con la búsqueda" />
       )}

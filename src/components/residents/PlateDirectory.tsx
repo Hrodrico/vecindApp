@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { PAGE_SIZE } from "@/lib/pagination";
 import { matchesSearch, searchWords } from "@/lib/search";
+import { Pagination } from "@/components/ui/Pagination";
 import { SearchField } from "@/components/ui/SearchField";
+import { usePagedList } from "@/components/ui/usePagedList";
 import type { Option, ResidentAction } from "./types";
 import { VehicleList } from "./VehicleList";
 
@@ -30,40 +33,44 @@ type Props = {
 export function PlateDirectory({ items, addAction, deleteAction }: Props) {
   const [query, setQuery] = useState("");
   const words = searchWords(query);
-  const shown = items.filter((item) => matchesSearch(item.searchText, words));
+  const found = items.filter((item) => matchesSearch(item.searchText, words));
+  const { shown, pagination } = usePagedList(found, PAGE_SIZE.grid, query);
 
   return (
     <div className="space-y-4">
       <SearchField id="plate-search" label="Buscar por casa, nombre o patente" value={query} onChange={setQuery} />
       <p aria-live="polite" className="text-sm text-muted">
-        {shown.length === items.length ? `${items.length} viviendas` : `${shown.length} de ${items.length} viviendas`}
+        {found.length === items.length ? `${items.length} viviendas` : `${found.length} de ${items.length} viviendas`}
       </p>
       {shown.length === 0 ? (
         <p className="text-sm text-muted">Ninguna vivienda coincide con la búsqueda.</p>
       ) : (
-        <ul aria-label="Viviendas" className="grid gap-3 lg:grid-cols-2">
-          {shown.map((item) => (
-            <li
-              key={item.id}
-              aria-labelledby={`patentes-${item.id}`}
-              className="space-y-3 rounded-2xl border border-border bg-background p-4"
-            >
-              <div>
-                <h3 id={`patentes-${item.id}`} className="text-lg font-semibold">
-                  {item.label}
-                </h3>
-                <p className="text-sm text-muted">{item.names.length ? item.names.join(" · ") : "Sin residentes"}</p>
-              </div>
-              <VehicleList
-                unitId={item.id}
-                unitLabel={item.label}
-                plates={item.plates}
-                addAction={addAction}
-                deleteAction={deleteAction}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul aria-label="Viviendas" className="grid gap-3 lg:grid-cols-2">
+            {shown.map((item) => (
+              <li
+                key={item.id}
+                aria-labelledby={`patentes-${item.id}`}
+                className="space-y-3 rounded-2xl border border-border bg-background p-4"
+              >
+                <div>
+                  <h3 id={`patentes-${item.id}`} className="text-lg font-semibold">
+                    {item.label}
+                  </h3>
+                  <p className="text-sm text-muted">{item.names.length ? item.names.join(" · ") : "Sin residentes"}</p>
+                </div>
+                <VehicleList
+                  unitId={item.id}
+                  unitLabel={item.label}
+                  plates={item.plates}
+                  addAction={addAction}
+                  deleteAction={deleteAction}
+                />
+              </li>
+            ))}
+          </ul>
+          <Pagination {...pagination} />
+        </>
       )}
     </div>
   );
