@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -30,5 +31,32 @@ describe("Pagination", () => {
     await userEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
     await userEvent.click(screen.getByRole("button", { name: "Página 3" }));
     expect(onSelect.mock.calls).toEqual([[2], [3]]);
+  });
+
+  it("con muchas páginas muestra la primera, la actual y la última, con saltos que no se tocan", () => {
+    render(<Pagination page={13} pageCount={25} hrefFor={hrefFor} />);
+    const pages = screen.getAllByRole("link", { name: /^Página \d+$/ }).map((link) => link.textContent);
+    expect(pages).toEqual(["1", "13", "25"]);
+    expect(screen.getAllByText("…")).toHaveLength(2);
+  });
+
+  it("al elegir otra página lleva el foco al inicio de la lista, aunque desaparezca la flecha tocada", async () => {
+    function List() {
+      const [page, setPage] = useState(1);
+      return (
+        <>
+          <ul aria-label="Resultados">
+            <li>Página {page}</li>
+          </ul>
+          <Pagination page={page} pageCount={2} onSelect={setPage} />
+        </>
+      );
+    }
+    render(<List />);
+    await userEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
+    expect(screen.getByRole("list", { name: "Resultados" })).toHaveFocus();
+    // * Fuera del orden del Tab: solo recibe el foco al cambiar de página.
+    expect(screen.getByRole("list", { name: "Resultados" })).toHaveAttribute("tabindex", "-1");
+    expect(screen.queryByRole("button", { name: "Página siguiente" })).not.toBeInTheDocument();
   });
 });

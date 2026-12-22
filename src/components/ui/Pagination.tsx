@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { pageItems } from "@/lib/pagination";
+import { PaginationNav } from "@/components/ui/PaginationNav";
 import { PendingLink } from "@/components/ui/PendingNavigation";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 
@@ -23,18 +25,19 @@ const itemClass =
   "inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition";
 
 /**
- * Paginador: Anterior · 1 2 3 · Siguiente. Con una sola página no se muestra.
+ * Paginador: Anterior · 1 … 13 … 25 · Siguiente (`pageItems()`: hasta 5 páginas, todas). Con una sola página
+ * no se muestra. Va justo después de la lista que pagina: al cambiar de página, lleva ahí la vista y el foco.
  * * Con `hrefFor`, cada página es un enlace y, dentro de `PendingNavigation`, el contenido muestra su esqueleto
  * * mientras carga; con `onSelect`, botones que cambian la página sin salir de ella.
  */
 export function Pagination({ page, pageCount, hrefFor, onSelect }: Props) {
   if (pageCount <= 1) return null;
-  const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
 
   const item = (target: number, label: string, className: string, content: ReactNode, current = false) =>
     hrefFor ? (
       <PendingLink
         key={label}
+        data-page={target}
         href={hrefFor(target)}
         aria-label={label}
         aria-current={current ? "page" : undefined}
@@ -45,6 +48,7 @@ export function Pagination({ page, pageCount, hrefFor, onSelect }: Props) {
     ) : (
       <button
         key={label}
+        data-page={target}
         type="button"
         onClick={() => onSelect(target)}
         aria-label={label}
@@ -56,7 +60,7 @@ export function Pagination({ page, pageCount, hrefFor, onSelect }: Props) {
     );
 
   return (
-    <nav aria-label="Páginas" className="flex flex-wrap items-center justify-center gap-1">
+    <PaginationNav page={page}>
       {page > 1 ? (
         item(page - 1, "Página anterior", `${itemClass} hover:bg-surface`, <ChevronLeftIcon className="h-5 w-5" />)
       ) : (
@@ -64,13 +68,20 @@ export function Pagination({ page, pageCount, hrefFor, onSelect }: Props) {
           <ChevronLeftIcon className="h-5 w-5" />
         </span>
       )}
-      {pages.map((n) =>
-        item(
-          n,
-          `Página ${n}`,
-          `${itemClass} ${n === page ? "bg-primary text-primary-foreground" : "hover:bg-surface"}`,
-          n,
-          n === page,
+      {pageItems(page, pageCount).map((n, i) =>
+        n === "gap" ? (
+          // * El salto no se toca ni se lee: el lector de pantalla ya oye qué páginas hay.
+          <span key={`gap-${i}`} aria-hidden className="inline-flex h-11 w-6 items-center justify-center text-muted">
+            …
+          </span>
+        ) : (
+          item(
+            n,
+            `Página ${n}`,
+            `${itemClass} ${n === page ? "bg-primary text-primary-foreground" : "hover:bg-surface"}`,
+            n,
+            n === page,
+          )
         ),
       )}
       {page < pageCount ? (
@@ -80,6 +91,6 @@ export function Pagination({ page, pageCount, hrefFor, onSelect }: Props) {
           <ChevronRightIcon className="h-5 w-5" />
         </span>
       )}
-    </nav>
+    </PaginationNav>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { pageCount } from "@/lib/pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
 import { matchesExactNumbers, searchWords } from "@/lib/search";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FileTextIcon } from "@/components/ui/icons";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchField } from "@/components/ui/SearchField";
+import { usePagedList } from "@/components/ui/usePagedList";
 
 export type IssuedCertificateItem = {
   id: string;
@@ -26,9 +27,6 @@ export type IssuedCertificateItem = {
 
 type Props = { items: IssuedCertificateItem[] };
 
-/** Cuántos se muestran por página, como en las notificaciones. */
-export const CERTIFICATES_PER_PAGE = 20;
-
 /**
  * Registro de los certificados emitidos en PDF: folio, para quién, quién lo descargó y hasta cuándo vale.
  * * Se busca por vivienda, nombre o motivo; un número busca esa casa exacta: la 4 no trae la 14 ni la 40.
@@ -36,12 +34,9 @@ export const CERTIFICATES_PER_PAGE = 20;
  */
 export function IssuedCertificateList({ items }: Props) {
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
   const words = searchWords(query);
   const found = items.filter((item) => matchesExactNumbers(item.searchText, words));
-  const pages = pageCount(found.length, CERTIFICATES_PER_PAGE);
-  const current = Math.min(page, pages);
-  const shown = found.slice((current - 1) * CERTIFICATES_PER_PAGE, current * CERTIFICATES_PER_PAGE);
+  const { shown, pagination } = usePagedList(found, PAGE_SIZE.list, query);
 
   if (!items.length)
     return (
@@ -58,24 +53,12 @@ export function IssuedCertificateList({ items }: Props) {
         id="buscar-certificados"
         label="Buscar por vivienda, nombre o motivo"
         value={query}
-        onChange={(value) => {
-          setQuery(value);
-          // * Una búsqueda nueva parte desde la primera página.
-          setPage(1);
-        }}
+        onChange={setQuery}
       />
       {shown.length ? (
         <>
           <CertificateItems items={shown} />
-          <Pagination
-            page={current}
-            pageCount={pages}
-            onSelect={(target) => {
-              setPage(target);
-              // * Al cambiar de página, de vuelta al buscador: la lista nueva empieza arriba.
-              document.getElementById("buscar-certificados")?.scrollIntoView?.({ block: "center" });
-            }}
-          />
+          <Pagination {...pagination} />
         </>
       ) : (
         <EmptyState size="compact" icon={<FileTextIcon />} title="Ningún certificado calza con la búsqueda" />
