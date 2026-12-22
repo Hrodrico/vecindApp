@@ -40,7 +40,8 @@ import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { ParcelSettingsForm } from "@/components/parcels/ParcelPanels";
 import { DismissibleNotice } from "@/components/ui/DismissibleNotice";
 import { HelpTip } from "@/components/ui/HelpTip";
-import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
+import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { setModuleEnabledAction } from "../actions";
 import { setParcelSettingsAction } from "../encomiendas/actions";
@@ -285,7 +286,7 @@ async function AdminContent() {
     showCertificate && {
       label: "Certificado de residencia",
       path: settings,
-      description: "Empresa, representante legal y firma del PDF, y los emitidos.",
+      description: "Empresa, representante legal, vigencia, firma y logo del PDF.",
       keywords: "pdf folio firma vigencia qr verificar rut empresa administradora",
       href: CERTIFICATE_ADMIN_HREF,
     },
@@ -489,17 +490,41 @@ async function AdminContent() {
                 description="Cada cuánto se recuerdan las que nadie retira."
                 help="El destinatario recibe un recordatorio en la app desde el día siguiente a su llegada. Las refrigeradas, las importantes y las cartas certificadas se recuerdan todos los días. La administración recibe un solo aviso por cada una."
               >
-                <div className="rounded-2xl border border-border bg-background p-4">
-                  <ParcelSettingsForm settings={parcelSettings} action={setParcelSettingsAction} />
-                </div>
+                {/* * Se cambia de vez en cuando: cerrado muestra los valores y, al abrirlo, los campos para editarlos. */}
+                <ClosingDetails className="group/parcels rounded-2xl border border-border bg-background">
+                  <summary
+                    aria-label={`Editar los avisos de ${site.labels.parcels.toLowerCase()} sin retirar`}
+                    className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 [&::-webkit-details-marker]:hidden"
+                  >
+                    <span className="text-sm">
+                      <span className="block">
+                        <span className="font-semibold">Recordatorio al vecino: </span>
+                        {parcelSettings.reminderDays === 1
+                          ? "todos los días"
+                          : `cada ${parcelSettings.reminderDays} días`}
+                      </span>
+                      <span className="block">
+                        <span className="font-semibold">Aviso a la administración: </span>a los{" "}
+                        {parcelSettings.adminAlertDays} {parcelSettings.adminAlertDays === 1 ? "día" : "días"}
+                      </span>
+                    </span>
+                    <ChevronDownIcon
+                      aria-hidden
+                      className="h-5 w-5 shrink-0 text-muted transition-transform duration-200 group-open/parcels:rotate-180 motion-reduce:transition-none"
+                    />
+                  </summary>
+                  <div className="px-4 pb-4">
+                    <ParcelSettingsForm settings={parcelSettings} action={setParcelSettingsAction} />
+                  </div>
+                </ClosingDetails>
               </AdminSection>
             )}
             {showCertificate && (
               <AdminSection id="certificado" title="Certificado de residencia">
                 <AdminLink
                   href={CERTIFICATE_ADMIN_HREF}
-                  title="Datos y firma del PDF"
-                  description="Empresa, representante legal, firma y vigencia, y los certificados emitidos."
+                  title="Datos del PDF"
+                  description="Empresa, representante legal, vigencia, firma y logo. Los emitidos están en Solicitudes."
                 />
               </AdminSection>
             )}
