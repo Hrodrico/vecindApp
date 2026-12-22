@@ -36,7 +36,7 @@ function supabaseEnv(): Record<string, string> {
     SMTP_PORT: "54325",
     SMTP_USER: "",
     SMTP_PASSWORD: "",
-    EMAIL_FROM_ADDRESS: "vecindapp@example.com",
+    EMAIL_FROM_ADDRESS: "comunitara@example.com",
   };
 }
 

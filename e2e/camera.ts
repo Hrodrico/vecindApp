@@ -9,7 +9,7 @@ import sharp from "sharp";
  * * imagen versionada: no depende de las fuentes instaladas en la máquina del CI.
  */
 // * Fuera de test-results: Playwright lo limpia al empezar.
-export const CAMERA_VIDEO = join(tmpdir(), "vecindapp-e2e", "cedula.y4m");
+export const CAMERA_VIDEO = join(tmpdir(), "comunitara-e2e", "cedula.y4m");
 
 const WIDTH = 1280;
 const HEIGHT = 960;
