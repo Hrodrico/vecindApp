@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getConciergeNames, getEnabledFeatures, getUnits, getVisitorEntries } from "@/lib/data";
 import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
+import { PAGE_SIZE, pageCount, pageSlice, parsePage } from "@/lib/pagination";
 import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
@@ -16,6 +17,8 @@ import { ClearableInput } from "@/components/ui/ClearableInput";
 import { BackLink } from "@/components/ui/BackLink";
 import { buttonClass } from "@/components/ui/button-styles";
 import { DateField } from "@/components/ui/DateField";
+import { Pagination } from "@/components/ui/Pagination";
+import { PendingContent, PendingNavigation } from "@/components/ui/PendingNavigation";
 
 export const metadata: Metadata = {
   title: "Historial de visitas",
@@ -76,6 +79,14 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
   ]);
   const unitLabel = (id: string) => units.find((unit) => unit.id === id)?.label ?? id;
   const found = query ? entries.filter((entry) => matchesVisitorQuery(entry, unitLabel(entry.unitId), query)) : entries;
+  const pages = pageCount(found.length, PAGE_SIZE.list);
+  const page = parsePage(params.pagina, pages);
+  const hrefFor = (n: number) => {
+    const search = new URLSearchParams({ desde: from, hasta: to });
+    if (query) search.set("buscar", query);
+    if (n > 1) search.set("pagina", String(n));
+    return `${moduleHrefs.visitors}/historial?${search}`;
+  };
 
   return (
     <>
@@ -130,11 +141,20 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
             Se muestran las {MAX_RESULTS} más recientes del período: acota las fechas para ver las anteriores.
           </p>
         )}
-        <VisitorEntryList
-          items={visitorEntryItems(found, units, now, { withRut: true, conciergeNames })}
-          emptyText="No hay visitas que coincidan."
-          emptyHint="Prueba con otras fechas u otra búsqueda."
-        />
+        {/* * Al cambiar de página, la lista muestra su esqueleto mientras carga. */}
+        <PendingNavigation>
+          <PendingContent fallback={<SkeletonList rows={4} />}>
+            <VisitorEntryList
+              items={visitorEntryItems(pageSlice(found, page, PAGE_SIZE.list), units, now, {
+                withRut: true,
+                conciergeNames,
+              })}
+              emptyText="No hay visitas que coincidan."
+              emptyHint="Prueba con otras fechas u otra búsqueda."
+            />
+          </PendingContent>
+          <Pagination page={page} pageCount={pages} hrefFor={hrefFor} />
+        </PendingNavigation>
       </section>
     </>
   );

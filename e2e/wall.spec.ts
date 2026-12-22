@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { PAGE_SIZE } from "../src/lib/pagination";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
 import { config, demo, goToSection, notification } from "./site";
@@ -243,16 +244,14 @@ test.describe("muro paginado", () => {
     await actAs(page, { role: "committee" });
     await page.goto("/muro");
     // * Más publicaciones que las de una página, para que aparezca el paginador.
-    for (let i = 1; i <= config.wall.postsPerPage + 1; i++) {
+    for (let i = 1; i <= PAGE_SIZE.grid + 1; i++) {
       await page.getByText("Nueva publicación").click();
       await page.getByLabel("Título").fill(`Pagina ${tag} ${i}`);
       await page.getByRole("button", { name: "Publicar" }).click();
       await expect(notification(page, "Publicado en el muro.")).toBeVisible();
       await page.goto("/muro");
     }
-    await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem")).toHaveCount(
-      config.wall.postsPerPage,
-    );
+    await expect(page.getByRole("list", { name: "Publicaciones" }).getByRole("listitem")).toHaveCount(PAGE_SIZE.grid);
     // * Mientras carga la otra página, la grilla muestra su esqueleto (se retrasa la respuesta para verlo).
     await page.route(/\/muro\?pagina=2/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -265,7 +264,7 @@ test.describe("muro paginado", () => {
     await page.unroute(/\/muro\?pagina=2/);
 
     await page.goto("/muro");
-    const last = `Pagina ${tag} ${config.wall.postsPerPage + 1}`;
+    const last = `Pagina ${tag} ${PAGE_SIZE.grid + 1}`;
     await page.getByRole("link", { name: last }).click();
     await page.getByRole("button", { name: `Opciones de la publicación "${last}"` }).click();
     await page.getByRole("button", { name: "Borrar publicación" }).click();

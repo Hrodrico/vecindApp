@@ -147,7 +147,6 @@ export type MaintenanceRules = PhotoRules & {
   /** Días que tiene quien reportó para decir si quedó bien; sin respuesta, se confirma sola. */
   confirmAfterDays: number;
   maxPhotosPerRequest: number;
-  requestsPerPage: number;
 };
 
 /**
@@ -200,8 +199,6 @@ export type LogbookRules = PhotoRules & {
 export type WallRules = PhotoRules & {
   /** Fotos por publicación. */
   maxPhotosPerPost: number;
-  /** Publicaciones por página en el muro (tarjetas). */
-  postsPerPage: number;
   /** Caracteres del texto que muestra cada tarjeta; si es más largo se corta y ofrece "Ver más". */
   excerptLength: number;
 };

@@ -210,7 +210,6 @@ export const config: SiteConfig = {
     thumbDimension: 480,
     thumbMaxBytes: 60_000,
     // * 2 filas de 3 en escritorio; una columna en celular.
-    postsPerPage: 6,
     excerptLength: 120,
   },
   // * Mantención: lo que vecinos y personal reportan (comunes o de una vivienda). El id se guarda en la base.
@@ -232,7 +231,6 @@ export const config: SiteConfig = {
     photoQuality: 0.7,
     thumbDimension: 480,
     thumbMaxBytes: 60_000,
-    requestsPerPage: 10,
   },
   // * Censo de mascotas: de 1 a 3 fotos por mascota (la primera es la principal), livianas como las del muro.
   pets: {
