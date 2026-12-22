@@ -10,6 +10,7 @@ const spots: ParkingSpot[] = Array.from({ length: 13 }, (_, i) => ({
 // TODO: reemplazar la URL por el dominio real y agregar el contacto de la administración antes de publicar.
 export const config: SiteConfig = {
   name: "Santa Herminia IV",
+  kind: "Condominio",
   shortName: "Santa Herminia IV",
   tagline: "La comunidad de Santa Herminia IV",
   description: "App privada de los vecinos del Condominio Santa Herminia IV.",
@@ -291,15 +292,14 @@ export const config: SiteConfig = {
       "{fecha}",
     ].join("\n\n"),
     purposes: ["Registro Social de Hogares", "Trámite municipal", "Trámite bancario", "Postulación o beca"],
+    // * La redacción del certificado en papel de la administración; *…* va en negrita.
     document: [
-      "{empresa}, RUT {rutEmpresa}, en su calidad de administradora del condominio {condominio}, RUT {rutCondominio}, ubicado en {direccion}, comuna de {comuna}, certifica que:",
+      "Por medio del presente certificado, con fecha {fecha}, la empresa {empresa}, RUT {rutEmpresa}, quien administra la comunidad {condominio}, RUT {rutCondominio}, ubicada en {direccion}, comuna de {comuna}, siendo esta última representada por {representante}, RUT {rutRepresentante}, da cuenta de lo siguiente:",
+      "*Que en el antes mencionado condominio, específicamente en la dirección {direccion}, {vivienda}, de la comuna de {comuna}, {vive} en esta unidad:*",
       "{personas}",
-      "{reside} en la {vivienda} del condominio {condominio}.",
-      "{motivo}",
-      "{comuna}, {fecha}.",
+      "*{motivo}*",
     ].join("\n\n"),
-    purposeLine: "Se extiende el presente certificado a petición del interesado para ser presentado en: {motivo}.",
-    noPurposeLine:
-      "Se extiende el presente certificado a petición del interesado, para los fines que estime conveniente.",
+    purposeLine: "Se extiende el presente documento para ser presentado en: {motivo}.",
+    noPurposeLine: "Se extiende el presente documento para los fines que se estimen convenientes.",
   },
 };

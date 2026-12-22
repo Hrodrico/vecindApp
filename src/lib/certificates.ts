@@ -75,16 +75,25 @@ export function certificateDocumentText(
   return fillTemplate(rules.document, {
     empresa: issuer.companyName,
     rutEmpresa: displayRut(issuer.companyRut),
+    representante: issuer.representativeName,
+    rutRepresentante: displayRut(issuer.representativeRut),
     condominio: document.communityName,
     rutCondominio: displayRut(issuer.communityRut),
     direccion: issuer.address,
     comuna: issuer.commune,
     personas: document.people.map(certificatePersonLine).join("\n"),
     reside: document.people.length > 1 ? "Residen" : "Reside",
+    vive: document.people.length > 1 ? "viven" : "vive",
     vivienda: document.unitLabel,
     motivo: document.purpose ? rules.purposeLine.replace("{motivo}", document.purpose) : rules.noPurposeLine,
     fecha: longDate(new Date(document.issuedAt), locale, timeZone),
   });
+}
+
+/** Un párrafo del certificado entre asteriscos va en negrita: el texto sin ellos y si lo es. */
+export function boldParagraph(paragraph: string): { text: string; bold: boolean } {
+  const match = /^\*([^]*\S)\*$/.exec(paragraph.trim());
+  return match ? { text: match[1].trim(), bold: true } : { text: paragraph, bold: false };
 }
 
 /** El base64 sin espacios ni saltos de línea (Postgres los agrega cada 76 caracteres). */
@@ -172,31 +181,25 @@ export const LOGO_MAX_WIDTH = 600;
 
 /** Los textos del formulario de cada imagen (`CertificateImageForm`). */
 export const SIGNATURE_TEXTS = {
+  legend: "Firma del representante legal",
   choose: "Elegir imagen de la firma",
   change: "Cambiar la firma",
-  save: "Guardar firma",
-  remove: "Quitar firma",
-  keep: "Mantener firma",
-  removeQuestion: "¿Quitar la firma?",
-  removeDetail: "Sin firma, los vecinos no pueden descargar el certificado en PDF.",
   savedAlt: "Firma guardada",
   chosenAlt: "Firma elegida, aún sin guardar",
-  chosenCaption: "Así quedará en el PDF. Guárdala para usarla.",
+  chosenCaption: "Así quedará en el PDF: se guarda con el resto de los datos.",
   hint: "Una foto o un escaneo de la firma sobre papel blanco, recortada. Se guarda en la base de la app, nunca en un archivo aparte.",
 };
 
 export const LOGO_TEXTS = {
+  legend: "Logo de la administración (opcional)",
   choose: "Elegir imagen del logo",
   change: "Cambiar el logo",
-  save: "Guardar logo",
   remove: "Quitar logo",
-  keep: "Mantener logo",
-  removeQuestion: "¿Quitar el logo?",
-  removeDetail: "El certificado se sigue emitiendo, sin el logo de la administración.",
+  removed: "El logo se quitará al guardar: el certificado sale igual, sin él.",
   savedAlt: "Logo guardado",
   chosenAlt: "Logo elegido, aún sin guardar",
-  chosenCaption: "Así quedará en el PDF. Guárdalo para usarlo.",
-  hint: "El logo de la empresa administradora, en PNG (mejor con fondo transparente) o JPG. Va arriba a la derecha del PDF; es opcional.",
+  chosenCaption: "Así quedará en el PDF: se guarda con el resto de los datos.",
+  hint: "El logo de la empresa administradora, en PNG (mejor con fondo transparente) o JPG. Va arriba a la derecha del PDF.",
 };
 
 /**
