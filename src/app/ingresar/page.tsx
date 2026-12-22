@@ -12,6 +12,7 @@ import { PasskeySignIn } from "@/components/auth/PasskeySignIn";
 import { demoMode } from "@/lib/demo-mode";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { LockIcon } from "@/components/ui/icons";
 import { fullCommunityName } from "@/lib/site-name";
 import { finishPasskeySignInAction, loginAction, startPasskeySignInAction } from "./actions";
 
@@ -22,14 +23,15 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
-      {/* * De qué comunidad es la app: su símbolo y, debajo, su nombre completo en el dorado del acento. */}
-      <div className="flex flex-col items-center gap-2">
-        {site.branding.mark && <BrandMark src={site.branding.mark} className="h-10 w-10 bg-primary" />}
+      {/* * De qué comunidad es la app: su símbolo y, debajo, su nombre completo en el dorado del acento, subrayado. */}
+      <div className="flex flex-col items-center gap-3">
+        {site.branding.mark && <BrandMark src={site.branding.mark} className="h-16 w-16 bg-primary" />}
         <p className="text-sm font-semibold tracking-wider text-accent-text uppercase">
           {fullCommunityName(site.kind, site.name)}
         </p>
+        <span aria-hidden className="h-px w-24 bg-accent-text" />
       </div>
-      <h1 className="text-3xl font-bold tracking-tight">Acceso para vecinos</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-primary">Te damos la bienvenida</h1>
       {demoMode ? (
         <p className="max-w-md text-muted">
           Estás en el modo demo: no necesitas ingresar.{" "}
@@ -39,24 +41,24 @@ export default function LoginPage() {
         </p>
       ) : (
         <>
-          {/* * Qué hacer y qué hacer si no puede: en computador, cada frase en su línea; en el celular, seguidas. */}
-          <p className="max-w-md text-muted sm:max-w-xl">
-            <span className="sm:block">Escribe tu correo y te enviaremos un código para entrar.</span>{" "}
-            <span className="sm:block">¿Tu correo no está registrado? Contacta a la administración.</span>
-          </p>
+          <p className="max-w-md text-muted">Ingresa tu correo y te enviaremos un código para entrar.</p>
           <LoginForm action={loginAction} />
           {/* * Quien ya inició sesión no necesita este formulario. Lee cookies: va en su propio Suspense. */}
           <Suspense fallback={null}>
             <RedirectIfSignedIn />
             <PasskeyOption />
           </Suspense>
+          <p className="text-sm text-muted">¿No tienes acceso? Contacta a la administración.</p>
         </>
       )}
       {/* * Como el pie de otras apps: dice para qué es el enlace, sin pedir aceptar nada (el aviso no es un consentimiento). */}
       <p className="mt-4 text-sm text-muted">
-        ¿Cómo cuidamos tus datos?{" "}
-        <Link href={PRIVACY_PATH} className="font-semibold text-primary underline" target="_blank" rel="noopener">
-          Lee el aviso de privacidad
+        <span className="inline-flex items-center gap-1.5">
+          <LockIcon aria-hidden className="h-4 w-4 text-primary" />
+          Tus datos están protegidos.
+        </span>
+        <Link href={PRIVACY_PATH} className="block font-semibold text-primary underline" target="_blank" rel="noopener">
+          Conoce nuestro aviso de privacidad
           <span className="sr-only"> (se abre en otra pestaña)</span>
         </Link>
       </p>

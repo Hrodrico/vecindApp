@@ -28,7 +28,7 @@ describe("opciones de Supabase → navegador", () => {
   it("registro: el desafío, el usuario y las excluidas pasan a binario", () => {
     const options = creationOptionsFromJSON({
       challenge: "AQID",
-      rp: { id: "localhost", name: "vecindApp" },
+      rp: { id: "localhost", name: "Comunitara" },
       user: { id: "BAU", name: "vecina@demo.invalid", displayName: "Vecina" },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       excludeCredentials: [{ type: "public-key", id: "Bgc" }],

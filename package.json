@@ -1,5 +1,5 @@
 {
-  "name": "vecindapp",
+  "name": "comunitara",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -74,5 +74,6 @@
   },
   "engines": {
     "node": "24.x"
-  }
+  },
+  "description": "Comunitara: tu comunidad, mejor conectada."
 }

@@ -658,7 +658,7 @@ function frequentLimitReached(): ChangeResult {
 }
 
 // * En globalThis para sobrevivir a la recarga de módulos de `next dev`.
-const globalStore = globalThis as typeof globalThis & { __vecindappStore?: Store };
+const globalStore = globalThis as typeof globalThis & { __comunitaraStore?: Store };
 const emptyWall = (): Store["wall"] => ({
   tags: [],
   posts: [],
@@ -669,7 +669,7 @@ const emptyWall = (): Store["wall"] => ({
 });
 const demoUnits = () => demo.units.map((unit) => ({ ...unit }));
 
-const store: Store = (globalStore.__vecindappStore ??= {
+const store: Store = (globalStore.__comunitaraStore ??= {
   reservations: [],
   visitorEntries: [],
   frequentVisitors: [],

@@ -6,7 +6,7 @@ describe("LoginForm", () => {
   it("parte pidiendo el correo", () => {
     render(<LoginForm action={vi.fn()} />);
     expect(screen.getByLabelText("Correo")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Enviarme un código" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar código de acceso" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Código de 6 dígitos")).not.toBeInTheDocument();
   });
 
@@ -17,7 +17,7 @@ describe("LoginForm", () => {
     }));
     render(<LoginForm action={action} />);
     fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "vecina@ejemplo.invalid" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar código de acceso" }));
 
     expect(await screen.findByLabelText("Código de 6 dígitos")).toBeInTheDocument();
     expect(screen.getByText("vecina@ejemplo.invalid")).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe("LoginForm", () => {
     }));
     render(<LoginForm action={action} />);
     fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "otro@ejemplo.invalid" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar código de acceso" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Este correo no está habilitado."));
   });
 
@@ -41,7 +41,7 @@ describe("LoginForm", () => {
     const action = vi.fn(async (): Promise<LoginFormState> => ({ step: "code" }));
     render(<LoginForm action={action} />);
     const input = screen.getByLabelText("Correo");
-    fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar código de acceso" }));
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("Este campo es requerido");
 
@@ -59,7 +59,7 @@ describe("LoginForm", () => {
     render(<LoginForm action={action} />);
     const input = screen.getByLabelText("Correo");
     fireEvent.change(input, { target: { value: "otro@ejemplo.cl" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviarme un código" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar código de acceso" }));
     await waitFor(() => expect(screen.getByLabelText("Correo")).toHaveAccessibleDescription("No está habilitado."));
     fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "otra@ejemplo.cl" } });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

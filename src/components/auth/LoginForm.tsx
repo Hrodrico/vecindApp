@@ -89,7 +89,7 @@ export function LoginForm({ action }: Props) {
               required
               autoComplete="email"
               inputMode="email"
-              placeholder="Correo"
+              placeholder="Tu correo electrónico"
               defaultValue={state.email}
               aria-invalid={fieldError ? true : undefined}
               aria-describedby={fieldError ? "login-email-error" : undefined}
@@ -140,7 +140,7 @@ export function LoginForm({ action }: Props) {
 
       {state.step === "email" ? (
         <button type="submit" name="intent" value={intent.request} disabled={pending} className={primaryButton}>
-          {pending ? "Enviando…" : "Enviarme un código"}
+          {pending ? "Enviando…" : "Enviar código de acceso"}
         </button>
       ) : (
         <>
