@@ -19,7 +19,7 @@ test("el ingreso abre el aviso de privacidad en otra pestaña", async ({ page })
   await page.goto("/ingresar");
   const [notice] = await Promise.all([
     page.waitForEvent("popup"),
-    page.getByRole("link", { name: /Aviso de privacidad/ }).click(),
+    page.getByRole("link", { name: /aviso de privacidad/i }).click(),
   ]);
   await expect(notice).toHaveURL(/\/privacidad$/);
   await expect(page).toHaveURL(/\/ingresar$/);
