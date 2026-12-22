@@ -17,6 +17,7 @@ import type {
   CertificateImage,
   CertificateVerification,
   IssuedCertificate,
+  UnitCertificate,
   AppNotification,
   Downtime,
   DowntimeInput,
@@ -403,6 +404,16 @@ export type DataStore = {
     requesterId: string;
   }): Promise<{ ok: true; document: CertificateDocument } | { ok: false; message: string }>;
   verifyResidenceCertificate(code: string): Promise<CertificateVerification | null>;
+  /** Los certificados vigentes de la vivienda, de cualquiera de sus personas (`unit_residence_certificates()`). */
+  getUnitCertificates(unitId: string): Promise<UnitCertificate[]>;
+  /**
+   * El mismo PDF de un certificado vigente de la vivienda de `personId`, para descargarlo otra vez: sin folio
+   * nuevo ni aviso a la administración (`residence_certificate_document()`).
+   */
+  getCertificateDocument(
+    certificateId: string,
+    personId: string,
+  ): Promise<{ ok: true; document: CertificateDocument } | { ok: false; message: string }>;
   /** Los últimos emitidos, del más nuevo al más antiguo (solo la administración). */
   getIssuedCertificates(limit: number): Promise<IssuedCertificate[]>;
   /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */

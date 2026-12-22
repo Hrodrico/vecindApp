@@ -104,8 +104,8 @@ test.describe("certificado de residencia", () => {
     // * Datos ficticios del emisor y la firma de prueba.
     await actAs(page, { role: "admin" });
     await page.goto("/administracion/certificado");
-    // * Completas, las tarjetas parten cerradas (una ejecución anterior pudo guardarlas).
-    await openCard(page, "Quién lo emite");
+    // * Completa, la tarjeta parte cerrada (una ejecución anterior pudo guardarla).
+    await openCard(page, "Datos del PDF");
     await page.getByLabel("Nombre", { exact: true }).fill("Administradora Demo SpA");
     await page.getByLabel("RUT de la empresa").fill("76.123.456-0");
     await page.getByLabel("Representante legal", { exact: true }).fill("Rosa Demo");
@@ -113,23 +113,16 @@ test.describe("certificado de residencia", () => {
     await page.getByLabel("RUT de la comunidad").fill("53.000.000-1");
     await page.getByLabel("Dirección del condominio").fill("Calle Ficticia 123");
     await page.getByLabel("Comuna").fill("Comuna Demo");
-    await page.getByRole("button", { name: "Guardar datos" }).click();
-    await expect(notification(page, "Datos del certificado guardados")).toBeVisible();
-    await expect(page.getByText("Administradora Demo SpA · vale 20 días")).toBeVisible();
-    await openCard(page, "Firma del representante legal");
+    // * La firma y el logo se eligen en el mismo formulario y se guardan con un solo botón.
     await page
       .getByLabel(/Elegir imagen de la firma|Cambiar la firma/)
       .setInputFiles("e2e/fixtures/firma-ficticia.png");
     await expect(page.getByRole("img", { name: "Firma elegida, aún sin guardar" })).toBeVisible();
-    await page.getByRole("button", { name: "Guardar firma" }).click();
-    await expect(notification(page, "Firma guardada")).toBeVisible();
-    await expect(page.getByText("Firma cargada.")).toBeVisible();
-    // * El logo de la administración, opcional: su tarjeta parte cerrada.
-    await openCard(page, "Logo de la administración");
     await page.getByLabel(/Elegir imagen del logo|Cambiar el logo/).setInputFiles("e2e/fixtures/logo-ficticio.png");
-    await page.getByRole("button", { name: "Guardar logo" }).click();
-    await expect(notification(page, "Logo guardado")).toBeVisible();
-    await expect(page.getByText("Logo cargado: va arriba a la derecha del PDF.")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Logo elegido, aún sin guardar" })).toBeVisible();
+    await page.getByRole("button", { name: "Guardar datos del certificado" }).click();
+    await expect(notification(page, "Datos del certificado guardados")).toBeVisible();
+    await expect(page.getByText("Administradora Demo SpA · vale 20 días · firma y logo cargados.")).toBeVisible();
 
     // * Enciende la sección (parte apagada).
     await setPdf(page, true);
@@ -143,12 +136,22 @@ test.describe("certificado de residencia", () => {
     await page.getByRole("button", { name: "Descargar PDF" }).click();
     expect((await download).suggestedFilename()).toMatch(/^certificado-residencia-folio-\d+\.pdf$/);
     await expect(notification(page, /Certificado folio \d+ descargado/)).toBeVisible();
+    const fileName = (await download).suggestedFilename();
+
+    // * Lo descarga otra vez (ej: en otro equipo): el mismo folio, sin emitir uno nuevo.
+    const folio = fileName.match(/folio-(\d+)/)?.[1];
+    await page.reload();
+    const vigentes = page.getByRole("list", { name: "Certificados vigentes de tu vivienda" });
+    await expect(vigentes.getByText(`Folio ${folio}`, { exact: true })).toBeVisible();
+    const again = page.waitForEvent("download");
+    await vigentes.getByRole("button", { name: `Descargar el folio ${folio}` }).click();
+    expect((await again).suggestedFilename()).toBe(fileName);
 
     // * Queda en el registro de la administración, que lo busca por vivienda en la misma página.
     await expect(page.getByRole("heading", { name: "Certificados emitidos" })).toHaveCount(0);
     await actAs(page, { role: "admin" });
     await page.goto("/solicitudes/certificado-residencia");
-    await page.getByLabel("Buscar por vivienda").fill(unit?.label ?? "");
+    await page.getByLabel("Buscar por vivienda, nombre o motivo").fill(unit?.label ?? "");
     await expect(page.getByText(new RegExp(`^Folio \\d+ · ${unit?.label}$`)).first()).toBeVisible();
 
     // * Apagado, vuelve el correo.

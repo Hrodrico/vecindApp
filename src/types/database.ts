@@ -1712,6 +1712,9 @@ isOneToOne: false
               "height": number,"png_base64": string,"updated_at": string,"width": number
             }[]
                            },
+"certificate_pdf_enabled":
+{ Args: { "p_community": string }; Returns: boolean
+                           },
 "certificate_signature_preview":
 { Args: Record<PropertyKey, never>; Returns: {
               "height": number,"png_base64": string,"updated_at": string,"width": number
@@ -2345,6 +2348,11 @@ isOneToOne: false
 "reset_secure_login":
 { Args: { "p_person_id": string }; Returns: undefined
                            },
+"residence_certificate_document":
+{ Args: { "p_id": string }; Returns: {
+              "address": string,"code": string,"commune": string,"community_name": string,"community_rut": string,"company_name": string,"company_rut": string,"expires_at": string,"folio": number,"id": string,"issued_at": string,"logo_base64": string,"logo_height": number,"logo_width": number,"people": Json,"purpose": string,"representative_name": string,"representative_rut": string,"signature_base64": string,"signature_height": number,"signature_width": number,"unit_label": string,"validity_days": number
+            }[]
+                           },
 "resolve_announcement":
 { Args: { "p_id": string,"p_resolved": boolean }; Returns: undefined
                            },
@@ -2434,6 +2442,11 @@ isOneToOne: false
 "unit_household":
 { Args: { "p_unit_id": string }; Returns: {
               "foreign_id": string,"full_name": string,"id": string,"rut": string
+            }[]
+                           },
+"unit_residence_certificates":
+{ Args: { "p_unit_id": string }; Returns: {
+              "expires_at": string,"folio": number,"id": string,"issued_at": string,"people": Json,"purpose": string,"unit_label": string
             }[]
                            },
 "unit_short_names":

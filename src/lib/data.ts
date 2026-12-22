@@ -514,6 +514,9 @@ export const setCertificateLogo: DataStore["setCertificateLogo"] = (logo) => sto
 export const issueResidenceCertificate: DataStore["issueResidenceCertificate"] = (input) =>
   store.issueResidenceCertificate(input);
 export const getIssuedCertificates: DataStore["getIssuedCertificates"] = (limit) => store.getIssuedCertificates(limit);
+export const getUnitCertificates: DataStore["getUnitCertificates"] = (unitId) => store.getUnitCertificates(unitId);
+export const getCertificateDocument: DataStore["getCertificateDocument"] = (certificateId, personId) =>
+  store.getCertificateDocument(certificateId, personId);
 
 /** La verificación pública del QR: sin sesión y siempre en la petición. */
 export async function verifyResidenceCertificate(code: string) {

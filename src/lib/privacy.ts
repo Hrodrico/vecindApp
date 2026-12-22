@@ -135,7 +135,7 @@ export const privacyPurposes: PrivacyPurpose[] = [
     data: ["Nombre y RUT de las personas del certificado", "Vivienda", "Motivo", "Quién lo descargó"],
     purpose:
       "Emitir el certificado en PDF y que quien lo recibe pueda verificarlo con su código QR. La verificación muestra solo los nombres, la vivienda y las fechas, nunca el RUT.",
-    who: "La administración, que recibe un aviso de cada uno.",
+    who: "La administración, que recibe un aviso de cada uno, y las personas de tu vivienda, que lo pueden descargar otra vez mientras esté vigente.",
     durations: [{ retention: "certificates", text: (months) => `${months} desde que vence.` }],
   },
   {

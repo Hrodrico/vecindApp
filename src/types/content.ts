@@ -1139,6 +1139,12 @@ export type IssuedCertificate = {
   expiresAt: string;
 };
 
+/** Un certificado vigente de la vivienda, para volver a descargarlo (sin código ni quién lo pidió). */
+export type UnitCertificate = Pick<
+  IssuedCertificate,
+  "id" | "folio" | "unitLabel" | "people" | "purpose" | "issuedAt" | "expiresAt"
+>;
+
 /** Todo lo que lleva el PDF: el certificado recién emitido, el emisor, la firma y, si lo cargó, el logo de la administración. */
 export type CertificateDocument = IssuedCertificate & {
   communityName: string;
