@@ -78,7 +78,7 @@ async function logIn(page: Page, email: string): Promise<Cookie[]> {
   await mailpit("DELETE", email);
   await page.goto("/ingresar");
   await page.getByLabel("Correo").fill(email);
-  await page.getByRole("button", { name: "Enviarme un código" }).click();
+  await page.getByRole("button", { name: "Enviar código de acceso" }).click();
   await expect(page.getByLabel("Código de 6 dígitos")).toBeVisible();
 
   let code = "";

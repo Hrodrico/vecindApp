@@ -65,7 +65,7 @@ async function enterEmailCode(page: Page, email: string) {
   await mailpit("DELETE", email);
   await page.goto("/ingresar");
   await page.getByLabel("Correo").fill(email);
-  await page.getByRole("button", { name: "Enviarme un código" }).click();
+  await page.getByRole("button", { name: "Enviar código de acceso" }).click();
   let code = "";
   await expect.poll(async () => (code = await readCode(email))).toMatch(/^\d{6}$/);
   await page.getByLabel("Código de 6 dígitos").fill(code);

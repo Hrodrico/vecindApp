@@ -20,7 +20,7 @@ test.describe("ingreso con código", () => {
       // * Un correo que no está en people: el Auth Hook lo rechaza y su mensaje se muestra.
       await page.goto("/ingresar");
       await page.getByLabel("Correo").fill("nadie@demo.invalid");
-      await page.getByRole("button", { name: "Enviarme un código" }).click();
+      await page.getByRole("button", { name: "Enviar código de acceso" }).click();
       await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
       await expect(page.getByLabel("Código de 6 dígitos")).toHaveCount(0);
 
@@ -28,7 +28,7 @@ test.describe("ingreso con código", () => {
       await mailpit("DELETE", resident.email);
       await page.goto("/ingresar");
       await page.getByLabel("Correo").fill(resident.email);
-      await page.getByRole("button", { name: "Enviarme un código" }).click();
+      await page.getByRole("button", { name: "Enviar código de acceso" }).click();
       let code = "";
       await expect.poll(async () => (code = await readCode(resident.email))).toMatch(/^\d{6}$/);
       await page.getByLabel("Código de 6 dígitos").fill(code === "000000" ? "111111" : "000000");
