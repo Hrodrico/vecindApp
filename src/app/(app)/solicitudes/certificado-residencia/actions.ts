@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { site } from "@/lib/site";
 import {
   certificateFileName,
@@ -15,6 +16,7 @@ import { demoMode } from "@/lib/demo-mode";
 import {
   getAdministrationEmails,
   getCommitteeEmail,
+  getCertificateDocument,
   getEnabledFeatures,
   getHousehold,
   issueResidenceCertificate,
@@ -23,6 +25,7 @@ import { sendEmail } from "@/lib/email";
 import { residenceCertificateEmail } from "@/lib/notifications";
 import { getSession, getVisibleModules } from "@/lib/session";
 import type { ActionResult } from "@/components/ui/action-result";
+import type { CertificateDocument } from "@/types/content";
 
 /**
  * Pide el certificado de residencia: arma el texto con la plantilla del condominio y los datos de la
@@ -116,20 +119,41 @@ export async function downloadResidenceCertificateAction(formData: FormData): Pr
     requesterId: resident.id,
   });
   if (!issued.ok) return { status: "error", message: issued.message };
+  // * El nuevo aparece en "Certificados vigentes" de la vivienda.
+  refresh();
+  return pdfDownload(issued.document);
+}
 
+/**
+ * Vuelve a descargar un certificado vigente de la vivienda (ej: lo bajó en el celular y lo necesita en el
+ * computador): el mismo PDF, con su folio, su QR y su vigencia; la base no toma otro folio ni avisa de nuevo.
+ */
+export async function redownloadResidenceCertificateAction(formData: FormData): Promise<CertificateDownload> {
+  const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
+  if (!modules.maintenance || !features.residenceCertificate || !features.residenceCertificatePdf)
+    return { status: "error", message: "El certificado en PDF está desactivado por la administración." };
+  if (!session.unit) return { status: "error", message: "El certificado es de una vivienda: tu perfil no tiene una." };
+  const found = await getCertificateDocument(String(formData.get("certificateId") ?? ""), session.resident.id);
+  if (!found.ok) return { status: "error", message: found.message };
+  return pdfDownload(found.document);
+}
+
+/** Arma el PDF con el símbolo del condominio y el QR a la verificación pública. */
+async function pdfDownload(document: CertificateDocument): Promise<CertificateDownload> {
   const { origin } = await requestRelyingParty();
   const bytes = await certificatePdf({
-    document: issued.document,
+    document,
     rules: site.residenceCertificate,
-    verifyUrl: `${origin}${certificateVerifyHref(issued.document.code)}`,
+    communityKind: site.kind,
+    verifyUrl: `${origin}${certificateVerifyHref(document.code)}`,
     symbol: await communitySymbol(origin, site.branding.mark, site.theme.primary),
     locale: site.locale,
     timeZone: site.timeZone,
   });
   return {
     status: "success",
-    message: `Certificado folio ${issued.document.folio} descargado`,
-    fileName: certificateFileName(issued.document.folio),
+    message: `Certificado folio ${document.folio} descargado`,
+    fileName: certificateFileName(document.folio),
     base64: Buffer.from(bytes).toString("base64"),
   };
 }

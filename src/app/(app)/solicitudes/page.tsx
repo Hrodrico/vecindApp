@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import { getEnabledFeatures } from "@/lib/data";
+import { can } from "@/lib/roles";
 import { getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ChevronRightIcon, FileTextIcon, WrenchIcon } from "@/components/ui/icons";
@@ -48,8 +49,21 @@ async function RequestsContent() {
       </Alert>
     );
   }
-  // * El certificado se pide para una vivienda: el personal sin vivienda no lo ve.
-  const certificate = features.residenceCertificate && session.unit !== null;
+  /**
+   * * El certificado se pide para una vivienda; la administración (y el super administrador) entra igual, con o
+   * * sin vivienda, a revisar los emitidos: el seguimiento va aquí y no en Administración, que es solo configurar.
+   */
+  const request = session.unit !== null;
+  const manage = site.features.residenceCertificatePdf && can(session.resident, "certificates:manage");
+  const certificate = features.residenceCertificate && (request || manage);
+  const pdf = features.residenceCertificatePdf;
+  const certificateDescription = !request
+    ? "Los certificados emitidos: búscalos por vivienda, nombre o motivo."
+    : pdf
+      ? manage
+        ? "Descárgalo para tu vivienda y revisa los emitidos."
+        : "Descárgalo en PDF para ti o para alguien de tu vivienda."
+      : "Pídelo para ti o para alguien de tu vivienda: le llega a la administración ya escrito.";
   return (
     <ul aria-label={site.labels.maintenance} className="space-y-3">
       <RequestCard
@@ -63,7 +77,7 @@ async function RequestsContent() {
           href={CERTIFICATE_HREF}
           icon={<FileTextIcon className="h-8 w-8 shrink-0 text-primary" />}
           title={CERTIFICATE_TITLE}
-          description="Pídelo para ti o para alguien de tu vivienda: le llega a la administración ya escrito."
+          description={certificateDescription}
         />
       )}
     </ul>

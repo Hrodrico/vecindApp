@@ -7,7 +7,6 @@ import {
   certificateReady,
   DEFAULT_VALIDITY_DAYS,
   displayRut,
-  issuerComplete,
   MAX_CERTIFICATE_IMAGE_BYTES,
   MAX_VALIDITY_DAYS,
   LOGO_MAX_WIDTH,
@@ -20,20 +19,13 @@ import { getCertificateIssuer, getCertificateLogo, getCertificateSignature, getE
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
-import { CertificateIssuerForm } from "@/components/requests/CertificateIssuerForm";
-import { CertificateImageForm } from "@/components/requests/CertificateImageForm";
+import { CertificateSettingsForm } from "@/components/requests/CertificateSettingsForm";
 import { Alert } from "@/components/ui/Alert";
 import { BackLink } from "@/components/ui/BackLink";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { CERTIFICATE_HREF } from "../../solicitudes/view";
-import {
-  removeCertificateLogoAction,
-  removeCertificateSignatureAction,
-  setCertificateIssuerAction,
-  setCertificateLogoAction,
-  setCertificateSignatureAction,
-} from "./actions";
+import { saveCertificateSettingsAction } from "./actions";
 
 export const metadata: Metadata = {
   title: "Certificado de residencia",
@@ -108,16 +100,16 @@ async function CertificateAdminContent() {
       )}
 
       <SettingsCard
-        id="emisor"
-        title="Quién lo emite"
+        id="datos-pdf"
+        title="Datos del PDF"
         summary={
-          issuerComplete(issuer)
-            ? `${issuer.companyName} · vale ${issuer.validityDays} días`
-            : "Faltan datos de la empresa o de la comunidad."
+          ready && issuer
+            ? `${issuer.companyName} · vale ${issuer.validityDays} días · firma${logo ? " y logo" : ""} cargados.`
+            : "Faltan datos de la empresa o de la comunidad, o la firma."
         }
-        open={!issuerComplete(issuer)}
+        open={!ready}
       >
-        <CertificateIssuerForm
+        <CertificateSettingsForm
           issuer={issuer}
           ruts={
             issuer && {
@@ -129,40 +121,10 @@ async function CertificateAdminContent() {
           defaultValidityDays={DEFAULT_VALIDITY_DAYS}
           minValidityDays={MIN_VALIDITY_DAYS}
           maxValidityDays={MAX_VALIDITY_DAYS}
-          action={setCertificateIssuerAction}
-        />
-      </SettingsCard>
-
-      <SettingsCard
-        id="firma"
-        title="Firma del representante legal"
-        summary={signature ? "Firma cargada." : "Aún no hay una firma: sin ella el PDF no se emite."}
-        open={!signature}
-      >
-        <CertificateImageForm
-          image={signature}
-          texts={SIGNATURE_TEXTS}
-          maxWidth={SIGNATURE_MAX_WIDTH}
-          maxBytes={MAX_CERTIFICATE_IMAGE_BYTES}
-          saveAction={setCertificateSignatureAction}
-          removeAction={removeCertificateSignatureAction}
-        />
-      </SettingsCard>
-
-      {/* * Opcional: parte cerrada aunque falte, porque sin él el certificado se emite igual. */}
-      <SettingsCard
-        id="logo"
-        title="Logo de la administración"
-        summary={logo ? "Logo cargado: va arriba a la derecha del PDF." : "Opcional: sin logo, el PDF sale igual."}
-        open={false}
-      >
-        <CertificateImageForm
-          image={logo}
-          texts={LOGO_TEXTS}
-          maxWidth={LOGO_MAX_WIDTH}
-          maxBytes={MAX_CERTIFICATE_IMAGE_BYTES}
-          saveAction={setCertificateLogoAction}
-          removeAction={removeCertificateLogoAction}
+          signature={{ image: signature, texts: SIGNATURE_TEXTS, maxWidth: SIGNATURE_MAX_WIDTH }}
+          logo={{ image: logo, texts: LOGO_TEXTS, maxWidth: LOGO_MAX_WIDTH }}
+          maxImageBytes={MAX_CERTIFICATE_IMAGE_BYTES}
+          action={saveCertificateSettingsAction}
         />
       </SettingsCard>
     </div>

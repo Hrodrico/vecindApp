@@ -160,8 +160,10 @@ export type ResidenceCertificateRules = {
   purposes: string[];
   /**
    * Texto del certificado en PDF (sección `residenceCertificatePdf`), en párrafos separados por una línea en
-   * blanco: {empresa}, {rutEmpresa}, {condominio}, {rutCondominio}, {direccion}, {comuna}, {personas}, {reside}
-   * ("Reside" o "Residen"), {vivienda}, {motivo} y {fecha}. La firma, el folio y el QR los agrega la app.
+   * blanco: {empresa}, {rutEmpresa}, {representante}, {rutRepresentante}, {condominio}, {rutCondominio},
+   * {direccion}, {comuna}, {personas}, {reside} ("Reside" o "Residen"), {vive} ("vive" o "viven"), {vivienda},
+   * {motivo} y {fecha}. Un párrafo entre asteriscos (`*…*`) va en negrita. La firma, el folio y el QR los
+   * agrega la app.
    */
   document: string;
   /** El párrafo de {motivo} si se escribió uno ({motivo} dentro es el texto del vecino) y si no. */
@@ -233,8 +235,10 @@ export type WorkRules = {
 };
 
 export type SiteConfig = {
-  /** Nombre completo, ej: "Condominio Santa Herminia IV". */
+  /** Nombre de la comunidad, sin su tipo, ej: "Santa Herminia IV". */
   name: string;
+  /** Qué es la comunidad, delante del nombre donde va completo (el ingreso, el PDF del certificado), ej: "Condominio" o "Edificio". */
+  kind: string;
   /**
    * Nombre corto: header en móvil, título de la pestaña y nombre de la app instalada (máx. 20
    * caracteres). En la pantalla de inicio del celular puede verse recortado si pasa de ~12.

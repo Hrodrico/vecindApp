@@ -1,7 +1,7 @@
 import { crc32, deflateSync } from "node:zlib";
 import { PDFDict, PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { certificatePdf, wrap } from "./certificate-pdf";
+import { certificatePdf, fitSignature, wrap } from "./certificate-pdf";
 
 // * Un PNG real de 1 × 1: pdf-lib lo decodifica entero.
 const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
@@ -107,6 +107,25 @@ describe("certificatePdf", () => {
     expect(pdf.getPageCount()).toBe(1);
     expect(pdf.getTitle()).toBe("Certificado de residencia, folio 12");
     expect(pdf.getSubject()).toBe("Casa 7, Condominio Demo");
+  });
+});
+
+describe("fitSignature", () => {
+  const base = { room: 400, otherHeight: 150, fullSignature: 80 };
+
+  it("con pocas personas, la firma completa y la lista con su paso normal", () => {
+    expect(fitSignature({ ...base, peopleLines: 3 })).toEqual({ signatureMaxHeight: 80, peopleStep: 17 });
+  });
+
+  it("si falta espacio, primero se achica la firma", () => {
+    // * 150 + 11 × 17 = 337: quedan 63 para la firma.
+    expect(fitSignature({ ...base, peopleLines: 11 })).toEqual({ signatureMaxHeight: 63, peopleStep: 17 });
+  });
+
+  it("con la firma en su mínimo, se aprieta la lista sin pasar el espacio", () => {
+    const { signatureMaxHeight, peopleStep } = fitSignature({ ...base, peopleLines: 15 });
+    expect(signatureMaxHeight).toBe(40);
+    expect(base.otherHeight + 15 * peopleStep + signatureMaxHeight).toBeCloseTo(base.room);
   });
 });
 

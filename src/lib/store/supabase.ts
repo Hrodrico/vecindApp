@@ -20,6 +20,7 @@ import {
 import { parseNotification } from "@/lib/app-notifications";
 import type {
   AuditAction,
+  CertificateDocument,
   CertificatePerson,
   Concierge,
   ConciergePasskeyRequest,
@@ -795,6 +796,66 @@ function changeError(what: string, error: { code?: string; message: string }): C
  * Las personas de un certificado tal como las copió la base. Su RUT viene sin puntos ("RUT 12345678-5"): se muestra
  * como en el resto de la app.
  */
+/** Lo que entregan la emisión y la nueva descarga, como lo usa el PDF. */
+function certificateDocumentFrom(data: {
+  id: string;
+  folio: number;
+  code: string;
+  unit_label: string;
+  people: unknown;
+  purpose: string | null;
+  issued_at: string;
+  expires_at: string;
+  community_name: string;
+  community_rut: string;
+  address: string;
+  commune: string;
+  company_name: string;
+  company_rut: string;
+  representative_name: string;
+  representative_rut: string;
+  validity_days: number;
+  signature_base64: string;
+  signature_width: number;
+  signature_height: number;
+  logo_base64: string | null;
+  logo_width: number | null;
+  logo_height: number | null;
+}): CertificateDocument {
+  return {
+    id: data.id,
+    folio: data.folio,
+    code: data.code,
+    unitLabel: data.unit_label,
+    people: certificatePeople(data.people),
+    purpose: data.purpose,
+    requestedBy: null,
+    issuedAt: data.issued_at,
+    expiresAt: data.expires_at,
+    communityName: data.community_name,
+    issuer: {
+      communityRut: data.community_rut,
+      address: data.address,
+      commune: data.commune,
+      companyName: data.company_name,
+      companyRut: data.company_rut,
+      representativeName: data.representative_name,
+      representativeRut: data.representative_rut,
+      validityDays: data.validity_days,
+    },
+    // * encode(…, 'base64') de Postgres corta el texto en líneas de 76 caracteres.
+    signature: {
+      pngBase64: compactBase64(data.signature_base64),
+      width: data.signature_width,
+      height: data.signature_height,
+    },
+    logo:
+      data.logo_base64 && data.logo_width && data.logo_height
+        ? { pngBase64: compactBase64(data.logo_base64), width: data.logo_width, height: data.logo_height }
+        : null,
+  };
+}
+
 function certificatePeople(raw: unknown): CertificatePerson[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((item) => {
@@ -1883,40 +1944,33 @@ export const supabaseStore: DataStore = {
       if (error.code === "42501" || error.code === "22023") return { ok: false, message: error.message };
       fail("emitir el certificado de residencia", error);
     }
-    return {
-      ok: true,
-      document: {
-        id: data.id,
-        folio: data.folio,
-        code: data.code,
-        unitLabel: data.unit_label,
-        people: certificatePeople(data.people),
-        purpose: purpose?.trim() || null,
-        requestedBy: null,
-        issuedAt: data.issued_at,
-        expiresAt: data.expires_at,
-        communityName: data.community_name,
-        issuer: {
-          communityRut: data.community_rut,
-          address: data.address,
-          commune: data.commune,
-          companyName: data.company_name,
-          companyRut: data.company_rut,
-          representativeName: data.representative_name,
-          representativeRut: data.representative_rut,
-          validityDays: data.validity_days,
-        },
-        // * encode(…, 'base64') de Postgres corta el texto en líneas de 76 caracteres.
-        signature: {
-          pngBase64: compactBase64(data.signature_base64),
-          width: data.signature_width,
-          height: data.signature_height,
-        },
-        logo: data.logo_base64
-          ? { pngBase64: compactBase64(data.logo_base64), width: data.logo_width, height: data.logo_height }
-          : null,
-      },
-    };
+    return { ok: true, document: certificateDocumentFrom({ ...data, purpose: purpose?.trim() || null }) };
+  },
+
+  async getUnitCertificates(unitId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("unit_residence_certificates", { p_unit_id: unitId });
+    if (error) fail("leer los certificados de la vivienda", error);
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      folio: row.folio,
+      unitLabel: row.unit_label,
+      people: certificatePeople(row.people),
+      purpose: row.purpose,
+      issuedAt: row.issued_at,
+      expiresAt: row.expires_at,
+    }));
+  },
+
+  async getCertificateDocument(certificateId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("residence_certificate_document", { p_id: certificateId }).single();
+    // * 42501: no es de su vivienda o la sección apagada; 22023: venció o faltan datos. La base explica el motivo.
+    if (error) {
+      if (error.code === "42501" || error.code === "22023") return { ok: false, message: error.message };
+      fail("descargar otra vez el certificado de residencia", error);
+    }
+    return { ok: true, document: certificateDocumentFrom(data) };
   },
 
   async verifyResidenceCertificate(code) {

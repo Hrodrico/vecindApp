@@ -72,7 +72,8 @@ export function LoginForm({ action }: Props) {
     >
       {emailStep ? (
         <div>
-          <label htmlFor="login-email" className="mb-1 block text-sm font-semibold">
+          {/* * Sin la etiqueta a la vista (el texto de ejemplo dice qué va): más compacto; el lector de pantalla la lee. */}
+          <label htmlFor="login-email" className="sr-only">
             Correo
           </label>
           <div className="relative">
@@ -88,6 +89,7 @@ export function LoginForm({ action }: Props) {
               required
               autoComplete="email"
               inputMode="email"
+              placeholder="Correo"
               defaultValue={state.email}
               aria-invalid={fieldError ? true : undefined}
               aria-describedby={fieldError ? "login-email-error" : undefined}
@@ -114,7 +116,8 @@ export function LoginForm({ action }: Props) {
             Código de 6 dígitos
           </label>
           <p id="login-code-help" className="mb-2 text-sm text-muted">
-            Lo enviamos a <span className="font-semibold text-foreground">{state.email}</span>. Revisa también el spam.
+            Lo enviamos a <span className="font-semibold text-foreground">{state.email}</span>.
+            <span className="block">Revisa también el spam.</span>
           </p>
           <CodeInput id="login-code" name="code" describedBy="login-code-help" invalid={Boolean(state.error)} />
         </div>

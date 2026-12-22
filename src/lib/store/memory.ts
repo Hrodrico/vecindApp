@@ -133,8 +133,13 @@ type CertificateStore = {
   signature: CertificateImage | null;
   logo: CertificateImage | null;
   nextFolio: number;
-  issued: (IssuedCertificate & { requesterId: string })[];
+  issued: (IssuedCertificate & { requesterId: string; unitId: string })[];
 };
+/** La sección "Certificado en PDF" encendida, como certificate_pdf_enabled() en la base. */
+const certificatePdfEnabled = () =>
+  store.enabledToggles.includes("residenceCertificatePdf") &&
+  !store.disabledToggles.some((key) => key === "maintenance" || key === "residenceCertificate");
+
 const emptyCertificates = (): CertificateStore => ({
   issuer: null,
   signature: null,
@@ -1864,10 +1869,7 @@ export const memoryStore: DataStore = {
   // * Repite issue_residence_certificate(): la sección encendida, personas de la vivienda, datos y firma cargados.
   async issueResidenceCertificate({ unitId, personIds, purpose, requesterId }) {
     const { issuer, signature, logo } = store.certificates;
-    const enabled =
-      store.enabledToggles.includes("residenceCertificatePdf") &&
-      !store.disabledToggles.some((key) => key === "maintenance" || key === "residenceCertificate");
-    if (!enabled) return { ok: false, message: "El certificado en PDF está desactivado." };
+    if (!certificatePdfEnabled()) return { ok: false, message: "El certificado en PDF está desactivado." };
     const requester = store.people.find((person) => person.id === requesterId && person.active);
     if (!requester?.memberships.some((m) => m.unitId === unitId))
       return { ok: false, message: "Solo se emite para tu propia vivienda." };
@@ -1888,6 +1890,7 @@ export const memoryStore: DataStore = {
       purpose: purpose?.trim() || null,
       requestedBy: requester.name,
       requesterId,
+      unitId,
       issuedAt: issuedAt.toISOString(),
       expiresAt: new Date(issuedAt.getTime() + issuer.validityDays * 86_400_000).toISOString(),
     };
@@ -1919,6 +1922,48 @@ export const memoryStore: DataStore = {
     if (!certificate) return null;
     const { folio, unitLabel, people, issuedAt, expiresAt } = certificate;
     return { folio, communityName: config.name, unitLabel, names: people.map((p) => p.name), issuedAt, expiresAt };
+  },
+
+  // * Repite unit_residence_certificates(): de la vivienda, vigentes y con la sección encendida.
+  async getUnitCertificates(unitId) {
+    if (!certificatePdfEnabled()) return [];
+    const now = Date.now();
+    return store.certificates.issued
+      .filter((certificate) => certificate.unitId === unitId && Date.parse(certificate.expiresAt) > now)
+      .toSorted((a, b) => b.folio - a.folio)
+      .map(({ id, folio, unitLabel, people, purpose, issuedAt, expiresAt }) => ({
+        id,
+        folio,
+        unitLabel,
+        people,
+        purpose,
+        issuedAt,
+        expiresAt,
+      }));
+  },
+
+  // * Repite residence_certificate_document(): de su vivienda, vigente, sin folio nuevo ni aviso.
+  async getCertificateDocument(certificateId, personId) {
+    if (!certificatePdfEnabled()) return { ok: false, message: "El certificado en PDF está desactivado." };
+    const certificate = store.certificates.issued.find((candidate) => candidate.id === certificateId);
+    const person = store.people.find((candidate) => candidate.id === personId && candidate.active);
+    if (!certificate || !person?.memberships.some((m) => m.unitId === certificate.unitId))
+      return { ok: false, message: "Ese certificado no es de tu vivienda." };
+    if (Date.parse(certificate.expiresAt) <= Date.now())
+      return { ok: false, message: "Ese certificado ya venció: descarga uno nuevo." };
+    const { issuer, signature, logo } = store.certificates;
+    if (!issuer || !signature)
+      return { ok: false, message: "La administración aún no completa los datos del certificado." };
+    return {
+      ok: true,
+      document: {
+        ...issuedView(certificate),
+        communityName: config.name,
+        issuer: { ...issuer },
+        signature: { ...signature },
+        logo: logo && { ...logo },
+      },
+    };
   },
 
   async getIssuedCertificates(limit) {
