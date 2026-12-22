@@ -7,7 +7,7 @@ import { getWallPosts, getWallTags } from "@/lib/data";
 import { ADMIN_HREF, moduleHrefs, UPCOMING_EVENT_HREF, WALL_TAGS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
-import { pageCount, parsePage } from "@/lib/pagination";
+import { PAGE_SIZE, pageCount, parsePage } from "@/lib/pagination";
 import { MAX_BODY, MAX_TITLE } from "@/lib/wall";
 import { Container } from "@/components/layout/Container";
 import { TagFilter } from "@/components/wall/TagFilter";
@@ -76,7 +76,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
   const tags = await getWallTags();
   const tagParam = typeof params.etiqueta === "string" ? params.etiqueta : undefined;
   const tag = tags.find((t) => t.id === tagParam);
-  const perPage = site.wall.postsPerPage;
+  const perPage = PAGE_SIZE.grid;
   // * La página pedida puede no existir aún (ej: se borraron publicaciones): se acota tras saber el total.
   const requested = parsePage(params.pagina, Number.MAX_SAFE_INTEGER);
   let { posts, total } = await getWallPosts({
@@ -185,7 +185,7 @@ function WallSkeleton() {
           <Skeleton key={i} className="h-9 w-20 rounded-full" />
         ))}
       </div>
-      <SkeletonGrid items={site.wall.postsPerPage} />
+      <SkeletonGrid items={PAGE_SIZE.grid} />
     </SkeletonPage>
   );
 }
@@ -193,7 +193,7 @@ function WallSkeleton() {
 function WallGridSkeleton() {
   return (
     <SkeletonPage label="Cargando publicaciones…">
-      <SkeletonGrid items={site.wall.postsPerPage} />
+      <SkeletonGrid items={PAGE_SIZE.grid} />
     </SkeletonPage>
   );
 }

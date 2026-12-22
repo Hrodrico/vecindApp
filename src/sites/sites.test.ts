@@ -97,9 +97,8 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
     });
 
     it("limita las fotos del muro dentro del tope del bucket (2 MB)", () => {
-      const { maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, photoQuality, postsPerPage, excerptLength } =
-        config.wall;
-      for (const value of [maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, postsPerPage, excerptLength]) {
+      const { maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, photoQuality, excerptLength } = config.wall;
+      for (const value of [maxPhotosPerPost, maxPhotoDimension, maxPhotoBytes, excerptLength]) {
         expect(Number.isInteger(value)).toBe(true);
         expect(value).toBeGreaterThan(0);
       }

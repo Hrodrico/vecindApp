@@ -29,7 +29,6 @@ const rules: WallRules = {
   photoQuality: 0.8,
   thumbDimension: 480,
   thumbMaxBytes: 60_000,
-  postsPerPage: 6,
   excerptLength: 120,
 };
 const photo = (name: string) => new File(["x"], name, { type: "image/jpeg" });

@@ -10,7 +10,6 @@ const rules: WallRules = {
   photoQuality: 0.8,
   thumbDimension: 480,
   thumbMaxBytes: 60_000,
-  postsPerPage: 6,
   excerptLength: 160,
 };
 

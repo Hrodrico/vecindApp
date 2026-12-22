@@ -7,7 +7,7 @@ import { site } from "@/lib/site";
 import { getMaintenanceRequests, getUnits } from "@/lib/data";
 import { maintenanceFilters, parseMaintenanceParams, scopeFilters, type MaintenanceFilter } from "@/lib/maintenance";
 import { ADMIN_HREF } from "@/lib/navigation";
-import { pageCount, parsePage } from "@/lib/pagination";
+import { PAGE_SIZE, pageCount, parsePage } from "@/lib/pagination";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -84,7 +84,7 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
     );
   }
   const { filter, scope } = parseMaintenanceParams(params);
-  const perPage = site.maintenance.requestsPerPage;
+  const perPage = PAGE_SIZE.list;
   const requested = parsePage(params.pagina, Number.MAX_SAFE_INTEGER);
   const [units, { requests, total }] = await Promise.all([
     getUnits(),
