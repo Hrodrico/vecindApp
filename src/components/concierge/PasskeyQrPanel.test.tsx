@@ -14,8 +14,14 @@ const props = (over: Partial<Parameters<typeof PasskeyQrPanel>[0]> = {}) => ({
   ...over,
 });
 
+function setVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 afterEach(() => {
   vi.useRealTimers();
+  setVisibility("visible");
 });
 
 describe("PasskeyQrPanel", () => {
@@ -39,6 +45,18 @@ describe("PasskeyQrPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Generar otro QR" }));
     expect(await screen.findByRole("img", { name: /QR para identificarte/ })).toBeInTheDocument();
     expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it("con la pestaña oculta no pregunta y, al volver, pregunta de inmediato", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const poll = vi.fn().mockResolvedValue({ status: "pending" });
+    render(<PasskeyQrPanel {...props({ poll })} />);
+    await screen.findByRole("img", { name: /QR para identificarte/ });
+    act(() => setVisibility("hidden"));
+    await act(() => vi.advanceTimersByTimeAsync(6100));
+    expect(poll).not.toHaveBeenCalled();
+    await act(async () => setVisibility("visible"));
+    expect(poll).toHaveBeenCalledOnce();
   });
 
   it("muestra el error de la caseta (ej: la huella se apagó) y en el modo demo, el enlace", async () => {

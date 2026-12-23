@@ -5,6 +5,7 @@ import {
   courierLabel,
   currentExpected,
   isParcelLate,
+  parcelChanges,
   isParcelOwner,
   matchExpected,
   matchRejected,
@@ -163,6 +164,20 @@ describe("atrasadas", () => {
     expect(isParcelLate({ ...twoDays, refrigerated: true }, now)).toBe(true);
     expect(isParcelLate({ ...twoDays, important: true }, now)).toBe(true);
     expect(isParcelLate({ ...twoDays, status: "delivered", refrigerated: true }, now)).toBe(false);
+  });
+
+  it("dice cuándo pasa a atrasada cada una que aún no lo está", () => {
+    const twoDays = parcel({ receivedAt: "2026-12-10T12:00:00Z" });
+    expect(parcelChanges([twoDays], now)).toEqual(["2026-12-13T12:00:00.000Z"]);
+    expect(
+      parcelChanges(
+        [
+          { ...twoDays, refrigerated: true },
+          { ...twoDays, status: "delivered" },
+        ],
+        now,
+      ),
+    ).toEqual([]);
   });
 
   it("ordena primero las que hay que revisar, luego las atrasadas, las importantes y la más antigua", () => {

@@ -31,7 +31,7 @@ type Props = {
 /**
  * Vuelve a leer la página cuando la hora cambia lo que muestra: un estacionamiento que se ocupa a las 18:00, una
  * visita que se pasa del plazo. La caseta deja la página abierta todo el turno y, sin esto, seguiría mostrando la
- * hora en que la cargó. Lo escrito en un formulario no se pierde.
+ * hora en que la cargó. Con la pestaña oculta espera a que vuelvan a ella. Lo escrito en un formulario no se pierde.
  */
 export function RefreshAt({ at, everyMs }: Props) {
   const router = useRouter();
@@ -43,11 +43,27 @@ export function RefreshAt({ at, everyMs }: Props) {
   useEffect(() => {
     const delay = refreshDelay(key ? key.split(",") : [], Date.now(), everyMs);
     if (delay === undefined) return;
-    const timer = setTimeout(() => {
+    const run = () => {
       router.refresh();
       setRound((value) => value + 1);
+    };
+    /**
+     * * Con la pestaña oculta no se pide la página (nadie la ve y cuesta una consulta al servidor): queda pendiente
+     * * hasta que la persona vuelva. Así también se pone al día aunque el navegador haya atrasado el temporizador.
+     */
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", onVisible);
+      run();
+    };
+    const timer = setTimeout(() => {
+      if (document.visibilityState === "visible") run();
+      else document.addEventListener("visibilitychange", onVisible);
     }, delay);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [key, everyMs, round, router]);
 
   return null;

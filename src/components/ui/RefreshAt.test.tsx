@@ -7,6 +7,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 const now = new Date("2026-12-23T20:59:00Z").getTime();
 
+function setVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 describe("refreshDelay", () => {
   it("espera hasta el próximo cambio, con un segundo de margen", () => {
     expect(refreshDelay(["2026-12-23T22:00:00Z", "2026-12-23T20:00:00Z", "2026-12-23T21:00:00Z"], now)).toBe(61_000);
@@ -28,7 +33,10 @@ describe("RefreshAt", () => {
     vi.setSystemTime(now);
     refresh.mockClear();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    setVisibility("visible");
+  });
 
   it("vuelve a leer la página cuando llega la hora del cambio", () => {
     render(<RefreshAt at={["2026-12-23T21:00:00Z"]} />);
@@ -49,6 +57,18 @@ describe("RefreshAt", () => {
     const { rerender } = render(<RefreshAt at={["2026-12-23T21:00:00Z"]} />);
     rerender(<RefreshAt at={["2026-12-23T21:00:00Z"]} />);
     act(() => vi.advanceTimersByTime(61_000));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("con la pestaña oculta no pide la página: la lee al volver, una sola vez", () => {
+    render(<RefreshAt at={["2026-12-23T21:00:00Z"]} />);
+    setVisibility("hidden");
+    act(() => vi.advanceTimersByTime(61_000));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => setVisibility("visible"));
+    expect(refresh).toHaveBeenCalledOnce();
+    act(() => setVisibility("hidden"));
+    act(() => setVisibility("visible"));
     expect(refresh).toHaveBeenCalledOnce();
   });
 });
