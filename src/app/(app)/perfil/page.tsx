@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import { PRIVACY_PATH } from "@/lib/privacy";
+import { GUIDE_PATH } from "@/lib/guide";
 import { committeeFormOptions, committeePositionLabel } from "@/lib/committee";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
 import {
@@ -30,7 +31,14 @@ import { CommitteeFormChoice } from "@/components/profile/CommitteeFormChoice";
 import { PasskeyManager } from "@/components/security/PasskeyManager";
 import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
-import { ChevronDownIcon, ChevronRightIcon, ClockIcon, FingerprintIcon, LockIcon } from "@/components/ui/icons";
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  FingerprintIcon,
+  LockIcon,
+  QuestionCircleFillIcon,
+} from "@/components/ui/icons";
 import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { PushDeviceManager } from "@/components/push/PushDeviceManager";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
@@ -204,6 +212,12 @@ async function ProfileContent() {
             <Link href={PRIVACY_PATH} className="font-semibold text-primary underline" target="_blank" rel="noopener">
               Conoce nuestro aviso de privacidad
               <span className="sr-only"> (se abre en otra pestaña)</span>
+            </Link>
+          </p>
+          <p className="flex items-center gap-1.5">
+            <QuestionCircleFillIcon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+            <Link href={GUIDE_PATH} className="font-semibold text-primary underline">
+              ¿Dudas? Revisa la ayuda
             </Link>
           </p>
         </div>

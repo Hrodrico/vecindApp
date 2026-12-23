@@ -29,6 +29,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
 import { HiddenOnPaths } from "@/components/layout/HiddenOnPaths";
 import { NavCollapseToggle } from "@/components/layout/NavCollapseToggle";
+import { GUIDE_PATH } from "@/lib/guide";
 import { AccountMenu, type BoothShift } from "@/components/layout/AccountMenu";
 import { DemoProfileSwitcher } from "@/components/layout/DemoProfileSwitcher";
 import { NotificationBell } from "@/components/layout/NotificationBell";
@@ -294,6 +295,7 @@ async function DemoSwitcher() {
       currentRole={resident.role}
       action={setDemoProfileAction}
       profileHref={PROFILE_HREF}
+      helpHref={GUIDE_PATH}
       themeToggle={Boolean(site.themeDark)}
       shift={shift}
       finishShiftAction={finishShiftAction}
@@ -329,6 +331,7 @@ async function Account() {
           : undefined
       }
       profileHref={PROFILE_HREF}
+      helpHref={GUIDE_PATH}
       themeToggle={Boolean(site.themeDark)}
     />
   );

@@ -6,25 +6,23 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 
 > Nació del template `business-web-starter` (Next.js 16 + Tailwind 4), del que conserva el tema por configuración, los tests y el CI. La arquitectura, las reglas y las convenciones están en [`docs/arquitectura.md`](docs/arquitectura.md).
 
-## Estado
+## Módulos
 
-| Módulo                                                                                                                                                                                                                                | Estado |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Base: navegación móvil, modo claro/oscuro, PWA                                                                                                                                                                                        | ✅     |
-| Login con código de 6 dígitos al correo, solo para correos habilitados (Supabase Auth); opcionales: huella o Face ID (passkey) y app de códigos                                                                                       | ✅     |
-| Estacionamientos de visitas: reservas por vivienda con sus reglas y lo reservado para hoy, permiso por obra (opcional); ocupación para el personal (liberar o cancelar, con aviso)                                                    | ✅     |
-| Visitas: ingresos y salidas, plazo de estadía, visitas frecuentes, visitas autorizadas con QR y empresas que hacen trabajos, escaneo de la cédula y la licencia de conducir (en el celular), historial; cada vivienda ve las suyas    | ✅     |
-| Encomiendas y cartas certificadas: la caseta las registra y entrega, con aviso por WhatsApp y recordatorios; solo el destinatario las ve, y puede anunciar una, autorizar a alguien o pedir que no la reciban                         | ✅     |
-| Avisos: la conserjería y la administración publican cortes, trabajos, perdidos y comunicados (con fotos o PDF), para todos o algunas viviendas; avisos rápidos con un toque                                                           | ✅     |
-| Libro de novedades: la caseta anota lo de cada turno (novedades y reclamos con fotos), sin borrar ni corregir fuera de su turno; la administración responde los reclamos                                                              | ✅     |
-| Comunidad: contactos, cuenta del condominio, documentos e información útil, editables desde Administración                                                                                                                            | ✅     |
-| Muro: publicaciones con fotos y texto con formato (negrita, viñetas, citas, enlaces y emojis), etiquetas, me gusta, comentarios moderados y aviso del próximo evento                                                                  | ✅     |
-| Solicitudes: mantención (fotos, estados, plazos, confirmación de quien reportó) y certificado de residencia, por correo o en PDF al instante (folio, firma, logos y QR para verificarlo; se vuelve a descargar mientras está vigente) | ✅     |
-| Censo de mascotas: ficha con fotos por vivienda, censo para el personal y aviso de mascota perdida                                                                                                                                    | ✅     |
-| Notificaciones: la campana de la app, los correos (apagables) y los avisos al celular con la app cerrada (los enciende el super administrador)                                                                                        | ✅     |
-| Conserje de turno: cada conserje o guardia se identifica en la cuenta compartida de la caseta con la huella de su celular (con un QR) o su PIN (opcional)                                                                             | ✅     |
-| Administración: módulos y secciones encendibles, vecinos y patentes, equipo y último ingreso, conserjes, plazos de conservación, auditoría y espacio en la nube                                                                       | ✅     |
-| Indicadores: 12 meses por área (estacionamientos, solicitudes, visitas y encomiendas, libro y avisos, uso de la app), con "Lo que cambió", gráficos con su valor al tocarlos, resumen para la asamblea y CSV; cada perfil ve lo suyo  | ✅     |
+- **Base:** navegación móvil, modo claro y oscuro, instalable (PWA) y guía de uso por perfil con preguntas frecuentes.
+- **Ingreso:** código de 6 dígitos al correo, solo para correos habilitados; opcionales, huella o Face ID y app de códigos.
+- **Estacionamientos de visitas:** reservas por vivienda con sus reglas; ocupación para el personal.
+- **Visitas:** ingresos y salidas, visitas frecuentes, acceso previo con QR y escaneo de la cédula o la licencia.
+- **Encomiendas y cartas certificadas:** la caseta las registra y entrega; solo el destinatario las ve.
+- **Avisos:** de la conserjería y la administración, para todos o algunas viviendas.
+- **Libro de novedades:** lo de cada turno de la caseta, con reclamos que responde la administración.
+- **Comunidad:** contactos, cuenta del condominio, documentos e información útil.
+- **Muro:** publicaciones con fotos, etiquetas, me gusta, comentarios y próximo evento.
+- **Solicitudes:** mantención y certificado de residencia (por correo o en PDF).
+- **Censo de mascotas:** fichas con fotos y aviso de mascota perdida.
+- **Notificaciones:** la campana, los correos y los avisos al celular.
+- **Conserje de turno:** cada conserje se identifica en la cuenta de la caseta con su PIN o su huella.
+- **Indicadores:** 12 meses por área, resumen para la asamblea y CSV.
+- **Administración:** módulos, vecinos, equipo, conserjes, plazos de conservación, auditoría y espacio en la nube.
 
 ## Formatos al escribir
 
@@ -94,7 +92,7 @@ Lo mismo con los residentes: la planilla de la administración se convierte a `p
 
 Para desarrollar sin base de datos, la app entra sin login y guarda las reservas **en memoria** (se pierden al reiniciar). En el header, el panel **Demo** cambia la vivienda y el perfil con que navegas, para probar los límites por vivienda y los permisos.
 
-| Perfil               | Quién es                                     | Qué puede hacer hoy                                                                                                                                                                                                                                                                              |
+| Perfil               | Quién es                                     | Qué puede hacer                                                                                                                                                                                                                                                                                  |
 | -------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Vecino               | Residente                                    | Reservar y cancelar las reservas de su vivienda (sin ver las de otras), ver sus visitas y sus encomiendas, registrar sus mascotas, reportar mantenciones, pedir o descargar el certificado de residencia (y volver a descargar los vigentes de su vivienda) y comentar o dar me gusta en el muro |
 | Comité               | Super usuario de la comunidad                | Lo del vecino + encender o apagar módulos en **Administración**, publicar en el muro y moderarlo, y gestionar las mantenciones                                                                                                                                                                   |

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { QuestionCircleFillIcon } from "@/components/ui/icons";
 import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
@@ -22,6 +23,8 @@ type Props = {
   action: (formData: FormData) => Promise<void>;
   /** Mi Perfil: celular, patentes y preferencias. */
   profileHref: string;
+  /** Guía de uso del perfil elegido. */
+  helpHref: string;
   /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
   themeToggle?: boolean;
   /** Cuenta de la caseta con el conserje de turno encendido: quién está de turno, como en el menú de la cuenta. */
@@ -44,6 +47,7 @@ export function DemoProfileSwitcher({
   rolesWithoutUnit,
   action,
   profileHref,
+  helpHref,
   themeToggle = false,
   shift,
   finishShiftAction,
@@ -70,7 +74,10 @@ export function DemoProfileSwitcher({
         className="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-accent bg-surface pr-3 pl-1 text-sm group-open/menu:border-transparent group-open/menu:bg-primary/12 max-sm:pl-3 [&::-webkit-details-marker]:hidden"
       >
         {/* * En celulares se oculta "Demo" (queda el borde de acento) para que no se corte el nombre del condominio. */}
-        <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground max-sm:hidden">
+        <span
+          data-demo-chip
+          className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground max-sm:hidden"
+        >
           Demo
         </span>
         <span className="max-w-32 truncate">{summaryLabel}</span>
@@ -151,6 +158,14 @@ export function DemoProfileSwitcher({
           className={`${buttonClass("secondary", "sm")} w-full`}
         >
           Ver perfil
+        </Link>
+        <Link
+          href={helpHref}
+          onClick={() => details.current?.removeAttribute("open")}
+          className={`${buttonClass("secondary", "sm")} w-full`}
+        >
+          <QuestionCircleFillIcon aria-hidden className="h-4 w-4" />
+          Ayuda
         </Link>
         {/* * El interruptor no envía el formulario: es type="button". */}
         {themeToggle && (
