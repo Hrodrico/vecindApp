@@ -53,7 +53,10 @@ async function PrivacySummary() {
           que te corresponde.
         </li>
         <li>La caseta registra a tus visitas por la seguridad de todos.</li>
-        <li>Cada dato se borra solo pasado su plazo. No los usamos para publicidad ni los compartimos con terceros.</li>
+        <li>
+          Cada dato se borra solo pasado su plazo (de las copias de seguridad, hasta 3 meses después). No los usamos
+          para publicidad ni los compartimos con terceros.
+        </li>
         <li>
           Puedes pedir ver, corregir o borrar tus datos{" "}
           {notice.contactEmail ? (

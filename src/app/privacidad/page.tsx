@@ -108,6 +108,11 @@ async function PrivacyContent() {
           <li>Las fotos se guardan en espacios privados y viajan cifradas.</li>
           <li>Cada cambio queda registrado con quién lo hizo.</li>
           <li>
+            Una vez al mes se hace una copia de seguridad cifrada de la base de datos, solo para recuperar la app ante
+            una falla. Se guardan las 3 últimas, así que un dato borrado por su plazo puede seguir en ellas hasta 3
+            meses más.
+          </li>
+          <li>
             Usamos solo las cookies necesarias para mantener tu sesión y tus preferencias (como el modo oscuro), sin
             cookies de publicidad.
           </li>

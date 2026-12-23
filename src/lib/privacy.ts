@@ -11,7 +11,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. La casilla al entrar es una
  * ! declaración de haberlo leído y entendido, no una aceptación.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-22";
+export const PRIVACY_NOTICE_VERSION = "2026-12-23";
 
 /** Casilla "Declaro haber leído y entendido…" que habilita "Entendido"; la Server Action la vuelve a exigir. */
 export const PRIVACY_ACKNOWLEDGE_FIELD = "acknowledged";
@@ -239,6 +239,7 @@ export const privacyProviders = [
   { name: "Supabase", role: "Base de datos, fotos y el ingreso con el código." },
   { name: "Vercel", role: "Aloja la app y mide sus visitas de forma anónima, sin cookies ni datos personales." },
   { name: "Servicio de correo", role: "Envía el código de ingreso y los avisos por correo." },
+  { name: "GitHub", role: "Guarda la copia de seguridad mensual de la base de datos, cifrada." },
 ];
 
 /** Derechos que da la ley, con lo que significa cada uno. */
