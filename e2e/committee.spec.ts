@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { actAs } from "./session";
-import { config, demo } from "./site";
+import { config, demo, notification } from "./site";
 
 /**
  * * Comité: la administración elige a los responsables y qué pueden hacer. Plan: solo el super administrador.
@@ -83,4 +83,31 @@ test("el buscador de Administración lleva a la opción, aunque su panel esté c
   await expect(page.getByText(/Llega a la administración por correo/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByText(/Llega a la administración por correo/)).toBeHidden();
+});
+
+test("el cargo que elige la administración sale en el directorio de Comunidad", async ({ page }, testInfo) => {
+  const position = config.committee.positions[1] ?? config.committee.positions[0];
+  test.skip(!config.modules.community || !member?.unitId || !position, "Sin Comunidad o sin comité de ejemplo.");
+  test.skip(testInfo.project.name !== "mobile", "Cambia a una persona que comparten los dos proyectos.");
+  if (!member || !position) return;
+  const label = position.femaleLabel ?? position.label;
+
+  await actAs(page, { role: "admin" });
+  await page.goto("/administracion/comite");
+  const select = page.getByRole("combobox", { name: member.name, exact: true });
+  const saved = await select.inputValue();
+  await select.selectOption({ label });
+  await page.getByRole("button", { name: "Guardar cargos" }).click();
+  await expect(notification(page, "Cargos guardados")).toBeVisible();
+
+  // * El comité de Comunidad sale de Vecinos: con su cargo y sin celular, porque la persona no lo eligió.
+  await page.goto("/comunidad");
+  const committee = page.getByRole("heading", { name: "Comité" }).locator("..");
+  await expect(committee.getByText(new RegExp(`^${label} · `))).toBeVisible();
+
+  // * Vuelve a dejar el cargo como estaba.
+  await page.goto("/administracion/comite");
+  await page.getByRole("combobox", { name: member.name, exact: true }).selectOption(saved);
+  await page.getByRole("button", { name: "Guardar cargos" }).click();
+  await expect(notification(page, "Cargos guardados")).toBeVisible();
 });

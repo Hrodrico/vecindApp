@@ -58,62 +58,62 @@ insert into public.units (community_id, code, label, exterior) values
   ('santa-herminia-iv', 'casa-49', 'Casa 49', true),
   ('santa-herminia-iv', 'casa-50', 'Casa 50', true);
 
-insert into public.people (community_id, full_name, email, role, committee_responsible) values
-  ('santa-herminia-iv', 'Vecino demo 1', 'vecino1@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 2', 'vecino2@demo.invalid', 'committee', true),
-  ('santa-herminia-iv', 'Vecino demo 3', 'vecino3@demo.invalid', 'events', false),
-  ('santa-herminia-iv', 'Vecino demo 4', 'vecino4@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 5', 'vecino5@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 6', 'vecino6@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 7', 'vecino7@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 8', 'vecino8@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 9', 'vecino9@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 10', 'vecino10@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 11', 'vecino11@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 12', 'vecino12@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 13', 'vecino13@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 14', 'vecino14@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 15', 'vecino15@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 16', 'vecino16@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 17', 'vecino17@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 18', 'vecino18@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 19', 'vecino19@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 20', 'vecino20@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 21', 'vecino21@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 22', 'vecino22@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 23', 'vecino23@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 24', 'vecino24@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 25', 'vecino25@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 26', 'vecino26@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 27', 'vecino27@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 28', 'vecino28@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 29', 'vecino29@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 30', 'vecino30@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 31', 'vecino31@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 32', 'vecino32@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 33', 'vecino33@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 34', 'vecino34@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 35', 'vecino35@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 36', 'vecino36@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 37', 'vecino37@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 38', 'vecino38@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 39', 'vecino39@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 40', 'vecino40@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 41', 'vecino41@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 42', 'vecino42@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 43', 'vecino43@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 44', 'vecino44@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 45', 'vecino45@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 46', 'vecino46@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 47', 'vecino47@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 48', 'vecino48@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 49', 'vecino49@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Vecino demo 50', 'vecino50@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Cónyuge demo 33', 'conyuge33@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Cónyuge demo 44', 'conyuge44@demo.invalid', 'resident', false),
-  ('santa-herminia-iv', 'Conserjería demo', 'conserjeria@demo.invalid', 'concierge', false),
-  ('santa-herminia-iv', 'Administración demo', 'administracion@demo.invalid', 'admin', false),
-  ('santa-herminia-iv', 'Super administrador demo', 'superadmin@demo.invalid', 'superadmin', false);
+insert into public.people (community_id, full_name, email, role, committee_responsible, committee_position) values
+  ('santa-herminia-iv', 'Vecino demo 1', 'vecino1@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 2', 'vecino2@demo.invalid', 'committee', true, 'president'),
+  ('santa-herminia-iv', 'Vecino demo 3', 'vecino3@demo.invalid', 'events', false, null),
+  ('santa-herminia-iv', 'Vecino demo 4', 'vecino4@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 5', 'vecino5@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 6', 'vecino6@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 7', 'vecino7@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 8', 'vecino8@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 9', 'vecino9@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 10', 'vecino10@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 11', 'vecino11@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 12', 'vecino12@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 13', 'vecino13@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 14', 'vecino14@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 15', 'vecino15@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 16', 'vecino16@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 17', 'vecino17@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 18', 'vecino18@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 19', 'vecino19@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 20', 'vecino20@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 21', 'vecino21@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 22', 'vecino22@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 23', 'vecino23@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 24', 'vecino24@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 25', 'vecino25@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 26', 'vecino26@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 27', 'vecino27@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 28', 'vecino28@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 29', 'vecino29@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 30', 'vecino30@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 31', 'vecino31@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 32', 'vecino32@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 33', 'vecino33@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 34', 'vecino34@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 35', 'vecino35@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 36', 'vecino36@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 37', 'vecino37@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 38', 'vecino38@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 39', 'vecino39@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 40', 'vecino40@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 41', 'vecino41@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 42', 'vecino42@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 43', 'vecino43@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 44', 'vecino44@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 45', 'vecino45@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 46', 'vecino46@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 47', 'vecino47@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 48', 'vecino48@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 49', 'vecino49@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Vecino demo 50', 'vecino50@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Cónyuge demo 33', 'conyuge33@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Cónyuge demo 44', 'conyuge44@demo.invalid', 'resident', false, null),
+  ('santa-herminia-iv', 'Conserjería demo', 'conserjeria@demo.invalid', 'concierge', false, null),
+  ('santa-herminia-iv', 'Administración demo', 'administracion@demo.invalid', 'admin', false, null),
+  ('santa-herminia-iv', 'Super administrador demo', 'superadmin@demo.invalid', 'superadmin', false, null);
 
 insert into public.unit_members (community_id, unit_id, person_id, relation)
 select 'santa-herminia-iv', u.id, p.id, m.relation::public.unit_relation
@@ -176,7 +176,7 @@ join public.people p on p.community_id = 'santa-herminia-iv' and p.email = m.ema
 
 -- * Las personas del demo ya leyeron el aviso de privacidad: entran directo (los E2E contra Supabase también).
 insert into public.privacy_notice_reads (person_id, community_id, version)
-select id, community_id, '2026-12-23' from public.people where community_id = 'santa-herminia-iv';
+select id, community_id, '2026-12-24' from public.people where community_id = 'santa-herminia-iv';
 
 insert into public.vehicles (community_id, unit_id, plate)
 select 'santa-herminia-iv', u.id, v.plate
@@ -327,17 +327,20 @@ begin
   insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
     values ('santa-herminia-iv', 'committee', 'Comité', 'comite@demo.invalid', null, 0)
     returning id into g;
-  insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
-    ('santa-herminia-iv', g, 'Vecina demo 1', 'Presidenta', 'Casa 1', null, null, 0),
-    ('santa-herminia-iv', g, 'Vecino demo 2', 'Tesorero', 'Casa 2', null, null, 1),
-    ('santa-herminia-iv', g, 'Vecino demo 3', 'Secretario', 'Casa 3', null, null, 2);
   insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
-    values ('santa-herminia-iv', 'administration', 'Administración', null, null, 1)
+    values ('santa-herminia-iv', 'stewards', 'Mayordomía', null, null, 1)
+    returning id into g;
+  insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
+    ('santa-herminia-iv', g, 'Mayordoma demo', 'Mayordoma', null, '9 0000 0003', null, 0),
+    ('santa-herminia-iv', g, 'Jardinero demo', 'Jardinero', null, '9 0000 0004', null, 1),
+    ('santa-herminia-iv', g, 'Auxiliar demo', 'Auxiliar de aseo', null, '9 0000 0005', null, 2);
+  insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
+    values ('santa-herminia-iv', 'administration', 'Administración', null, null, 2)
     returning id into g;
   insert into public.directory_contacts (community_id, group_id, name, role_title, unit_label, phone, email, sort_order) values
     ('santa-herminia-iv', g, 'Administrador demo', null, null, '9 0000 0001', 'administracion@demo.invalid', 0);
   insert into public.directory_groups (community_id, key, title, email, phone, sort_order)
-    values ('santa-herminia-iv', 'concierge', 'Conserjería', null, '9 0000 0002', 2)
+    values ('santa-herminia-iv', 'concierge', 'Conserjería', null, '9 0000 0002', 3)
     returning id into g;
 end;
 $directory$;

@@ -11,6 +11,7 @@ import {
   getEnabledFeatures,
   getOwnPhone,
   getVehicles,
+  setOwnDirectoryPhone,
   setPetNotifications,
   setWallNotifications,
   updateOwnPhone,
@@ -141,4 +142,20 @@ export async function setNoticeSettingAction(_prev: ActionResult, formData: Form
   revalidatePath(PROFILE_HREF);
   refresh();
   return { status: "success", message: `${setting.label} ${enabled ? "encendidas" : "apagadas"}` };
+}
+
+/** Quien es del comité decide si su celular sale en el directorio de Comunidad. */
+export async function setDirectoryPhoneAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { resident } = await getSession();
+  if (resident.role !== "committee")
+    return { status: "error", message: "Solo los integrantes del comité salen en el directorio." };
+  const visible = formData.get("enabled") === "true";
+  const result = await setOwnDirectoryPhone(resident.id, visible);
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/", "layout");
+  refresh();
+  return {
+    status: "success",
+    message: visible ? "Tu celular sale en el directorio" : "Tu celular ya no sale en el directorio",
+  };
 }

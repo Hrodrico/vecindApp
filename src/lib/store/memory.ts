@@ -302,6 +302,8 @@ const demoPeople = (): Person[] =>
     role: resident.role,
     active: true,
     committeeResponsible: resident.committeeResponsible ?? false,
+    committeePosition: resident.committeePosition,
+    directoryPhone: false,
     memberships: resident.unitId ? [{ unitId: resident.unitId, relation: resident.relation ?? "owner" }] : [],
   }));
 const demoVehicles = (): Vehicle[] =>
@@ -1099,9 +1101,10 @@ export const memoryStore: DataStore = {
       foreignId: undefined,
       ...input,
     });
-    // * Quien deja el comité deja de ser responsable (clear_committee_responsible() en la base).
+    // * Quien deja el comité deja de ser responsable y pierde su cargo (clear_committee_responsible() en la base).
     if (input.role !== "committee") {
       findPerson(personId).committeeResponsible = false;
+      findPerson(personId).committeePosition = undefined;
       dropCommitteeNotice(personId);
     }
     return { ok: true };
@@ -1117,6 +1120,17 @@ export const memoryStore: DataStore = {
     const changed = person.phone !== phone;
     person.phone = phone;
     if (changed) notifyContactChange(person, undefined, "phone", phone);
+    return { ok: true };
+  },
+
+  async getOwnDirectoryPhone(personId) {
+    return Boolean(store.people.find((person) => person.id === personId)?.directoryPhone);
+  },
+
+  async setOwnDirectoryPhone(personId, visible) {
+    const person = store.people.find((p) => p.id === personId && p.active);
+    if (!person) return { ok: false, message: "No se encontró tu cuenta." };
+    person.directoryPhone = visible;
     return { ok: true };
   },
 
@@ -2351,6 +2365,9 @@ export const memoryStore: DataStore = {
   async saveDirectoryContact(groupId, id, input) {
     const group = (await loadDirectory()).groups.find((g) => g.id === groupId);
     if (!group) return missing;
+    // * Como reject_committee_contacts() en la base: los integrantes del comité salen de Vecinos.
+    if (group.key === COMMITTEE_GROUP_KEY)
+      return { ok: false, message: "Los integrantes del comité salen de Vecinos: asígnales el perfil Comité." };
     if (id === null) {
       group.contacts.push({ id: crypto.randomUUID(), ...input });
       return { ok: true };
@@ -2461,6 +2478,31 @@ export const memoryStore: DataStore = {
   async isCommitteeResponsible(personId) {
     const person = store.people.find((p) => p.id === personId);
     return person?.role === "committee" ? Boolean(person.committeeResponsible) : true;
+  },
+
+  async setCommitteePosition(personId, position) {
+    const person = store.people.find((p) => p.id === personId && p.role === "committee");
+    if (!person) return { ok: false, message: "Esa persona no es del comité." };
+    person.committeePosition = position ?? undefined;
+    return { ok: true };
+  },
+
+  // * Como committee_directory() en la base: nombre corto, sin los bloqueados y el celular solo si lo permitió.
+  async getCommitteeMembers() {
+    return store.people
+      .filter((p) => p.role === "committee" && p.active && !store.blocked.includes(p.id))
+      .toSorted((a, b) => a.name.localeCompare(b.name, "es"))
+      .map((p) => ({
+        personId: p.id,
+        name: shortName(p.name),
+        position: p.committeePosition,
+        unitLabel:
+          p.memberships
+            .flatMap((m) => store.units.find((unit) => unit.id === m.unitId)?.label ?? [])
+            .toSorted()
+            .join(", ") || undefined,
+        phone: p.directoryPhone ? p.phone : undefined,
+      }));
   },
 
   async setCommitteeResponsible(personId, responsible) {

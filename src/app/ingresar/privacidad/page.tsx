@@ -75,7 +75,7 @@ async function PrivacySummary() {
         secondary={
           <Link
             href={PRIVACY_PATH}
-            className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}
+            className={`${buttonClass("secondary", "md")} w-full sm:flex-1`}
             target="_blank"
             rel="noopener"
           >

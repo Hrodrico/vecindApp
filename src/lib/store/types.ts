@@ -36,6 +36,7 @@ import type {
   AuditEntry,
   BusySlot,
   BankAccount,
+  CommitteeMember,
   CommunityDirectory,
   CommunityLinkInput,
   CommunityNoteInput,
@@ -223,6 +224,9 @@ export type DataStore = {
   getOwnPhone(personId: string): Promise<string | undefined>;
   /** La persona de la sesión cambia su celular (ya normalizado, "9 1234 5678"); el resto lo cambia la administración. */
   updateOwnPhone(personId: string, phone: string): Promise<ChangeResult>;
+  /** Si el celular de la persona de la sesión sale en el directorio (solo cuenta si es del comité). */
+  getOwnDirectoryPhone(personId: string): Promise<boolean>;
+  setOwnDirectoryPhone(personId: string, visible: boolean): Promise<ChangeResult>;
   /** Dar de baja (no ingresa; se conserva su historial) o reactivar. */
   setPersonActive(personId: string, active: boolean): Promise<ChangeResult>;
   /** Ids de las personas bloqueadas: solo los ve el super administrador (al resto, vacío). */
@@ -482,6 +486,8 @@ export type DataStore = {
   deleteUpcomingEvent(id: string): Promise<void>;
   /** Directorio de la comunidad (contactos, cuenta para pagos, documentos e información útil). */
   getCommunityDirectory(): Promise<CommunityDirectory>;
+  /** Integrantes del comité para el directorio (salen de Vecinos; sin los bloqueados). */
+  getCommitteeMembers(): Promise<CommitteeMember[]>;
   /**
    * Directorio completo (administración y super administrador; con Supabase, RLS lo exige). Un `id`
    * null crea; si no, edita.
@@ -511,6 +517,8 @@ export type DataStore = {
   /** Modo demo: si a esa persona le valen los permisos del comité. Con Supabase lo trae `getCurrentMember()`. */
   isCommitteeResponsible(personId: string): Promise<boolean>;
   setCommitteeResponsible(personId: string, responsible: boolean): Promise<ChangeResult>;
+  /** Cargo de un integrante del comité (ya validado contra la config) o `null` para quitarlo. */
+  setCommitteePosition(personId: string, position: string | null): Promise<ChangeResult>;
   /**
    * Correo del grupo del comité en el directorio (null lo borra). Lo cambian el comité, la administración
    * y el super administrador; con Supabase, set_committee_email() exige el perfil.

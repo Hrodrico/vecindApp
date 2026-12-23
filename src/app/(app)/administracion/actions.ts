@@ -2,7 +2,8 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { normalizeEmail } from "@/lib/contact";
-import { getPeople, setCommitteeEmail, setCommitteeResponsible, setPlanToggle } from "@/lib/data";
+import { parseCommitteePosition } from "@/lib/committee";
+import { getPeople, setCommitteeEmail, setCommitteePosition, setCommitteeResponsible, setPlanToggle } from "@/lib/data";
 import { isContractedToggle, isPlanKey } from "@/lib/features";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
@@ -47,6 +48,30 @@ export async function setCommitteeResponsibleAction(_prev: ActionResult, formDat
     status: "success",
     message: responsible ? `${person.name} es responsable.` : `${person.name} ya no es responsable.`,
   };
+}
+
+/** Cargo de cada integrante del comité en el directorio: solo cambia los que se tocaron. */
+export async function setCommitteePositionsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { resident } = await getSession();
+  if (!can(resident, "committee:manage"))
+    return { status: "error", message: "Solo la administración elige los cargos del comité." };
+  const members = (await getPeople()).filter((p) => p.active && p.role === "committee");
+  const changes: { id: string; position: string | null }[] = [];
+  for (const member of members) {
+    const value = formData.get(`position:${member.id}`);
+    if (value === null) continue;
+    const parsed = parseCommitteePosition(String(value), site.committee.positions);
+    if (!parsed.ok) return { status: "error", message: `Elige un cargo de la lista para ${member.name}.` };
+    if (parsed.position !== (member.committeePosition ?? null))
+      changes.push({ id: member.id, position: parsed.position });
+  }
+  for (const change of changes) {
+    const result = await setCommitteePosition(change.id, change.position);
+    if (!result.ok) return { status: "error", message: result.message };
+  }
+  revalidatePath("/", "layout");
+  refresh();
+  return { status: "success", message: changes.length ? "Cargos guardados." : "Los cargos ya estaban así." };
 }
 
 /** Contrata o quita un módulo o sección. Solo el super administrador. */

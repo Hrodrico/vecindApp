@@ -249,17 +249,19 @@ describe("responsables del comité", () => {
 describe("directorio", () => {
   it("edita grupos, contactos, información útil y la cuenta", async () => {
     const before = await getCommunityDirectory();
-    const group = before.groups[0];
+    // * El grupo del comité sale de Vecinos: se prueba con otro.
+    const index = before.groups.findIndex((g) => !g.fromPeople);
+    const group = before.groups[index];
     expect(await saveDirectoryContact(group.id, null, { name: "Nueva Demo", role: "Vocal" })).toEqual({ ok: true });
-    const added = (await getCommunityDirectory()).groups[0].contacts.at(-1);
+    const added = (await getCommunityDirectory()).groups[index].contacts.at(-1);
     expect(added).toMatchObject({ name: "Nueva Demo", role: "Vocal" });
 
     await updateDirectoryContactBasics(added?.id ?? "", { phone: "+56 9 1234 5678" });
-    const updated = (await getCommunityDirectory()).groups[0].contacts.at(-1);
+    const updated = (await getCommunityDirectory()).groups[index].contacts.at(-1);
     expect(updated).toMatchObject({ name: "Nueva Demo", phone: "+56 9 1234 5678", role: undefined });
 
     await moveDirectoryContact(added?.id ?? "", -1);
-    const contacts = (await getCommunityDirectory()).groups[0].contacts;
+    const contacts = (await getCommunityDirectory()).groups[index].contacts;
     expect(contacts.at(-2)?.name).toBe("Nueva Demo");
 
     await saveBankAccount({ holder: "H", taxId: "11.111.111-1", bank: "B", accountType: "T", accountNumber: "1" });
@@ -269,6 +271,14 @@ describe("directorio", () => {
     const note = (await getCommunityDirectory()).notes.at(-1);
     await updateDirectoryNoteText(note?.id ?? "", "Otro texto");
     expect((await getCommunityDirectory()).notes.at(-1)).toMatchObject({ title: "Nota", text: "Otro texto" });
+  });
+
+  it("arma el comité con las personas del perfil Comité y no deja agregarle contactos a mano", async () => {
+    const committee = (await getCommunityDirectory()).groups.find((g) => g.fromPeople);
+    const members = (await getPeople()).filter((p) => p.active && p.role === "committee");
+    expect(committee?.contacts.map((c) => c.id).toSorted()).toEqual(members.map((p) => p.id).toSorted());
+    expect(committee?.contacts.every((c) => c.phone === undefined)).toBe(true);
+    expect((await saveDirectoryContact(committee?.id ?? "", null, { name: "A mano" })).ok).toBe(false);
   });
 
   it("quien lee no cambia el directorio guardado", async () => {

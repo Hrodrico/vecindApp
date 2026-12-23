@@ -42,6 +42,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
   ],
   "modulo:comunidad": [
     lib("directory"),
+    lib("committee"),
     sites("directory-sql"),
     dir("components/community"),
     dir("components/directory"),

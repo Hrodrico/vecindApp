@@ -2,7 +2,8 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { activeSite } from "@/sites";
 import { demoMode } from "@/lib/demo-mode";
-import { administrationEmail, committeeEmail } from "@/lib/directory";
+import { committeeContacts } from "@/lib/committee";
+import { administrationEmail, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
 import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from "@/lib/features";
 import type { ReservationRequest } from "@/lib/parking";
 import type {
@@ -717,6 +718,19 @@ export function setCommitteeResponsible(personId: string, responsible: boolean):
   return store.setCommitteeResponsible(personId, responsible);
 }
 
+/** Cargo de un integrante del comité: validarlo antes con `parseCommitteePosition()`. */
+export function setCommitteePosition(personId: string, position: string | null): Promise<ChangeResult> {
+  return store.setCommitteePosition(personId, position);
+}
+
+export function getOwnDirectoryPhone(personId: string): Promise<boolean> {
+  return store.getOwnDirectoryPhone(personId);
+}
+
+export function setOwnDirectoryPhone(personId: string, visible: boolean): Promise<ChangeResult> {
+  return store.setOwnDirectoryPhone(personId, visible);
+}
+
 /** Enciende o apaga un módulo o una sección. La clave debe venir validada con `isContractedToggle`. */
 export function setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void> {
   return store.setToggleEnabled(key, enabled);
@@ -740,8 +754,17 @@ export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {
  * Directorio de la comunidad: contactos, cuenta para pagos, enlaces e información útil.
  * ! Tiene nombres, teléfonos y la cuenta bancaria: con Supabase, solo lo leen los miembros del condominio.
  */
-export function getCommunityDirectory(): Promise<CommunityDirectory> {
-  return store.getCommunityDirectory();
+export async function getCommunityDirectory(): Promise<CommunityDirectory> {
+  const [directory, members] = await Promise.all([store.getCommunityDirectory(), store.getCommitteeMembers()]);
+  // * El comité sale de Vecinos (perfil Comité y su cargo), nunca de contactos escritos a mano.
+  return {
+    ...directory,
+    groups: directory.groups.map((group) =>
+      group.key === COMMITTEE_GROUP_KEY
+        ? { ...group, fromPeople: true, contacts: committeeContacts(members, activeSite.config.committee.positions) }
+        : group,
+    ),
+  };
 }
 
 /**

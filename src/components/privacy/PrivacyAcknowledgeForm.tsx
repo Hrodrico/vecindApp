@@ -32,8 +32,8 @@ export function PrivacyAcknowledgeForm({ action, secondary }: Props) {
         />
         <span>Declaro haber leído y entendido el aviso de privacidad.</span>
       </label>
-      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-start">
-        <button type="submit" disabled={!checked} className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button type="submit" disabled={!checked} className={`${buttonClass("primary", "md")} w-full sm:flex-1`}>
           Entendido
         </button>
         {secondary}

@@ -67,11 +67,17 @@ function invalid<T, F extends string>(parsed: Extract<Parsed<T, F>, { ok: false 
 }
 
 /** Nombre de un grupo, contacto o información útil para el mensaje (ej: "Teléfono de Conserjería guardado."). */
+const committeeFromPeople = {
+  status: "error",
+  message: "Los integrantes del comité salen de Vecinos: su perfil y su cargo se cambian ahí.",
+} as const;
+
 async function names() {
   const directory = await getCommunityDirectory();
   return {
     group: (id: string) => directory.groups.find((g) => g.id === id),
-    contact: (id: string) => directory.groups.flatMap((g) => g.contacts).find((c) => c.id === id),
+    // * Los del comité salen de Vecinos: no son contactos del directorio que se editen aquí.
+    contact: (id: string) => directory.groups.flatMap((g) => (g.fromPeople ? [] : g.contacts)).find((c) => c.id === id),
     note: (id: string) => directory.notes.find((n) => n.id === id),
     link: (id: string) => directory.links.find((l) => l.id === id),
   };
@@ -134,6 +140,7 @@ export async function saveContactAction(_prev: DirectoryFormState, formData: For
     const parsed = parseContactBasics(basics);
     if (!parsed.ok) return invalid(parsed);
     const contact = (await names()).contact(id);
+    if (!contact) return committeeFromPeople;
     return done(
       await updateDirectoryContactBasics(id, parsed.input),
       `${contact?.name ?? "Contacto"}: datos guardados.`,
@@ -144,6 +151,7 @@ export async function saveContactAction(_prev: DirectoryFormState, formData: For
   const groupId = field(formData, "groupId");
   const group = (await names()).group(groupId);
   if (!group) return { status: "error", message: "El grupo ya no existe. Recarga la página." };
+  if (group.fromPeople || (id && !(await names()).contact(id))) return committeeFromPeople;
   return done(
     await saveDirectoryContact(groupId, id, parsed.input),
     id ? `${parsed.input.name}: datos guardados.` : `${parsed.input.name} agregado a ${group.title}.`,
@@ -167,6 +175,7 @@ export async function moveContactAction(_prev: ActionResult, formData: FormData)
   const id = field(formData, "id");
   const offset = Number(formData.get("offset"));
   if (offset !== -1 && offset !== 1) return { status: "error", message: "Movimiento no válido." };
+  if (!(await names()).contact(id)) return committeeFromPeople;
   return done(await moveDirectoryContact(id, offset), `Contacto ${offset < 0 ? "subido" : "bajado"}.`);
 }
 

@@ -205,6 +205,20 @@ export function DirectoryEditor({ directory, access, committeeKey, actions }: Pr
   );
 }
 
+function ContactSummary({ contact }: { contact: Contact }) {
+  return (
+    <div className="min-h-11">
+      <p className="font-medium">{contact.name}</p>
+      {(contact.role || contact.unitLabel) && (
+        <p className="text-sm text-muted">{[contact.role, contact.unitLabel].filter(Boolean).join(" · ")}</p>
+      )}
+      {(contact.phone || contact.email) && (
+        <p className="text-sm break-all text-muted">{[contact.phone, contact.email].filter(Boolean).join(" · ")}</p>
+      )}
+    </div>
+  );
+}
+
 function GroupCard({
   group,
   full,
@@ -228,6 +242,12 @@ function GroupCard({
         {committee && (
           <p className="text-sm text-muted">Su correo recibe la copia de las solicitudes, si está encendida.</p>
         )}
+        {group.fromPeople && (
+          <p className="text-sm text-muted">
+            Sus integrantes son las personas con el perfil Comité en Vecinos, con el cargo que se elige en
+            Administración → Comité. Cada uno decide en Mi Perfil si muestra su celular.
+          </p>
+        )}
       </div>
       <Panel label={full ? "Editar grupo" : "Cambiar teléfono"} name={group.title} kind="edit" position="top-4 right-4">
         <DirectoryForm
@@ -248,7 +268,17 @@ function GroupCard({
         )}
       </Panel>
 
-      {group.contacts.length > 0 && (
+      {group.fromPeople && group.contacts.length > 0 && (
+        <ul className="divide-y divide-border border-t border-border">
+          {group.contacts.map((contact) => (
+            <li key={contact.id} className="py-3">
+              <ContactSummary contact={contact} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!group.fromPeople && group.contacts.length > 0 && (
         <ReorderList
           className="divide-y divide-border border-t border-border"
           rowClassName="pr-14 sm:pr-40"
@@ -256,19 +286,7 @@ function GroupCard({
           items={group.contacts.map((contact) => ({
             key: contact.id,
             name: contact.name,
-            summary: (
-              <div className="min-h-11">
-                <p className="font-medium">{contact.name}</p>
-                {(contact.role || contact.unitLabel) && (
-                  <p className="text-sm text-muted">{[contact.role, contact.unitLabel].filter(Boolean).join(" · ")}</p>
-                )}
-                {(contact.phone || contact.email) && (
-                  <p className="text-sm break-all text-muted">
-                    {[contact.phone, contact.email].filter(Boolean).join(" · ")}
-                  </p>
-                )}
-              </div>
-            ),
+            summary: <ContactSummary contact={contact} />,
             details: (
               <Panel label="Editar" name={contact.name} kind="edit" position="top-3 right-0">
                 <DirectoryForm
@@ -292,7 +310,7 @@ function GroupCard({
         />
       )}
 
-      {full && (
+      {full && !group.fromPeople && (
         <Panel label="Agregar contacto" name={group.title} kind="add">
           <DirectoryForm
             action={actions.saveContact}
