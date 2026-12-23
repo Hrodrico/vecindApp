@@ -75,7 +75,7 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
       setNow(current);
       if (current >= deadline) setState({ step: "expired" });
     }, 1000);
-    const check = setInterval(() => {
+    const ask = () => {
       // * Una pregunta a la vez: si la red se demora, no se acumulan.
       if (polling.current) return;
       polling.current = true;
@@ -88,10 +88,19 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
           polling.current = false;
         }
       });
+    };
+    // * Con la pestaña oculta no pregunta (nadie mira el QR); al volver pregunta de inmediato, por si ya puso la huella.
+    const check = setInterval(() => {
+      if (document.visibilityState === "visible") ask();
     }, pollMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") ask();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(tick);
       clearInterval(check);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [readyId, deadline, poll, pollMs]);
 

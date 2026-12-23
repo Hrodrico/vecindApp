@@ -148,12 +148,23 @@ export function parcelPickups(parcel: Pick<Parcel, "unitId" | "recipientId">, pe
 
 const DAY = 24 * 60 * 60_000;
 
-export function isParcelLate(
-  parcel: Pick<Parcel, "status" | "receivedAt" | "refrigerated" | "important">,
-  now: Date,
-): boolean {
+type LateFields = Pick<Parcel, "status" | "receivedAt" | "refrigerated" | "important">;
+
+/** Desde cuándo una encomienda está atrasada: a los 3 días o, si es refrigerada o importante, al día siguiente. */
+function parcelLateAt(parcel: LateFields): number {
   const days = parcel.refrigerated || parcel.important ? 1 : LATE_DAYS;
-  return parcel.status === "pending" && now.getTime() - new Date(parcel.receivedAt).getTime() > days * DAY;
+  return new Date(parcel.receivedAt).getTime() + days * DAY;
+}
+
+export function isParcelLate(parcel: LateFields, now: Date): boolean {
+  return parcel.status === "pending" && now.getTime() > parcelLateAt(parcel);
+}
+
+/** Cuándo una de las que esperan pasa a "Atrasada" (para que la caseta la vea sin recargar: `RefreshAt`). */
+export function parcelChanges(parcels: LateFields[], now: Date): string[] {
+  return parcels
+    .filter((parcel) => parcel.status === "pending" && parcelLateAt(parcel) > now.getTime())
+    .map((parcel) => new Date(parcelLateAt(parcel)).toISOString());
 }
 
 /** Para la caseta: primero las que hay que revisar, luego las atrasadas, las importantes y, en cada grupo, la más antigua. */

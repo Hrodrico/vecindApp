@@ -22,7 +22,6 @@ import { WorkPermitCard } from "@/components/parking/WorkPermitCard";
 import { WorkPermitForm } from "@/components/parking/WorkPermitForm";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { RefreshAt } from "@/components/ui/RefreshAt";
-import { RefreshOnReturn } from "@/components/ui/RefreshOnReturn";
 import { staffReservationAction } from "../../actions";
 import { cancelWorkPermitAction, createWorkPermitAction, extendWorkPermitAction } from "../actions";
 import { activePermits, allReservationsItems, spotGridItems, workPermitItem } from "../view";
@@ -33,8 +32,8 @@ export const metadata: Metadata = {
   title: "Ocupación de estacionamientos",
 };
 
-/** La caseta la deja abierta: además de los cambios de hora, lee cada tanto las reservas que hacen los vecinos. */
-const OCCUPANCY_REFRESH_MS = 5 * 60_000;
+/** Las reservas cambian varias veces por hora: además de los cambios de hora, lee cada tanto las de los vecinos. */
+const OCCUPANCY_REFRESH_MS = 10 * 60_000;
 
 /** Para conserjería y administración: quién ocupa cada estacionamiento y las reservas del día. */
 export default function ParkingOccupancyPage() {
@@ -80,9 +79,9 @@ async function OccupancyContent() {
 
   return (
     <>
-      {/* * Sin esto, a las 18:02 seguía en amarillo "Próxima: 18:00" una reserva que ya había empezado. */}
+      {/* * Sin esto, a las 18:02 seguía en amarillo "Próxima: 18:00" una reserva que ya había empezado. Con la pestaña
+          oculta espera a que vuelvan (por eso no lleva RefreshOnReturn). */}
       <RefreshAt at={parkingChanges(current, now, SPOT_SOON_MINUTES)} everyMs={OCCUPANCY_REFRESH_MS} />
-      <RefreshOnReturn />
       <section aria-labelledby="ahora" className="space-y-3">
         <h2 id="ahora" className="text-lg font-semibold">
           Ahora

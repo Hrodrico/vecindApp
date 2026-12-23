@@ -15,7 +15,13 @@ import {
 } from "@/lib/data";
 import { localDate } from "@/lib/datetime";
 import { PARCEL_HISTORY_HREF } from "@/lib/navigation";
-import { currentExpected, parcelInstructions, RECENT_PARCEL_DAYS, sortPendingParcels } from "@/lib/parcels";
+import {
+  currentExpected,
+  parcelChanges,
+  parcelInstructions,
+  RECENT_PARCEL_DAYS,
+  sortPendingParcels,
+} from "@/lib/parcels";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules, type Session } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -28,6 +34,8 @@ import { Alert } from "@/components/ui/Alert";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
 import { ChevronDownIcon, ClockIcon } from "@/components/ui/icons";
 import { PageTools } from "@/components/ui/PageTools";
+import { RefreshAt } from "@/components/ui/RefreshAt";
+import { RefreshOnReturn } from "@/components/ui/RefreshOnReturn";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import {
   authorizeParcelAction,
@@ -114,6 +122,12 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
   );
   return (
     <>
+      {/**
+       * * La caseta la deja abierta: "Atrasada" llega con los días, sin que nadie haga nada. Lo de los vecinos (una
+       * * indicación, "No es mío") cambia pocas veces al día: se ve al volver a la pestaña, sin lectura periódica.
+       */}
+      <RefreshAt at={parcelChanges(pending, now)} />
+      <RefreshOnReturn />
       <PageTools
         label="Herramientas de encomiendas"
         items={[
