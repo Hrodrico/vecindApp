@@ -94,7 +94,7 @@ async function ProfileContent() {
   const committee = resident.role === "committee";
   const [phone, vehicles, wallNotices, petNotices, push, directory] = await Promise.all([
     getOwnPhone(resident.id),
-    unit ? getVehicles() : [],
+    unit ? getVehicles({ unitId: unit.id }) : [],
     modules.wall ? getWallNotifications(resident.id) : false,
     modules.pets ? getPetNotifications(resident.id) : false,
     pushDeviceProps(),

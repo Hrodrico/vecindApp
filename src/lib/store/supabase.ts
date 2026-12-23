@@ -961,12 +961,11 @@ export const supabaseStore: DataStore = {
     }));
   },
 
-  async getVehicles() {
+  async getVehicles(options) {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase
-      .from("vehicles")
-      .select("id, unit_id, plate")
-      .eq("community_id", communityId);
+    let query = supabase.from("vehicles").select("id, unit_id, plate").eq("community_id", communityId);
+    if (options?.unitId) query = query.eq("unit_id", options.unitId);
+    const { data, error } = await query;
     if (error) fail("leer las patentes", error);
     return data.map((vehicle): Vehicle => ({ id: vehicle.id, unitId: vehicle.unit_id, plate: vehicle.plate }));
   },

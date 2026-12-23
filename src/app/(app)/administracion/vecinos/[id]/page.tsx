@@ -63,7 +63,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
   const [units, people, vehicles, secureLogins, blocked] = await Promise.all([
     getUnits(),
     getPeople(),
-    getVehicles(),
+    getVehicles({ unitId: id }),
     getSecureLogins(),
     // * Solo el super administrador sabe quién está bloqueado (al resto le llega vacío).
     can(resident, "people:block") ? getBlockedPeople() : Promise.resolve<string[]>([]),

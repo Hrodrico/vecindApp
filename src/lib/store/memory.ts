@@ -1067,8 +1067,8 @@ export const memoryStore: DataStore = {
     return structuredClone(store.people);
   },
 
-  async getVehicles() {
-    return [...store.vehicles];
+  async getVehicles(options) {
+    return store.vehicles.filter((vehicle) => !options?.unitId || vehicle.unitId === options.unitId);
   },
 
   async getUnitShortNames() {
