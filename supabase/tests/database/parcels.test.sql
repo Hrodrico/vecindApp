@@ -323,9 +323,9 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 insert into public.parcels (community_id, unit_id, recipient_name, for_holders, courier, received_at)
   values ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'Olvidada', true, 'falabella', now() - interval '2 years');
-update public.parcels set delivered_at = now() - interval '5 months' where id = pg_temp.parcel('regalo');
-select is(public.purge_old_parcels(), 0, 'dentro de los 6 meses se conserva');
-update public.parcels set delivered_at = now() - interval '7 months' where id = pg_temp.parcel('regalo');
+update public.parcels set delivered_at = now() - interval '2 months' where id = pg_temp.parcel('regalo');
+select is(public.purge_old_parcels(), 0, 'dentro de los 3 meses se conserva');
+update public.parcels set delivered_at = now() - interval '4 months' where id = pg_temp.parcel('regalo');
 select is(public.purge_old_parcels(), 1, 'borra la entregada hace más del plazo');
 select is(
   (select count(*) from public.parcels where community_id = 'test-condo' and status = 'pending')::int, 3,

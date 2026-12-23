@@ -207,7 +207,8 @@ export type DataStore = {
   // * Mantención de vecinos (administración y super administrador; con Supabase, RLS y el trigger guard_people_changes).
   /** Todas las personas del condominio (activas y dadas de baja) con sus viviendas. */
   getPeople(): Promise<Person[]>;
-  getVehicles(): Promise<Vehicle[]>;
+  /** Con `unitId`, solo las de esa vivienda. */
+  getVehicles(options?: { unitId?: string }): Promise<Vehicle[]>;
   /**
    * Quiénes viven en cada vivienda, solo con su nombre corto (para el comité, que no lee people). Con
    * Supabase, vacío si el perfil no puede manejar patentes de otras viviendas.

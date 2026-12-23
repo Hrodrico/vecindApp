@@ -140,8 +140,9 @@ export function getUnitShortNames(): Promise<{ unitId: string; name: string }[]>
   return store.getUnitShortNames();
 }
 
-export function getVehicles(): Promise<Vehicle[]> {
-  return store.getVehicles();
+/** Con `unitId`, solo las de esa vivienda: así no se lee el condominio entero para mostrar una casa. */
+export function getVehicles(options?: { unitId?: string }): Promise<Vehicle[]> {
+  return store.getVehicles(options);
 }
 
 /** Sin `membership`: una cuenta de personal, que no vive en el condominio. */

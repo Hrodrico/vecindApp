@@ -244,7 +244,7 @@ async function WorkPermitSection({
   const startDays = permitStartDays(today, pauseEnd);
   const { maxActivePerUnit } = await getParkingRules();
   const full = currentForUnit(mine, unit.id, now).length >= maxActivePerUnit;
-  const plate = (await getVehicles()).find((vehicle) => vehicle.unitId === unit.id)?.plate;
+  const plate = (await getVehicles({ unitId: unit.id }))[0]?.plate;
   return (
     <AddDisclosure id="permiso-obra" label="¿Tienes una obra en tu casa?">
       <p className="max-w-prose text-sm text-muted">

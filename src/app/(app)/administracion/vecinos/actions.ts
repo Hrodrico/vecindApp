@@ -223,8 +223,9 @@ export async function addVehicleAction(_prev: ResidentFormState, formData: FormD
 export async function deleteVehicleAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
   if (!actor) return forbidden;
-  const vehicle = (await getVehicles()).find(
-    (v) => v.id === field(formData, "vehicleId") && v.unitId === field(formData, "unitId"),
+  const unitId = field(formData, "unitId");
+  const vehicle = (await getVehicles({ unitId })).find(
+    (v) => v.id === field(formData, "vehicleId") && v.unitId === unitId,
   );
   if (!vehicle) return { status: "error", message: "La patente ya no existe." };
   return done(await deleteVehicle(vehicle.id), `Patente ${formatPlate(vehicle.plate)} eliminada.`);

@@ -21,8 +21,11 @@ export const DEFAULT_MAINTENANCE_PHOTOS_MONTHS = 12;
 /** Mascotas dadas de baja (murió o se fue): con sus fotos. */
 export const DEFAULT_PETS_MONTHS = 12;
 
-/** Encomiendas entregadas o cerradas: alcanza para un reclamo a la empresa de despacho. */
-export const DEFAULT_PARCELS_MONTHS = 6;
+/**
+ * * Encomiendas entregadas o cerradas: alcanza para un reclamo a la empresa de despacho. Son las que más fotos
+ * * suman al año (Storage del plan gratis: 1 GB), por eso parten en el plazo más corto.
+ */
+export const DEFAULT_PARCELS_MONTHS = 3;
 
 /** Avisos de la conserjería y la administración: un año cubre hasta la asamblea siguiente. */
 export const DEFAULT_ANNOUNCEMENTS_MONTHS = 12;

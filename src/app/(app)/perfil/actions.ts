@@ -116,9 +116,7 @@ export async function addOwnPlateAction(_prev: ResidentFormState, formData: Form
 export async function deleteOwnPlateAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const holder = await holderUnit();
   if ("status" in holder) return holder;
-  const vehicle = (await getVehicles()).find(
-    (v) => v.id === field(formData, "vehicleId") && v.unitId === holder.unitId,
-  );
+  const vehicle = (await getVehicles({ unitId: holder.unitId })).find((v) => v.id === field(formData, "vehicleId"));
   if (!vehicle) return { status: "error", message: "La patente ya no existe." };
   const result = await deleteVehicle(vehicle.id);
   if (!result.ok) return { status: "error", message: result.message };
