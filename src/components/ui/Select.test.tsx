@@ -20,4 +20,33 @@ describe("Select", () => {
     expect(select).toHaveValue("delivery");
     expect(container.querySelector("svg")?.closest("[aria-hidden]")).not.toBeNull();
   });
+
+  it("al reiniciarse el formulario vuelve a lo que trae la página, no a la primera opción", async () => {
+    const user = userEvent.setup();
+    const field = (saved: string) => (
+      <form aria-label="Cargos">
+        <label>
+          Cargo
+          <Select name="position" defaultValue={saved}>
+            <option value="">Sin cargo</option>
+            <option value="president">Presidente/a</option>
+            <option value="treasurer">Tesorero/a</option>
+          </Select>
+        </label>
+      </form>
+    );
+    const { rerender } = render(field("president"));
+    const select = screen.getByLabelText("Cargo");
+    const form = screen.getByRole("form", { name: "Cargos" }) as HTMLFormElement;
+
+    await user.selectOptions(select, "treasurer");
+    form.reset();
+    expect(select).toHaveValue("president");
+
+    // * Tras guardar, la página trae el valor nuevo y el reinicio lo conserva.
+    rerender(field("treasurer"));
+    await user.selectOptions(select, "treasurer");
+    form.reset();
+    expect(select).toHaveValue("treasurer");
+  });
 });
