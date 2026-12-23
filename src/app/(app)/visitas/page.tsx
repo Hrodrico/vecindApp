@@ -41,6 +41,7 @@ import { StayAlert } from "@/components/visitors/StayAlert";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, FileTextIcon, QrIcon } from "@/components/ui/icons";
 import { PageTools } from "@/components/ui/PageTools";
+import { RefreshAt } from "@/components/ui/RefreshAt";
 import { RefreshOnReturn } from "@/components/ui/RefreshOnReturn";
 import {
   extendVisitorStayAction,
@@ -51,7 +52,8 @@ import {
 } from "../actions";
 import { findVisitorPassAction } from "./autorizadas/actions";
 import { expectedPass } from "./autorizadas/view";
-import { reservationsFromFor, spotOptions, stayAlerts, unitLoads, visitorEntryItems } from "./view";
+import { reservationsFromFor, spotOptions, stayAlerts, stayChanges, unitLoads, visitorEntryItems } from "./view";
+import { parkingChanges } from "@/lib/parking";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
 import { boothText } from "@/lib/booth-terms";
@@ -121,6 +123,7 @@ async function VisitorsContent() {
   const reservations = await getParkingReservations({ unitId: unit.id, from: reservationsFromFor(inside, now) });
   return (
     <>
+      <RefreshAt at={stayChanges(inside, reservations, now)} />
       {((features.visitorsPass && isUnitHolder(resident.relation)) || features.visitorsFrequent) && (
         <div className="grid gap-3 lg:grid-cols-2">
           {features.visitorsPass && isUnitHolder(resident.relation) && (
@@ -208,6 +211,8 @@ async function StaffView({ now, authorizes }: { now: Date; authorizes: boolean }
   return (
     <>
       {features.visitorsPass && <RefreshOnReturn />}
+      {/* * El plazo de quienes siguen dentro y los estacionamientos libres del formulario cambian con la hora. */}
+      <RefreshAt at={[...stayChanges(inside, reservations, now), ...parkingChanges(reservations, now)]} />
       <PageTools
         label="Herramientas de visitas"
         items={[

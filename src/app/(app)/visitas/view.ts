@@ -55,6 +55,14 @@ export function stayAlerts(inside: VisitorEntry[], reservations: ParkingReservat
   };
 }
 
+/** Cuándo cambia el plazo de quienes siguen dentro: pasa a "por vencer" y a "vencida" (para `RefreshAt`). */
+export function stayChanges(inside: VisitorEntry[], reservations: ParkingReservation[], now: Date): string[] {
+  return [...stays(inside, reservations, now).values()]
+    .flatMap(({ endsAt }) => [endsAt.getTime() - site.visitors.warningMinutes * MINUTE, endsAt.getTime()])
+    .filter((time) => time > now.getTime())
+    .map((time) => new Date(time).toISOString());
+}
+
 /** Reservas vigentes de cada vivienda que cuentan para el límite (para advertir al registrar). */
 export function unitLoads(units: Unit[], reservations: ParkingReservation[], now: Date): Record<string, number> {
   return Object.fromEntries(units.map((unit) => [unit.id, currentForUnit(reservations, unit.id, now).length]));

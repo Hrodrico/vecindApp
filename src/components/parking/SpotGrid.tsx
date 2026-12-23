@@ -38,13 +38,22 @@ const states = {
  * hasta qué hora).
  */
 export function SpotGrid({ items }: Props) {
-  const occupied = items.filter((item) => item.state === "occupied").length;
-  const free = items.length - occupied;
+  const count = (state: SpotGridState) => items.filter((item) => item.state === state).length;
+  const free = count("free");
+  const soon = count("soon");
+  const occupied = count("occupied");
 
   return (
     <div className="space-y-3">
+      {/* * Los tres colores del semáforo, en su orden; el amarillo solo si hay alguno (no suma ruido el resto del día). */}
       <p className="text-sm text-muted">
         <strong className="font-semibold text-foreground">{free}</strong> {free === 1 ? "libre" : "libres"} ·{" "}
+        {soon > 0 && (
+          <>
+            <strong className="font-semibold text-foreground">{soon}</strong>{" "}
+            {soon === 1 ? "se ocupa pronto" : "se ocupan pronto"} ·{" "}
+          </>
+        )}
         <strong className="font-semibold text-foreground">{occupied}</strong> {occupied === 1 ? "ocupado" : "ocupados"}
       </p>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
