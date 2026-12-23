@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { actAs } from "./session";
-import { config, demo, notification } from "./site";
+import { config, demo, newPlateField, notification } from "./site";
 
 /**
  * * El comité edita patentes si la administración lo habilita. Cada proyecto usa su propia vivienda y
@@ -28,7 +28,7 @@ test("el comité agrega y quita patentes cuando la administración lo habilita",
   await expect(page.getByRole("heading", { level: 1, name: "Patentes" })).toBeVisible();
   await page.getByRole("searchbox", { name: "Buscar por casa, nombre o patente" }).fill(unit.label);
   const card = page.getByRole("listitem", { name: unit.label, exact: true });
-  await card.getByLabel("Patente nueva").fill(plate);
+  await (await newPlateField(card)).fill(plate);
   await card.getByRole("button", { name: "Agregar patente" }).click();
   await expect(notification(page, `Patente ${dashed} agregada a ${unit.label}.`)).toBeVisible();
 

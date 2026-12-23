@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { config, demo, notification } from "./site";
+import { config, demo, notification, newPlateField } from "./site";
 
 /**
  * * Móvil y escritorio corren en paralelo contra el mismo almacenamiento en memoria: cada proyecto usa
@@ -51,7 +51,7 @@ test.describe("mi perfil", () => {
     await expect(data).toContainText(phone);
 
     const plates = page.getByRole("region", { name: `Patentes de ${unit.label}` });
-    await plates.getByLabel("Patente nueva").fill(plate);
+    await (await newPlateField(plates)).fill(plate);
     await plates.getByRole("button", { name: "Agregar patente" }).click();
     await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).toContainText(plate);
 

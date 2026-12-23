@@ -1,6 +1,6 @@
 "use client";
 
-import type { SelectHTMLAttributes } from "react";
+import { useLayoutEffect, useRef, type SelectHTMLAttributes } from "react";
 import { ChevronDownIcon } from "./icons";
 import styles from "./Select.module.css";
 
@@ -16,9 +16,24 @@ type Props = SelectHTMLAttributes<HTMLSelectElement> & {
  * a la lista (Firefox), muestra la del sistema.
  */
 export function Select({ className = "", wrapperClassName = "block w-full", children, onBlur, ...select }: Props) {
+  const ref = useRef<HTMLSelectElement>(null);
+  const { defaultValue } = select;
+  /**
+   * ! React 19 reinicia el formulario al terminar su acción y el navegador vuelve a la opción marcada en el
+   * ! HTML, que React no marca: la lista volvía a la primera ("Sin cargo") aunque lo guardado fuera otro.
+   * ! Se marca la que trae la página en cada render: tras un reinicio, el select sigue esa marca aunque llegue
+   * ! después, y mientras la persona elige, no la toca.
+   */
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || defaultValue === undefined) return;
+    const values = (Array.isArray(defaultValue) ? defaultValue : [defaultValue]).map(String);
+    for (const option of element.options) option.defaultSelected = values.includes(option.value);
+  });
   return (
     <span className={`${styles.wrap} relative ${wrapperClassName}`}>
       <select
+        ref={ref}
         className={`${styles.select} ${className}`}
         {...select}
         onBlur={(event) => {

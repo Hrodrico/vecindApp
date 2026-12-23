@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import type { OwnDirectorySettings } from "@/types/content";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import { PRIVACY_PATH } from "@/lib/privacy";
+import { committeeFormOptions, committeePositionLabel } from "@/lib/committee";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
 import {
   getEnabledFeatures,
-  getOwnDirectoryPhone,
+  getOwnDirectorySettings,
   getOwnPhone,
   getPetNotifications,
   getVehicles,
@@ -24,15 +26,18 @@ import { Container } from "@/components/layout/Container";
 import { NavSideToggle } from "@/components/layout/NavSideToggle";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { PhoneForm } from "@/components/profile/PhoneForm";
+import { CommitteeFormChoice } from "@/components/profile/CommitteeFormChoice";
 import { PasskeyManager } from "@/components/security/PasskeyManager";
 import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
-import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronRightIcon, ClockIcon, FingerprintIcon, LockIcon } from "@/components/ui/icons";
+import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { PushDeviceManager } from "@/components/push/PushDeviceManager";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import {
   addOwnPlateAction,
   deleteOwnPlateAction,
+  setCommitteeFormAction,
   setDirectoryPhoneAction,
   setNoticeSettingAction,
   updateOwnPhoneAction,
@@ -87,14 +92,17 @@ async function ProfileContent() {
   ]);
   const t = (text: string) => boothText(text, term);
   const committee = resident.role === "committee";
-  const [phone, vehicles, wallNotices, petNotices, push, directoryPhone] = await Promise.all([
+  const [phone, vehicles, wallNotices, petNotices, push, directory] = await Promise.all([
     getOwnPhone(resident.id),
     unit ? getVehicles() : [],
     modules.wall ? getWallNotifications(resident.id) : false,
     modules.pets ? getPetNotifications(resident.id) : false,
     pushDeviceProps(),
-    committee ? getOwnDirectoryPhone(resident.id) : false,
+    committee ? getOwnDirectorySettings(resident.id) : Promise.resolve<OwnDirectorySettings>({ showPhone: false }),
   ]);
+  const directoryPhone = directory.showPhone;
+  // * Sin cargo, o con uno sin formas, no hay nada que elegir.
+  const formOptions = committee ? committeeFormOptions(directory.position, site.committee.positions) : [];
   const holder = isUnitHolder(resident.relation);
   // * Ingreso seguro: la cuenta compartida de la caseta no usa ninguno de los dos (ver canUsePasskey).
   const passkey = features.loginPasskey && canUsePasskey(resident.role);
@@ -139,33 +147,82 @@ async function ProfileContent() {
         {resident.role !== "concierge" && (
           <PhoneForm phone={phone ?? ""} action={updateOwnPhoneAction} hint={t(phoneHint(unit !== null, notice))} />
         )}
-        {/* * El comité sale en el directorio de Comunidad con su nombre, cargo y vivienda; el celular, si lo elige. */}
+        {/**
+         * * El comité sale en el directorio de Comunidad con su nombre, cargo y vivienda; el celular, si lo elige. Se
+         * * configura una vez: plegado, dice cómo sale, y al abrirlo están las dos cosas juntas.
+         */}
         {committee && (
-          <ModuleToggleList
-            items={[
-              {
-                key: "directory-phone",
-                label: "Mostrar mi celular en el directorio",
-                description: phone
-                  ? "Sale junto a tu nombre y tu cargo del comité en Comunidad, para que los vecinos te llamen o escriban."
-                  : "Guarda tu celular arriba para que salga junto a tu nombre en Comunidad.",
-                enabled: directoryPhone,
-                stateText: directoryPhone ? "Visible para el condominio" : "Oculto",
-              },
-            ]}
-            toggleAction={setDirectoryPhoneAction}
-          />
+          <ClosingDetails className="group/directory rounded-2xl border border-border bg-background">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 [&::-webkit-details-marker]:hidden">
+              <span className="text-sm">
+                <span className="block font-semibold">Tu ficha en el directorio</span>
+                <span className="block text-muted">
+                  {[
+                    directory.position &&
+                      committeePositionLabel(directory.position, site.committee.positions, directory.form),
+                    directoryPhone ? "celular visible" : "celular oculto",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                    .replace(/^./, (first) => first.toUpperCase())}
+                </span>
+              </span>
+              <ChevronDownIcon
+                aria-hidden
+                className="h-5 w-5 shrink-0 text-muted transition-transform duration-200 group-open/directory:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="space-y-4 px-4 pb-4">
+              {formOptions.length > 0 && (
+                <CommitteeFormChoice
+                  current={directory.form ?? ""}
+                  options={formOptions}
+                  action={setCommitteeFormAction}
+                />
+              )}
+              <ModuleToggleList
+                items={[
+                  {
+                    key: "directory-phone",
+                    label: "Mostrar mi celular",
+                    description: phone ? "En el directorio de Comunidad." : "Primero guarda tu celular arriba.",
+                    help: "Sale junto a tu nombre y tu cargo del comité en Comunidad, para que los vecinos te llamen o te escriban. Oculto, te contactan por el correo del comité.",
+                    enabled: directoryPhone,
+                    stateText: directoryPhone ? "Visible para el condominio" : "Oculto",
+                  },
+                ]}
+                toggleAction={setDirectoryPhoneAction}
+              />
+            </div>
+          </ClosingDetails>
         )}
-        <p className="text-sm text-muted">
-          Para cambiar tu nombre o tu correo, escríbele a la administración. Cómo se usan y cuánto se guardan tus datos,
-          en el{" "}
-          <Link href={PRIVACY_PATH} className="font-semibold text-primary underline" target="_blank" rel="noopener">
-            aviso de privacidad
-            <span className="sr-only"> (se abre en otra pestaña)</span>
-          </Link>
-          .
-        </p>
+        <div className="space-y-2 text-sm text-muted">
+          <p>Para cambiar tu nombre o tu correo, escríbele a la administración.</p>
+          {/* * Igual que en el ingreso: el candado y el enlace al aviso, que dice cómo se usan y cuánto se guardan. */}
+          <p className="flex items-center gap-1.5">
+            <LockIcon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+            <Link href={PRIVACY_PATH} className="font-semibold text-primary underline" target="_blank" rel="noopener">
+              Conoce nuestro aviso de privacidad
+              <span className="sr-only"> (se abre en otra pestaña)</span>
+            </Link>
+          </p>
+        </div>
       </section>
+
+      {unit && modules.visitors && features.visitorsFrequent && (
+        <Link
+          href={FREQUENT_VISITORS_HREF}
+          className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
+        >
+          <span>
+            <span className="block font-semibold">Visitas frecuentes</span>
+            <span className="block text-sm text-muted">
+              {t(`Quién entra a ${unit.label} sin que la conserjería la anuncie.`)}
+            </span>
+          </span>
+          <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+        </Link>
+      )}
 
       {unit && (
         <section aria-labelledby="patentes" className={sectionClass}>
@@ -204,21 +261,6 @@ async function ProfileContent() {
             </>
           )}
         </section>
-      )}
-
-      {unit && modules.visitors && features.visitorsFrequent && (
-        <Link
-          href={FREQUENT_VISITORS_HREF}
-          className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4 transition hover:border-primary"
-        >
-          <span>
-            <span className="block font-semibold">Visitas frecuentes</span>
-            <span className="block text-sm text-muted">
-              {t(`Quién entra a ${unit.label} sin que la conserjería la anuncie.`)}
-            </span>
-          </span>
-          <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
-        </Link>
       )}
 
       {push && (

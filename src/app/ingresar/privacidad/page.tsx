@@ -46,7 +46,7 @@ async function PrivacySummary() {
   if (!mustReadPrivacyNotice(resident)) redirect("/");
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-5">
+    <div className="flex w-full max-w-lg flex-col gap-5">
       <ul className="list-disc space-y-2 pl-6">
         <li>
           Guardamos tu nombre, RUT, correo, celular, vivienda y patentes para administrar el condominio y avisarte de lo
@@ -75,7 +75,7 @@ async function PrivacySummary() {
         secondary={
           <Link
             href={PRIVACY_PATH}
-            className={`${buttonClass("secondary", "md")} w-full sm:flex-1`}
+            className={`${buttonClass("secondary", "md")} w-full whitespace-nowrap sm:flex-1`}
             target="_blank"
             rel="noopener"
           >

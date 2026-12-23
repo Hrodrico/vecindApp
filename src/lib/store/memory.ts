@@ -1101,10 +1101,11 @@ export const memoryStore: DataStore = {
       foreignId: undefined,
       ...input,
     });
-    // * Quien deja el comité deja de ser responsable y pierde su cargo (clear_committee_responsible() en la base).
+    // * Quien deja el comité deja de ser responsable y pierde su cargo y su forma (clear_committee_responsible() en la base).
     if (input.role !== "committee") {
       findPerson(personId).committeeResponsible = false;
       findPerson(personId).committeePosition = undefined;
+      findPerson(personId).committeeForm = undefined;
       dropCommitteeNotice(personId);
     }
     return { ok: true };
@@ -1123,8 +1124,20 @@ export const memoryStore: DataStore = {
     return { ok: true };
   },
 
-  async getOwnDirectoryPhone(personId) {
-    return Boolean(store.people.find((person) => person.id === personId)?.directoryPhone);
+  async getOwnDirectorySettings(personId) {
+    const person = store.people.find((p) => p.id === personId);
+    return {
+      showPhone: Boolean(person?.directoryPhone),
+      position: person?.committeePosition,
+      form: person?.committeeForm,
+    };
+  },
+
+  async setOwnCommitteeForm(personId, form) {
+    const person = store.people.find((p) => p.id === personId && p.active && p.role === "committee");
+    if (!person) return { ok: false, message: "Solo los integrantes del comité salen en el directorio." };
+    person.committeeForm = form ?? undefined;
+    return { ok: true };
   },
 
   async setOwnDirectoryPhone(personId, visible) {
@@ -2496,6 +2509,7 @@ export const memoryStore: DataStore = {
         personId: p.id,
         name: shortName(p.name),
         position: p.committeePosition,
+        form: p.committeeForm,
         unitLabel:
           p.memberships
             .flatMap((m) => store.units.find((unit) => unit.id === m.unitId)?.label ?? [])

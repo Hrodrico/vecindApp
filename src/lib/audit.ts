@@ -408,6 +408,7 @@ const fieldLabels: Record<string, string> = {
   plan_toggles: "Módulos contratados",
   committee_responsible: "Responsable del comité",
   committee_position: "Cargo en el comité",
+  committee_form: "Forma del cargo",
   directory_phone: "Celular en el directorio",
   enabled_toggles: "Opciones encendidas",
   link_url: "Enlace",

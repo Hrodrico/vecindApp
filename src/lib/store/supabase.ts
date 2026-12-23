@@ -95,6 +95,10 @@ const RESERVATION_COLUMNS =
 // * Postgres devuelve "2026-12-01 16:00:00+00"; la app trabaja con ISO en UTC ("…Z").
 const iso = (value: string) => new Date(value).toISOString();
 
+// * La base acepta solo "male" o "female" (o nada: el nombre neutro del cargo).
+const toCommitteeForm = (value: string | null | undefined) =>
+  value === "male" || value === "female" ? value : undefined;
+
 function toReservation(row: ReservationRow): ParkingReservation {
   return {
     id: row.id,
@@ -936,7 +940,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("people")
       .select(
-        "id, full_name, email, phone, rut, foreign_id, role, active, committee_responsible, committee_position, directory_phone, unit_members(unit_id, relation)",
+        "id, full_name, email, phone, rut, foreign_id, role, active, committee_responsible, committee_position, committee_form, directory_phone, unit_members(unit_id, relation)",
       )
       .eq("community_id", communityId);
     if (error) fail("leer las personas", error);
@@ -951,6 +955,7 @@ export const supabaseStore: DataStore = {
       active: person.active,
       committeeResponsible: person.committee_responsible,
       committeePosition: person.committee_position ?? undefined,
+      committeeForm: toCommitteeForm(person.committee_form),
       directoryPhone: person.directory_phone,
       memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
     }));
@@ -1005,11 +1010,26 @@ export const supabaseStore: DataStore = {
     return error ? changeError("guardar tu celular", error) : { ok: true };
   },
 
-  async getOwnDirectoryPhone(personId) {
+  async getOwnDirectorySettings(personId) {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.from("people").select("directory_phone").eq("id", personId).maybeSingle();
-    if (error) fail("leer tu celular en el directorio", error);
-    return Boolean(data?.directory_phone);
+    const { data, error } = await supabase
+      .from("people")
+      .select("directory_phone, committee_position, committee_form")
+      .eq("id", personId)
+      .maybeSingle();
+    if (error) fail("leer cómo sales en el directorio", error);
+    return {
+      showPhone: Boolean(data?.directory_phone),
+      position: data?.committee_position ?? undefined,
+      form: toCommitteeForm(data?.committee_form),
+    };
+  },
+
+  async setOwnCommitteeForm(_personId, form) {
+    // * Como set_own_directory_phone(): la base cambia solo la fila de quien llama.
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_own_committee_form", { p_form: form ?? "" });
+    return error ? changeError("guardar cómo apareces en el directorio", error) : { ok: true };
   },
 
   async setOwnDirectoryPhone(_personId, visible) {
@@ -2692,6 +2712,7 @@ export const supabaseStore: DataStore = {
       personId: member.person_id,
       name: member.name,
       position: member.committee_position ?? undefined,
+      form: toCommitteeForm(member.committee_form),
       unitLabel: member.unit_label ?? undefined,
       phone: member.phone ?? undefined,
     }));

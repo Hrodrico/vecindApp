@@ -282,10 +282,10 @@ export const config: SiteConfig = {
   // * Cargos del comité en el directorio, en este orden. Puede haber varios con el mismo cargo (ej: dos asesores).
   committee: {
     positions: [
-      { id: "president", label: "Presidente", femaleLabel: "Presidenta" },
-      { id: "treasurer", label: "Tesorero", femaleLabel: "Tesorera" },
-      { id: "secretary", label: "Secretario", femaleLabel: "Secretaria" },
-      { id: "advisor", label: "Asesor", femaleLabel: "Asesora" },
+      { id: "president", label: "Presidente/a", forms: { male: "Presidente", female: "Presidenta" } },
+      { id: "treasurer", label: "Tesorero/a", forms: { male: "Tesorero", female: "Tesorera" } },
+      { id: "secretary", label: "Secretario/a", forms: { male: "Secretario", female: "Secretaria" } },
+      { id: "advisor", label: "Asesor/a", forms: { male: "Asesor", female: "Asesora" } },
     ],
   },
   residenceCertificate: {

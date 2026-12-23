@@ -196,11 +196,15 @@ export type LogbookRules = PhotoRules & {
   maxPhotos: number;
 };
 
+/** Cómo se nombra un cargo: en masculino o en femenino. Sin elegir, el nombre neutro del cargo ("Presidente/a"). */
+export type CommitteeForm = "male" | "female";
+
 /**
  * Cargo del comité, en el orden en que salen en el directorio. `id` se guarda en la base (`people.committee_position`):
- * no cambiarlo. Con `femaleLabel`, la administración elige la forma ("Presidente" o "Presidenta").
+ * no cambiarlo. `label` es el nombre que elige la administración y el que se muestra si la persona no eligió su forma
+ * ("Presidente/a"); con `forms`, cada integrante elige en Mi Perfil cómo aparece ("Presidente" o "Presidenta").
  */
-export type CommitteePosition = { id: string; label: string; femaleLabel?: string };
+export type CommitteePosition = { id: string; label: string; forms?: Record<CommitteeForm, string> };
 
 /** Comité: sus cargos cambian entre comunidades (ej: presidente, tesorero, secretario y asesores). */
 export type CommitteeRules = { positions: CommitteePosition[] };

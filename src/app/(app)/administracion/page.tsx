@@ -175,12 +175,12 @@ async function AdminContent() {
     showNeighbors && "Vecinos",
     showPlates && "Patentes",
     showConcierges && t("Conserjes"),
-    directory && "Directorio",
-    showTeam && "Equipo",
   ].filter((label): label is string => typeof label === "string");
   const configSections = [
     managesModules && "Módulos",
     showCommittee && "Comité",
+    directory && "Directorio",
+    showTeam && "Equipo",
     noticeToggles.length > 0 && "Notificaciones",
     parcelSettings && site.labels.parcels,
     showCertificate && "Certificado de residencia",
@@ -235,20 +235,6 @@ async function AdminContent() {
       ...conciergeToggles,
       ...conciergeToggles.flatMap((item) => item.sections),
     ]),
-    directory && {
-      label: "Directorio",
-      path: daily,
-      description: directory === "full" ? "Contactos, cuenta y documentos." : "Contactos e información útil.",
-      keywords: "teléfonos enlaces cuenta bancaria información útil comunidad",
-      href: DIRECTORY_HREF,
-    },
-    showTeam && {
-      label: "Equipo",
-      path: daily,
-      description: t("Cuentas de conserjería y administración."),
-      keywords: "personal último ingreso",
-      href: STAFF_HREF,
-    },
     ...(managesModules
       ? keys.flatMap((key) => [
           ...toggleEntries(`${settings} › Módulos`, [{ key, label: site.labels[key], ...modules[key] }]),
@@ -275,6 +261,20 @@ async function AdminContent() {
             .map((key) => ({ key, ...features[key] })),
         ).map((entry) => ({ ...entry, href: COMMITTEE_HREF + entry.href }))
       : []),
+    directory && {
+      label: "Directorio",
+      path: settings,
+      description: directory === "full" ? "Contactos, cuenta y documentos." : "Contactos e información útil.",
+      keywords: "teléfonos enlaces cuenta bancaria información útil comunidad",
+      href: DIRECTORY_HREF,
+    },
+    showTeam && {
+      label: "Equipo",
+      path: settings,
+      description: t("Cuentas de conserjería y administración."),
+      keywords: "personal último ingreso",
+      href: STAFF_HREF,
+    },
     ...toggleEntries(`${settings} › Notificaciones`, noticeToggles),
     parcelSettings && {
       label: `${site.labels.parcels} sin retirar`,
@@ -410,28 +410,6 @@ async function AdminContent() {
                 )}
               </AdminSection>
             )}
-            {directory && (
-              <AdminSection id="directorio" title="Directorio">
-                <AdminLink
-                  href={DIRECTORY_HREF}
-                  title={`Contactos, cuenta y documentos de ${site.labels.community}`}
-                  description={
-                    directory === "full"
-                      ? "Edita contactos, la cuenta del condominio, documentos e información útil."
-                      : "Cambia teléfonos, cargos, el orden de los contactos y el texto de la información útil."
-                  }
-                />
-              </AdminSection>
-            )}
-            {showTeam && (
-              <AdminSection id="equipo" title="Equipo">
-                <AdminLink
-                  href={STAFF_HREF}
-                  title={t("Conserjería, administración y comité")}
-                  description="Agrega o da de baja cuentas del equipo y ve quiénes ya ingresan a la app."
-                />
-              </AdminSection>
-            )}
           </CollapsiblePanel>
         )}
         {configSections.length > 0 && (
@@ -475,6 +453,28 @@ async function AdminContent() {
                   href={COMMITTEE_HREF}
                   title="Responsables y permisos"
                   description="Quiénes son los responsables del comité y qué pueden hacer."
+                />
+              </AdminSection>
+            )}
+            {directory && (
+              <AdminSection id="directorio" title="Directorio">
+                <AdminLink
+                  href={DIRECTORY_HREF}
+                  title={`Contactos, cuenta y documentos de ${site.labels.community}`}
+                  description={
+                    directory === "full"
+                      ? "Edita contactos, la cuenta del condominio, documentos e información útil."
+                      : "Cambia teléfonos, cargos, el orden de los contactos y el texto de la información útil."
+                  }
+                />
+              </AdminSection>
+            )}
+            {showTeam && (
+              <AdminSection id="equipo" title="Equipo">
+                <AdminLink
+                  href={STAFF_HREF}
+                  title={t("Conserjería, administración y comité")}
+                  description="Agrega o da de baja cuentas del equipo y ve quiénes ya ingresan a la app."
                 />
               </AdminSection>
             )}

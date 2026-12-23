@@ -116,10 +116,15 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       const ids = config.committee.positions.map((position) => position.id);
       expect(ids.length).toBeGreaterThan(0);
       expect(new Set(ids).size).toBe(ids.length);
-      // * people.committee_position guarda el id, con ":f" en femenino.
+      // * people.committee_position guarda el id.
       for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]{0,39}$/);
+      // * El nombre neutro y cada forma, escritos: es lo que sale en el directorio.
+      for (const position of config.committee.positions) {
+        expect(position.label.trim()).not.toBe("");
+        if (position.forms) for (const label of Object.values(position.forms)) expect(label.trim()).not.toBe("");
+      }
       for (const resident of demo.residents.filter((r) => r.committeePosition))
-        expect(ids).toContain(resident.committeePosition?.replace(/:f$/, ""));
+        expect(ids).toContain(resident.committeePosition);
     });
 
     it("tiene empresas de despacho sin repetir, fotos livianas y encomiendas demo coherentes", () => {
