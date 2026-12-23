@@ -294,20 +294,16 @@ El plan gratis de Supabase no ofrece respaldos descargables, así que un workflo
 - **Restaurar:** siempre en un proyecto de Supabase nuevo, nunca encima de la base en uso (pasos en el README de la plantilla). Probado en local: la base restaurada tiene las mismas filas, funciones, políticas y tareas.
 - **Privacidad:** un dato borrado por un plazo de conservación sigue en los respaldos hasta 3 meses más.
 
-### Próximos módulos (por refinar)
+### Alcance
 
-Por ahora no hay: todos los módulos planeados están hechos (los Indicadores fueron el último).
+Todos los módulos planeados están hechos. **Fuera del alcance:** los gastos comunes (GGCC), que llevan otras apps (Kastor, ComunidadFeliz, Edifito); a lo más, un enlace a la que use la comunidad en los enlaces del directorio.
 
-**Fuera del alcance:** los gastos comunes (GGCC) los llevan otras apps (Kastor, ComunidadFeliz, Edifito); esta app no se mete en eso. A lo más, un enlace a la que use la comunidad, que ya se puede agregar en los enlaces del directorio (Administración → Directorio).
+### Pendientes por evaluar
 
-### Pendientes por evaluar (por release)
+La app está en pruebas, aún no sale a producción.
 
-La app está en pruebas, aún no sale a producción. Por decidir si se hacen y en qué release:
-
-- **Monitoreo de errores:** saber cuándo falla algo en producción (registros de Vercel o un servicio de errores).
-- **Aviso al vecino al instante:** notificación push de la PWA (sobre todo para Encomiendas), en su propio PR; los avisos ya llegan a la campana y por correo.
+- **Monitoreo de errores** (Sentry, un proyecto por comunidad): suma un proveedor al aviso de privacidad.
 - **Reserva de espacios comunes** (quincho, sala multiuso): reutilizaría la lógica de reservas de estacionamientos.
-- **Seguridad antes de salir a producción:** la revisión completa se hizo el 2026-12-17 y sus hallazgos están corregidos (ver Seguridad, "La API es otra puerta"): `20270120000000_security_hardening.sql` (solo la base) y `20270121000000_security_app.sql` (visitas, quién reportó y reglas de las reservas).
 
 ## Variables de entorno y secretos
 
@@ -320,7 +316,7 @@ La app está en pruebas, aún no sale a producción. Por decidir si se hacen y e
 
 ## Seguridad
 
-Estado revisado el 2026-12-16 (en código y en las cabeceras que responde Vercel). Lo pendiente está en "Pendientes por evaluar".
+Revisión completa el 2026-12-17, con sus hallazgos corregidos (`20270120000000_security_hardening.sql` y `20270121000000_security_app.sql`).
 
 - **Cabeceras** (`securityHeaders` en `next.config.ts`; en Next.js cumplen el papel de Helmet): `Content-Security-Policy` (scripts, estilos, imágenes y conexiones solo del propio dominio y de Vercel; `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` y `Permissions-Policy` (cámara solo desde la app; sin micrófono ni ubicación). Un recurso externo nuevo se agrega a la CSP (ver Cómo crecer).
 - **Datos:** RLS en todas las tablas y en los buckets, con tests pgTAP. La clave pública no da acceso a nada que el perfil no permita y la app nunca usa la clave secreta para leer datos.
