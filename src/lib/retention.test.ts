@@ -79,7 +79,7 @@ describe("retentionChanges", () => {
     expect(retentionChanges(before, before)).toEqual([]);
   });
 
-  it("parte en 18 meses, 24 la auditoría y las personas dadas de baja, 12 las fotos de mantención y 6 las encomiendas", () => {
+  it("parte en 18 meses, 24 la auditoría y las personas dadas de baja, 12 las fotos de mantención y 3 las encomiendas", () => {
     expect(defaultRetention()).toEqual({
       reservations: 18,
       visitors: 18,
@@ -88,7 +88,7 @@ describe("retentionChanges", () => {
       inactivePeople: 24,
       maintenancePhotos: 12,
       pets: 12,
-      parcels: 6,
+      parcels: 3,
       announcements: 12,
       logbook: 24,
       certificates: 12,

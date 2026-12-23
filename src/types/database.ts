@@ -1859,6 +1859,9 @@ isOneToOne: false
 "current_person_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"current_unit_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "delete_push_subscription":
 { Args: { "p_id": string }; Returns: undefined
                            },
