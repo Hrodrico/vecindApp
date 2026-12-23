@@ -1149,14 +1149,14 @@ isOneToOne: false
                   ]
                 },"people": {
                   Row: {
-                    "active": boolean,"auth_user_id": string | null,"committee_position": string | null,"committee_responsible": boolean,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"directory_phone": boolean,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null,"can_reset_secure_login": boolean | null
+                    "active": boolean,"auth_user_id": string | null,"committee_form": string | null,"committee_position": string | null,"committee_responsible": boolean,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"directory_phone": boolean,"email": string | null,"foreign_id": string | null,"full_name": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"rut": string | null,"updated_at": string,"updated_by": string | null,"can_reset_secure_login": boolean | null
                   }
                   ComputedFields: "can_reset_secure_login"
                   Insert: {
-                    "active"?: boolean,"auth_user_id"?: string | null,"committee_position"?: string | null,"committee_responsible"?: boolean,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"directory_phone"?: boolean,"email"?: string | null,"foreign_id"?: string | null,"full_name": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"auth_user_id"?: string | null,"committee_form"?: string | null,"committee_position"?: string | null,"committee_responsible"?: boolean,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"directory_phone"?: boolean,"email"?: string | null,"foreign_id"?: string | null,"full_name": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "active"?: boolean,"auth_user_id"?: string | null,"committee_position"?: string | null,"committee_responsible"?: boolean,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"directory_phone"?: boolean,"email"?: string | null,"foreign_id"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"auth_user_id"?: string | null,"committee_form"?: string | null,"committee_position"?: string | null,"committee_responsible"?: boolean,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"directory_phone"?: boolean,"email"?: string | null,"foreign_id"?: string | null,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"rut"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1751,7 +1751,7 @@ isOneToOne: false
                            },
 "committee_directory":
 { Args: Record<PropertyKey, never>; Returns: {
-              "committee_position": string,"name": string,"person_id": string,"phone": string,"unit_label": string
+              "committee_form": string,"committee_position": string,"name": string,"person_id": string,"phone": string,"unit_label": string
             }[]
                            },
 "committee_edits_vehicles":
@@ -2404,6 +2404,9 @@ isOneToOne: false
                            },
 "set_indicator_favorite":
 { Args: { "p_favorite": boolean,"p_key": string }; Returns: undefined
+                           },
+"set_own_committee_form":
+{ Args: { "p_form": string }; Returns: undefined
                            },
 "set_own_directory_phone":
 { Args: { "p_visible": boolean }; Returns: undefined

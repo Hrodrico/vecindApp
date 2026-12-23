@@ -85,25 +85,54 @@ test("el buscador de Administración lleva a la opción, aunque su panel esté c
   await expect(page.getByText(/Llega a la administración por correo/)).toBeHidden();
 });
 
-test("el cargo que elige la administración sale en el directorio de Comunidad", async ({ page }, testInfo) => {
-  const position = config.committee.positions[1] ?? config.committee.positions[0];
+test("el cargo lo elige la administración y su forma, cada integrante en Mi Perfil", async ({ page }, testInfo) => {
+  // * Un cargo distinto del que ya tiene, para que guardar cambie algo.
+  const others = config.committee.positions.filter((p) => p.id !== member?.committeePosition);
+  const position = others.find((p) => p.forms) ?? others[0];
   test.skip(!config.modules.community || !member?.unitId || !position, "Sin Comunidad o sin comité de ejemplo.");
   test.skip(testInfo.project.name !== "mobile", "Cambia a una persona que comparten los dos proyectos.");
-  if (!member || !position) return;
-  const label = position.femaleLabel ?? position.label;
+  if (!member?.unitId || !position) return;
 
   await actAs(page, { role: "admin" });
   await page.goto("/administracion/comite");
   const select = page.getByRole("combobox", { name: member.name, exact: true });
   const saved = await select.inputValue();
-  await select.selectOption({ label });
+  // * La lista ofrece un cargo por opción, con su nombre neutro ("Presidente/a"), sin repetir cada forma.
+  await select.selectOption({ label: position.label });
   await page.getByRole("button", { name: "Guardar cargos" }).click();
   await expect(notification(page, "Cargos guardados")).toBeVisible();
+  // * Tras guardar, la lista sigue mostrando lo guardado: el formulario se reinicia y no debe volver a "Sin cargo".
+  await expect(select).toHaveValue(
+    (await select.locator("option", { hasText: position.label }).getAttribute("value")) ?? "",
+  );
 
-  // * El comité de Comunidad sale de Vecinos: con su cargo y sin celular, porque la persona no lo eligió.
-  await page.goto("/comunidad");
+  // * El comité de Comunidad sale de Vecinos: con el nombre neutro mientras la persona no elija su forma.
   const committee = page.getByRole("heading", { name: "Comité" }).locator("..");
-  await expect(committee.getByText(new RegExp(`^${label} · `))).toBeVisible();
+  await page.goto("/comunidad");
+  await expect(committee.getByText(new RegExp(`^${escape(position.label)} · `))).toBeVisible();
+
+  if (position.forms) {
+    await actAs(page, { role: "committee", unitId: member.unitId });
+    await page.goto("/perfil");
+    // * Plegada, la ficha dice cómo sale; se abre para cambiarlo y se cierra sola al guardar.
+    const card = page.getByText("Tu ficha en el directorio", { exact: true });
+    const forms = page.getByRole("group", { name: "Cómo se escribe tu cargo" });
+    await card.click();
+    await forms.getByRole("radio", { name: position.forms.female }).check();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(notification(page, `Apareces como ${position.forms.female}`)).toBeVisible();
+    await expect(page.getByText(new RegExp(`^${escape(position.forms.female)} · celular`))).toBeVisible();
+    await page.goto("/comunidad");
+    await expect(committee.getByText(new RegExp(`^${escape(position.forms.female)} · `))).toBeVisible();
+
+    // * Vuelve al nombre neutro.
+    await page.goto("/perfil");
+    await card.click();
+    await forms.getByRole("radio", { name: position.label }).check();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(notification(page, `Apareces como ${position.label}`)).toBeVisible();
+    await actAs(page, { role: "admin" });
+  }
 
   // * Vuelve a dejar el cargo como estaba.
   await page.goto("/administracion/comite");
@@ -111,3 +140,8 @@ test("el cargo que elige la administración sale en el directorio de Comunidad",
   await page.getByRole("button", { name: "Guardar cargos" }).click();
   await expect(notification(page, "Cargos guardados")).toBeVisible();
 });
+
+/** Un texto como parte de una expresión regular ("Presidente/a" tiene una barra, otros cargos pueden tener puntos). */
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

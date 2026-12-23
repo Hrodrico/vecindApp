@@ -11,11 +11,14 @@ import {
   getEnabledFeatures,
   getOwnPhone,
   getVehicles,
+  getOwnDirectorySettings,
+  setOwnCommitteeForm,
   setOwnDirectoryPhone,
   setPetNotifications,
   setWallNotifications,
   updateOwnPhone,
 } from "@/lib/data";
+import { committeePositionLabel, parseCommitteeForm } from "@/lib/committee";
 import { sendEmail } from "@/lib/email";
 import { plateSchema } from "@/lib/form-schemas";
 import { PROFILE_HREF } from "@/lib/navigation";
@@ -142,6 +145,22 @@ export async function setNoticeSettingAction(_prev: ActionResult, formData: Form
   revalidatePath(PROFILE_HREF);
   refresh();
   return { status: "success", message: `${setting.label} ${enabled ? "encendidas" : "apagadas"}` };
+}
+
+/** Quien es del comité elige cómo aparece su cargo en el directorio ("Presidente", "Presidenta" o el neutro). */
+export async function setCommitteeFormAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { resident } = await getSession();
+  if (resident.role !== "committee")
+    return { status: "error", message: "Solo los integrantes del comité salen en el directorio." };
+  const parsed = parseCommitteeForm(String(formData.get("form") ?? ""));
+  if (!parsed.ok) return { status: "error", message: "Elige una de las opciones." };
+  const { position } = await getOwnDirectorySettings(resident.id);
+  const result = await setOwnCommitteeForm(resident.id, parsed.form);
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/", "layout");
+  refresh();
+  const label = committeePositionLabel(position, site.committee.positions, parsed.form ?? undefined);
+  return { status: "success", message: label ? `Apareces como ${label}` : "Guardado" };
 }
 
 /** Quien es del comité decide si su celular sale en el directorio de Comunidad. */

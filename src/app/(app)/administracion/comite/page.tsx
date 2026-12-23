@@ -127,7 +127,8 @@ async function CommitteeContent() {
               Cargos
             </h2>
             <p className="text-sm text-muted">
-              Así salen en el directorio de Comunidad. Cada integrante decide en Mi Perfil si muestra su celular.
+              Así salen en el directorio de Comunidad. Cada integrante elige en Mi Perfil cómo se escribe su cargo y si
+              muestra su celular.
             </p>
           </div>
           <CommitteePositionsForm

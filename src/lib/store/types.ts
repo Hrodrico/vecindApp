@@ -37,6 +37,7 @@ import type {
   BusySlot,
   BankAccount,
   CommitteeMember,
+  OwnDirectorySettings,
   CommunityDirectory,
   CommunityLinkInput,
   CommunityNoteInput,
@@ -67,7 +68,7 @@ import type {
   WallTag,
   ParkingRules,
 } from "@/types/content";
-import type { ToggleKey } from "@/types/site";
+import type { CommitteeForm, ToggleKey } from "@/types/site";
 import type {
   Announcement,
   AnnouncementEdit,
@@ -224,9 +225,11 @@ export type DataStore = {
   getOwnPhone(personId: string): Promise<string | undefined>;
   /** La persona de la sesión cambia su celular (ya normalizado, "9 1234 5678"); el resto lo cambia la administración. */
   updateOwnPhone(personId: string, phone: string): Promise<ChangeResult>;
-  /** Si el celular de la persona de la sesión sale en el directorio (solo cuenta si es del comité). */
-  getOwnDirectoryPhone(personId: string): Promise<boolean>;
+  /** Cómo sale en el directorio la persona de la sesión: su celular y la forma de su cargo (solo si es del comité). */
+  getOwnDirectorySettings(personId: string): Promise<OwnDirectorySettings>;
   setOwnDirectoryPhone(personId: string, visible: boolean): Promise<ChangeResult>;
+  /** La forma de su cargo (masculino o femenino; `null`, el nombre neutro). Validarla antes con `parseCommitteeForm()`. */
+  setOwnCommitteeForm(personId: string, form: CommitteeForm | null): Promise<ChangeResult>;
   /** Dar de baja (no ingresa; se conserva su historial) o reactivar. */
   setPersonActive(personId: string, active: boolean): Promise<ChangeResult>;
   /** Ids de las personas bloqueadas: solo los ve el super administrador (al resto, vacío). */

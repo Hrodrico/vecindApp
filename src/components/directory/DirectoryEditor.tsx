@@ -245,7 +245,7 @@ function GroupCard({
         {group.fromPeople && (
           <p className="text-sm text-muted">
             Sus integrantes son las personas con el perfil Comité en Vecinos, con el cargo que se elige en
-            Administración → Comité. Cada uno decide en Mi Perfil si muestra su celular.
+            Administración → Comité. Cada uno elige en Mi Perfil cómo se escribe su cargo y si muestra su celular.
           </p>
         )}
       </div>

@@ -1,4 +1,4 @@
-import type { FeatureKey } from "./site";
+import type { CommitteeForm, FeatureKey } from "./site";
 /**
  * Contratos de los datos de la comunidad. Hoy vienen de un almacenamiento en memoria (modo demo);
  * mañana de la base de datos, sin cambiar estos tipos.
@@ -61,7 +61,7 @@ export type Resident = {
   blocked?: boolean;
   /** Integrante del comité a quien la administración marcó como responsable (datos demo y sesión). */
   committeeResponsible?: boolean;
-  /** Cargo en el comité (datos demo): id de `config.committee.positions`, con ":f" en femenino. */
+  /** Cargo en el comité (datos demo): id de `config.committee.positions`. */
   committeePosition?: string;
   /** Versión del aviso de privacidad que leyó (en la sesión); sin ella, la app se lo muestra al entrar. */
   privacyNoticeRead?: string | null;
@@ -422,8 +422,10 @@ export type Person = {
   memberships: Membership[];
   /** Del comité: le valen los permisos que encendió la administración. */
   committeeResponsible?: boolean;
-  /** Cargo en el comité: id de `config.committee.positions`, con ":f" en femenino (lo elige la administración). */
+  /** Cargo en el comité: id de `config.committee.positions` (lo elige la administración). */
   committeePosition?: string;
+  /** Cómo aparece su cargo, en masculino o femenino (lo elige la persona en Mi Perfil; sin elegir, el neutro). */
+  committeeForm?: CommitteeForm;
   /** Si es del comité, su celular sale en el directorio (lo decide la persona en Mi Perfil). */
   directoryPhone?: boolean;
 };
@@ -433,9 +435,13 @@ export type CommitteeMember = {
   personId: string;
   name: string;
   position?: string;
+  form?: CommitteeForm;
   unitLabel?: string;
   phone?: string;
 };
+
+/** Lo que cada integrante del comité decide sobre cómo sale en el directorio (Mi Perfil). */
+export type OwnDirectorySettings = { showPhone: boolean; position?: string; form?: CommitteeForm };
 
 /** Ingreso seguro de una persona: si activó la app de códigos y cuántas passkeys registró. */
 export type SecureLogin = { totp: boolean; passkeys: number };

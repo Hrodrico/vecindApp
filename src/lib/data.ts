@@ -48,7 +48,7 @@ import type {
   ParkingRules,
 } from "@/types/content";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
-import type { FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
+import type { CommitteeForm, FeatureKey, ModuleKey, ToggleKey } from "@/types/site";
 import type {
   CloudUsage,
   Concierge,
@@ -60,6 +60,7 @@ import type {
   ConciergeRosterEntry,
   ConciergeSettings,
   ConciergeShift,
+  OwnDirectorySettings,
   RetentionSettings,
 } from "@/types/content";
 import { memoryStore } from "./store/memory";
@@ -723,8 +724,13 @@ export function setCommitteePosition(personId: string, position: string | null):
   return store.setCommitteePosition(personId, position);
 }
 
-export function getOwnDirectoryPhone(personId: string): Promise<boolean> {
-  return store.getOwnDirectoryPhone(personId);
+export function getOwnDirectorySettings(personId: string): Promise<OwnDirectorySettings> {
+  return store.getOwnDirectorySettings(personId);
+}
+
+/** La forma del cargo de quien es del comité: validarla antes con `parseCommitteeForm()`. */
+export function setOwnCommitteeForm(personId: string, form: CommitteeForm | null): Promise<ChangeResult> {
+  return store.setOwnCommitteeForm(personId, form);
 }
 
 export function setOwnDirectoryPhone(personId: string, visible: boolean): Promise<ChangeResult> {
