@@ -9,6 +9,7 @@ import {
   currentForUnit,
   durationOptions,
   overlaps,
+  parkingChanges,
   reservedLaterToday,
   spotLight,
   spotStatus,
@@ -211,6 +212,30 @@ describe("spotLight", () => {
   it("en rojo si está ocupado", () => {
     const current = reservation("2", "casa-1", "2026-12-01T14:00:00Z", "2026-12-01T16:00:00Z");
     expect(spotLight({ state: "occupied", current }, at15)).toBe("occupied");
+  });
+});
+
+describe("parkingChanges", () => {
+  const at15 = at("2026-12-01T15:00:00Z");
+  const later = reservation("2", "casa-1", "2026-12-01T18:00:00Z", "2026-12-02T02:00:00Z");
+
+  it("vuelve a leer la página al empezar y al terminar cada reserva (lo que pasó la ocupación a las 18:00)", () => {
+    expect(parkingChanges([later], at15)).toEqual(["2026-12-01T18:00:00.000Z", "2026-12-02T02:00:00.000Z"]);
+  });
+
+  it("con anticipación, también cuando pasa a amarillo, sin repetir ni volver al pasado", () => {
+    const ongoing = reservation("3", "casa-2", "2026-12-01T14:00:00Z", "2026-12-01T18:00:00Z");
+    expect(parkingChanges([later, ongoing], at15, 60)).toEqual([
+      "2026-12-01T17:00:00.000Z",
+      "2026-12-01T18:00:00.000Z",
+      "2026-12-02T02:00:00.000Z",
+    ]);
+  });
+
+  it("ignora las canceladas y las terminadas", () => {
+    const cancelled = { ...later, cancelledAt: "2026-12-01T10:00:00Z" };
+    const ended = reservation("4", "casa-1", "2026-12-01T10:00:00Z", "2026-12-01T12:00:00Z");
+    expect(parkingChanges([cancelled, ended], at15, 60)).toEqual([]);
   });
 });
 

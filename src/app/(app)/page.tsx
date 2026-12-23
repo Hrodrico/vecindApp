@@ -28,7 +28,7 @@ import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPA
 import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
 import { localDate } from "@/lib/datetime";
 import { parcelInstructions } from "@/lib/parcels";
-import { reservedLaterToday, spotStatus } from "@/lib/parking";
+import { parkingChanges, reservedLaterToday, spotStatus } from "@/lib/parking";
 import { can } from "@/lib/roles";
 import { passAwaited } from "@/lib/visitor-passes";
 import { roleLabel } from "@/lib/booth-terms";
@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/icons";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { Alert } from "@/components/ui/Alert";
+import { RefreshAt } from "@/components/ui/RefreshAt";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { LostPetNotice } from "@/components/pets/LostPetNotice";
 import { DISMISSED_LOST_PETS_COOKIE } from "@/lib/pets";
@@ -57,7 +58,7 @@ import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
 import { upcomingEventItem } from "./muro/view";
 import { activePermits, permitListItem, reservationListItems } from "./estacionamientos/view";
-import { reservationsFromFor, stayAlerts } from "./visitas/view";
+import { reservationsFromFor, stayAlerts, stayChanges } from "./visitas/view";
 import { MAINTENANCE_HREF, MAINTENANCE_TITLE, maintenanceAlertLabel } from "./solicitudes/mantencion/view";
 import { maintenanceAlerts } from "@/lib/maintenance";
 import { PushInvite } from "@/components/push/PushInvite";
@@ -114,9 +115,15 @@ async function HomeContent() {
     insideEntries && features.visitorsPass
       ? (await getVisitorPasses({ from: today, to: today })).filter((pass) => passAwaited(pass, today)).length
       : 0;
-  const alerts = insideEntries
-    ? stayAlerts(insideEntries, await getParkingReservations({ from: reservationsFromFor(insideEntries, now) }), now)
-    : undefined;
+  const stayReservations = insideEntries
+    ? await getParkingReservations({ from: reservationsFromFor(insideEntries, now) })
+    : [];
+  const alerts = insideEntries ? stayAlerts(insideEntries, stayReservations, now) : undefined;
+  // * La tarjeta de estacionamientos y el aviso de plazos cambian con la hora: se vuelven a leer en ese momento.
+  const changes = [
+    ...parkingChanges([...busy, ...mine], now),
+    ...(insideEntries ? stayChanges(insideEntries, stayReservations, now) : []),
+  ];
   // * Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado.
   // * La gestión ve en el inicio las solicitudes de mantención urgentes y las vencidas (pasó su plazo).
   const maintenance =
@@ -227,6 +234,7 @@ async function HomeContent() {
 
   return (
     <>
+      <RefreshAt at={changes} />
       <header>
         {eyebrow && <p className="text-sm font-semibold text-accent-text">{eyebrow}</p>}
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{greeting}</h1>

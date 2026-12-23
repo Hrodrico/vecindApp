@@ -14,7 +14,7 @@ import {
   getWorkPermits,
 } from "@/lib/data";
 import { dayLabel, formatDuration, localDate } from "@/lib/datetime";
-import { activeNotices, currentForUnit, reservedLaterToday } from "@/lib/parking";
+import { activeNotices, currentForUnit, parkingChanges, reservedLaterToday } from "@/lib/parking";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { formatPlate } from "@/lib/plate";
 import { isUnitHolder } from "@/lib/residents";
@@ -40,6 +40,7 @@ import { createWorkPermitAction, endWorkPermitAction } from "./actions";
 import { activePermits, ownPermitSpots, reservationListItems, unitLimitMessage, workPermitItem } from "./view";
 import { Skeleton, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Alert";
+import { RefreshAt } from "@/components/ui/RefreshAt";
 
 export const metadata: Metadata = {
   title: site.labels.parking,
@@ -116,6 +117,8 @@ async function ParkingContent() {
 
   return (
     <>
+      {/* * "Hoy: 2 reservados…", los horarios del formulario y "En curso" de cada reserva cambian con la hora. */}
+      <RefreshAt at={parkingChanges([...busy, ...mine], now)} />
       {/* * Solo el super administrador con vivienda llega aquí y además ve la ocupación (QA). */}
       {can(resident, "parking:view-all") && (
         <PageTools

@@ -116,6 +116,22 @@ export function spotLight(status: SpotStatus<Slot>, now: Date): SpotLight {
 }
 
 /**
+ * Momentos futuros en que cambia lo que se ve de estas reservas: cada inicio (pasa a ocupado) y cada término (vuelve
+ * a libre) y, con `leadMinutes`, ese tiempo antes de cada inicio (el amarillo del semáforo). Una página abierta toda la
+ * tarde (la caseta) se vuelve a leer en esos momentos con `RefreshAt`; sin eso seguiría con la hora en que se cargó.
+ */
+export function parkingChanges(slots: Slot[], now: Date, leadMinutes = 0): string[] {
+  const times = slots
+    .filter((slot) => isCurrent(slot, now))
+    .flatMap((slot) => {
+      const start = new Date(slot.startsAt).getTime();
+      return [start - leadMinutes * MINUTE, start, new Date(slot.endsAt).getTime()];
+    })
+    .filter((time) => time > now.getTime());
+  return [...new Set(times)].toSorted((a, b) => a - b).map((time) => new Date(time).toISOString());
+}
+
+/**
  * Lo reservado para más tarde hoy: "Hoy: 2 reservados de 14:00 a 19:00" o, con horarios distintos, "Hoy: 3
  * reservados desde las 14:00" (la primera). Anticipa a los vecinos que habrá menos lugares, sin decir quién reservó.
  * undefined si no queda nada por empezar hoy.

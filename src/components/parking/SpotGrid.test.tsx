@@ -27,12 +27,18 @@ describe("SpotGrid", () => {
     const [soon] = screen.getAllByRole("listitem");
     expect(soon).toHaveAttribute("data-state", "soon");
     expect(within(soon).getByText("Se ocupa pronto")).toBeInTheDocument();
-    expect(screen.getByText(/libre ·/)).toHaveTextContent("1 libre · 0 ocupados");
+    expect(screen.getByText(/libres? ·/)).toHaveTextContent("0 libres · 1 se ocupa pronto · 0 ocupados");
   });
 
   it("resume cuántos están libres y ocupados", () => {
     render(<SpotGrid items={items} />);
     expect(screen.getByText(/libre ·/)).toHaveTextContent("1 libre · 1 ocupado");
+  });
+
+  it("cuenta aparte los que se ocupan pronto, sin sumarlos a los libres", () => {
+    const soon: SpotGridItem = { id: "3", shortLabel: "3", label: "Estacionamiento 3", state: "soon" };
+    render(<SpotGrid items={[...items, soon, { ...soon, id: "4", shortLabel: "4" }]} />);
+    expect(screen.getByText(/libre ·/)).toHaveTextContent("1 libre · 2 se ocupan pronto · 1 ocupado");
   });
 
   it("anuncia a lectores de pantalla el nombre y si es accesible", () => {
