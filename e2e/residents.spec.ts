@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { demo, notification } from "./site";
+import { demo, newPlateField, notification } from "./site";
 
 /**
  * * Cada proyecto (móvil y escritorio) usa sus propias viviendas, patente y persona: corren en paralelo
@@ -47,11 +47,12 @@ test.describe("vecinos", () => {
       await expect(page.getByRole("heading", { level: 1, name: unit.label })).toBeVisible();
 
       // * Se formatea al escribir; una incompleta se avisa y una válida queda en la vivienda.
-      await page.getByLabel("Patente nueva").fill("ab12");
-      await expect(page.getByLabel("Patente nueva")).toHaveValue("AB-12");
+      const plateField = await newPlateField(page);
+      await plateField.fill("ab12");
+      await expect(plateField).toHaveValue("AB-12");
       await page.getByRole("button", { name: "Agregar patente" }).click();
       await expect(page.getByText(/La patente no es válida/)).toBeVisible();
-      await page.getByLabel("Patente nueva").fill(withDash(newPlate));
+      await plateField.fill(withDash(newPlate));
       await page.getByRole("button", { name: "Agregar patente" }).click();
       await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).toContainText(withDash(newPlate));
       await expect(notification(page, `Patente ${withDash(newPlate)} agregada.`)).toBeVisible();

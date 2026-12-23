@@ -79,3 +79,18 @@ export async function pickDate(page: Page, trigger: Locator, value: string) {
   }
   await dialog.getByRole("button", { name: new RegExp(dayName.format(target)) }).click();
 }
+
+/**
+ * * El campo para agregar una patente, que va plegado en "+ Patente nueva" (abierto si la vivienda aún no tiene). Lo
+ * * abre solo si está cerrado: tocarlo abierto lo cerraría.
+ */
+export async function newPlateField(scope: Page | Locator) {
+  const field = scope.getByLabel("Patente", { exact: true });
+  const toggle = scope.getByText("Patente nueva", { exact: true });
+  // * Se espera a que la página cargue: antes, el formulario parecería cerrado aunque venga abierto.
+  await expect(toggle).toBeVisible();
+  const open = await toggle.evaluate((summary) => (summary.parentElement as HTMLDetailsElement).open);
+  if (!open) await toggle.click();
+  await expect(field).toBeVisible();
+  return field;
+}
