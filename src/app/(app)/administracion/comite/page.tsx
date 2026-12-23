@@ -10,11 +10,13 @@ import {
   getPeople,
   getUnits,
 } from "@/lib/data";
+import { committeePositionOptions } from "@/lib/committee";
 import { featureParents, isContractedToggle } from "@/lib/features";
 import { can, committeeFeatures } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { site } from "@/lib/site";
 import { Container } from "@/components/layout/Container";
+import { CommitteePositionsForm } from "@/components/admin/CommitteePositionsForm";
 import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { Alert } from "@/components/ui/Alert";
 import { BackLink } from "@/components/ui/BackLink";
@@ -24,7 +26,7 @@ import { HelpTip } from "@/components/ui/HelpTip";
 import { UsersIcon } from "@/components/ui/icons";
 import { SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { setModuleEnabledAction } from "../../actions";
-import { setCommitteeResponsibleAction } from "../actions";
+import { setCommitteePositionsAction, setCommitteeResponsibleAction } from "../actions";
 import { boothFeatures } from "../toggles";
 import { NEIGHBORS_HREF } from "../vecinos/view";
 
@@ -117,6 +119,29 @@ async function CommitteeContent() {
           />
         )}
       </section>
+
+      {members.length > 0 && (
+        <section aria-labelledby="cargos" className="space-y-3">
+          <div>
+            <h2 id="cargos" className="text-lg font-semibold">
+              Cargos
+            </h2>
+            <p className="text-sm text-muted">
+              Así salen en el directorio de Comunidad. Cada integrante decide en Mi Perfil si muestra su celular.
+            </p>
+          </div>
+          <CommitteePositionsForm
+            members={members.map((person) => ({
+              id: person.id,
+              name: person.name,
+              units: person.memberships.flatMap((m) => unitLabel(m.unitId) ?? []).join(", "),
+              position: person.committeePosition,
+            }))}
+            options={committeePositionOptions(site.committee.positions)}
+            action={setCommitteePositionsAction}
+          />
+        </section>
+      )}
 
       <section aria-labelledby="permisos" className="space-y-3">
         <div>

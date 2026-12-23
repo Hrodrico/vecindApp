@@ -6,6 +6,7 @@ import { PRIVACY_PATH } from "@/lib/privacy";
 import { getTotpFactorId, listPasskeys, passkeysNeedTotp } from "@/lib/auth";
 import {
   getEnabledFeatures,
+  getOwnDirectoryPhone,
   getOwnPhone,
   getPetNotifications,
   getVehicles,
@@ -29,7 +30,13 @@ import { VehicleList } from "@/components/residents/VehicleList";
 import { ChevronRightIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import { PushDeviceManager } from "@/components/push/PushDeviceManager";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { addOwnPlateAction, deleteOwnPlateAction, setNoticeSettingAction, updateOwnPhoneAction } from "./actions";
+import {
+  addOwnPlateAction,
+  deleteOwnPlateAction,
+  setDirectoryPhoneAction,
+  setNoticeSettingAction,
+  updateOwnPhoneAction,
+} from "./actions";
 import {
   confirmTotpAction,
   deletePasskeyAction,
@@ -79,12 +86,14 @@ async function ProfileContent() {
     getBoothTerm(),
   ]);
   const t = (text: string) => boothText(text, term);
-  const [phone, vehicles, wallNotices, petNotices, push] = await Promise.all([
+  const committee = resident.role === "committee";
+  const [phone, vehicles, wallNotices, petNotices, push, directoryPhone] = await Promise.all([
     getOwnPhone(resident.id),
     unit ? getVehicles() : [],
     modules.wall ? getWallNotifications(resident.id) : false,
     modules.pets ? getPetNotifications(resident.id) : false,
     pushDeviceProps(),
+    committee ? getOwnDirectoryPhone(resident.id) : false,
   ]);
   const holder = isUnitHolder(resident.relation);
   // * Ingreso seguro: la cuenta compartida de la caseta no usa ninguno de los dos (ver canUsePasskey).
@@ -129,6 +138,23 @@ async function ProfileContent() {
         {/* * La caseta no tiene celular propio: su teléfono es el de Conserjería en el directorio. */}
         {resident.role !== "concierge" && (
           <PhoneForm phone={phone ?? ""} action={updateOwnPhoneAction} hint={t(phoneHint(unit !== null, notice))} />
+        )}
+        {/* * El comité sale en el directorio de Comunidad con su nombre, cargo y vivienda; el celular, si lo elige. */}
+        {committee && (
+          <ModuleToggleList
+            items={[
+              {
+                key: "directory-phone",
+                label: "Mostrar mi celular en el directorio",
+                description: phone
+                  ? "Sale junto a tu nombre y tu cargo del comité en Comunidad, para que los vecinos te llamen o escriban."
+                  : "Guarda tu celular arriba para que salga junto a tu nombre en Comunidad.",
+                enabled: directoryPhone,
+                stateText: directoryPhone ? "Visible para el condominio" : "Oculto",
+              },
+            ]}
+            toggleAction={setDirectoryPhoneAction}
+          />
         )}
         <p className="text-sm text-muted">
           Para cambiar tu nombre o tu correo, escríbele a la administración. Cómo se usan y cuánto se guardan tus datos,

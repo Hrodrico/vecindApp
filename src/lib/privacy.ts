@@ -11,7 +11,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. La casilla al entrar es una
  * ! declaración de haberlo leído y entendido, no una aceptación.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-23";
+export const PRIVACY_NOTICE_VERSION = "2026-12-24";
 
 /** Casilla "Declaro haber leído y entendido…" que habilita "Entendido"; la Server Action la vuelve a exigir. */
 export const PRIVACY_ACKNOWLEDGE_FIELD = "acknowledged";
@@ -49,7 +49,7 @@ export const privacyPurposes: PrivacyPurpose[] = [
     data: ["Nombre completo", "RUT o documento", "Correo", "Celular", "Vivienda y relación con ella", "Patentes"],
     purpose:
       "Identificarte, darte acceso a la app con un código a tu correo, avisarte de lo que te corresponde y que la caseta sepa a quién avisar y qué vehículos entran.",
-    who: "La administración ve todo. La conserjería, tu nombre, tu celular y tus patentes. Los demás vecinos solo ven tu nombre corto donde tú participas (el muro, por ejemplo), nunca tu RUT, correo ni celular.",
+    who: "La administración ve todo. La conserjería, tu nombre, tu celular y tus patentes. Los demás vecinos solo ven tu nombre corto donde tú participas (el muro, por ejemplo), nunca tu RUT, correo ni celular. Si eres del comité, el directorio muestra tu nombre corto, tu cargo y tu vivienda, y tu celular solo si tú lo eliges en Mi Perfil.",
     durations: [
       { text: "Mientras vivas en el condominio." },
       {

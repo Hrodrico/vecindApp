@@ -29,7 +29,7 @@ const neighbors: Resident[] = units.map((unit, i) => ({
   role: neighborRoles[i + 1] ?? "resident",
   relation: isRented(i + 1) ? "tenant" : "owner",
   // * El del comité es responsable: la administración puede quitarlo en Administración → Comité.
-  ...(neighborRoles[i + 1] === "committee" && { committeeResponsible: true }),
+  ...(neighborRoles[i + 1] === "committee" && { committeeResponsible: true, committeePosition: "president" }),
 }));
 
 /**
@@ -70,10 +70,17 @@ export const directory: DirectoryFile = {
       id: "committee",
       title: "Comité",
       email: "comite@demo.invalid",
+      // * Los integrantes salen de las personas con el perfil Comité (y su cargo), no de aquí.
+      contacts: [],
+    },
+    {
+      // * Contactos escritos a mano, que la administración edita y ordena (los E2E del directorio los usan).
+      id: "stewards",
+      title: "Mayordomía",
       contacts: [
-        { name: "Vecina demo 1", role: "Presidenta", unitLabel: "Casa 1" },
-        { name: "Vecino demo 2", role: "Tesorero", unitLabel: "Casa 2" },
-        { name: "Vecino demo 3", role: "Secretario", unitLabel: "Casa 3" },
+        { name: "Mayordoma demo", role: "Mayordoma", phone: "9 0000 0003" },
+        { name: "Jardinero demo", role: "Jardinero", phone: "9 0000 0004" },
+        { name: "Auxiliar demo", role: "Auxiliar de aseo", phone: "9 0000 0005" },
       ],
     },
     {

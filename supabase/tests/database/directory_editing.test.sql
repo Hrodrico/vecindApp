@@ -17,10 +17,12 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c5', 'admin@demo.invalid');
 
 insert into public.directory_groups (id, community_id, key, title, email) values
-  ('00000000-0000-0000-0000-0000000000d1', 'test-condo', 'committee', 'Comité', 'comite@demo.invalid');
+  ('00000000-0000-0000-0000-0000000000d1', 'test-condo', 'committee', 'Comité', 'comite@demo.invalid'),
+  ('00000000-0000-0000-0000-0000000000d2', 'test-condo', 'stewards', 'Mayordomía', null);
+-- * Los integrantes del comité salen de Vecinos: los contactos a mano van en otro grupo.
 insert into public.directory_contacts (id, community_id, group_id, name, role_title, sort_order) values
-  ('00000000-0000-0000-0000-0000000000e1', 'test-condo', '00000000-0000-0000-0000-0000000000d1', 'Pedro Demo', 'Presidente', 0),
-  ('00000000-0000-0000-0000-0000000000e2', 'test-condo', '00000000-0000-0000-0000-0000000000d1', 'Paula Demo', 'Tesorera', 1);
+  ('00000000-0000-0000-0000-0000000000e1', 'test-condo', '00000000-0000-0000-0000-0000000000d2', 'Pedro Demo', 'Mayordomo', 0),
+  ('00000000-0000-0000-0000-0000000000e2', 'test-condo', '00000000-0000-0000-0000-0000000000d2', 'Paula Demo', 'Jardinera', 1);
 insert into public.directory_notes (id, community_id, title, body) values
   ('00000000-0000-0000-0000-0000000000f1', 'test-condo', 'Horarios', 'De 9 a 18');
 

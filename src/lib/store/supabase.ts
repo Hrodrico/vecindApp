@@ -936,7 +936,7 @@ export const supabaseStore: DataStore = {
     const { data, error } = await supabase
       .from("people")
       .select(
-        "id, full_name, email, phone, rut, foreign_id, role, active, committee_responsible, unit_members(unit_id, relation)",
+        "id, full_name, email, phone, rut, foreign_id, role, active, committee_responsible, committee_position, directory_phone, unit_members(unit_id, relation)",
       )
       .eq("community_id", communityId);
     if (error) fail("leer las personas", error);
@@ -950,6 +950,8 @@ export const supabaseStore: DataStore = {
       role: person.role,
       active: person.active,
       committeeResponsible: person.committee_responsible,
+      committeePosition: person.committee_position ?? undefined,
+      directoryPhone: person.directory_phone,
       memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
     }));
   },
@@ -1001,6 +1003,20 @@ export const supabaseStore: DataStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("update_own_phone", { p_phone: phone });
     return error ? changeError("guardar tu celular", error) : { ok: true };
+  },
+
+  async getOwnDirectoryPhone(personId) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.from("people").select("directory_phone").eq("id", personId).maybeSingle();
+    if (error) fail("leer tu celular en el directorio", error);
+    return Boolean(data?.directory_phone);
+  },
+
+  async setOwnDirectoryPhone(_personId, visible) {
+    // * Como update_own_phone(): la base cambia solo la fila de quien llama.
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_own_directory_phone", { p_visible: visible });
+    return error ? changeError("guardar tu celular en el directorio", error) : { ok: true };
   },
 
   async setPersonActive(personId, active) {
@@ -2653,6 +2669,32 @@ export const supabaseStore: DataStore = {
       .select("id");
     if (error) fail("cambiar los responsables del comité", error);
     return data.length ? { ok: true } : { ok: false, message: "Esa persona no es del comité." };
+  },
+
+  async setCommitteePosition(personId, position) {
+    const supabase = await createSupabaseClient();
+    // * Con RLS, sin permiso no falla: simplemente no cambia ninguna fila.
+    const { data, error } = await supabase
+      .from("people")
+      .update({ committee_position: position })
+      .eq("id", personId)
+      .eq("role", "committee")
+      .select("id");
+    if (error) return changeError("guardar el cargo", error);
+    return data.length ? { ok: true } : { ok: false, message: "Esa persona no es del comité." };
+  },
+
+  async getCommitteeMembers() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("committee_directory");
+    if (error) fail("leer el comité", error);
+    return (data ?? []).map((member) => ({
+      personId: member.person_id,
+      name: member.name,
+      position: member.committee_position ?? undefined,
+      unitLabel: member.unit_label ?? undefined,
+      phone: member.phone ?? undefined,
+    }));
   },
 
   async setCommitteeEmail(email) {

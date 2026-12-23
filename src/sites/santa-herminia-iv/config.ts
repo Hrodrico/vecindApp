@@ -279,6 +279,15 @@ export const config: SiteConfig = {
     thumbDimension: 320,
     thumbMaxBytes: 30_000,
   },
+  // * Cargos del comité en el directorio, en este orden. Puede haber varios con el mismo cargo (ej: dos asesores).
+  committee: {
+    positions: [
+      { id: "president", label: "Presidente", femaleLabel: "Presidenta" },
+      { id: "treasurer", label: "Tesorero", femaleLabel: "Tesorera" },
+      { id: "secretary", label: "Secretario", femaleLabel: "Secretaria" },
+      { id: "advisor", label: "Asesor", femaleLabel: "Asesora" },
+    ],
+  },
   residenceCertificate: {
     template: [
       "Estimada administración:",

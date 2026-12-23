@@ -112,6 +112,16 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
       expect(config.maintenance.thumbMaxBytes).toBeLessThan(config.maintenance.maxPhotoBytes);
     });
 
+    it("tiene cargos del comité sin repetir, con el formato que acepta la base", () => {
+      const ids = config.committee.positions.map((position) => position.id);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+      // * people.committee_position guarda el id, con ":f" en femenino.
+      for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]{0,39}$/);
+      for (const resident of demo.residents.filter((r) => r.committeePosition))
+        expect(ids).toContain(resident.committeePosition?.replace(/:f$/, ""));
+    });
+
     it("tiene empresas de despacho sin repetir, fotos livianas y encomiendas demo coherentes", () => {
       const { couriers, maxPhotoDimension, maxPhotoBytes, thumbDimension, thumbMaxBytes } = config.parcels;
       const ids = couriers.map((courier) => courier.id);

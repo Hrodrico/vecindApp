@@ -61,6 +61,8 @@ export type Resident = {
   blocked?: boolean;
   /** Integrante del comité a quien la administración marcó como responsable (datos demo y sesión). */
   committeeResponsible?: boolean;
+  /** Cargo en el comité (datos demo): id de `config.committee.positions`, con ":f" en femenino. */
+  committeePosition?: string;
   /** Versión del aviso de privacidad que leyó (en la sesión); sin ella, la app se lo muestra al entrar. */
   privacyNoticeRead?: string | null;
   /**
@@ -339,6 +341,8 @@ export type ContactGroup = {
   email?: string;
   phone?: string;
   contacts: Contact[];
+  /** Sus contactos salen de Vecinos (el grupo del comité): no se escriben a mano en el directorio. */
+  fromPeople?: boolean;
 };
 
 /** Cuenta para transferir gastos comunes y otros pagos a la comunidad. */
@@ -418,6 +422,19 @@ export type Person = {
   memberships: Membership[];
   /** Del comité: le valen los permisos que encendió la administración. */
   committeeResponsible?: boolean;
+  /** Cargo en el comité: id de `config.committee.positions`, con ":f" en femenino (lo elige la administración). */
+  committeePosition?: string;
+  /** Si es del comité, su celular sale en el directorio (lo decide la persona en Mi Perfil). */
+  directoryPhone?: boolean;
+};
+
+/** Integrante del comité para el directorio: nombre corto, cargo, viviendas y el celular solo si lo permitió. */
+export type CommitteeMember = {
+  personId: string;
+  name: string;
+  position?: string;
+  unitLabel?: string;
+  phone?: string;
 };
 
 /** Ingreso seguro de una persona: si activó la app de códigos y cuántas passkeys registró. */

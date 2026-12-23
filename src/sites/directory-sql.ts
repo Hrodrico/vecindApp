@@ -1,6 +1,9 @@
 import type { DirectoryFile } from "@/types/content";
 import { optional, quote } from "./sql.ts";
 
+// * Igual que COMMITTEE_GROUP_KEY de lib/directory.ts: este archivo no puede importar con el alias `@/`.
+const COMMITTEE_KEY = "committee";
+
 /**
  * SQL que reemplaza el directorio de un condominio en la base. Lo usan el seed (directorio ficticio
  * de `demo.ts`) y `npm run db:directory` (el real de `private/<id>/directory.json`, para el remoto).
@@ -8,13 +11,14 @@ import { optional, quote } from "./sql.ts";
  * * Borra antes lo que haya: se puede volver a correr cuando cambie el archivo. El `id` de cada grupo
  * * queda como su clave (ej: "committee", el grupo que recibe la copia de las solicitudes).
  * ! Pisa lo editado desde la app (Administración → Directorio): actualiza antes el .json.
+ * ! Los integrantes del comité no se cargan: salen de Vecinos (perfil Comité) y la base rechaza escribirlos.
  * ! Solo importa: no lee archivos ni usa alias (`@/`) en tiempo de ejecución, porque el script lo
  * ! corre Node directamente.
  */
 export function buildDirectorySql(communityId: string, directory: DirectoryFile): string {
   const c = quote(communityId);
   const groups = directory.groups.map((group, index) => {
-    const contacts = group.contacts.map(
+    const contacts = (group.id === COMMITTEE_KEY ? [] : group.contacts).map(
       (contact, order) =>
         `    (${c}, g, ${quote(contact.name)}, ${optional(contact.role)}, ${optional(contact.unitLabel)}, ${optional(contact.phone)}, ${optional(contact.email)}, ${order})`,
     );

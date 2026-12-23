@@ -196,6 +196,15 @@ export type LogbookRules = PhotoRules & {
   maxPhotos: number;
 };
 
+/**
+ * Cargo del comité, en el orden en que salen en el directorio. `id` se guarda en la base (`people.committee_position`):
+ * no cambiarlo. Con `femaleLabel`, la administración elige la forma ("Presidente" o "Presidenta").
+ */
+export type CommitteePosition = { id: string; label: string; femaleLabel?: string };
+
+/** Comité: sus cargos cambian entre comunidades (ej: presidente, tesorero, secretario y asesores). */
+export type CommitteeRules = { positions: CommitteePosition[] };
+
 export type WallRules = PhotoRules & {
   /** Fotos por publicación. */
   maxPhotosPerPost: number;
@@ -294,5 +303,6 @@ export type SiteConfig = {
   parcels: ParcelRules;
   announcements: AnnouncementRules;
   logbook: LogbookRules;
+  committee: CommitteeRules;
   residenceCertificate: ResidenceCertificateRules;
 };
