@@ -3623,18 +3623,22 @@ const missing: ChangeResult = { ok: false, message: "Ya no existe. Recarga la p�
 /**
  * ! El directorio real (nombres, teléfonos, cuenta bancaria) no se versiona: para verlo en
  * ! desarrollo se lee de `private/<SITE_ID>/directory.json` (ignorado por git) si existe; si no
- * ! (CI, la demo publicada), el ficticio de `demo.ts`. Se copia una vez para poder editarlo, y como
- * ! en la base, el `id` de cada grupo del archivo pasa a ser su clave y cada contacto recibe un id.
+ * ! (CI, la demo publicada) o con `DEMO_FICTITIOUS_DIRECTORY=true` (los E2E, que esperan el ficticio
+ * ! también en un equipo con el archivo), el ficticio de `demo.ts`. Se copia una vez para poder
+ * ! editarlo, y como en la base, el `id` de cada grupo del archivo pasa a ser su clave y cada
+ * ! contacto recibe un id.
  */
 async function loadDirectory(): Promise<CommunityDirectory> {
   if (store.directory) return store.directory;
   let file: DirectoryFile = demo.directory;
-  try {
-    file = JSON.parse(
-      await readFile(join(process.cwd(), "private", activeSiteId, "directory.json"), "utf8"),
-    ) as DirectoryFile;
-  } catch {
-    // * Sin archivo privado: el directorio ficticio.
+  if (process.env.DEMO_FICTITIOUS_DIRECTORY !== "true") {
+    try {
+      file = JSON.parse(
+        await readFile(join(process.cwd(), "private", activeSiteId, "directory.json"), "utf8"),
+      ) as DirectoryFile;
+    } catch {
+      // * Sin archivo privado: el directorio ficticio.
+    }
   }
   store.directory = {
     ...structuredClone(file),
