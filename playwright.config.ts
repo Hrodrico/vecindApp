@@ -98,7 +98,11 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    // * Modo demo: entra sin login y elige perfil y vivienda con cookies (ver e2e/session.ts).
-    env: supabase ? supabaseEnv() : { DEMO_MODE: "true" },
+    /**
+     * * Modo demo: entra sin login y elige perfil y vivienda con cookies (ver e2e/session.ts).
+     * * Los tests usan el directorio ficticio aunque el equipo tenga el real en private/; las capturas
+     * * de la guía, el que haya.
+     */
+    env: supabase ? supabaseEnv() : { DEMO_MODE: "true", ...(guideShots ? {} : { DEMO_FICTITIOUS_DIRECTORY: "true" }) },
   },
 });
