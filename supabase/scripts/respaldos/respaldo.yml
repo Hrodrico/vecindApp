@@ -1,0 +1,101 @@
+# * Respaldo mensual de la base de Supabase de una comunidad.
+# * Se copia en el repo privado de respaldos como .github/workflows/respaldo.yml (ver README.md junto a este archivo).
+# ! Nunca va en el repo de la app: aquí es solo la plantilla, sin secretos.
+name: Respaldo mensual
+
+on:
+  # * Día 1 de cada mes a las 07:00 UTC (madrugada en Chile). "Run workflow" respalda a mano.
+  schedule:
+    - cron: "0 7 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    name: Respaldar la base
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # * Cuántos respaldos se guardan: al crear uno nuevo se borran los más antiguos.
+      KEEP: ${{ vars.BACKUPS_TO_KEEP || '3' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Revisar la configuración
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Falta el secreto SUPABASE_DB_URL"; exit 1; }
+          [ ${#BACKUP_PASSPHRASE} -ge 20 ] || { echo "::error::Falta el secreto BACKUP_PASSPHRASE (al menos 20 caracteres)"; exit 1; }
+          [[ "$KEEP" =~ ^[1-9][0-9]*$ ]] || { echo "::error::BACKUPS_TO_KEEP debe ser un número entero desde 1"; exit 1; }
+
+      - name: Volcar la base
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir respaldo
+          # * Como recomienda Supabase: roles, esquema y datos por separado (los datos con COPY).
+          # * Sin el historial de pg_cron (solo registros de ejecución) ni las tablas de vectores de Storage, que la app
+          # * no usa y que el usuario postgres no puede escribir al restaurar.
+          supabase db dump --remote="$SUPABASE_DB_URL" --role-only -f respaldo/roles.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f respaldo/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy \
+            -x cron.job_run_details,storage.buckets_vectors,storage.vector_indexes -f respaldo/data.sql
+          # * Lo que el volcado deja fuera y la base necesita: las políticas de Storage (quién ve cada foto) y las
+          # * tareas de pg_cron (borrados por plazo, recordatorios, indicadores). Se aplica al final de restaurar.
+          command -v psql >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq postgresql-client; }
+          psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 > respaldo/extra.sql <<'SQL'
+          select format(
+            'create policy %I on %I.%I as %s for %s to %s%s%s;',
+            policyname, schemaname, tablename, permissive, cmd,
+            array_to_string(array(select quote_ident(r) from unnest(roles) r), ', '),
+            coalesce(' using (' || qual || ')', ''),
+            coalesce(' with check (' || with_check || ')', '')
+          )
+          from pg_policies
+          where schemaname = 'storage'
+          order by tablename, policyname;
+          select format('select cron.schedule(%L, %L, %L);', jobname, schedule, command)
+          from cron.job
+          where jobname is not null
+          order by jobname;
+          SQL
+          grep -q '^select cron.schedule' respaldo/extra.sql || { echo "::error::No se leyeron las tareas de pg_cron"; exit 1; }
+          grep -q '^COPY "public"."people"' respaldo/data.sql || { echo "::error::El volcado no trae las personas: revisar la conexión"; exit 1; }
+          ls -l respaldo
+
+      - name: Cifrar y publicar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          name="respaldo-$(date -u +%Y-%m-%d-%H%M)"
+          tar -czf "$name.tar.gz" -C respaldo .
+          # ! Solo el archivo cifrado sale del runner: los .sql y el .tar.gz se borran antes de publicar.
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$name.tar.gz.gpg" "$name.tar.gz" <<<"$BACKUP_PASSPHRASE"
+          rm -rf respaldo "$name.tar.gz"
+          sha=$(sha256sum "$name.tar.gz.gpg" | cut -d' ' -f1)
+          gh release create "$name" "$name.tar.gz.gpg" --repo "$GITHUB_REPOSITORY" --title "$name" \
+            --notes "Respaldo de la base (roles, esquema, datos, políticas de Storage y tareas de pg_cron; sin las fotos de Storage), cifrado con GPG. SHA-256: \`$sha\`"
+
+      - name: Borrar los respaldos antiguos
+        run: |
+          set -euo pipefail
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName,createdAt \
+            --jq "[.[] | select(.tagName | startswith(\"respaldo-\"))] | sort_by(.createdAt) | reverse | .[$KEEP:] | .[].tagName" |
+            while read -r tag; do
+              echo "Borrando $tag"
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            done

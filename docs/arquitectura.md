@@ -268,7 +268,7 @@ Un repo es una comunidad: para otra se clona todo.
 
 ### Limpieza de la base
 
-Dos scripts en `supabase/scripts/` (fuera de `migrations`: nunca se aplican solos), que se ejecutan a mano en el SQL Editor. Cada uno exige cambiar `'no'` por `'si'` en su primera línea para correr, va en una transacción y termina mostrando los conteos. Antes, respaldar la base.
+Dos scripts en `supabase/scripts/` (fuera de `migrations`: nunca se aplican solos), que se ejecutan a mano en el SQL Editor. Cada uno exige cambiar `'no'` por `'si'` en su primera línea para correr, va en una transacción y termina mostrando los conteos. Antes, respaldar la base: "Run workflow" en el repo de respaldos (ver "Respaldos de la base").
 
 | Script                    | Borra                                                                                                                                                                                                                                                                                                                    | Conserva                                                                                                                                                                                                                                                                                                                                                        | Cuándo                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -277,6 +277,16 @@ Dos scripts en `supabase/scripts/` (fuera de `migrations`: nunca se aplican solo
 
 - **Fotos:** las de Storage no se borran por SQL (Supabase lo impide para no dejar archivos huérfanos): vaciar los buckets `wall`, `maintenance`, `parcels`, `announcements` y `logbook` (y `pets`, si se borra todo) en el panel (Storage → bucket → Empty bucket).
 - **Tabla nueva:** al crearla en una migración, agregarla a `limpiar-todo.sql` y, si guarda movimientos, también a `limpiar-movimientos.sql`. `src/sites/cleanup-sql.test.ts` falla si falta.
+
+### Respaldos de la base
+
+El plan gratis de Supabase no ofrece respaldos descargables, así que un workflow de GitHub Actions respalda la base **el día 1 de cada mes** y guarda **los últimos 3** (`BACKUPS_TO_KEEP`). La plantilla vive en `supabase/scripts/respaldos/` (`respaldo.yml` y su `README.md` con la configuración y la restauración, sin secretos) y se copia a un **repo privado aparte, uno por comunidad** (en Santa Herminia IV, `comunitara-respaldos-santa-herminia-iv`), que es donde corre y guarda los respaldos: tienen los datos personales de la comunidad y este repo se clona para otras.
+
+- **Qué guarda:** roles, esquema y datos con `supabase db dump` (como recomienda Supabase: tres archivos, los datos con `COPY`), más lo que ese volcado deja fuera y la base necesita: las políticas de Storage y las tareas de pg_cron (`extra.sql`). Todo comprimido y **cifrado con GPG** (AES-256, frase clave en el secreto `BACKUP_PASSPHRASE`) y adjunto a una **Release**, no al historial de git, para que borrar uno lo borre de verdad.
+- **Qué no guarda:** los archivos de las fotos (Storage), los secretos de Vault (`push_url`, `push_secret`), el historial de pg_cron, las tablas de vectores de Storage (la app no las usa) y lo que se configura en el panel de Supabase.
+- **Conexión:** el secreto `SUPABASE_DB_URL` es la del **Session pooler**: GitHub Actions no tiene IPv6 y la conexión directa del plan gratis solo responde por IPv6.
+- **Restaurar:** siempre en un proyecto de Supabase nuevo, nunca encima de la base en uso (pasos en el README de la plantilla). Probado en local: la base restaurada tiene las mismas filas, funciones, políticas y tareas.
+- **Privacidad:** un dato borrado por un plazo de conservación sigue en los respaldos hasta 3 meses más.
 
 ### Próximos módulos (por refinar)
 
@@ -288,7 +298,6 @@ Por ahora no hay: todos los módulos planeados están hechos (los Indicadores fu
 
 La app está en pruebas, aún no sale a producción. Por decidir si se hacen y en qué release:
 
-- **Respaldos de la base:** un respaldo periódico (mensual, trimestral o semestral, por definir; `pg_dump` desde GitHub Actions) en un lugar privado; el plan gratis de Supabase no ofrece respaldos descargables. Clave antes de usar los scripts de limpieza.
 - **Monitoreo de errores:** saber cuándo falla algo en producción (registros de Vercel o un servicio de errores).
 - **Aviso al vecino al instante:** notificación push de la PWA (sobre todo para Encomiendas), en su propio PR; los avisos ya llegan a la campana y por correo.
 - **Guía de uso:** para conserjería y para los vecinos (ingresar con el código, reservar, registrar una visita).
@@ -317,7 +326,7 @@ Estado revisado el 2026-12-16 (en código y en las cabeceras que responde Vercel
 - **CORS:** la app no ofrece una API a otros sitios. Vercel agrega `Access-Control-Allow-Origin: *` a las páginas prerenderizadas y los archivos estáticos (las respuestas con datos no lo traen, y con `*` el navegador nunca entrega a otro sitio una respuesta con la sesión), así que `securityHeaders` lo limita al dominio de producción con `VERCEL_PROJECT_PRODUCTION_URL`, que Vercel entrega en el build (el `.cl` cuando se conecte). Fuera de Vercel no se agrega.
 - **CSP sin nonce (decidido el 2026-12-16):** `script-src` lleva `'unsafe-inline'` porque un nonce obliga a generar cada página en cada visita y es incompatible con el prerender parcial (se perdería el esqueleto inmediato y costaría más en Vercel). El riesgo que cubriría, un script inyectado (XSS), no tiene por dónde entrar: React escapa todo el texto, `RichText` nunca arma HTML y el único HTML en línea es el script de preferencias del layout, con contenido fijo. **Regla:** nunca `dangerouslySetInnerHTML`, `innerHTML` ni `eval` con datos de la gente. Revisar si Next.js permite nonce con prerender parcial o SRI estable para los scripts en línea.
 - **Dependencias:** Dependabot (`.github/dependabot.yml`); `npm audit --omit=dev` sin vulnerabilidades al revisarlo.
-- **Lo más débil hoy:** la falta de respaldos de la base (ver "Pendientes por evaluar").
+- **Respaldos:** uno al mes, cifrado y en un repo privado aparte (ver "Respaldos de la base"). La frase clave del cifrado se guarda también fuera de GitHub: sin ella, un respaldo no se abre.
 
 ## Calidad mínima
 
