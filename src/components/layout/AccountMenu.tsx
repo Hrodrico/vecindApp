@@ -6,7 +6,13 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDismiss } from "@/components/ui/useDismiss";
 import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Alert";
-import { BadgeIcon, ClockIcon, FingerprintIcon, WarningTriangleIcon } from "@/components/ui/icons";
+import {
+  BadgeIcon,
+  ClockIcon,
+  FingerprintIcon,
+  QuestionCircleFillIcon,
+  WarningTriangleIcon,
+} from "@/components/ui/icons";
 import { useShiftEnding } from "@/components/concierge/useShiftEnding";
 
 type Option = { value: string; label: string };
@@ -38,6 +44,8 @@ type Props = {
   signOutAction: () => Promise<void>;
   /** Mi Perfil: celular, patentes y preferencias. */
   profileHref: string;
+  /** Guía de uso (/ayuda). */
+  helpHref: string;
   /** Interruptor de modo oscuro (solo si el condominio define una paleta oscura). */
   themeToggle?: boolean;
   /** Cuenta de la caseta con alguien de turno: "Terminar mi turno" va primero (es lo que se hace al irse). */
@@ -75,6 +83,7 @@ export function AccountMenu({
   unitAction,
   signOutAction,
   profileHref,
+  helpHref,
   themeToggle = false,
   finishShiftAction,
   shift,
@@ -194,6 +203,14 @@ export function AccountMenu({
             Identificarme
           </Link>
         )}
+        <Link
+          href={helpHref}
+          onClick={close}
+          className={`${buttonClass} flex items-center justify-center gap-2 border border-border hover:bg-surface`}
+        >
+          <QuestionCircleFillIcon aria-hidden className="h-5 w-5" />
+          Ayuda
+        </Link>
         {themeToggle && <ThemeToggle />}
         {confirming ? (
           <form action={signOutAction} onSubmit={close} className="space-y-2" role="group" aria-label="Cerrar sesión">

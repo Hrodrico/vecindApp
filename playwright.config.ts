@@ -41,6 +41,10 @@ function supabaseEnv(): Record<string, string> {
 }
 
 const supabase = backend === "supabase";
+/** `npm run guide:screenshots`: solo el generador de capturas de la guía de uso, nunca en el CI. */
+const guideShots = process.env.GUIDE_SHOTS === "true";
+/** Specs que no son tests del set normal. */
+const notTests = /guide-screenshots\.spec/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -56,35 +60,37 @@ export default defineConfig({
   // * Contra Supabase, solo los flujos críticos: equilibrio entre cobertura y duración del CI.
   grep: supabase ? new RegExp(CRITICAL) : undefined,
   // * Arma el video de la cámara falsa antes de abrir los navegadores (proyecto "camera").
-  globalSetup: supabase ? undefined : "./e2e/camera.ts",
+  globalSetup: supabase || guideShots ? undefined : "./e2e/camera.ts",
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
   },
-  projects: supabase
-    ? [{ name: "mobile", use: { ...devices["Pixel 7"] } }]
-    : [
-        { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /id-scan\.spec/ },
-        { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /id-scan\.spec/ },
-        // * Compresión de fotos en WebKit (motor de Safari): su canvas no genera WebP y se usa WebAssembly.
-        { name: "webkit", testMatch: /photo-compression\.spec/, use: { ...devices["iPhone 15"] } },
-        // * Escanear la cédula: Chromium con una cámara falsa que muestra una cédula ficticia (e2e/camera.ts).
-        {
-          name: "camera",
-          testMatch: /id-scan\.spec/,
-          use: {
-            ...devices["Desktop Chrome"],
-            permissions: ["camera"],
-            launchOptions: {
-              args: [
-                "--use-fake-ui-for-media-stream",
-                "--use-fake-device-for-media-stream",
-                `--use-file-for-fake-video-capture=${CAMERA_VIDEO}`,
-              ],
+  projects: guideShots
+    ? [{ name: "guide", testMatch: notTests, use: { ...devices["Desktop Chrome"] } }]
+    : supabase
+      ? [{ name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: notTests }]
+      : [
+          { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [/id-scan\.spec/, notTests] },
+          { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [/id-scan\.spec/, notTests] },
+          // * Compresión de fotos en WebKit (motor de Safari): su canvas no genera WebP y se usa WebAssembly.
+          { name: "webkit", testMatch: /photo-compression\.spec/, use: { ...devices["iPhone 15"] } },
+          // * Escanear la cédula: Chromium con una cámara falsa que muestra una cédula ficticia (e2e/camera.ts).
+          {
+            name: "camera",
+            testMatch: /id-scan\.spec/,
+            use: {
+              ...devices["Desktop Chrome"],
+              permissions: ["camera"],
+              launchOptions: {
+                args: [
+                  "--use-fake-ui-for-media-stream",
+                  "--use-fake-device-for-media-stream",
+                  `--use-file-for-fake-video-capture=${CAMERA_VIDEO}`,
+                ],
+              },
             },
           },
-        },
-      ],
+        ],
   // Contra el build de producción: así se prueban Cache Components y el prerender reales.
   // En CI el build ya lo hizo un paso previo del workflow.
   webServer: {

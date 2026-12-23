@@ -117,7 +117,7 @@ export function LoginForm({ action }: Props) {
           </label>
           <p id="login-code-help" className="mb-2 text-sm text-muted">
             Lo enviamos a <span className="font-semibold text-foreground">{state.email}</span>.
-            <span className="block">Revisa también el spam.</span>
+            <span className="block">Revisa también el spam o promociones. Si no llega en un minuto, pide otro.</span>
           </p>
           <CodeInput id="login-code" name="code" describedBy="login-code-help" invalid={Boolean(state.error)} />
         </div>
