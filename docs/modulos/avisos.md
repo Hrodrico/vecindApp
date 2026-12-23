@@ -1,0 +1,17 @@
+# Avisos
+
+Parte de la [documentación de arquitectura](../arquitectura.md). El canal oficial de la conserjería y la administración.
+
+**Avisos** (módulo `announcements`, contratable y apagable; reemplaza al estado de WhatsApp de la caseta): el canal oficial de la conserjería y la administración con la comunidad, aparte del muro y sin comentarios ni me gusta. En `/avisos` publican la conserjería (de inmediato, sin aprobación), la administración y, si la administración enciende "Publicar avisos" (`committeeAnnouncements`), los **responsables del comité** (`people.committee_responsible`; a quien nombran le llega un aviso en la campana). El vecino no publica: le avisa a la caseta.
+
+**Tipos** (`announcementKinds` en `lib/announcements.ts`), con cuánto se ven si no se dice otra cosa: Trabajos y visitas técnicas (hoy; ej: quien viene a medir la luz o el técnico de internet de noche, para que nadie se alarme), Cortes y seguridad (hoy; corte de luz o de agua, calle cortada; parte con "Avisar también al celular" marcado), Perdido o encontrado (7 días; se cierra con "Ya apareció" y desde ahí el vecino ya no lo ve, porque la foto puede tener datos de alguien) y Comunicado (7 días, con imágenes y un PDF, ej: la citación a una asamblea). Cada uno lleva fecha y horas opcionales, hasta `config.announcements.maxPhotos` fotos comprimidas como en el muro (bucket privado `announcements`) y el último día en que se muestra; pasado ese día, o al tocar "Ya terminó", pasa a "Anteriores".
+
+**Frases listas** por tipo (`announcementPhrases` en `(app)/avisos/view.ts`) llenan título y detalle con un toque.
+
+**Avisos rápidos** (`announcement_templates`): lo que se publica una y otra vez (ej: "Sala de basura cerrada" cuando se llena, hasta que pasa el camión) queda escrito con su tipo, texto, días a la vista y la casilla del celular; al tocarlo, el formulario se abre lleno (`/avisos/nuevo?rapido=<id>`) y se publica con un botón. Los usa quien publica y los escriben la conserjería, la administración y el super administrador (`announcements:templates`; en `/avisos/rapidos`, hasta `MAX_TEMPLATES`). El formulario va dentro de `RemountOnShow`: Next.js guarda oculta la página que se deja y, sin eso, al volver mostraría lo escrito la vez anterior.
+
+**A quién:** todo el condominio o las viviendas elegidas (`announcement_units`); el resto no lo ve (RLS). Llega siempre a la campana y, con la casilla, al celular; de 22:00 a 8:00 el formulario advierte que puede despertar a la gente (`isNightTime()`). En el inicio se muestran los vigentes (`HOME_ANNOUNCEMENTS`), con cortes y seguridad primero (`homeOrder()`).
+
+**Lectura:** abrirlo lo marca leído, también en la campana; quien publica ve cuántas viviendas lo leyeron ("Lo leyeron 32 de 50 viviendas") y solo el super administrador ve quiénes (`announcements:readers`, `announcement_readers()`). Corrige, cierra y borra su autor (si aún publica) o la administración (`canEditAnnouncement()`); cerrar lo puede cualquiera que publique (el turno de la mañana encontró las llaves y el de la noche las entrega).
+
+**En la base**, se publica por pasos con funciones (`create_announcement()`, fotos al borrador, `set_announcement_document()`, `publish_announcement()`), así una foto que falla no deja un aviso a medias; `purge_old_announcements()` (pg_cron, semanal) borra los que pasaron "Avisos" en Plazos de conservación (12 meses por defecto, desde el último día en que se mostró) y los borradores a medias, y el cron mensual sus archivos. Avisos y avisos rápidos de ejemplo en `demo.ts` (también en el seed).

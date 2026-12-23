@@ -1,0 +1,155 @@
+# Estructura del código
+
+Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada carpeta y archivo de `src/`.
+
+- `src/app/`: Rutas, layouts, metadatos y Server Actions. Único lugar que importa config y datos.
+  - `(app)/`: App de vecinos: layout con header (logo y cuenta), barra lateral en computador y barra inferior en celular, inicio y módulos.
+    - `actions.ts`: Server Actions (reservar, cancelar, módulos, perfil demo). Siempre validan sesión y permisos.
+    - `administracion/`: Página de entrada en grupos ordenados por uso: "Día a día" (visitas frecuentes, vecinos o patentes y conserjes), "Configuración" (módulos y el correo del comité, comité, directorio y equipo, avisos, ingreso, privacidad y auditoría) y, al final y solo para el super administrador, "Plan y mantención" (modo mantención, módulos contratados y almacenamiento: lo de quien mantiene la app, no del condominio); comité, administración y super administrador; actions.ts.
+      - `vecinos/`: mantención de vecinos (listado y cada vivienda en vecinos/[id]; actions.ts y view.ts).
+      - `auditoria/`: quién cambió o borró qué (solo super administrador; filtros "Cambios" y "Área" con su nombre delante, que bajan de línea en el celular).
+      - `plazos/`: plazos de conservación de los datos personales, bajo "Privacidad" (administración y super administrador; actions.ts y view.ts).
+      - `privacidad/`: el aviso de privacidad, también bajo "Privacidad": responsable de los datos, cuántos lo leyeron y el cartel de la caseta (administración y super administrador; actions.ts y view.ts).
+      - `personal/`: sección "Equipo": cuentas de conserjería y administración y último ingreso del equipo y el comité (solo super administrador; actions.ts y view.ts).
+      - `patentes/`: patentes de cada vivienda para el comité habilitado (actions.ts y view.ts).
+      - `visitas-frecuentes/`: bandeja para aprobar visitas frecuentes, agregarlas y fijar el límite por vivienda (administración).
+      - `conserjes/`: conserjes de la caseta (conserje de turno: agregar, aprobar reemplazos, restablecer el PIN y la configuración del turno; actions.ts y view.ts).
+      - `directorio/`: editor del directorio de Comunidad (administración y super administrador; el comité, lo simple, si se lo habilitan; actions.ts y view.ts).
+      - `modo-mantencion/`: programar, encender o apagar el modo mantención (solo super administrador; actions.ts).
+    - `muro/`: Muro: publicaciones (page.tsx), mantenedor de etiquetas (etiquetas/), aviso del próximo evento (proximo-evento/), fotos (fotos/[id]/route.ts), actions.ts y view.ts.
+    - `visitas/`: Registro de visitas: conserjería registra ingresos y salidas; el vecino ve las de su vivienda (view.ts).
+      - `historial/`: búsqueda por fechas.
+      - `frecuentes/`: libro de visitas frecuentes (la vivienda pide las suyas; el personal ve el libro; actions.ts y view.ts).
+    - `comunidad/`: Directorio: contactos, cuenta del condominio, documentos e información útil.
+    - `turno/`: Turno de la caseta (solo la cuenta de conserjería, con el conserje de turno encendido): elegir su nombre y escribir su PIN o poner su huella con el QR, registrarse como reemplazo y "Cambiar de conserje" (actions.ts).
+      - `huella/`: registrar la huella del conserje de turno.
+    - `perfil/`: Mi Perfil: celular, patentes de la vivienda, visitas frecuentes, publicaciones nuevas del muro y preferencias (actions.ts).
+    - `notificaciones/`: Notificaciones de la campana: filtro (todas, no leídas, leídas), abrir una (la marca leída y lleva a lo que avisa) y marcar todas (actions.ts y view.ts).
+    - `ayuda/`: Guía de uso según el perfil: preguntas frecuentes con buscador y lo básico paso a paso (page.tsx), la guía completa de los vecinos (completa/), la hoja para imprimir (imprimir/) y lo que arma cada una (view.ts).
+    - `encomiendas/`: Encomiendas: la caseta registra y entrega; cada vecino ve las suyas (page.tsx, actions.ts y view.ts).
+      - `historial/`: búsqueda por fechas.
+      - `fotos/[id]/`: la foto del paquete y su miniatura.
+    - `mascotas/`: Censo de mascotas: la vivienda y el censo (page.tsx), la ficha ([id]/), editar datos y fotos ([id]/editar/), fotos (fotos/[id]/route.ts), actions.ts y view.ts.
+    - `avisos/`: Avisos de la conserjería y la administración: listado con filtros (page.tsx), publicar (nuevo/, también con un aviso rápido: ?rapido=<id>), el aviso ([id]/) y corregirlo ([id]/editar/), avisos rápidos (rapidos/), fotos (fotos/[id]/), documento (documento/[id]/), actions.ts y view.ts.
+    - `libro/`: Libro de novedades de la caseta: anotar y el libro del día por turno, con los reclamos abiertos arriba (page.tsx), el registro con sus versiones y la respuesta ([id]/), frases rápidas (frases/), fotos (fotos/[id]/), actions.ts y view.ts.
+    - `indicadores/`: Indicadores: los 12 meses por área (page.tsx), el resumen para la asamblea (asamblea/), el CSV (csv/route.ts), la carga compartida (load.ts) y las secciones según el perfil (view.ts, con su test).
+    - `solicitudes/`: Solicitudes (módulo `maintenance`): página de entrada (page.tsx, view.ts).
+      - `mantencion/`: listado, reportar/, detalle con su historial y gestión ([id]/), fotos (fotos/[id]/route.ts), actions.ts y view.ts.
+      - `certificado-residencia/`: formulario y sus acciones (pedir por correo y descargar el PDF).
+    - `estacionamientos/`: Página del módulo + view.ts (reservas → props de los componentes).
+      - `ocupacion/`: Ocupación: reservas de todos los vecinos (permiso `parking:view-all`: conserjería, administración y super administrador).
+  - `ingresar/`: Login (su layout.tsx pone al pie "© 2026 Comunitara": el nombre del producto es `PRODUCT_NAME` de `lib/product.ts`, nunca de la config del condominio; el año, con `"use cache"`, en la zona del condominio): correo → código de 6 dígitos (loginAction) o passkey; codigo-app/: el código de la app de códigos, si la activó; privacidad/: el resumen del aviso de privacidad con "Entendido" (getSession() trae aquí a quien no leyó la versión vigente). En modo demo solo enlaza a la app.
+  - `certificado/[codigo]/`: Verificación pública del certificado de residencia en PDF (lo abre su QR): folio, vivienda, nombres y fechas, sin RUT.
+  - `privacidad/`: Aviso de privacidad (Ley 21.719), público y sin sesión; cartel/: el cartel imprimible de la caseta con un QR al aviso.
+  - `en-mantencion/`: Página que ve todo el resto mientras la app está en mantención (getSession() los trae aquí); no lee la sesión. El super administrador entra por ingresar/mantencion/ (con la clave de su enlace).
+  - `huella/[id]/`: Página pública que abre el QR de la caseta en el celular del conserje: registra su huella o abre su turno (actions.ts).
+  - `api/cron/fotos/`: Vercel Cron mensual: borra las fotos vencidas de mantención (protegido con CRON_SECRET).
+- `src/proxy.ts`: Renueva la sesión de Supabase en cada petición (no protege rutas: eso lo hace getSession()).
+  - `manifest.ts`, `icon.tsx`, `apple-icon.tsx`: PWA instalable (ícono generado con los colores del tema).
+  - `opengraph-image.tsx`: Vista previa al compartir el enlace (símbolo y nombre del condominio).
+- `src/components/`
+  - `layout/`: AppHeader (con HeaderName: el nombre más largo que cabe, "Santa Herminia IV", "SH IV" de `compactName()` en `lib/site-name.ts` o solo el símbolo), NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), DemoProfileSwitcher, AccountMenu, Container
+  - `auth/`: LoginForm, CodeInput (código en 6 casillas: un solo campo transparente encima, para pegar y autocompletar; con el botón de pegar al lado de la última casilla, solo el ícono, como el ojo de una contraseña, que lee lo copiado)
+  - `parking/`: SpotGrid, ReservationForm, ReservationList, AllReservationsList
+  - `admin/`: ModuleToggleList, CommitteeEmailForm
+  - `privacy/`: PrivacyPurposeCard (una finalidad del aviso: datos, para qué, quién y cuánto tiempo), PrivacyContactForm (responsable y correo) y PrintButton
+  - `downtime/`: DowntimeNotice (aviso fijo a la comunidad), DowntimeScheduleForm (programar) y DowntimeConfirm (encender, cancelar)
+  - `notifications/`: NotificationList (tarjetas de la campana: las no leídas resaltadas, las leídas atenuadas) y MarkAllReadButton ("Marcar todas como leídas" como un botón chico con el doble check, `CheckCheckIcon`)
+  - `audit/`: AuditList
+  - `requests/`: ResidenceCertificateForm (para quién, motivo y, según la sección, la vista previa del correo o "Descargar PDF"), CertificateSettingsForm (los datos del PDF en un solo formulario, en Administración: empresa, comunidad, vigencia, firma y logo, con un solo "Guardar") con CertificateImageField (la firma o el logo, cada uno con sus textos de `SIGNATURE_TEXTS` y `LOGO_TEXTS`) e IssuedCertificateList (los emitidos, con el buscador por vivienda, en la página del certificado) y UnitCertificateList (los vigentes de la vivienda, para descargarlos otra vez)
+  - `profile/`: PhoneForm (celular propio, en Mi Perfil)
+  - `maintenance/`: MaintenanceList, MaintenanceReportForm, MaintenanceStatusForm, MaintenanceDetailsForm, MaintenanceEditForm, MaintenanceHistory, MaintenanceComments, MaintenanceConfirmation, MaintenanceSupportButton, StatusBadge
+  - `residents/`: NeighborDirectory, UnitPersonCard, PersonForm (con o sin vivienda), ConfirmForm, MovePersonForm, AssignPersonForm, VehicleList
+  - `security/`: PasskeyManager, TotpManager y usePasskeyCeremony (Seguridad del ingreso en Mi Perfil)
+  - `staff/`: StaffCard (cuenta de personal con su menú ⋮), SignInList y SignInText (último ingreso)
+  - `community/`: ContactGroupList (grupos en dos columnas tipo mosaico, cada uno del alto de lo que trae, repartidos con `splitColumns()` para que ambas terminen en la misma línea: el último de cada columna se estira; llamar, WhatsApp y correo como botones secundarios con ícono), BankAccountCard, LinkList (toda la página de Comunidad con el ancho completo de un listado, el mismo en cada sección, para que calcen)
+  - `directory/`: DirectoryEditor (grupos, contactos, cuenta, enlaces e información útil, según el acceso; cada fila con su botón de editar a la derecha, con el lápiz, que en el celular muestra solo el lápiz, y los de agregar con el más, bajo la lista) y DirectoryForm
+  - `concierge/`: useShiftEnding (avisa el fin del turno y recarga al llegar la hora), ShiftNotice (aviso si nadie se identificó), ShiftStartForm (nombre y PIN), PinField (el PIN en casillas grandes, con puntos y un ojo que lo muestra 5 segundos), ConciergeForm (RUT, nombre y apellido; con PIN, el reemplazo), ConciergeCard (para la gestión, con su menú ⋮) y ConciergeSettingsForm (largo del PIN y horarios de turno), PasskeyQrPanel (el QR de la huella con su cuenta regresiva), RegisterFingerprint (ofrecer registrar la huella) y FingerprintCeremony (poner la huella en el celular del conserje)
+  - `visitors/`: VisitorEntryForm, VisitorEntryList, IdScanner (QR y MRZ de la cédula), mrz-reader (OCR con tesseract.js) y las visitas frecuentes: FrequentVisitorForm, FrequentVisitorCard, FrequentVisitorBook y FrequentLimitForm
+  - `parcels/`: ParcelForm (registrar: datos → revisar → listo), ParcelList y ParcelCard (lo que hace la caseta o el destinatario), ParcelPanels (entregar, corregir, cerrar, nota, autorizar, días de los avisos), InstructionList (lo que los vecinos pidieron para lo que aún no llega), LetterChoice (encomienda o carta certificada), RecipientFields, ContactButtons (WhatsApp o citófono), SharePhotoButton y ExpectedParcels (las que el vecino espera)
+  - `pets/`: PetCard (tocar la foto la agranda con `ImageLightbox`, sin abrir la ficha), PetCensus (censo con buscador), PetForm (ficha con sus fotos), PetPhotoList, LostPetForm y LostPetNotice (aviso de perdida, con la X en el inicio)
+  - `announcements/`: AnnouncementComposer (publicar: tipo, frase lista, fotos o PDF, a quién y hasta cuándo), AnnouncementCard, AnnouncementEditForm, WhenFields, KindIcon, MarkAnnouncementRead, TemplateForm y TemplateCard (avisos rápidos)
+  - `indicators/`: MonthlyChart (barras SVG de 12 meses con su globo y "Ver como tabla"), DonutChart (reparto de pocas partes en un anillo, con el total al centro y la leyenda con cada número y su %), useChartSelection (la parte que se mira: mouse, toque o flechas), BreakdownBars (reparto en barras horizontales, para lo que tiene orden: días y horas), StatTile (número destacado) y UnitRanking (viviendas que más usan, solo la administración)
+  - `guide/`: GuideFaqList (preguntas frecuentes: 5 de entrada, "Ver todas las preguntas" y el buscador) y GuideSectionCard (una tarea: pasos numerados, nota, captura y el botón a la pantalla)
+  - `logbook/`: LogbookComposer (anotar: novedad o reclamo, frase rápida, hora, vivienda y fotos), LogbookEntryCard, LogbookCorrectForm, LogbookAnswerForm, PhraseForm y PhraseCard
+  - `wall/`: WallComposer, WallPostCard (LikeButton, AuthorLine, WallPostMenu, RemovePhotosForm, PhotoOrderForm), TagFilter, TagManager, UpcomingEventForm, UpcomingEventCard
+  - `ui/`: Piezas pequeñas (RichText y RichTextEditor (texto con formato, ver Muro) con EmojiPanel, ButtonLink, BackLink (único enlace para volver atrás: flecha ← y "Volver a" + el nombre del menú o una frase, ej: "Volver a la publicación"), Media, ImageGallery (con `ImageLightbox`, la vista a pantalla completa, que usa también la foto de cada mascota; mientras carga la foto completa muestra su miniatura, `thumbSrc`, que suele estar en caché), ImageCarousel, ThemeToggle, Skeleton, icons) y compartidas por varios módulos:
+    - ActionMenu (menú ⋮ con paneles; las opciones que quitan o borran, `destructive`, van en rojo y separadas por una línea: Borrar publicación, Quitar fotos, Dar de baja, Quitar de esta vivienda)
+    - SearchField (todo buscador sobre una lista: con la lupa y, como texto de ayuda, la etiqueta sin "Buscar por", para que no se corte en el celular)
+    - FormMessage (resultado de todo formulario)
+    - **Select** (toda lista desplegable, también dentro de `SelectField`: un `<select>` de verdad con una línea que separa el contenido del chevron, que gira al abrirla, y la lista de opciones con el estilo del tema por `appearance: base-select` en `Select.module.css`, igual en celular y computador; en Firefox, la lista del sistema. Como las opciones son hijas del select, su `onBlur` ignora el foco que se mueve dentro de él: si no, se validaría mientras se elige)
+    - **DateField** y **TimeField** (todo campo de fecha y de hora, igual en celular y computador, nunca el `<input type="date">` ni el `type="time"` del navegador, que se ven distintos en cada uno y no siguen el tema: `DateField` muestra el día escrito ("lun 15 dic 2026"; sin el día de la semana si el campo es angosto) y al tocarlo abre el calendario en una ventana, con "Hoy" y, si no es obligatorio, "Borrar"; `TimeField` se escribe en 24 horas ("1430" queda "14:30", `timeInput()` y `completeTime()` en `lib/datetime.ts`) o se elige con el reloj, horas y minutos de a 5; ambos con la ventana compartida `PickerPopover` (capa superior, sigue al campo y sube la página si no cabe). El calendario es `Calendar`, sobre `@daypicker/react` (v10, el nombre nuevo de react-day-picker; en español y con la semana desde el lunes; al tocar el mes, "Diciembre 2026", muestra los 12 meses con flechas para el año, para saltar lejos sin pasar mes a mes): **es el único archivo que importa la librería** y solo recibe y entrega fechas "AAAA-MM-DD", así cambiarla toca un archivo; lo usan `DateField` y el día del libro, `LogbookDayPicker`. La grilla de meses es `MonthGrid`, propia y sin la librería, que usa también **MonthField**: todo campo de mes y año sin día, nunca el `type="month"` del navegador; se ve como `DateField` ("Marzo 2023"), abre los 12 meses con este mes marcado y entrega "AAAA-MM", ej: el nacimiento aproximado de una mascota)
+    - **EmptyState** (todo listado sin registros: ícono en un círculo, título, detalle y una acción si la hay; `size="compact"` dentro de tarjetas; las listas reciben `emptyText` y `emptyHint`)
+    - **CollapsiblePanel** y **AddDisclosure** (formularios según su uso: lo diario parte abierto en una tarjeta con chevron que el navegador recuerda cerrada, `CollapsiblePanel`, ej: los grupos de Administración y "Registrar ingreso" en Visitas, con su id en `panelIds` de `lib/collapsible-panels.ts` y en su `.module.css`; lo ocasional parte cerrado como un botón "+ Agregar conserje" con borde punteado que despliega el formulario, `AddDisclosure`, ej: agregar conserje, persona, cuenta del equipo o visita frecuente; parte abierto si la lista está vacía y se cierra solo al guardar, porque `FormMessage` llama a `useCloseOnSuccess`). **Todo formulario de crear o editar se cierra al guardar con éxito** (`CloseOnSuccess.tsx`): el "+ Agregar…", el panel del menú ⋮ (`ActionMenu`) y cada "Editar" que se despliega en una fila, que va en `ClosingDetails` (un `<details>` que se cierra y devuelve el foco a su botón; con `closeOn`, si el resultado se muestra fuera de él, se cierra solo si el formulario enviado estaba adentro); con un error, sigue abierto para corregir
+    - **dígitos de códigos** (código del correo, de la app de códigos, PIN y patentes: `font-mono`, Geist Mono con el cero cruzado, `--font-mono--font-feature-settings: "zero"` en `globals.css`, como el código del correo y para no confundir el 0 con la O)
+    - **Alert** (todo aviso de información o advertencia, igual en toda la app: `severity="info"`, con la "i" en el color principal, para lo que conviene saber, ej: una solicitud que queda pendiente o un módulo desactivado; `severity="warning"`, con el triángulo en el amarillo del acento, para lo que exige atención sin ser un error, ej: registrar una visita sin identificar o una vivienda que pasa su límite; los errores siguen en rojo con `FormMessage` y `FieldError`; las confirmaciones del menú ⋮ (`ConfirmForm`, borrar una publicación) usan el mismo aviso con la pregunta y el detalle, `warning` si quita algo e `info` si lo devuelve, y el botón aparte, fuera del aviso, en un panel de fondo neutro)
+    - notify + Toaster (notificaciones, Sonner)
+    - ActionForm (acción de un botón)
+    - useNotifyResult/useResultAction
+    - FormField
+    - useValidatedFields (validación por campo con zod)
+    - ClearableInput (todo campo de una línea lleva una X para borrarlo; `TextField` la usa por defecto, los textarea no) y RutField (todo campo de RUT: se formatea mientras se escribe con `rutInput()`, "12.345.678-5"; con `foreign`, pasaporte sin formato)
+    - PlateField (todo campo de patente: mayúsculas y guion mientras se escribe con `plateInput()`, "BBCC-12", y solo deja escribir lo que calza con un formato chileno; con `foreign`, letras y números sin separadores, para patentes de Argentina, Brasil, Perú o Bolivia)
+    - **errores de campo** iguales en toda la app (`FieldError`: borde rojo, ícono `WarningCircleFillIcon` y texto en rojo; todo campo obligatorio vacío dice "Este campo es requerido", `REQUIRED_MESSAGE` en `lib/form-schemas.ts`, también en vez del globo del navegador con `useRequiredField`, que usan `TextField`, `SelectField`, `TextareaField` e `InlineField` (campo con su botón al lado: comentarios, etiquetas))
+    - los teléfonos (`type="tel"`) con el ícono del celular y "+56" como guía (no se escribe ni se guarda; se oculta si se escribe un número extranjero con +) y los correos con el sobre
+    - ComboboxField (lista con buscador: se escribe el número, ej: "14" para la Casa 14, con los números exactos primero: `searchOptions()` en `lib/search.ts`; con `freeText`, toda lista de sugerencias que también acepta lo escrito, con el chevron que la abre, ej: el motivo del certificado de residencia; nunca el `<datalist>` del navegador, que no sigue el tema)
+    - useDismiss (cierra un menú con Esc o al tocar fuera: menú de la cuenta, panel "Demo", "Más" de la barra inferior y ActionMenu)
+    - useReorderAnimation y ReorderList (subir y bajar: el elemento se desliza a su lugar y queda resaltado, sin notificación; orden de fotos y directorio, donde `ReorderList` guarda cada toque en el servidor y mueve el elemento sin esperar la respuesta con `useOptimistic`, con un círculo de carga en la flecha y sin dejar tocar otra mientras guarda; con un solo elemento no muestra flechas; cada fila muestra primero el contenido, luego las flechas y al final el botón de editar, si lo hay; igual en el orden de las fotos)
+    - **Tooltip** (todo globo con el nombre de un botón de solo ícono, igual en toda la app: redondeado, con los colores invertidos del tema, en la capa superior con `popover` para que no lo recorte la barra lateral; sale con el mouse tras una pausa o con el teclado, se cierra con Esc y no aparece en pantallas táctiles; nunca el `title` del navegador)
+    - Spinner (círculo de carga)
+    - QrCode (todo código QR que muestra la app: el acceso previo de una visita y la huella del conserje)
+    - PendingNavigation (esqueleto al filtrar o paginar)
+    - RefreshAt y RefreshOnReturn (volver a leer la página cuando la hora cambia lo que muestra, cada tanto y al volver a la pestaña, para las pantallas que la caseta deja abiertas; ver Estacionamientos)
+    - PhotoPicker y AddPhotosForm (elegir y agregar fotos comprimidas)
+    - CommentForm (mensaje corto: comentarios del muro, preguntas de mantención)
+  - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
+- `src/lib/`
+  - `data.ts`: Capa de acceso a datos: única puerta a viviendas, residentes y reservas; elige el almacenamiento
+  - `store/`: memory.ts (modo demo y tests) y supabase.ts (con la sesión del usuario), ambos `DataStore` (types.ts)
+  - `supabase/`: Cliente de servidor con las cookies de la sesión, lectura de las variables de entorno y el cliente con la clave secreta (el cron de fotos, los avisos al celular y la huella de los conserjes)
+  - `session.ts`: Sesión: persona, vivienda activa y sus viviendas (Supabase o modo demo) y `getNow()`
+  - `auth.ts`: Pedir y verificar el código de ingreso, passkeys (entrar y registrar), app de códigos (activar, verificar, desactivar), cerrar sesión (Supabase Auth)
+  - `webauthn.ts`: Passkeys en el navegador: JSON de WebAuthn ↔ binario, sin dependencias
+  - `concierge-passkeys.ts`: Huella de cada conserje: dominio (`relyingParty()`), opciones y verificación con @simplewebauthn/server, enlace del QR
+  - `qr.ts`: Módulos de un código QR (`qrModules`), para `QrCode`
+  - `demo-mode.ts`: `demoMode`: cuándo se usa el modo demo
+  - `parking.ts`: Reglas de reserva (funciones puras, sin I/O)
+  - `roles.ts`: Perfiles y permisos (`can(role, permission)`)
+  - `privacy.ts`: Aviso de privacidad: versión vigente (`PRIVACY_NOTICE_VERSION`), quién debe leerlo, las finalidades por módulo con sus plazos, proveedores, derechos y validar el responsable
+  - `downtime.ts`: Modo mantención: etapa (programada, con aviso, en curso), textos de cuándo, la X del aviso y validar la programación
+  - `features.ts`: Módulos y secciones encendidos (`resolveToggles`), con la dependencia sección → módulo
+  - `contact.ts`: Enlaces tel: y WhatsApp; normalizeEmail, normalizePhone y phoneInput (única regla de correo y teléfono: chileno "9 1234 5678" sin +56, extranjero con + y su código)
+  - `form-schemas.ts`: Campos zod compartidos: texto obligatorio, RUT, patente, correo, celular y RUT opcionales
+  - `search.ts`: Búsqueda en listas: normalizeSearch, searchWords, matchesSearch y matchesExactNumbers (un número busca esa casa exacta: la 4 no trae la 14)
+  - `pagination.ts`: Paginación de listas: cuántos por página (`PAGE_SIZE`: 12 en grillas, 20 en listas), pageCount, parsePage y pageSlice
+  - `audit.ts`: Auditoría: áreas, filtros (?accion=cambios|borrados|todo, ?area=vecinos…) y cada cambio redactado ("borró la patente BBCC-12 · Casa 7") con sus campos antes → después
+  - `parcels.ts`: Reglas de encomiendas: quién ve y quién retira, atrasadas, motivos para cerrar sin entregar, mensaje de WhatsApp y validar cada formulario
+  - `pets.ts`: Reglas del censo de mascotas: validar la ficha, edad, resumen, búsqueda y quién ve, maneja o reporta cada mascota (`petAccess()`)
+  - `announcements.ts`: Reglas de los avisos: validar, plazos por tipo, quién ve, corrige o cierra cada uno, orden del inicio, lecturas y avisos rápidos
+  - `indicators.ts`: Reglas de los indicadores: quién ve cada uno (`canViewIndicator()`, el espejo de la base), meses, series, ocupación, solicitudes dentro del plazo, "Lo que cambió" y el CSV
+  - `guide.ts`: Guía de uso: secciones y preguntas frecuentes con su público, módulo o sección y captura; filtrar por perfil y lo encendido, y los nombres del condominio (`guideText()`)
+  - `logbook.ts`: Reglas del libro de novedades: validar, la hora (de hoy o de ayer), turnos y el día del libro, agrupar por turno, quién corrige y quién responde
+  - `photos.ts`: Fotos que sube la gente (muro, mantención): reconocerlas por su contenido, validarlas y ubicarlas (orden, huecos)
+  - `certificates.ts`: Certificado de residencia: armar el texto del correo y del PDF con las plantillas del condominio, validar la solicitud, los datos del emisor y la firma (PNG por su contenido)
+  - `certificate-pdf.ts`: El PDF del certificado con pdf-lib (los logos, texto, firma, folio y el QR a la verificación), en el servidor
+  - `certificate-symbol.ts`: El símbolo del condominio para el PDF: lo pide al propio sitio y lo tiñe del color principal (`tintPng()`, con `@pdf-lib/upng`)
+  - `maintenance.ts`: Reglas de mantención: estados y cambios permitidos, filtros (?estado=pendientes|cerradas|todas, ?tipo=comunes|vivienda), validar el reporte y el cambio de estado, quién ve cada solicitud, costo en pesos
+  - `residents.ts`: Reglas de la mantención de vecinos: agrupar por vivienda, arrendadas, perfiles asignables, validar personas
+  - `concierges.ts`: Conserje de turno: quién gestiona (`canManageConcierges()`), validar un conserje y su PIN, horarios de turno y el fin del turno (`nextShiftChange()`), la cookie y la cabecera del turno
+  - `staff.ts`: Reglas de la sección Equipo: personal y comité, estado de ingreso, validar una cuenta de personal
+  - `wall.ts`: Reglas del muro: validar fotos por su contenido (tipo, dimensiones, peso), publicaciones, comentarios, etiquetas y próximo evento
+  - `image-compress.ts`: Compresión de fotos en el navegador antes de subirlas, en un Web Worker (image-compress.worker.ts) o en la página: foto y miniatura en WebP (image-compress-core.ts; reglas puras en image-compress-rules.ts; WebAssembly en webp-encoder.ts para Safari)
+  - `visitors.ts`: Reglas del registro de visitas (validación, patente, reserva que ocupa la visita)
+  - `id-card.ts`: Cédula chilena: RUT desde el QR (y el nombre, en la cédula nueva); RUT y nombre desde la MRZ (ubicar las 3 líneas, dígitos de control)
+  - `rut.ts`: RUT chileno: normalizar, validar el dígito verificador, formatear y filtrar lo que se escribe (`rutInput`)
+  - `plate.ts`: Patentes chilenas (AAAA-00, AA-0000; motos AAA-00, AA-000) y extranjeras; `plateInput()` las formatea al escribir (chilena con guion, extranjera sin separadores)
+  - `notifications.ts`: Contenido de los correos de la app (asunto, texto y HTML)
+  - `app-notifications.ts`: Notificaciones de la campana: título, texto y enlace de cada tipo, filtros y el globo con el número
+  - `email.ts`: Envío por SMTP (nodemailer); en modo demo o sin SMTP no envía
+  - `brand.ts`: Archivos de /public como data URL para los íconos
+  - `datetime.ts`: Fechas en la zona horaria del condominio
+  - `site.ts`, `navigation.ts`, `theme.ts`, `images.ts`
+- `src/sites/<id>/`: config.ts (SiteConfig) + demo.ts (viviendas, residentes y directorio ficticios)
+- `src/sites/seed.ts`: Genera supabase/seed.sql desde los demo.ts (seed.test.ts verifica que esté al día)
+- `private/<id>/`: Datos reales que nunca se versionan (ignorado por git): community.sql, directory.json, residents.json, la planilla original con su conversión y los .sql que generan `npm run db:directory` y `npm run db:residents`
+- `src/types/`: Contratos: site.ts (configuración), content.ts (datos de la comunidad), database.ts (generado de la base)

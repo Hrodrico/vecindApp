@@ -1,5 +1,5 @@
 /**
- * * Los dos botones de la app, iguales en todas partes (ver "Botones en computador" en docs/arquitectura.md):
+ * * Los dos botones de la app, iguales en todas partes (ver "Botones en computador" en docs/calidad.md):
  * * el principal (relleno) para la acción del formulario, el secundario (con borde) para lo demás, como
  * * "Cancelar", y el de peligro para quitar o borrar. Sirven en `<button>` y en `<Link>`. Nunca un "Cancelar" como enlace subrayado.
  */

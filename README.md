@@ -4,7 +4,7 @@
 
 App privada para los residentes de un condominio: estacionamientos de visitas, registro de visitas, encomiendas, avisos de la caseta y la administración, libro de novedades de la caseta, muro de noticias, directorio de la comunidad, solicitudes (mantención y certificado de residencia), censo de mascotas e indicadores. Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel** ([vecindapp-fawn.vercel.app](https://vecindapp-fawn.vercel.app)), con los datos en **Supabase**. **En pruebas:** aún no sale a producción. Comunidad de este repo: **Santa Herminia IV**. Cada comunidad tiene su propio repo, base de datos y despliegue (ver "Llevar la app a otra comunidad").
 
-> Nació del template `business-web-starter` (Next.js 16 + Tailwind 4), del que conserva el tema por configuración, los tests y el CI. La arquitectura, las reglas y las convenciones están en [`docs/arquitectura.md`](docs/arquitectura.md).
+> Nació del template `business-web-starter` (Next.js 16 + Tailwind 4), del que conserva el tema por configuración, los tests y el CI. La arquitectura, las reglas y las convenciones están en [`docs/arquitectura.md`](docs/arquitectura.md), un índice con un archivo por tema y por módulo.
 
 ## Módulos
 
@@ -156,5 +156,5 @@ Si cambia el dominio, se actualiza `push_url` (`vault.update_secret`) y cada per
 - Producción se publica desde `main`; cada PR genera una vista previa. Vercel no corre tests: los corre el CI de GitHub Actions.
 - Variables de entorno (documentadas en `.env.example`): `SITE_ID` (por defecto `santa-herminia-iv`), `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, las `SMTP_*` y `EMAIL_FROM_ADDRESS` para los correos de la app, `SUPABASE_SECRET_KEY` (borrar las fotos vencidas, avisos al celular y huella de los conserjes) y `CRON_SECRET` para el cron de fotos, y `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `PUSH_SECRET` para los avisos al celular. Producción va **sin** `DEMO_MODE`. Cambiar una variable requiere volver a desplegar, porque se lee al compilar.
 - Al mergear un PR con migraciones, aplicarlas enseguida al remoto (`supabase db push --remote`): Vercel publica el código nuevo apenas se mergea.
-- Las passkeys (de los vecinos y la huella de cada conserje) valen solo en su dominio: al cambiarlo (ej: al `.cl`), cada persona las registra de nuevo (ver "Cambio de dominio" en `docs/arquitectura.md`).
+- Las passkeys (de los vecinos y la huella de cada conserje) valen solo en su dominio: al cambiarlo (ej: al `.cl`), cada persona las registra de nuevo (ver "Cambio de dominio" en [`docs/plataforma.md`](docs/plataforma.md)).
 - La URL pública del condominio (`url` en su `config.ts`) debe coincidir con el dominio del proyecto en Vercel: se usa en la metadata, la vista previa al compartir el enlace y los enlaces de los correos. La app es privada (`noindex`): no tiene canonical ni sitemap.
