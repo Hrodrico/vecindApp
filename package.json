@@ -21,6 +21,7 @@
     "db:pets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/alias.mjs scripts/pets-import.ts",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "test:e2e:supabase": "supabase db reset && E2E_BACKEND=supabase playwright test",
+    "test:db:postgres": "scripts/postgres-comun/probar.sh",
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .prettierignore.local",
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .prettierignore.local",
     "dev:local": "node scripts/dev-local.mjs",

@@ -130,6 +130,7 @@ npm run build                    # verificación obligatoria antes de cerrar una
 supabase start                   # Supabase local en Docker (aplica supabase/migrations y supabase/seed.sql)
 supabase db reset                # base local desde cero: migraciones + seed
 supabase test db                 # tests de la base de datos (pgTAP)
+npm run test:db:postgres         # los mismos, en un Postgres común sin Supabase (que la base no quede amarrada)
 supabase db push --remote        # aplica las migraciones al proyecto remoto (nunca el seed)
 npm run db:seed                  # regenera supabase/seed.sql desde los demo.ts
 npm run db:types                 # regenera src/types/database.ts desde la base local

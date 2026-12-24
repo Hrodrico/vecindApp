@@ -157,6 +157,9 @@ jobs:
       # Solo Postgres: aplica supabase/migrations sin levantar Auth, API ni Studio.
       - run: supabase db start
       - run: supabase test db
+      # * Lo mismo en un Postgres sin Supabase: si falla, una migración amarró la base al proveedor. Va en este job y no
+      # * en otro porque GitHub cobra cada uno redondeado hacia arriba.
+      - run: npm run test:db:postgres
 
   # Check único para la protección de main: su nombre no cambia aunque cambie la matriz,
   # así la base y cada clon exigen los mismos checks.

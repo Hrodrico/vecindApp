@@ -55,16 +55,16 @@ Tras la etapa 2, C se ve más directo de lo esperado: la base corre casi sin cam
 
 ## Resultado de la etapa 2 (2026-12-24)
 
-Prueba local, fuera del repo y con datos ficticios: PostgreSQL 17 común en Docker y Better Auth 1.7.32.
+Prueba local con datos ficticios: PostgreSQL 17 común en Docker y Better Auth 1.7.32.
 
-**Base.** Las 70 migraciones se aplican sin cambios, salvo las dos líneas que instalan `pg_cron` y `pg_net`, sobre una capa de compatibilidad de unas 40 líneas de SQL. Pasan los 970 tests de la base, los mismos que corren con Supabase. La capa imita solo lo que se usa:
+**Base.** Las 70 migraciones se aplican sin cambios, salvo las dos líneas que instalan `pg_cron` y `pg_net`, sobre una capa de compatibilidad chica (`scripts/postgres-comun/compatibilidad.sql`). Pasan los 970 tests de la base, los mismos que corren con Supabase, y el CI lo repite en cada PR (`npm run test:db:postgres`). La capa imita solo lo que se usa:
 
 - `auth`: `uid()` y `jwt()` leen la identidad que pone la app en cada transacción (`request.jwt.claims`), y las tablas `users`, `mfa_factors` y `webauthn_credentials`.
 - `storage`: el registro de los archivos y sus permisos por fila. Los archivos mismos irían en S3.
 - `cron`: anota las tareas; las tiene que correr un programador externo.
 - `net` y `vault`: una cola de llamadas y los secretos. En producción necesitan un reemplazo real (los secretos no se guardan sin cifrar).
 
-**Ingreso.** Con Better Auth propio, en la misma base:
+**Ingreso.** Con Better Auth propio, en la misma base (esta prueba no quedó en el repo):
 
 - Entra solo un correo habilitado; a los demás ni se les envía el código. La cuenta se vincula sola a su persona.
 - Los permisos por fila funcionan: un vecino ve solo las reservas de su vivienda, y sin sesión no se ve ninguna.
