@@ -11,9 +11,12 @@ type Tone = "surface" | "background";
 
 const tones: Record<Tone, string> = { surface: "bg-surface", background: "bg-background" };
 
+/** En alto contraste el sistema iguala los fondos y los bloques no se verían: usan su gris. */
+const forcedColors = "forced-colors:bg-[GrayText] forced-colors:forced-color-adjust-none";
+
 /** Bloque gris. El pulso lo da SkeletonPage. */
 export function Skeleton({ className = "", tone = "surface" }: { className?: string; tone?: Tone }) {
-  return <div className={`rounded-xl ${tones[tone]} ${className}`} />;
+  return <div data-skeleton className={`rounded-xl ${tones[tone]} ${forcedColors} ${className}`} />;
 }
 
 /**

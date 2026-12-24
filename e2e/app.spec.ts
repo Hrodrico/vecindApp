@@ -222,6 +222,14 @@ test.describe("menú mientras carga", () => {
     await expect(page.locator("[data-nav-skeleton]").filter({ visible: true })).toHaveCount(1);
     await expect(page.getByRole("navigation", { name: "Principal" }).filter({ visible: true })).toHaveCount(0);
   });
+
+  test("en alto contraste, el esqueleto se distingue del fondo", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.goto("/");
+    const color = (element: Element) => getComputedStyle(element).backgroundColor;
+    const block = page.locator("[data-nav-skeleton] [data-skeleton]").filter({ visible: true }).first();
+    expect(await block.evaluate(color)).not.toBe(await page.locator("body").evaluate(color));
+  });
 });
 
 test.describe("comunidad", () => {
