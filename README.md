@@ -4,7 +4,7 @@
 
 App privada para los residentes de un condominio: estacionamientos de visitas, registro de visitas, encomiendas, avisos de la caseta y la administración, libro de novedades de la caseta, muro de noticias, directorio de la comunidad, solicitudes (mantención y certificado de residencia), censo de mascotas e indicadores. Mobile-first, instalable en el celular (PWA) y desplegada en **Vercel** ([vecindapp-fawn.vercel.app](https://vecindapp-fawn.vercel.app)), con los datos en **Supabase**. **En pruebas:** aún no sale a producción. Comunidad de este repo: **Santa Herminia IV**. Cada comunidad tiene su propio repo, base de datos y despliegue (ver "Llevar la app a otra comunidad").
 
-> Nació del template `business-web-starter` (Next.js 16 + Tailwind 4), del que conserva el tema por configuración, los tests y el CI. La arquitectura, las reglas y las convenciones están en [`docs/arquitectura.md`](docs/arquitectura.md), un índice con un archivo por tema y por módulo.
+> La arquitectura, las reglas y las convenciones están en [`docs/arquitectura.md`](docs/arquitectura.md), un índice con un archivo por tema y por módulo.
 
 ## Módulos
 
