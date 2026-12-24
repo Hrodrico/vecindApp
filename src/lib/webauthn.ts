@@ -1,5 +1,5 @@
 /**
- * * Passkeys (WebAuthn) en el navegador: Supabase entrega las opciones en JSON (binarios en base64url) y
+ * * Passkeys (WebAuthn) en el navegador: el proveedor de cuentas entrega las opciones en JSON (binarios en base64url) y
  * * espera la credencial de vuelta en JSON. La ceremonia (huella, Face ID) la hace el navegador; el desafío y
  * * la verificación, el servidor. Sin dependencias: los navegadores nuevos ya traen esta conversión
  * * (`parseCreationOptionsFromJSON`, `toJSON`), pero los iPhone algo antiguos no.
@@ -7,10 +7,10 @@
 
 type Json = Record<string, unknown>;
 
-/** Credencial serializada para Supabase. */
+/** Credencial serializada para el proveedor. */
 export type CredentialJSON = Json;
 
-/** Desafío de Supabase para la ceremonia: su id (para verificarla) y las opciones para el navegador. */
+/** Desafío del proveedor para la ceremonia: su id (para verificarla) y las opciones para el navegador. */
 export type PasskeyChallenge<Options> = { challengeId: string; options: Options };
 export type ChallengeResult<Options> =
   { ok: true; challenge: PasskeyChallenge<Options> } | { ok: false; message: string };
