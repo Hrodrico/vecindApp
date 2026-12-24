@@ -105,7 +105,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
   "transversal:datos": [
     lib("data"),
     lib("photo-purge"),
-    "src/lib/store/*.test.ts",
+    "src/lib/providers/**/*.test.ts",
     lib("datetime"),
     lib("contact"),
     lib("rut"),

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { demoMode } from "@/lib/demo-mode";
-import { supabaseEnv } from "@/lib/supabase/env";
+import { supabaseEnv } from "@/lib/providers/supabase/env";
 
 /**
  * * Renueva la sesión de Supabase en cada petición: los Server Components no pueden escribir

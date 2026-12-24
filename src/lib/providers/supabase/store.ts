@@ -1,10 +1,10 @@
-import { petRow } from "./pet-row";
+import { petRow } from "@/lib/store/pet-row";
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { permitMessages } from "@/lib/work-permits";
 import { compactBase64 } from "@/lib/certificates";
-import { createSupabaseClient } from "@/lib/supabase/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseClient } from "./server";
+import { createSupabaseAdminClient } from "./admin";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
 import { formatRut, normalizeRut } from "@/lib/rut";
@@ -64,7 +64,7 @@ import {
   type ConciergeShiftResult,
   type DataStore,
   type NewPhoto,
-} from "./types";
+} from "@/lib/store/types";
 
 /**
  * Almacenamiento en Supabase. Cada consulta va con la sesión del usuario, así que RLS decide qué ve:

@@ -8,7 +8,7 @@ const fake = vi.hoisted(() => ({
   readFails: false,
 }));
 
-vi.mock("@/lib/supabase/admin", () => ({
+vi.mock("@/lib/providers/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({
     rpc: async (name: string, args: { p_limit: number; p_ids: string[] }) => {
       if (fake.readFails) return { data: null, error: { message: "sin red" } };

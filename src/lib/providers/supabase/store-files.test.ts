@@ -16,7 +16,7 @@ const fake = vi.hoisted(() => ({
   row: { data: null, error: null } as Result,
 }));
 
-vi.mock("@/lib/supabase/server", () => {
+vi.mock("./server", () => {
   const storage = {
     from: (bucket: string) => ({
       upload: async (path: string, bytes: Uint8Array) => {
@@ -51,7 +51,7 @@ vi.mock("@/lib/supabase/server", () => {
   return { createSupabaseClient: async () => ({ storage, from: () => query(), rpc: () => query() }) };
 });
 
-import { supabaseStore as store } from "./supabase";
+import { supabaseStore as store } from "./store";
 
 const photo = {
   type: "image/webp" as const,

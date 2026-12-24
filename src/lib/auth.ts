@@ -1,6 +1,6 @@
 import { isAuthApiError, type VerifyPasskeyAuthenticationParams } from "@supabase/supabase-js";
 import { site } from "@/lib/site";
-import { createSupabaseClient } from "@/lib/supabase/server";
+import { createSupabaseClient } from "@/lib/providers/supabase/server";
 import type { CredentialJSON, RegistrationChallengeResult, SignInChallengeResult } from "@/lib/webauthn";
 
 /**

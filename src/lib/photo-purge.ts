@@ -1,4 +1,4 @@
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient } from "@/lib/providers/supabase/admin";
 
 const BATCH = 500;
 /** Tope de vueltas por ejecución (500 fotos cada una): el cron corre una vez al mes. */

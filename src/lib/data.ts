@@ -1,7 +1,6 @@
 import { connection } from "next/server";
 import { cache } from "react";
 import { activeSite } from "@/sites";
-import { demoMode } from "@/lib/demo-mode";
 import { committeeContacts } from "@/lib/committee";
 import { administrationEmail, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
 import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from "@/lib/features";
@@ -63,8 +62,7 @@ import type {
   OwnDirectorySettings,
   RetentionSettings,
 } from "@/types/content";
-import { memoryStore } from "./store/memory";
-import { supabaseStore } from "./store/supabase";
+import { provider } from "@/lib/provider";
 import type {
   AuditQuery,
   ChangeResult,
@@ -89,10 +87,10 @@ import type { BoothTerm } from "@/lib/booth-terms";
 /**
  * Capa de acceso a datos: única puerta a viviendas, residentes y reservas.
  *
- * * En modo demo (y en los tests) usa el almacenamiento en memoria; si no, Supabase con la sesión
- * * del usuario, donde RLS decide qué puede ver cada uno. Las firmas son las mismas en ambos casos.
+ * * En modo demo (y en los tests) usa el almacenamiento en memoria; si no, el proveedor (lib/provider.ts) con la
+ * * sesión del usuario, donde la base decide qué puede ver cada uno. Las firmas son las mismas en ambos casos.
  */
-const store = demoMode ? memoryStore : supabaseStore;
+const { store } = provider;
 
 export type {
   AuditQuery,

@@ -15,7 +15,7 @@ const fake = vi.hoisted(() => ({
 
 vi.mock("web-push", () => ({ sendNotification: fake.send, WebPushError: fake.WebPushError }));
 vi.mock("@/lib/push-env", () => ({ pushKeys: () => fake.keys }));
-vi.mock("@/lib/supabase/admin", () => ({
+vi.mock("@/lib/providers/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({
     rpc: async (name: string, args: { p_endpoints: string[] }) => {
       if (name === "push_deliveries")

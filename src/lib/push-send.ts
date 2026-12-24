@@ -3,7 +3,7 @@ import { isBoothTerm, DEFAULT_BOOTH_TERM } from "@/lib/booth-terms";
 import { isPushEndpoint, openNotificationHref, pushText, type PushPayload } from "@/lib/push";
 import { pushKeys } from "@/lib/push-env";
 import { site } from "@/lib/site";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient } from "@/lib/providers/supabase/admin";
 
 /** Envíos a la vez: una mascota perdida avisa a todo el condominio. */
 const BATCH = 50;
