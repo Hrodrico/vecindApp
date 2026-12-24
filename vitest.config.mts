@@ -80,6 +80,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
   ],
   "transversal:acceso": [
     lib("roles"),
+    lib("auth"),
     lib("webauthn"),
     dir("components/auth"),
     dir("components/security"),

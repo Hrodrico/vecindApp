@@ -32,11 +32,8 @@ const eslintConfig = defineConfig([
   },
   // * Elige el proveedor.
   { files: ["src/lib/provider.ts"], rules: restrict(sdk, databaseTypes) },
-  // TODO: temporales, mientras se separa el contrato de login.
-  {
-    files: ["src/proxy.ts", "src/lib/auth.ts"],
-    rules: { "no-restricted-imports": "off" },
-  },
+  // * Corre en cada petición: renueva la sesión sin cargar el resto del proveedor.
+  { files: ["src/proxy.ts"], rules: restrict(sdk, databaseTypes, providers("supabase/session-refresh")) },
   // * Al final: apaga las reglas de ESLint que chocan con el formato de Prettier (él decide el formato).
   prettier,
   // Override default ignores of eslint-config-next.

@@ -1,3 +1,4 @@
+import type { AuthProvider } from "@/lib/auth-types";
 import type { DataStore } from "@/lib/store/types";
 import type { SystemTasks } from "@/lib/system-types";
 
@@ -10,4 +11,6 @@ export type Provider = {
   store: DataStore;
   /** ! Sin sesión y con todos los permisos: solo tareas del sistema (ver `SystemTasks`). */
   system: SystemTasks;
+  /** Ingreso y sesión. */
+  auth: AuthProvider;
 };
