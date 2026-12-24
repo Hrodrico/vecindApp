@@ -120,6 +120,27 @@ export function supportsPasskeys(): boolean {
   return typeof window !== "undefined" && typeof window.PublicKeyCredential === "function";
 }
 
+/** Lo que identifica una passkey para el gestor de contraseñas (el proveedor de cuentas usa otro id). */
+export type PasskeyCredential = { credentialId: string; rpId: string };
+
+/**
+ * * Avisa al gestor de contraseñas (iCloud, Google…) que una passkey ya no sirve, para que deje de ofrecerla al entrar.
+ * ! Solo con una que la persona quitó: si se avisa por error, el gestor esconde o borra una que aún sirve. Por eso no se
+ * ! usa al fallar un ingreso: Supabase responde lo mismo si la passkey no existe que si falló la verificación.
+ * Los navegadores que no lo permiten siguen igual que antes.
+ */
+export async function signalRemovedPasskey({ credentialId, rpId }: PasskeyCredential): Promise<void> {
+  // * TypeScript aún no trae este método.
+  const api = window.PublicKeyCredential as
+    { signalUnknownCredential?: (options: PasskeyCredential) => Promise<void> } | undefined;
+  if (!api?.signalUnknownCredential) return;
+  try {
+    await api.signalUnknownCredential({ rpId, credentialId });
+  } catch (error) {
+    console.warn("No se pudo avisar al gestor de contraseñas:", error);
+  }
+}
+
 /**
  * Mensaje para la persona cuando la ceremonia falla en el navegador. Cancelar (NotAllowedError) es lo
  * habitual: cerró el diálogo o se acabó el tiempo.
