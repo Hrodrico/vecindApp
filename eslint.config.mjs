@@ -32,9 +32,9 @@ const eslintConfig = defineConfig([
   },
   // * Elige el proveedor.
   { files: ["src/lib/provider.ts"], rules: restrict(sdk, databaseTypes) },
-  // TODO: temporales, mientras se separan los contratos de login, archivos y tareas del sistema.
+  // TODO: temporales, mientras se separa el contrato de login.
   {
-    files: ["src/proxy.ts", "src/lib/auth.ts", "src/lib/photo-purge.ts", "src/lib/push-send.ts"],
+    files: ["src/proxy.ts", "src/lib/auth.ts"],
     rules: { "no-restricted-imports": "off" },
   },
   // * Al final: apaga las reglas de ESLint que chocan con el formato de Prettier (él decide el formato).

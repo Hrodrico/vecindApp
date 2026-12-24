@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
 
@@ -130,7 +131,13 @@ const uncategorized: TestProjectInlineConfiguration = {
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    tsconfigPaths: true,
+    // * "server-only" falla fuera de un Server Component: en los tests se usa su versión vacía, la que Next.js da al servidor.
+    alias: {
+      "server-only": fileURLToPath(new URL("./node_modules/next/dist/compiled/server-only/empty.js", import.meta.url)),
+    },
+  },
   test: {
     environment: "jsdom",
     // * Un jsdom por worker en vez de uno por archivo (128): cada archivo sigue aislado en su propio contexto.

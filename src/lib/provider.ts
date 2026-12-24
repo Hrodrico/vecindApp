@@ -1,3 +1,4 @@
+import "server-only";
 import { demoMode } from "@/lib/demo-mode";
 import type { Provider } from "@/lib/provider-types";
 import { memoryProvider } from "@/lib/providers/memory";

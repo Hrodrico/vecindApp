@@ -90,7 +90,7 @@ import type { BoothTerm } from "@/lib/booth-terms";
  * * En modo demo (y en los tests) usa el almacenamiento en memoria; si no, el proveedor (lib/provider.ts) con la
  * * sesión del usuario, donde la base decide qué puede ver cada uno. Las firmas son las mismas en ambos casos.
  */
-const { store } = provider;
+const { store, system } = provider;
 
 export type {
   AuditQuery,
@@ -927,7 +927,7 @@ export function getUnidentifiedConciergeActions(days: number): Promise<number> {
 
 /**
  * * Huella de cada conserje: la caseta pide el QR y espera; el celular del conserje (sin sesión) lee la solicitud y,
- * * con la firma ya verificada (lib/concierge-passkeys.ts), la completa.
+ * * con la firma ya verificada (lib/concierge-passkeys.ts), la completa: esas tres son tareas del sistema.
  */
 export function createConciergePasskeyRequest(conciergeId: string, purpose: ConciergePasskeyPurpose) {
   return store.createConciergePasskeyRequest(conciergeId, purpose);
@@ -938,14 +938,14 @@ export function getConciergePasskeyRequestStatus(id: string): Promise<ConciergeP
 }
 
 export function getConciergePasskeyRequest(id: string): Promise<ConciergePasskeyRequest | null> {
-  return store.getConciergePasskeyRequest(id);
+  return system.getConciergePasskeyRequest(id);
 }
 
 export function completeConciergePasskeyRegistration(
   id: string,
   credential: ConciergePasskeyCredential,
 ): Promise<ChangeResult> {
-  return store.completeConciergePasskeyRegistration(id, credential);
+  return system.completeConciergePasskeyRegistration(id, credential);
 }
 
 export function completeConciergePasskeyVerification(
@@ -953,7 +953,7 @@ export function completeConciergePasskeyVerification(
   credentialId: string,
   signCount: number,
 ): Promise<ChangeResult> {
-  return store.completeConciergePasskeyVerification(id, credentialId, signCount);
+  return system.completeConciergePasskeyVerification(id, credentialId, signCount);
 }
 
 export function removeConciergePasskey(conciergeId: string): Promise<ChangeResult> {

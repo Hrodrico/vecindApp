@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushDelivery, SystemTasks } from "@/lib/system-types";
 
 const fake = vi.hoisted(() => ({
   keys: { publicKey: "publica", privateKey: "privada" } as { publicKey: string; privateKey: string } | null,
-  rows: [] as Record<string, unknown>[],
+  rows: [] as PushDelivery[],
   readFails: false,
+  forgetFails: false,
   forgotten: [] as string[],
   send: vi.fn(),
   WebPushError: class extends Error {
@@ -15,26 +17,29 @@ const fake = vi.hoisted(() => ({
 
 vi.mock("web-push", () => ({ sendNotification: fake.send, WebPushError: fake.WebPushError }));
 vi.mock("@/lib/push-env", () => ({ pushKeys: () => fake.keys }));
-vi.mock("@/lib/providers/supabase/admin", () => ({
-  createSupabaseAdminClient: () => ({
-    rpc: async (name: string, args: { p_endpoints: string[] }) => {
-      if (name === "push_deliveries")
-        return fake.readFails ? { data: null, error: { message: "sin red" } } : { data: fake.rows, error: null };
-      fake.forgotten.push(...args.p_endpoints);
-      return { data: args.p_endpoints.length, error: null };
+vi.mock("@/lib/provider", () => {
+  const system: Partial<SystemTasks> = {
+    getPushDeliveries: async () => {
+      if (fake.readFails) throw new Error("sin red");
+      return fake.rows;
     },
-  }),
-}));
+    forgetPushDevices: async (endpoints) => {
+      fake.forgotten.push(...endpoints);
+      if (fake.forgetFails) throw new Error("sin red");
+    },
+  };
+  return { provider: { system } };
+});
 
 import { sendPush } from "./push-send";
 
 const endpoint = (id: string) => `https://fcm.googleapis.com/fcm/send/${id}`;
-const row = (id: string, extra: Record<string, unknown> = {}) => ({
-  notification_id: id,
+const row = (id: string, extra: Partial<PushDelivery> = {}): PushDelivery => ({
+  notificationId: id,
   kind: "parcel-arrived",
   letter: false,
   named: false,
-  booth_term: "caseta",
+  boothTerm: "caseta",
   endpoint: endpoint(id),
   p256dh: "llave",
   auth: "secreto",
@@ -48,6 +53,7 @@ beforeEach(() => {
   fake.keys = { publicKey: "publica", privateKey: "privada" };
   fake.rows = [];
   fake.readFails = false;
+  fake.forgetFails = false;
   fake.forgotten = [];
   fake.send.mockReset().mockResolvedValue({});
 });
@@ -86,6 +92,13 @@ describe("sendPush", () => {
     expect(fake.forgotten).toEqual([endpoint("1"), endpoint("2")]);
     // ! El registro nunca lleva la dirección del dispositivo.
     expect(JSON.stringify(log.mock.calls)).not.toContain("fcm.googleapis.com");
+  });
+
+  it("si no puede olvidar un dispositivo, no falla: los avisos ya salieron", async () => {
+    fake.rows = [row("1"), row("2")];
+    fake.send.mockRejectedValueOnce(new fake.WebPushError(410));
+    fake.forgetFails = true;
+    expect(await sendPush(["1", "2"])).toEqual({ sent: 1, failed: 0 });
   });
 
   it("si la base no responde, avisa con un error", async () => {

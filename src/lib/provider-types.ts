@@ -1,4 +1,5 @@
 import type { DataStore } from "@/lib/store/types";
+import type { SystemTasks } from "@/lib/system-types";
 
 /**
  * * Lo que la app necesita de un proveedor. Se elige completo (lib/provider.ts), nunca por piezas: los permisos de los
@@ -7,4 +8,6 @@ import type { DataStore } from "@/lib/store/types";
 export type Provider = {
   /** Datos, con la sesión de quien pide. */
   store: DataStore;
+  /** ! Sin sesión y con todos los permisos: solo tareas del sistema (ver `SystemTasks`). */
+  system: SystemTasks;
 };

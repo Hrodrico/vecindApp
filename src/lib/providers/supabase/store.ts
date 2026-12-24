@@ -6,7 +6,7 @@ import { compactBase64 } from "@/lib/certificates";
 import { downloadPhoto, photoFiles, removePhotoFiles, storePhoto } from "@/lib/photo-files";
 import { supabaseFiles } from "./files";
 import { createSupabaseClient } from "./server";
-import { createSupabaseAdminClient } from "./admin";
+import { changeError, fail, passkeyError } from "./errors";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
 import { formatRut, normalizeRut } from "@/lib/rut";
@@ -25,7 +25,6 @@ import type {
   CertificateDocument,
   CertificatePerson,
   Concierge,
-  ConciergePasskeyRequest,
   ConciergePasskeyRequestStatus,
   FrequentVisitor,
   MaintenanceRequest,
@@ -681,10 +680,6 @@ async function withLikes(
 
 const byLabel = (a: Unit, b: Unit) => a.label.localeCompare(b.label, config.locale, { numeric: true });
 
-function fail(what: string, error: { message: string }): never {
-  throw new Error(`No se pudo ${what}: ${error.message}`);
-}
-
 const notAllowed: ChangeResult = { ok: false, message: "No se encontró o no tienes permiso para cambiarlo." };
 
 function personRow(input: PersonInput) {
@@ -696,28 +691,6 @@ function personRow(input: PersonInput) {
     foreign_id: input.foreignId ?? null,
     role: input.role,
   };
-}
-
-/**
- * Error de un cambio de vecinos → mensaje para la administración. Los datos repetidos y los permisos
- * se informan; lo inesperado se lanza (lo registra el servidor).
- * * Los 42501 del trigger guard_people_changes ya traen un mensaje en español; los de RLS, no.
- */
-function changeError(what: string, error: { code?: string; message: string }): ChangeResult {
-  if (error.code === "23505") {
-    const field = (["email", "foreign_id", "rut", "plate"] as const).find((name) => error.message.includes(name));
-    return { ok: false, message: field ? duplicateMessages[field] : duplicateMessages.membership };
-  }
-  if (error.code === "42501") {
-    return {
-      ok: false,
-      message: error.message.includes("row-level security") ? `No tienes permiso para ${what}.` : error.message,
-    };
-  }
-  // * P0002: la función no encontró el registro (otra persona lo borró); 22P02: un id que no es uuid.
-  if (error.code === "P0002" || error.code === "22P02")
-    return { ok: false, message: "Ya no existe. Recarga la página." };
-  fail(what, error);
 }
 
 /**
@@ -3625,50 +3598,12 @@ export const supabaseStore: DataStore = {
     return toPasskeyStatus(data);
   },
 
-  async getConciergePasskeyRequest(id) {
-    const { data, error } = await createSupabaseAdminClient().rpc("concierge_passkey_request", { p_id: id });
-    // * 22P02: lo que venía en el enlace no es un id.
-    if (error?.code === "22P02") return null;
-    if (error) fail("leer el QR de la huella", error);
-    return data ? toPasskeyRequest(id, data) : null;
-  },
-
-  async completeConciergePasskeyRegistration(id, credential) {
-    const { error } = await createSupabaseAdminClient().rpc("complete_concierge_passkey_registration", {
-      p_id: id,
-      p_credential_id: credential.id,
-      p_public_key: credential.publicKey,
-      p_sign_count: credential.signCount,
-      p_transports: credential.transports,
-    });
-    return error ? passkeyError("registrar la huella", error) : { ok: true };
-  },
-
-  async completeConciergePasskeyVerification(id, credentialId, signCount) {
-    const { error } = await createSupabaseAdminClient().rpc("complete_concierge_passkey_verification", {
-      p_id: id,
-      p_credential_id: credentialId,
-      p_sign_count: signCount,
-    });
-    return error ? passkeyError("revisar la huella", error) : { ok: true };
-  },
-
   async removeConciergePasskey(conciergeId) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("remove_concierge_passkey", { p_id: conciergeId });
     return error ? passkeyError("quitar la huella", error) : { ok: true };
   },
 };
-
-/**
- * Errores de la huella: los de la base ya están en español y le sirven al conserje (QR vencido, huella de otro).
- * Una credencial repetida es la de otro conserje en el mismo celular.
- */
-function passkeyError(what: string, error: { code?: string; message: string }): ChangeResult {
-  if (error.code === "23505") return { ok: false, message: "Esa huella ya está registrada para otro conserje." };
-  if (error.code === "P0002" || error.code === "42501") return { ok: false, message: error.message };
-  return changeError(what, error);
-}
 
 /** Lo que responde concierge_passkey_request_status() (jsonb). */
 function toPasskeyStatus(data: unknown): ConciergePasskeyRequestStatus {
@@ -3682,29 +3617,6 @@ function toPasskeyStatus(data: unknown): ConciergePasskeyRequestStatus {
       name: row.name ?? "",
     };
   return { status: row.status === "pending" ? "pending" : "expired" };
-}
-
-/** Lo que responde concierge_passkey_request() (jsonb). */
-function toPasskeyRequest(id: string, data: unknown): ConciergePasskeyRequest {
-  const row = data as {
-    purpose: ConciergePasskeyRequest["purpose"];
-    challenge: string;
-    conciergeId: string;
-    firstName: string;
-    name: string;
-    status: ConciergePasskeyRequest["status"];
-    credential: { id: string; publicKey: string; signCount: number; transports: string[] | null } | null;
-  };
-  return {
-    id,
-    purpose: row.purpose,
-    challenge: row.challenge,
-    conciergeId: row.conciergeId,
-    firstName: row.firstName,
-    name: row.name,
-    status: row.status,
-    credential: row.credential && { ...row.credential, transports: row.credential.transports ?? [] },
-  };
 }
 
 /** Lo que responden start_concierge_shift() y register_concierge_replacement() (jsonb). */
