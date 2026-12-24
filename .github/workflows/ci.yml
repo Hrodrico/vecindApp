@@ -44,6 +44,12 @@ jobs:
         site: [santa-herminia-iv]
         # * Los E2E demo en 2 partes paralelas (shard): cada una con su build y su servidor, con su propia memoria.
         shard: [1, 2]
+    # * La imagen oficial de Playwright ya trae los navegadores (también WebKit) y sus librerías: instalarlas con apt
+    # * dependía del servidor de paquetes de Ubuntu, que a veces se queda pegado y bota el job sin probar nada.
+    # ! Su versión va junto con la de @playwright/test (package-lock.json): al subir una, subir la otra.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-resolute
+      options: --init --ipc=host
     env:
       SITE_ID: ${{ matrix.site }}
       # Set completo en modo demo (datos en memoria); los flujos críticos además corren contra Supabase (e2e-supabase).
@@ -62,13 +68,7 @@ jobs:
           key: nextjs-${{ runner.os }}-${{ matrix.site }}-demo-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', '*.ts', '*.mjs') }}
           restore-keys: nextjs-${{ runner.os }}-${{ matrix.site }}-demo-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
-      # ! Sin caché de los navegadores: con ella, instalar las dependencias del sistema (apt) tarda lo mismo.
-      # ! El servidor de paquetes de Ubuntu a veces se queda pegado (una vez tardó 12 minutos y el job se cortó):
-      # ! cada intento se corta a los 4 minutos y se reintenta una vez. Corre como root para que timeout detenga apt.
-      - name: Dependencias del sistema para los navegadores
-        run: |
-          deps() { sudo env "PATH=$PATH" timeout 240 npx playwright install-deps chromium webkit; }
-          deps || { sudo dpkg --configure -a; deps; }
+      # * Con la imagen al día no descarga nada; si quedó atrás (ej: un PR de Dependabot), baja los navegadores que falten.
       - run: npx playwright install chromium webkit
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
@@ -112,12 +112,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # ! Sin caché de los navegadores: con ella, instalar las dependencias del sistema (apt) tarda lo mismo.
-      # ! Con límite de 4 minutos y un reintento, como en los E2E demo (el servidor de paquetes a veces se queda pegado).
-      - name: Dependencias del sistema para el navegador
-        run: |
-          deps() { sudo env "PATH=$PATH" timeout 240 npx playwright install-deps chromium; }
-          deps || { sudo dpkg --configure -a; deps; }
+      # * Sin apt: el runner trae Google Chrome y, con él, las librerías que usa Chromium. No corre en la imagen de
+      # * Playwright, como los E2E demo, porque necesita el Docker del runner (Supabase local).
       - run: npx playwright install chromium
       - name: Esperar a Supabase y exponer su URL y key
         # ! No basta con que `supabase status` responda: con Postgres arriba responde aunque la API y Auth
