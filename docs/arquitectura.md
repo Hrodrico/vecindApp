@@ -198,4 +198,3 @@ Todos los módulos planeados están hechos.
 La app está en pruebas, aún no sale a producción.
 
 - **Monitoreo de errores** (Sentry, un proyecto por comunidad): suma un proveedor al aviso de privacidad.
-- **Reserva de espacios comunes** (quincho, sala multiuso): reutilizaría la lógica de reservas de estacionamientos.
