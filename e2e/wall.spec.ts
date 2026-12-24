@@ -136,10 +136,15 @@ test.describe("muro", () => {
       const moderated = page.getByRole("article", { name: title });
       const options = moderated.getByRole("button", { name: `Opciones de la publicación "${title}"` });
       await options.click();
+      const removedSrc = thumbSrc!.replace(/\/miniatura$/, "");
+      expect((await page.request.get(removedSrc)).status()).toBe(200);
       await moderated.getByRole("button", { name: "Quitar fotos" }).click();
       await moderated.getByRole("checkbox", { name: /Foto 1$/ }).check();
       await moderated.getByRole("button", { name: "Quitar 1 foto" }).click();
       await expect(moderated.getByRole("img", { name: `Foto 1 de 1: ${title}` })).toHaveCount(0);
+      // * Ya no se entrega, ni la foto ni su miniatura.
+      expect((await page.request.get(removedSrc)).status()).toBe(404);
+      expect((await page.request.get(thumbSrc!)).status()).toBe(404);
       await expect(moderated.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
       // * Y agrega dos (ej: el autor las olvidó): se comprimen en el navegador y quedan en la publicación.

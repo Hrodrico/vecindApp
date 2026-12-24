@@ -56,6 +56,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("app-notifications"),
     lib("notifications"),
     lib("push"),
+    lib("push-send"),
     dir("components/notifications"),
     dir("components/push"),
     dir("app/api/push"),
@@ -101,7 +102,16 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("site-name"),
     lib("guide"),
   ],
-  "transversal:datos": [lib("data"), lib("datetime"), lib("contact"), lib("rut"), lib("plate"), lib("form-schemas")],
+  "transversal:datos": [
+    lib("data"),
+    lib("photo-purge"),
+    "src/lib/store/*.test.ts",
+    lib("datetime"),
+    lib("contact"),
+    lib("rut"),
+    lib("plate"),
+    lib("form-schemas"),
+  ],
   "transversal:comunidad-config": [sites("sites"), sites("seed"), sites("cleanup-sql")],
 };
 

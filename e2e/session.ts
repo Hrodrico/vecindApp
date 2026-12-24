@@ -74,7 +74,7 @@ function seedPerson({ role = "resident", unitId }: Who) {
 }
 
 /** Ingresa por /ingresar como cualquier persona: correo, código de Mailpit y listo. */
-async function logIn(page: Page, email: string): Promise<Cookie[]> {
+export async function logIn(page: Page, email: string): Promise<Cookie[]> {
   await mailpit("DELETE", email);
   await page.goto("/ingresar");
   await page.getByLabel("Correo").fill(email);
