@@ -52,7 +52,7 @@ Antes de reservar, el vecino ve las normas de `parking.notices` (solo para visit
 
 ## Desarrollo local
 
-Requiere **Node.js 26** (`nvm use`): lo fija `engines.node` en `package.json` y `npm install` falla con otra versión.
+Requiere **Node.js 26** (`nvm use`); también funciona en 24. Lo fija `engines.node` en `package.json` y `npm install` falla con otra versión.
 
 ```bash
 npm install
