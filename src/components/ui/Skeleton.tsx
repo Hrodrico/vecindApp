@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 /**
  * Piezas para armar el esqueleto de carga de cada página (fallback de su `<Suspense>`): imitan la
- * forma del contenido para que, al llegar los datos, la página no salte. Mismo patrón que el
- * esqueleto de los trabajos de noua: lo estático (títulos de la página) se ve de inmediato.
+ * forma del contenido para que, al llegar los datos, la página no salte. Lo estático
+ * (títulos de la página) se ve de inmediato.
  * * `tone`: sobre el fondo de la página, bloques `surface`; dentro de una tarjeta `surface`, bloques `background`.
  */
 

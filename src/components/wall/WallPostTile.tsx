@@ -36,7 +36,7 @@ type Props = {
  */
 export function WallPostTile({ item, likeAction }: Props) {
   return (
-    // * Como las tarjetas de trabajos de noua: sube con sombra y un brillo del color de acento sigue al mouse.
+    // * Sube con sombra y un brillo del color de acento sigue al mouse.
     <SpotlightCard
       as="article"
       className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-background transition duration-300 focus-within:-translate-y-1 focus-within:border-primary/40 focus-within:shadow-xl focus-within:shadow-primary/15 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/15 active:translate-y-0 active:scale-[0.99] active:shadow-md motion-reduce:transform-none motion-reduce:transition-none dark:bg-foreground/5"

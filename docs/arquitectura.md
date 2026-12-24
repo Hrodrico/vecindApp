@@ -95,9 +95,9 @@ Este archivo tiene lo que hay que saber siempre (qué es el repo, comandos, regl
 
 ## Qué es este repo
 
-**Comunitara** (antes vecindApp; el repo conserva ese nombre hasta el V1.0): app privada para los residentes de un condominio (primer cliente: Condominio Santa Herminia IV). Mobile-first, instalable como PWA y desplegada en Vercel. Nació del template `business-web-starter`, del que conserva el stack, el tema por config, los tests y el CI; el sitio público de negocio se eliminó.
+**Comunitara** (antes vecindApp; el repo conserva ese nombre hasta el V1.0): app privada para los residentes de un condominio (primer cliente: Condominio Santa Herminia IV). Mobile-first, instalable como PWA y desplegada en Vercel.
 
-- **Una comunidad por repo:** cada comunidad tiene su propio repo, su base de Supabase y su proyecto de Vercel. Para otra comunidad se clona todo (ver "Llevar la app a otra comunidad" en Cómo crecer); el proyecto no contempla dos comunidades en el mismo repo ni en la misma base. Lo propio de la comunidad vive en `src/sites/<id>/` (`config.ts` + `demo.ts`), que elige `SITE_ID`; `community_id` en la base y la carpeta `src/sites/` vienen del template y se conservan: separan lo de la comunidad del resto y facilitan el clon. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
+- **Una comunidad por repo:** cada comunidad tiene su propio repo, su base de Supabase y su proyecto de Vercel. Para otra comunidad se clona todo (ver "Llevar la app a otra comunidad" en Cómo crecer); el proyecto no contempla dos comunidades en el mismo repo ni en la misma base. Lo propio de la comunidad vive en `src/sites/<id>/` (`config.ts` + `demo.ts`), que elige `SITE_ID`; `community_id` en la base y la carpeta `src/sites/` se conservan: separan lo de la comunidad del resto y facilitan el clon. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
 - **Por módulos:** cada módulo (estacionamientos, muro, visitas, encomiendas, comunidad, solicitudes, mascotas, avisos, libro de novedades e indicadores) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
 - **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), encargado de eventos (`events`: vecino que además publica en el muro y maneja sus etiquetas y el próximo evento), conserjería (`concierge`: ve la ocupación en `/estacionamientos/ocupacion`, libera o cancela reservas de cualquier vivienda y registra visitas en `/visitas`), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`. Vecinos, comité y encargado de eventos siempre tienen vivienda; conserjería y administración no (`isStaff`), y el super administrador puede tenerla o no. Sin vivienda no se reserva: `getSession()` devuelve `unit: null` y la Server Action lo rechaza. **Dos vistas de estacionamientos:** el vecino reserva en `/estacionamientos` (normas, formulario y sus reservas; **nunca** ve quién reservó ni cuántas reservas tiene otra vivienda, para evitar conflictos: la disponibilidad se ve en el formulario, que solo recibe horarios ocupados); el personal (permiso `parking:view-all`) usa `/estacionamientos/ocupacion` ("Ocupación de estacionamientos": quién ocupa cada uno y reservas del día). La pestaña lleva a cada uno a la suya (`hrefs` de `buildNavigation`) y `/estacionamientos` redirige al personal sin vivienda; el super administrador con vivienda reserva y tiene un enlace a la ocupación.
 - **Estado actual:** login con código al correo y datos en Supabase (Postgres + Auth con lista de correos habilitados), con **modo demo** en memoria para desarrollo, tests y la demo publicada (ver Sesión). Las fotos del muro y de mantención se guardan en Storage (buckets privados `wall` y `maintenance`).
@@ -157,7 +157,7 @@ Toda tarea termina con `npm run format`, `npm run lint`, `npm test` y `npm run b
 
 ## Next.js 16: particularidades de este proyecto
 
-Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modules/next/dist/docs/` ante cualquier duda (ver AGENTS.md).
+Esta versión difiere de lo que suele conocerse de Next.js; consulta `node_modules/next/dist/docs/` ante cualquier duda.
 
 - **Cache Components está activo.** Las funciones de `lib/data.ts` no usan `"use cache"`: leen con la sesión de cada usuario (RLS), así que son siempre de la petición (`connection()` en el cliente de Supabase). Valores inestables (`new Date()`, `Math.random()`) en render requieren `"use cache"` + `cacheLife`, `await connection()` o un componente cliente.
 - **No usar** `export const dynamic`, `revalidate`, `dynamicParams`, `fetchCache` ni `runtime`: no existen con Cache Components.
@@ -198,4 +198,3 @@ Todos los módulos planeados están hechos.
 La app está en pruebas, aún no sale a producción.
 
 - **Monitoreo de errores** (Sentry, un proyecto por comunidad): suma un proveedor al aviso de privacidad.
-- **Reserva de espacios comunes** (quincho, sala multiuso): reutilizaría la lógica de reservas de estacionamientos.

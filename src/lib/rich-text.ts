@@ -1,6 +1,6 @@
 /**
  * Formato de texto como en WhatsApp: *negrita*, _cursiva_ y ~tachado~. También **negrita**, que es
- * lo que escribe quien copia de otro lado (Markdown, ChatGPT). Por línea, también como en WhatsApp: viñetas
+ * lo que escribe quien copia de otro lado (Markdown). Por línea, también como en WhatsApp: viñetas
  * ("- " o "* "), lista numerada ("1. ") y cita ("> "). Las direcciones web (https://…) se pueden tocar.
  *
  * * Como en WhatsApp, la marca va pegada al texto ("*hola*", no "* hola *"), no cruza líneas y no

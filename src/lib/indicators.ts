@@ -234,9 +234,6 @@ export function resolvedWithinDue(rows: IndicatorRow[], month: string, dueHours:
   return { onTime, total, percent: ratio(onTime, total), averageDays: total > 0 ? hours / total / 24 : null };
 }
 
-/** El valor más alto, para los gráficos; nunca 0 (evita dividir por cero). */
-export const chartMax = (values: (number | null)[]) => Math.max(1, ...values.map((value) => value ?? 0));
-
 export type Highlight = { metric: IndicatorMetric; text: string };
 
 /**

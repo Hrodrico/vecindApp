@@ -24,6 +24,3 @@ supabase/.branches/
 supabase/templates/
 # * La genera y actualiza la CLI de Supabase.
 supabase/config.jsonc
-
-# * AGENTS.md lo escribe `next dev`: formatearlo deja un cambio que vuelve a aparecer.
-AGENTS.md
