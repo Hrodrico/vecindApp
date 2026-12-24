@@ -53,7 +53,7 @@ La app depende de contratos propios, no de Supabase. `lib/provider.ts` es el ún
 
 **Ingreso seguro** (secciones `loginPasskey` y `loginTotp`, sin módulo padre, parten apagadas y solo las enciende el super administrador en Administración → Ingreso, permiso `security:manage`; en Administración y en Mi Perfil se muestran igual: ícono en un círculo, el nombre ("Ingreso con huella o Face ID", "App de códigos") y debajo, más chico, su nombre técnico (Passkey, Segundo factor), `subtitle` en `toggles.ts`; el código al correo siempre sigue disponible).
 
-**Passkey** (huella o Face ID): cada persona la registra en Mi Perfil → Seguridad del ingreso (una por dispositivo: el navegador guarda el id de la que registró, `device-passkeys.ts`, para marcar "Este dispositivo" y no ofrecer agregar otra, que rechazaría; los errores del registro salen como notificación; quitarla pide confirmar, con el aviso de las demás confirmaciones) y entra con "Entrar con huella o Face ID", sin el correo. La ceremonia la hace el navegador y el desafío y la verificación, el servidor, en dos pasos con Server Actions (`supabase.auth.passkey.*` en `lib/providers/supabase/auth.ts`; la conversión del JSON de WebAuthn, sin dependencias, en `lib/webauthn.ts`), así la sesión queda en las cookies como con el código.
+**Passkey** (huella o Face ID): cada persona la registra en Mi Perfil → Seguridad del ingreso (una por dispositivo: el navegador guarda el id de la que registró, `device-passkeys.ts`, para marcar "Este dispositivo" y no ofrecer agregar otra, que rechazaría; los errores del registro salen como notificación; quitarla pide confirmar, con el aviso de las demás confirmaciones, y en el dispositivo donde se registró avisa al gestor de contraseñas para que no la siga ofreciendo: `forgetDevicePasskey()`, si el navegador lo permite; no cubre las registradas antes de guardar ese dato, las quitadas desde otro dispositivo ni las borradas con "Restablecer ingreso seguro", que el celular puede seguir ofreciendo) y entra con "Entrar con huella o Face ID", sin el correo. La ceremonia la hace el navegador y el desafío y la verificación, el servidor, en dos pasos con Server Actions (`supabase.auth.passkey.*` en `lib/providers/supabase/auth.ts`; la conversión del JSON de WebAuthn, sin dependencias, en `lib/webauthn.ts`), así la sesión queda en las cookies como con el código.
 
 **Una passkey sirve solo en su dominio** (`rp_id`): las registradas en un dominio de prueba no sirven en el `.cl`.
 
@@ -103,7 +103,7 @@ El muro y las solicitudes son espacios de la comunidad donde puede haber comenta
 
 ## Navegación
 
-`buildNavigation()` arma los destinos (inicio, módulos encendidos y Administración).
+`buildNavigation()` arma los destinos (inicio, módulos encendidos y Administración). Al cargar, mientras se sabe el perfil, va su esqueleto (`NavigationSkeleton`), nunca un menú provisorio: mostraría opciones que después cambian.
 
 **El orden es por perfil**, lo más usado primero (`moduleOrders` y `navAudience()` en `lib/navigation.ts`): la caseta parte con Visitas y Estacionamientos; los vecinos, el comité y el encargado de eventos, con Estacionamientos y Visitas; la administración y el super administrador, con Avisos y Encomiendas. En todos, Visitas va junto a Estacionamientos, luego van Muro, Solicitudes y Comunidad, y al final Indicadores (justo sobre Administración, o último si no la tiene) y el layout los muestra de dos formas.
 

@@ -45,11 +45,11 @@ async function enableLoginOption(page: Page, label: string) {
   }
 }
 
-/** Autenticador virtual de Chromium: hace de huella o Face ID. */
+/** Autenticador virtual de Chromium: hace de huella o Face ID. Devuelve cuántas passkeys guarda. */
 async function addVirtualAuthenticator(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("WebAuthn.enable");
-  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
     options: {
       protocol: "ctap2",
       transport: "internal",
@@ -59,6 +59,7 @@ async function addVirtualAuthenticator(page: Page) {
       automaticPresenceSimulation: true,
     },
   });
+  return async () => (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials.length;
 }
 
 /** Ingresa con el correo y el código de Mailpit, sin esperar llegar a la app (puede faltar el de la app). */
@@ -205,7 +206,7 @@ test.describe("ingreso seguro: passkey y app de códigos juntas", () => {
       const unit = demo.units[43];
       await enableLoginOption(page, "Ingreso con huella o Face ID");
       await enableLoginOption(page, "App de códigos");
-      await addVirtualAuthenticator(page);
+      const storedPasskeys = await addVirtualAuthenticator(page);
 
       await actAs(page, { unitId: unit.id });
       await page.goto("/perfil");
@@ -231,11 +232,14 @@ test.describe("ingreso seguro: passkey y app de códigos juntas", () => {
       await passkeys.getByLabel("Código de la app").fill(await freshCode(secret, first));
       await passkeys.getByRole("button", { name: "Confirmar" }).click();
       await expect(notification(page, "Código confirmado")).toBeVisible();
+      expect(await storedPasskeys()).toBe(1);
       await passkeys.getByRole("button", { name: "Quitar passkey 1" }).click();
       await expect(passkeys.getByText("¿Quitar la passkey 1?")).toBeVisible();
       await passkeys.getByRole("button", { name: "Quitar", exact: true }).click();
       await expect(notification(page, "Passkey quitada")).toBeVisible();
       await expect(page.getByText("Aún no tienes passkeys")).toBeVisible();
+      // * El celular también la borra: si no, la seguiría ofreciendo al entrar.
+      await expect.poll(storedPasskeys).toBe(0);
     },
   );
 });

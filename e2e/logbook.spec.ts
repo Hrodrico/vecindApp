@@ -96,9 +96,10 @@ test.describe("libro de novedades", () => {
     const { unit } = fixtureFor(testInfo.project.name);
     await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/");
-    await expect(
-      page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: config.labels.logbook }),
-    ).toHaveCount(0);
+    // * Se espera el menú: antes está su esqueleto, sin enlaces.
+    const navigation = page.getByRole("navigation", { name: "Principal" });
+    await expect(navigation.first()).toBeAttached();
+    await expect(navigation.getByRole("link", { name: config.labels.logbook })).toHaveCount(0);
     await page.goto("/libro");
     await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
     // * Tampoco sus fotos, aunque tenga el enlace.
