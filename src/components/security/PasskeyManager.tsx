@@ -11,7 +11,7 @@ import type { RegistrationChallengeResult } from "@/lib/webauthn";
 import { usePasskeyCeremony, usePasskeySupport, type FinishPasskey } from "./usePasskeyCeremony";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/button-styles";
-import { rememberDevicePasskey, useDevicePasskeys } from "./device-passkeys";
+import { forgetDevicePasskey, rememberDevicePasskey, useDevicePasskeys } from "./device-passkeys";
 
 export type PasskeyRow = {
   id: string;
@@ -53,9 +53,16 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
       notify.error(result.error);
       return;
     }
-    if (result.id) rememberDevicePasskey(result.id);
+    if (result.id) rememberDevicePasskey({ id: result.id, credential: result.credential });
     notify.success("Passkey agregada: la próxima vez entra con un toque");
   }
+
+  /** Solo cuando el servidor confirma que la quitó: si falló, la passkey todavía sirve. */
+  const remove: ResultAction = async (state, formData) => {
+    const result = await deleteAction(state, formData);
+    if (result.status === "success") forgetDevicePasskey(String(formData.get("id")));
+    return result;
+  };
 
   return (
     <div className="space-y-3">
@@ -102,7 +109,7 @@ export function PasskeyManager({ passkeys, start, finish, deleteAction, confirmA
                     </p>
                   </Alert>
                   <div className="flex flex-wrap gap-2">
-                    <ActionForm action={deleteAction}>
+                    <ActionForm action={remove}>
                       <input type="hidden" name="id" value={passkey.id} />
                       <button type="submit" className={buttonClass("danger", "sm")}>
                         <TrashIcon className="h-4 w-4" />

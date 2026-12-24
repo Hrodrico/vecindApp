@@ -7,6 +7,7 @@ import {
   passkeyErrorMessage,
   requestOptionsFromJSON,
   supportsPasskeys,
+  type PasskeyCredential,
   type RegistrationChallengeResult,
   type SignInChallengeResult,
 } from "@/lib/webauthn";
@@ -20,7 +21,8 @@ export type FinishPasskey = (
   credential: unknown,
 ) => Promise<{ error?: string; id?: string } | void>;
 
-export type CeremonyResult = { ok: true; id?: string } | { ok: false; error: string };
+/** `credential`: al registrar, la passkey nueva como la conoce el gestor de contraseñas. */
+export type CeremonyResult = { ok: true; id?: string; credential?: PasskeyCredential } | { ok: false; error: string };
 
 const noop = () => () => {};
 
@@ -68,7 +70,8 @@ export function usePasskeyCeremony(
       if (!credential) return fail(passkeyErrorMessage(undefined, kind));
       const result = await finish(challengeId, credentialToJSON(credential as PublicKeyCredential));
       if (result?.error) return fail(result.error);
-      return { ok: true, id: result?.id };
+      const rpId = kind === "register" ? (options as PublicKeyCredentialCreationOptionsJSON).rp.id : undefined;
+      return { ok: true, id: result?.id, credential: rpId ? { credentialId: credential.id, rpId } : undefined };
     } finally {
       setPending(false);
     }

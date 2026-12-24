@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ResultAction } from "@/components/ui/action-result";
 import { PasskeyManager } from "./PasskeyManager";
 
 const ok = vi.fn(async () => ({ status: "success" as const, message: "Listo" }));
@@ -56,6 +57,53 @@ describe("PasskeyManager", () => {
     localStorage.setItem("device-passkeys", JSON.stringify(["borrada"]));
     render(<PasskeyManager {...props} passkeys={[{ id: "p1", detail: "Aún sin usar" }]} />);
     expect(screen.getByRole("button", { name: "Agregar passkey" })).toBeInTheDocument();
+  });
+
+  describe("al quitar una passkey", () => {
+    const credential = { credentialId: "Y3JlZA", rpId: "app.example.com" };
+    const signal = vi.fn(async () => {});
+
+    function removeFirst(deleteAction: ResultAction, stored: unknown) {
+      signal.mockClear();
+      vi.stubGlobal(
+        "PublicKeyCredential",
+        Object.assign(function PublicKeyCredential() {}, { signalUnknownCredential: signal }),
+      );
+      localStorage.setItem("device-passkeys", JSON.stringify(stored));
+      render(<PasskeyManager {...props} deleteAction={deleteAction} passkeys={[{ id: "p1", detail: "Sin usar" }]} />);
+      fireEvent.click(screen.getByRole("button", { name: "Quitar passkey 1" }));
+      fireEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    }
+
+    it("registrada en este dispositivo: la olvida y avisa al gestor de contraseñas", async () => {
+      removeFirst(ok, [{ id: "p1", credential }, "p2"]);
+      await waitFor(() => expect(signal).toHaveBeenCalledExactlyOnceWith(credential));
+      expect(JSON.parse(localStorage.getItem("device-passkeys")!)).toEqual([{ id: "p2" }]);
+    });
+
+    it("si el servidor no la quitó, no avisa: todavía sirve", async () => {
+      const failed = vi.fn(async () => ({ status: "error" as const, message: "No pudimos" }));
+      removeFirst(failed, [{ id: "p1", credential }]);
+      await waitFor(() => expect(failed).toHaveBeenCalled());
+      await waitFor(() => expect(screen.getByRole("button", { name: "Quitar" })).toBeEnabled());
+      expect(signal).not.toHaveBeenCalled();
+      expect(localStorage.getItem("device-passkeys")).toContain("p1");
+    });
+
+    it("guardada antes solo con su id: la olvida sin avisar", async () => {
+      removeFirst(ok, ["p1"]);
+      await waitFor(() => expect(localStorage.getItem("device-passkeys")).toBe("[]"));
+      expect(signal).not.toHaveBeenCalled();
+    });
+
+    it("de otro dispositivo: no toca las de este", async () => {
+      const deleted = vi.fn(async () => ({ status: "success" as const, message: "Listo" }));
+      removeFirst(deleted, [{ id: "p2", credential }]);
+      await waitFor(() => expect(deleted).toHaveBeenCalled());
+      await waitFor(() => expect(screen.getByRole("button", { name: "Quitar" })).toBeEnabled());
+      expect(signal).not.toHaveBeenCalled();
+      expect(localStorage.getItem("device-passkeys")).toContain("p2");
+    });
   });
 
   it("sin soporte en el navegador no ofrece agregar", () => {
