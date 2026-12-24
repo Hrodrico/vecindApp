@@ -32,8 +32,6 @@ export const statusLabels: Record<MaintenanceStatus, string> = {
 
 export const priorityLabels: Record<MaintenancePriority, string> = { normal: "Normal", urgent: "Urgente" };
 
-export const scopeLabels: Record<MaintenanceScope, string> = { common: "Espacio común", unit: "Vivienda" };
-
 export const statuses = Object.keys(statusLabels) as MaintenanceStatus[];
 
 /** Una solicitud pendiente (abierta o en progreso). */

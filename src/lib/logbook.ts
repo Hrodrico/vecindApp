@@ -15,8 +15,6 @@ export const MAX_LOGBOOK_ACTIVITY = 200;
 export const MAX_LOGBOOK_NOTES = 2000;
 export const MAX_LOGBOOK_RESPONSE = 2000;
 export const MAX_LOGBOOK_PHRASES = 30;
-/** Se anota lo que pasó en las últimas 24 horas (la base exige lo mismo). */
-export const LOGBOOK_PAST_HOURS = 24;
 /** Margen para el reloj del celular, que puede ir unos minutos adelantado. */
 const FUTURE_MARGIN_MS = 5 * 60_000;
 /**

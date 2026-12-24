@@ -20,8 +20,6 @@ export const NOTICE_DAY_OPTIONS = [1, 2, 3, 7] as const;
 export const DEFAULT_NOTICE_DAYS = 2;
 /** El motivo admite formato (viñetas, negrita): cabe una lista corta. */
 export const MAX_REASON_LENGTH = 500;
-/** Una programada dura hasta 24 horas (la base lo exige). */
-export const MAX_DOWNTIME_HOURS = 24;
 
 /** Texto cuando no se escribe un motivo. */
 export const DEFAULT_REASON = "Trabajos de mejora y mantención.";
