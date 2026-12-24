@@ -4,27 +4,35 @@ import { activeSite } from "../src/sites";
 // El servidor de pruebas hereda SITE_ID, así que este es el mismo condominio que se sirve.
 export const { config, demo } = activeSite;
 
+/** La navegación principal que se ve: la barra inferior en celular o la lateral en computador. */
+const mainNavigation = (page: Page) =>
+  page.getByRole("navigation", { name: "Principal" }).filter({ visible: true }).first();
+
 /**
  * En celular abre "Más" en la barra inferior, si existe (las secciones que no caben). Reintenta el toque
  * por si llega antes de que la página responda (aún sin hidratar). En computador no hace nada.
  */
 export async function openNavigation(page: Page) {
+  // ! La barra llega por streaming: sin esperarla parecería que no hay "Más".
+  await expect(mainNavigation(page)).toBeVisible();
   const more = page.getByRole("button", { name: "Más", exact: true }).filter({ visible: true });
   if (!(await more.count())) return;
   await expect(async () => {
-    if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+    if ((await more.getAttribute("aria-expanded", { timeout: 1000 })) !== "true") await more.click({ timeout: 1000 });
     await expect(more).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
   }).toPass();
 }
 
-/** Va a una sección desde la navegación principal (en celular, si no está en la barra, desde "Más"). */
+/**
+ * Va a una sección desde la navegación principal (en celular, si no está en la barra, desde "Más").
+ * ! Reintenta completo: la barra provisoria se reemplaza por la de la sesión, que aparece con "Más" cerrado.
+ */
 export async function goToSection(page: Page, label: string) {
-  const link = page
-    .getByRole("navigation", { name: "Principal" })
-    .getByRole("link", { name: label })
-    .filter({ visible: true });
-  if (!(await link.count())) await openNavigation(page);
-  await link.click();
+  const link = mainNavigation(page).getByRole("link", { name: label }).filter({ visible: true });
+  await expect(async () => {
+    if (!(await link.count())) await openNavigation(page);
+    await link.click({ timeout: 2000 });
+  }).toPass();
 }
 
 /**
