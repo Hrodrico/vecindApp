@@ -103,7 +103,7 @@ El muro y las solicitudes son espacios de la comunidad donde puede haber comenta
 
 ## Navegación
 
-`buildNavigation()` arma los destinos (inicio, módulos encendidos y Administración).
+`buildNavigation()` arma los destinos (inicio, módulos encendidos y Administración). Al cargar, mientras se sabe el perfil, va su esqueleto (`NavigationSkeleton`), nunca un menú provisorio: mostraría opciones que después cambian.
 
 **El orden es por perfil**, lo más usado primero (`moduleOrders` y `navAudience()` en `lib/navigation.ts`): la caseta parte con Visitas y Estacionamientos; los vecinos, el comité y el encargado de eventos, con Estacionamientos y Visitas; la administración y el super administrador, con Avisos y Encomiendas. En todos, Visitas va junto a Estacionamientos, luego van Muro, Solicitudes y Comunidad, y al final Indicadores (justo sobre Administración, o último si no la tiene) y el layout los muestra de dos formas.
 

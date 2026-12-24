@@ -212,6 +212,18 @@ test.describe("ocupación de estacionamientos", () => {
   }
 });
 
+test.describe("menú mientras carga", () => {
+  // * Sin JavaScript, la página se queda como llega primero: así se ve lo que hay antes del menú del perfil.
+  test.use({ javaScriptEnabled: false });
+
+  test("muestra su esqueleto, no un menú provisorio", async ({ page }) => {
+    await actAs(page, { role: "admin" });
+    await page.goto("/");
+    await expect(page.locator("[data-nav-skeleton]").filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: "Principal" }).filter({ visible: true })).toHaveCount(0);
+  });
+});
+
 test.describe("comunidad", () => {
   test.skip(!config.modules.community, "El condominio no tiene el módulo de comunidad.");
 

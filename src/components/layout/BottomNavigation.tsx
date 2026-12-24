@@ -7,6 +7,7 @@ import type { NavItem } from "@/lib/navigation";
 import { bottomNavigation, isActiveHref } from "@/lib/navigation";
 import { MoreHorizontalIcon } from "@/components/ui/icons";
 import { useDismiss } from "@/components/ui/useDismiss";
+import { bottomBarClass } from "./nav-styles";
 import { navIcons } from "./navIcons";
 
 type Props = {
@@ -48,11 +49,7 @@ export function BottomNavigation({ items }: Props) {
   const moreActive = more.some((item) => isActiveHref(item.href, pathname));
 
   return (
-    <nav
-      ref={rootRef}
-      aria-label="Principal"
-      className="material-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
-    >
+    <nav ref={rootRef} aria-label="Principal" className={bottomBarClass}>
       {more.length > 0 && (
         <ul
           id="more-navigation"

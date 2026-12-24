@@ -28,6 +28,7 @@ import { shortName } from "@/lib/wall";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppNavigation } from "@/components/layout/AppNavigation";
 import { HiddenOnPaths } from "@/components/layout/HiddenOnPaths";
+import { NavigationSkeleton } from "@/components/layout/NavigationSkeleton";
 import { NavCollapseToggle } from "@/components/layout/NavCollapseToggle";
 import { GUIDE_PATH } from "@/lib/guide";
 import { AccountMenu, type BoothShift } from "@/components/layout/AccountMenu";
@@ -153,21 +154,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 }
 
 /**
- * * La navegación depende del perfil y de los módulos encendidos, que se leen por petición.
- * * Mientras llegan, se muestra la de la config (el caso habitual) para no dejar el hueco vacío.
- * ! El fallback va en su propio Suspense: AppNavigation lee la URL (usePathname) y un fallback queda
- * ! fuera de su Suspense. Sin esto, al regenerar el esqueleto de una ruta con parámetros (ej: /muro/[id]
- * ! tras encender un módulo, que revalida el layout) Next se detiene con error y la página no carga.
+ * * La navegación depende del perfil y de los módulos encendidos, que se leen por petición. Mientras llegan, su
+ * * esqueleto: con el menú de la config se veían opciones que después cambiaban.
  */
 function Navigation({ variant }: { variant: Variant }) {
   return (
-    <Suspense
-      fallback={
-        <Suspense fallback={null}>
-          <AppNavigation items={buildNavigation(site)} variant={variant} />
-        </Suspense>
-      }
-    >
+    <Suspense fallback={<NavigationSkeleton items={buildNavigation(site).length} variant={variant} />}>
       <SessionNavigation variant={variant} />
     </Suspense>
   );
