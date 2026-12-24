@@ -20,7 +20,22 @@ const providers = (except) => ({
   regex: `(^|/)providers/${except ? `(?!${except}$)` : ""}`,
   message: "Pide lo que necesitas a `provider` (src/lib/provider.ts).",
 });
-const restrict = (...patterns) => ({ "no-restricted-imports": ["error", { patterns }] });
+/**
+ * * `no-restricted-imports` solo mira los `import` y `export … from`: los mismos patrones cubren `import("…")`,
+ * * `require("…")` y los tipos `import("…").X`. En un selector, la barra de la expresión va escapada.
+ */
+const loads = ({ regex, message }) => {
+  const value = `/${regex.replaceAll("/", "\\u002F")}/`;
+  return [
+    `ImportExpression[source.value=${value}]`,
+    `CallExpression[callee.name="require"][arguments.0.value=${value}]`,
+    `TSImportType[source.value=${value}]`,
+  ].map((selector) => ({ selector, message }));
+};
+const restrict = (...patterns) => ({
+  "no-restricted-imports": ["error", { patterns }],
+  "no-restricted-syntax": ["error", ...patterns.flatMap(loads)],
+});
 
 const eslintConfig = defineConfig([
   ...nextVitals,

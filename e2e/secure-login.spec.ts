@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { backend, CRITICAL } from "./env";
@@ -72,6 +73,16 @@ async function enterEmailCode(page: Page, email: string) {
   await page.getByRole("button", { name: "Ingresar" }).click();
 }
 
+/**
+ * Cambia el perfil de una persona directo en la base local: la app no deja pasar a un vecino a conserjería. Sin
+ * triggers (`session_replication_role`), que lo rechazarían. El contenedor lleva el `project_id` de supabase/config.jsonc.
+ */
+function setRole(email: string, role: "resident" | "concierge") {
+  const sql = `begin; set local session_replication_role = replica; update public.people set role = '${role}' where email = '${email}' returning role; commit;`;
+  const args = ["exec", "supabase_db_comunitara", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql];
+  expect(execFileSync("docker", args, { encoding: "utf8" })).toContain(role);
+}
+
 test.describe("ingreso seguro", () => {
   test.skip(backend !== "supabase", "Passkeys y app de códigos necesitan las cuentas de Supabase.");
   test.skip(!config.features.loginPasskey || !config.features.loginTotp, "El condominio no tiene ingreso seguro.");
@@ -98,6 +109,37 @@ test.describe("ingreso seguro", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     },
   );
+
+  test("la cuenta de la caseta no entra con passkey", { tag: CRITICAL }, async ({ page }) => {
+    const unit = demo.units[46];
+    const person = demo.residents.find((resident) => resident.unitId === unit.id && resident.role === "resident");
+    if (!person?.email) throw new Error(`demo.ts no tiene un vecino con correo en ${unit.label}.`);
+    await enableLoginOption(page, "Ingreso con huella o Face ID");
+    await addVirtualAuthenticator(page);
+
+    // * La registra como vecino y después pasa a conserjería: la passkey sigue en su cuenta.
+    await actAs(page, { unitId: unit.id });
+    await page.goto("/perfil");
+    await page.getByRole("button", { name: "Agregar passkey" }).click();
+    await expect(notification(page, "Passkey agregada")).toBeVisible();
+    await page.context().clearCookies();
+    setRole(person.email, "concierge");
+    try {
+      await page.goto("/ingresar");
+      await page.getByRole("button", { name: "Entrar con huella o Face ID" }).click();
+      await expect(
+        page.getByText("La cuenta de conserjería entra con el código del correo, no con passkey."),
+      ).toBeVisible();
+
+      // * La passkey era válida: la sesión que alcanzó a abrir queda cerrada.
+      const cookies = await page.context().cookies();
+      expect(cookies.filter(({ name, value }) => /^sb-.+-auth-token/.test(name) && value)).toEqual([]);
+      await page.goto("/perfil");
+      await expect(page).toHaveURL(/\/ingresar$/);
+    } finally {
+      setRole(person.email, "resident");
+    }
+  });
 
   test(
     "con la app de códigos, después del correo pide su código; la administración la restablece",
