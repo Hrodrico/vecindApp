@@ -130,7 +130,8 @@ jobs:
           cat supabase-start.log
           supabase status -o env > supabase.env
           grep -q '^API_URL=' supabase.env || { echo "Supabase no quedó listo (ver el log de arriba)."; exit 1; }
-          grep -E '^(API_URL|PUBLISHABLE_KEY)=' supabase.env | sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/' | tr -d '"' >> "$GITHUB_ENV"
+          # * La secreta es la de la base local del runner (nunca la real): la huella de los conserjes la necesita.
+          grep -E '^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=' supabase.env | sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/' -e 's/^SECRET_KEY=/SUPABASE_SECRET_KEY=/' | tr -d '"' >> "$GITHUB_ENV"
       # * Caché de compilación de Next.js: el build reutiliza lo que no cambió.
       - uses: actions/cache@v6
         with:

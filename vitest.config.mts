@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
 
@@ -56,6 +57,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("app-notifications"),
     lib("notifications"),
     lib("push"),
+    lib("push-send"),
     dir("components/notifications"),
     dir("components/push"),
     dir("app/api/push"),
@@ -78,6 +80,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
   ],
   "transversal:acceso": [
     lib("roles"),
+    lib("auth"),
     lib("webauthn"),
     dir("components/auth"),
     dir("components/security"),
@@ -101,7 +104,16 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("site-name"),
     lib("guide"),
   ],
-  "transversal:datos": [lib("data"), lib("datetime"), lib("contact"), lib("rut"), lib("plate"), lib("form-schemas")],
+  "transversal:datos": [
+    lib("data"),
+    lib("photo-purge"),
+    "src/lib/providers/**/*.test.ts",
+    lib("datetime"),
+    lib("contact"),
+    lib("rut"),
+    lib("plate"),
+    lib("form-schemas"),
+  ],
   "transversal:comunidad-config": [sites("sites"), sites("seed"), sites("cleanup-sql")],
 };
 
@@ -120,7 +132,13 @@ const uncategorized: TestProjectInlineConfiguration = {
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    tsconfigPaths: true,
+    // * "server-only" falla fuera de un Server Component: en los tests se usa su versión vacía, la que Next.js da al servidor.
+    alias: {
+      "server-only": fileURLToPath(new URL("./node_modules/next/dist/compiled/server-only/empty.js", import.meta.url)),
+    },
+  },
   test: {
     environment: "jsdom",
     // * Un jsdom por worker en vez de uno por archivo (128): cada archivo sigue aislado en su propio contexto.

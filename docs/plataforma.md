@@ -6,6 +6,35 @@ Parte de la [documentación de arquitectura](arquitectura.md). Lo que comparten 
 
 `src/sites/index.ts` registra las comunidades y resuelve `SITE_ID` (o `DEFAULT_SITE`); un `SITE_ID` inexistente lanza error. `lib/site.ts` expone su `config`.
 
+## Capa de proveedor
+
+La app depende de contratos propios, no de Supabase. `lib/provider.ts` es el único lugar que elige el proveedor: en memoria en el modo demo y Supabase en lo demás.
+
+`Pantallas y acciones → lib/data.ts, lib/auth.ts → provider → providers/supabase/ o memoria`
+
+| Contrato                          | Qué hace                                                                       | Con qué permisos                              |
+| --------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| `DataStore` (`store/types.ts`)    | Todos los datos                                                                | La sesión de quien pide: decide la base (RLS) |
+| `SystemTasks` (`system-types.ts`) | Huella del conserje, fotos vencidas y archivos sin registro, avisos al celular | Todos (clave secreta), sin sesión             |
+| `AuthProvider` (`auth-types.ts`)  | Código al correo, passkeys, app de códigos y sesión                            | La sesión de la petición                      |
+| `UserFiles` (`files-types.ts`)    | Subir, ver y borrar archivos. La usa el almacén del proveedor, no las páginas  | La sesión de quien pide                       |
+
+**Reglas:**
+
+- **El proveedor se elige completo**, nunca por piezas: los permisos de los datos y de los archivos dependen de saber quién inició sesión, y eso lo dice el login. Mezclar dos (ej: login de uno y base de otro) exige pasarle esa identidad a la base.
+- **`SystemTasks` no crece por comodidad:** solo lo que corre sin sesión. Lo que lee una página va en `DataStore`. `server-only` impide que llegue al navegador.
+- **El proveedor informa el motivo y la app pone el texto** (`AuthFailureReason` → `lib/auth.ts`), así los mensajes no cambian con él.
+- **ESLint lo exige** (`no-restricted-imports` en `eslint.config.mjs`): fuera de `lib/providers/` nadie importa el SDK, los archivos de un proveedor ni `types/database.ts`. Hay dos excepciones: `lib/provider.ts`, que lo elige, y `src/proxy.ts`, solo para `session-refresh.ts`: corre en cada petición y no debe cargar el resto. Los scripts de `scripts/`, que se ejecutan a mano, sí usan Supabase directo.
+
+**Agregar otro proveedor** (ej: Postgres y cuentas en AWS):
+
+1. Crear `lib/providers/<nombre>/` con los contratos de `Provider` y su renovación de sesión.
+2. Elegirlo en `lib/provider.ts` y en `src/proxy.ts`, con sus variables en `.env.example`.
+3. **La base:** las tablas, las reglas y RLS son Postgres estándar, pero las migraciones usan lo propio de Supabase: `auth.uid()` y `auth.jwt()` (quién pide), los roles `authenticated` y `service_role`, las tablas de `storage` (permisos de los archivos y archivos sin registro), `pg_cron`, `pg_net` y Vault. Cada una necesita su equivalente. Un proveedor que no sea Postgres obliga a reescribir esas reglas.
+4. **Las cuentas:** nadie pierde sus datos, porque la cuenta nueva se vincula a su persona por el correo (`link_person_to_auth_user()`), pero solo si `people.auth_user_id` está vacío: hay que vaciarlo al migrar. Además, probablemente cada persona registre de nuevo su passkey y su app de códigos.
+5. Cambiar los límites del plan (`lib/cloud-usage.ts`) y sumar el proveedor al aviso de privacidad (`lib/privacy.ts`, con versión nueva).
+6. Correr los E2E `@critico` contra él: prueban lo que el modo demo no ve.
+
 ## Sesión
 
 `getSession()` (`lib/session.ts`, una vez por petición con `cache` de React) devuelve la persona, la vivienda activa (`null` para el personal sin vivienda) y todas sus viviendas. Con Supabase sale de `getCurrentMember()`: la cuenta que inició sesión (`getClaims()`) y su fila en `people` con sus `unit_members`; sin sesión redirige a `/ingresar` y, si no leyó el aviso de privacidad vigente, a `/ingresar/privacidad` (esa pantalla y su acción usan `getSessionForPrivacyNotice()`, que no lo exige). Quien tiene varias viviendas elige una en el menú de la cuenta (cookie `active_unit`, validada contra las suyas). Toda lectura de sesión va dentro de un `<Suspense>`; las páginas quedan como Partial Prerender (encabezado estático, datos del vecino en streaming). El `fallback` de cada página es su esqueleto armado con `components/ui/Skeleton.tsx` (`SkeletonPage`, `SkeletonSection`, `SkeletonList`, `SkeletonForm`, `SkeletonGrid`), que imita su forma; nunca un rectángulo suelto.
@@ -14,7 +43,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Lo que comparten 
 
 ## Modo demo
 
-`demoMode` (`lib/demo-mode.ts`) está activo en `npm run dev` y en los tests salvo con `DEMO_MODE=false`, y en producción solo con `DEMO_MODE=true`. `lib/data.ts` usa entonces el almacenamiento en memoria y `getSession()` lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header; para el personal se usa el usuario sin vivienda de ese perfil en `demo.ts`). El proxy no toca la sesión y `/ingresar` solo enlaza a la app.
+`demoMode` (`lib/demo-mode.ts`) está activo en `npm run dev` y en los tests salvo con `DEMO_MODE=false`, y en producción solo con `DEMO_MODE=true`. `lib/provider.ts` elige entonces el almacenamiento en memoria y `getSession()` lee las cookies `demo_unit` y `demo_role` (vivienda y perfil, elegidos en el panel "Demo" del header; para el personal se usa el usuario sin vivienda de ese perfil en `demo.ts`). El proxy no toca la sesión y `/ingresar` solo enlaza a la app.
 
 ## Login
 

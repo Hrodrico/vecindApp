@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { activeSite, activeSiteId } from "@/sites";
+import type { SystemTasks } from "@/lib/system-types";
 import { overlaps, validateReservation } from "@/lib/parking";
 import {
   canViewParcel,
@@ -3568,6 +3569,27 @@ export const memoryStore: DataStore = {
     return { status: new Date(request.expiresAt) > (await demoNow()) ? "pending" : "expired" };
   },
 
+  async removeConciergePasskey(conciergeId) {
+    const concierge = findConcierge(conciergeId);
+    if (!concierge) return conciergeGone;
+    if (!concierge.passkey) return { ok: false, message: "Ese conserje ya no tiene huella." };
+    concierge.passkey = undefined;
+    return { ok: true };
+  },
+};
+
+/**
+ * Tareas del sistema en el modo demo: la huella del conserje funciona de verdad. No hay archivos que limpiar (las fotos
+ * viven con su ficha) ni avisos al celular.
+ */
+export const memorySystem: SystemTasks = {
+  files: { remove: async () => ({ ok: true }) },
+  getExpiredMaintenancePhotos: async () => [],
+  forgetMaintenancePhotos: async () => 0,
+  getOrphanPhotoFiles: async () => [],
+  getPushDeliveries: async () => [],
+  forgetPushDevices: async () => {},
+
   async getConciergePasskeyRequest(id) {
     const request = store.conciergePasskeyRequests.find((r) => r.id === id);
     const concierge = request && findConcierge(request.conciergeId);
@@ -3606,14 +3628,6 @@ export const memoryStore: DataStore = {
     if (!shift.ok) return shift;
     open.request.completedAt = new Date().toISOString();
     open.request.shiftId = shift.shiftId;
-    return { ok: true };
-  },
-
-  async removeConciergePasskey(conciergeId) {
-    const concierge = findConcierge(conciergeId);
-    if (!concierge) return conciergeGone;
-    if (!concierge.passkey) return { ok: false, message: "Ese conserje ya no tiene huella." };
-    concierge.passkey = undefined;
     return { ok: true };
   },
 };

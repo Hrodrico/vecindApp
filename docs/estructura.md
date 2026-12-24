@@ -44,7 +44,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `en-mantencion/`: Página que ve todo el resto mientras la app está en mantención (getSession() los trae aquí); no lee la sesión. El super administrador entra por ingresar/mantencion/ (con la clave de su enlace).
   - `huella/[id]/`: Página pública que abre el QR de la caseta en el celular del conserje: registra su huella o abre su turno (actions.ts).
   - `api/cron/fotos/`: Vercel Cron mensual: borra las fotos vencidas de mantención (protegido con CRON_SECRET).
-- `src/proxy.ts`: Renueva la sesión de Supabase en cada petición (no protege rutas: eso lo hace getSession()).
+- `src/proxy.ts`: Renueva la sesión en cada petición (no protege rutas: eso lo hace getSession()).
   - `manifest.ts`, `icon.tsx`, `apple-icon.tsx`: PWA instalable (ícono generado con los colores del tema).
   - `opengraph-image.tsx`: Vista previa al compartir el enlace (símbolo y nombre del condominio).
 - `src/components/`
@@ -104,11 +104,15 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - CommentForm (mensaje corto: comentarios del muro, preguntas de mantención)
   - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
 - `src/lib/`
-  - `data.ts`: Capa de acceso a datos: única puerta a viviendas, residentes y reservas; elige el almacenamiento
-  - `store/`: memory.ts (modo demo y tests) y supabase.ts (con la sesión del usuario), ambos `DataStore` (types.ts)
-  - `supabase/`: Cliente de servidor con las cookies de la sesión, lectura de las variables de entorno y el cliente con la clave secreta (el cron de fotos, los avisos al celular y la huella de los conserjes)
+  - `data.ts`: Capa de acceso a datos: única puerta a viviendas, residentes y reservas; usa el almacenamiento del proveedor
+  - `provider.ts`: Elige el proveedor completo (memoria en el modo demo, Supabase en lo demás); su contrato, en `provider-types.ts` (ver Capa de proveedor en [plataforma.md](plataforma.md))
+  - `store/`: `types.ts`, el contrato de datos (`DataStore`), y `memory.ts`, el modo demo y los tests
+  - `system-types.ts`, `files-types.ts` y `auth-types.ts`: Los demás contratos: tareas del sistema, archivos y login
+  - `providers/`: `memory.ts` (arma el del modo demo) y `supabase/`, lo único que sabe de Supabase: `store.ts` (datos con la sesión), `system.ts` (tareas con la clave secreta), `auth.ts`, `files.ts` (Storage), `session-refresh.ts` (la usa el proxy), `errors.ts` y los clientes (`server.ts`, `admin.ts`, `env.ts`)
+  - `photo-files.ts`: Foto con su miniatura en el almacenamiento: subir (y deshacer si falla), ver y borrar
+  - `photo-purge.ts` y `push-send.ts`: El cron mensual de fotos y el envío de avisos al celular
   - `session.ts`: Sesión: persona, vivienda activa y sus viviendas (Supabase o modo demo) y `getNow()`
-  - `auth.ts`: Pedir y verificar el código de ingreso, passkeys (entrar y registrar), app de códigos (activar, verificar, desactivar), cerrar sesión (Supabase Auth)
+  - `auth.ts`: Pedir y verificar el código de ingreso, passkeys (entrar y registrar), app de códigos (activar, verificar, desactivar), cerrar sesión: validaciones y mensajes; las cuentas las lleva el proveedor
   - `webauthn.ts`: Passkeys en el navegador: JSON de WebAuthn ↔ binario, sin dependencias
   - `concierge-passkeys.ts`: Huella de cada conserje: dominio (`relyingParty()`), opciones y verificación con @simplewebauthn/server, enlace del QR
   - `qr.ts`: Módulos de un código QR (`qrModules`), para `QrCode`

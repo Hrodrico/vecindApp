@@ -1,10 +1,12 @@
-import { petRow } from "./pet-row";
+import { petRow } from "@/lib/store/pet-row";
 import { activeSite, activeSiteId } from "@/sites";
 import { validateReservation, type ReservationError } from "@/lib/parking";
 import { permitMessages } from "@/lib/work-permits";
 import { compactBase64 } from "@/lib/certificates";
-import { createSupabaseClient } from "@/lib/supabase/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { downloadPhoto, photoFiles, removePhotoFiles, storePhoto } from "@/lib/photo-files";
+import { supabaseFiles } from "./files";
+import { createSupabaseClient } from "./server";
+import { changeError, fail, passkeyError } from "./errors";
 import { DEFAULT_PARCEL_SETTINGS } from "@/lib/parcels";
 import { defaultRetention } from "@/lib/retention";
 import { formatRut, normalizeRut } from "@/lib/rut";
@@ -23,7 +25,6 @@ import type {
   CertificateDocument,
   CertificatePerson,
   Concierge,
-  ConciergePasskeyRequest,
   ConciergePasskeyRequestStatus,
   FrequentVisitor,
   MaintenanceRequest,
@@ -58,13 +59,7 @@ import type {
 import type { Database } from "@/types/database";
 import { conciergeName, DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
 import { DEFAULT_BOOTH_TERM, isBoothTerm } from "@/lib/booth-terms";
-import {
-  duplicateMessages,
-  type ChangeResult,
-  type ConciergeShiftResult,
-  type DataStore,
-  type NewPhoto,
-} from "./types";
+import { duplicateMessages, type ChangeResult, type ConciergeShiftResult, type DataStore } from "@/lib/store/types";
 
 /**
  * Almacenamiento en Supabase. Cada consulta va con la sesión del usuario, así que RLS decide qué ve:
@@ -277,64 +272,8 @@ const PETS_BUCKET = "pets";
 const PARCELS_BUCKET = "parcels";
 const ANNOUNCEMENTS_BUCKET = "announcements";
 const LOGBOOK_BUCKET = "logbook";
-const extensions = { "image/webp": "webp", "image/jpeg": "jpg" } as const;
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseClient>>;
-
-/**
- * Sube una foto y su miniatura a `<community>/<folder>/<id>.<ext>` (`<id>.thumb.<ext>`) y guarda su fila con
- * `insertRow`. Si algo falla a medio camino, borra lo ya subido: sin su fila, los archivos quedarían huérfanos
- * en el bucket (si ni eso se puede, el cron los barre: `orphan_photo_files()`).
- */
-async function storePhoto(
-  supabase: Supabase,
-  bucket: string,
-  folder: string,
-  photo: NewPhoto,
-  insertRow: (paths: { path: string; thumbPath: string | null }) => PromiseLike<{ error: { message: string } | null }>,
-): Promise<void> {
-  const base = `${communityId}/${folder}/${crypto.randomUUID()}`;
-  const path = `${base}.${extensions[photo.type]}`;
-  const thumbPath = photo.thumb ? `${base}.thumb.${extensions[photo.thumb.type]}` : null;
-  const uploaded: string[] = [];
-  const undo = () => (uploaded.length ? supabase.storage.from(bucket).remove(uploaded) : null);
-
-  const { error: uploadError } = await supabase.storage
-    .from(bucket)
-    .upload(path, photo.bytes, { contentType: photo.type, upsert: false });
-  if (uploadError) fail("subir la foto", uploadError);
-  uploaded.push(path);
-  if (photo.thumb && thumbPath) {
-    const { error: thumbError } = await supabase.storage
-      .from(bucket)
-      .upload(thumbPath, photo.thumb.bytes, { contentType: photo.thumb.type, upsert: false });
-    if (thumbError) {
-      await undo();
-      fail("subir la miniatura", thumbError);
-    }
-    uploaded.push(thumbPath);
-  }
-  const { error } = await insertRow({ path, thumbPath });
-  if (error) {
-    await undo();
-    fail("guardar la foto", error);
-  }
-}
-
-/** Archivos de unas fotos (la principal y, si tiene, la miniatura). */
-const photoFiles = (rows: { storage_path: string; thumb_path: string | null }[]) =>
-  rows.flatMap((row) => (row.thumb_path ? [row.storage_path, row.thumb_path] : [row.storage_path]));
-
-/**
- * Borra los archivos de fotos cuyas filas ya se borraron. Si falla, no se informa como error a la persona (la foto
- * ya no se ve): el cron barre los archivos sin fila (`orphan_photo_files()`).
- */
-async function removePhotoFiles(supabase: Supabase, bucket: string, paths: string[]) {
-  if (!paths.length) return;
-  const { error } = await supabase.storage.from(bucket).remove(paths);
-  if (error)
-    console.error(`No se pudieron borrar ${paths.length} archivos de fotos; los barrerá el cron.`, error.message);
-}
 
 // * Un solo literal (no concatenado): así supabase-js deduce el tipo de cada fila.
 const MAINTENANCE_COLUMNS =
@@ -434,22 +373,6 @@ async function maintenanceReporter(supabase: Supabase, requestId: string) {
   if (error) fail("leer quién reportó la solicitud", error);
   const [reporter] = data ?? [];
   return reporter ?? null;
-}
-
-/**
- * Descarga una foto ya autorizada (su fila se leyó con RLS). Con `thumb`, su miniatura; las fotos subidas antes de
- * las miniaturas no la tienen y se usa la principal.
- */
-async function downloadPhoto(
-  supabase: Supabase,
-  bucket: string,
-  row: { storage_path: string; thumb_path: string | null },
-  thumb = false,
-) {
-  const path = thumb && row.thumb_path ? row.thumb_path : row.storage_path;
-  const { data: file } = await supabase.storage.from(bucket).download(path);
-  if (!file) return null;
-  return { bytes: new Uint8Array(await file.arrayBuffer()), type: path.endsWith(".jpg") ? "image/jpeg" : "image/webp" };
 }
 
 const LOGBOOK_COLUMNS =
@@ -757,10 +680,6 @@ async function withLikes(
 
 const byLabel = (a: Unit, b: Unit) => a.label.localeCompare(b.label, config.locale, { numeric: true });
 
-function fail(what: string, error: { message: string }): never {
-  throw new Error(`No se pudo ${what}: ${error.message}`);
-}
-
 const notAllowed: ChangeResult = { ok: false, message: "No se encontró o no tienes permiso para cambiarlo." };
 
 function personRow(input: PersonInput) {
@@ -772,28 +691,6 @@ function personRow(input: PersonInput) {
     foreign_id: input.foreignId ?? null,
     role: input.role,
   };
-}
-
-/**
- * Error de un cambio de vecinos → mensaje para la administración. Los datos repetidos y los permisos
- * se informan; lo inesperado se lanza (lo registra el servidor).
- * * Los 42501 del trigger guard_people_changes ya traen un mensaje en español; los de RLS, no.
- */
-function changeError(what: string, error: { code?: string; message: string }): ChangeResult {
-  if (error.code === "23505") {
-    const field = (["email", "foreign_id", "rut", "plate"] as const).find((name) => error.message.includes(name));
-    return { ok: false, message: field ? duplicateMessages[field] : duplicateMessages.membership };
-  }
-  if (error.code === "42501") {
-    return {
-      ok: false,
-      message: error.message.includes("row-level security") ? `No tienes permiso para ${what}.` : error.message,
-    };
-  }
-  // * P0002: la función no encontró el registro (otra persona lo borró); 22P02: un id que no es uuid.
-  if (error.code === "P0002" || error.code === "22P02")
-    return { ok: false, message: "Ya no existe. Recarga la página." };
-  fail(what, error);
 }
 
 /**
@@ -1219,7 +1116,7 @@ export const supabaseStore: DataStore = {
 
   async addMaintenancePhoto(requestId, photo, kind = "report") {
     const supabase = await createSupabaseClient();
-    await storePhoto(supabase, MAINTENANCE_BUCKET, requestId, photo, ({ path, thumbPath }) =>
+    await storePhoto(supabaseFiles(supabase), MAINTENANCE_BUCKET, requestId, photo, ({ path, thumbPath }) =>
       supabase.from("maintenance_photos").insert({
         community_id: communityId,
         request_id: requestId,
@@ -1351,7 +1248,7 @@ export const supabaseStore: DataStore = {
       .select("storage_path, thumb_path")
       .eq("id", photoId)
       .maybeSingle();
-    return photo ? downloadPhoto(supabase, MAINTENANCE_BUCKET, photo, thumb) : null;
+    return photo ? downloadPhoto(supabaseFiles(supabase), MAINTENANCE_BUCKET, photo, thumb) : null;
   },
 
   async changeMaintenanceStatus(id, change) {
@@ -2326,7 +2223,7 @@ export const supabaseStore: DataStore = {
 
   async addWallPhoto(postId, photo) {
     const supabase = await createSupabaseClient();
-    await storePhoto(supabase, WALL_BUCKET, postId, photo, ({ path, thumbPath }) =>
+    await storePhoto(supabaseFiles(supabase), WALL_BUCKET, postId, photo, ({ path, thumbPath }) =>
       supabase.from("wall_photos").insert({
         community_id: communityId,
         post_id: postId,
@@ -2370,7 +2267,7 @@ export const supabaseStore: DataStore = {
     // * las fotos siguen intactas.
     const { data, error } = await supabase.from("wall_posts").delete().eq("id", postId).select("id");
     if (error) fail("borrar la publicación", error);
-    if (data.length) await removePhotoFiles(supabase, WALL_BUCKET, photoFiles(photos ?? []));
+    if (data.length) await removePhotoFiles(supabaseFiles(supabase), WALL_BUCKET, photoFiles(photos ?? []));
   },
 
   async deleteWallPhotos(photoIds) {
@@ -2383,7 +2280,7 @@ export const supabaseStore: DataStore = {
       .select("storage_path, thumb_path");
     if (error) fail("borrar la foto", error);
     if (!data.length) throw new Error("No se pudo borrar la foto: no existe o no tienes permiso.");
-    await removePhotoFiles(supabase, WALL_BUCKET, photoFiles(data));
+    await removePhotoFiles(supabaseFiles(supabase), WALL_BUCKET, photoFiles(data));
   },
 
   async reorderWallPhotos(postId, photoIds) {
@@ -2399,7 +2296,7 @@ export const supabaseStore: DataStore = {
       .select("storage_path, thumb_path")
       .eq("id", photoId)
       .maybeSingle();
-    return photo ? downloadPhoto(supabase, WALL_BUCKET, photo, thumb) : null;
+    return photo ? downloadPhoto(supabaseFiles(supabase), WALL_BUCKET, photo, thumb) : null;
   },
 
   async setWallLike(postId, personId, liked) {
@@ -2837,7 +2734,7 @@ export const supabaseStore: DataStore = {
   async addPetPhoto(petId, photo) {
     const supabase = await createSupabaseClient();
     try {
-      await storePhoto(supabase, PETS_BUCKET, petId, photo, ({ path, thumbPath }) =>
+      await storePhoto(supabaseFiles(supabase), PETS_BUCKET, petId, photo, ({ path, thumbPath }) =>
         supabase.from("pet_photos").insert({
           community_id: communityId,
           pet_id: petId,
@@ -2864,7 +2761,7 @@ export const supabaseStore: DataStore = {
       .select("storage_path, thumb_path");
     if (error) return changeError("quitar la foto", error);
     if (!data.length) return notAllowed;
-    await removePhotoFiles(supabase, PETS_BUCKET, photoFiles(data));
+    await removePhotoFiles(supabaseFiles(supabase), PETS_BUCKET, photoFiles(data));
     return { ok: true };
   },
 
@@ -2875,7 +2772,7 @@ export const supabaseStore: DataStore = {
       .select("storage_path, thumb_path")
       .eq("id", photoId)
       .maybeSingle();
-    return photo ? downloadPhoto(supabase, PETS_BUCKET, photo, thumb) : null;
+    return photo ? downloadPhoto(supabaseFiles(supabase), PETS_BUCKET, photo, thumb) : null;
   },
 
   async setPetActive(id, active) {
@@ -2943,7 +2840,7 @@ export const supabaseStore: DataStore = {
   async addAnnouncementPhoto(id, photo) {
     const supabase = await createSupabaseClient();
     try {
-      await storePhoto(supabase, ANNOUNCEMENTS_BUCKET, id, photo, ({ path, thumbPath }) =>
+      await storePhoto(supabaseFiles(supabase), ANNOUNCEMENTS_BUCKET, id, photo, ({ path, thumbPath }) =>
         supabase.from("announcement_photos").insert({
           community_id: communityId,
           announcement_id: id,
@@ -2963,10 +2860,9 @@ export const supabaseStore: DataStore = {
   async setAnnouncementDocument(id, { name, bytes }) {
     const supabase = await createSupabaseClient();
     const path = `${communityId}/${id}/${crypto.randomUUID()}.pdf`;
-    const { error: uploadError } = await supabase.storage
-      .from(ANNOUNCEMENTS_BUCKET)
-      .upload(path, bytes, { contentType: "application/pdf", upsert: false });
-    if (uploadError) return { ok: false, message: "No se pudo subir el documento. Inténtalo de nuevo." };
+    const files = supabaseFiles(supabase);
+    const uploaded = await files.upload(ANNOUNCEMENTS_BUCKET, path, bytes, "application/pdf");
+    if (!uploaded.ok) return { ok: false, message: "No se pudo subir el documento. Inténtalo de nuevo." };
     const { error } = await supabase.rpc("set_announcement_document", {
       p_id: id,
       p_path: path,
@@ -2974,7 +2870,7 @@ export const supabaseStore: DataStore = {
       p_bytes: bytes.length,
     });
     if (!error) return { ok: true };
-    await removePhotoFiles(supabase, ANNOUNCEMENTS_BUCKET, [path]);
+    await removePhotoFiles(files, ANNOUNCEMENTS_BUCKET, [path]);
     return changeError("guardar el documento", error);
   },
 
@@ -3008,7 +2904,7 @@ export const supabaseStore: DataStore = {
     if (error) return changeError("borrar el aviso", error);
     if (!data.length) return notAllowed;
     if (files)
-      await removePhotoFiles(supabase, ANNOUNCEMENTS_BUCKET, [
+      await removePhotoFiles(supabaseFiles(supabase), ANNOUNCEMENTS_BUCKET, [
         ...photoFiles(files.announcement_photos),
         ...(files.document_path ? [files.document_path] : []),
       ]);
@@ -3022,7 +2918,7 @@ export const supabaseStore: DataStore = {
       .select("storage_path, thumb_path")
       .eq("id", photoId)
       .maybeSingle();
-    return photo ? downloadPhoto(supabase, ANNOUNCEMENTS_BUCKET, photo, thumb) : null;
+    return photo ? downloadPhoto(supabaseFiles(supabase), ANNOUNCEMENTS_BUCKET, photo, thumb) : null;
   },
 
   async getAnnouncementDocument(id) {
@@ -3033,8 +2929,8 @@ export const supabaseStore: DataStore = {
       .eq("id", id)
       .maybeSingle();
     if (!row?.document_path || !row.document_name) return null;
-    const { data: file } = await supabase.storage.from(ANNOUNCEMENTS_BUCKET).download(row.document_path);
-    return file ? { bytes: new Uint8Array(await file.arrayBuffer()), name: row.document_name } : null;
+    const bytes = await supabaseFiles(supabase).download(ANNOUNCEMENTS_BUCKET, row.document_path);
+    return bytes && { bytes, name: row.document_name };
   },
 
   async markAnnouncementRead(id) {
@@ -3150,7 +3046,7 @@ export const supabaseStore: DataStore = {
   async addLogbookPhoto(id, photo) {
     const supabase = await createSupabaseClient();
     try {
-      await storePhoto(supabase, LOGBOOK_BUCKET, id, photo, ({ path, thumbPath }) =>
+      await storePhoto(supabaseFiles(supabase), LOGBOOK_BUCKET, id, photo, ({ path, thumbPath }) =>
         supabase.from("logbook_photos").insert({
           community_id: communityId,
           entry_id: id,
@@ -3195,7 +3091,7 @@ export const supabaseStore: DataStore = {
       .select("storage_path, thumb_path")
       .eq("id", photoId)
       .maybeSingle();
-    return photo ? downloadPhoto(supabase, LOGBOOK_BUCKET, photo, thumb) : null;
+    return photo ? downloadPhoto(supabaseFiles(supabase), LOGBOOK_BUCKET, photo, thumb) : null;
   },
 
   async getLogbookPhrases() {
@@ -3274,7 +3170,7 @@ export const supabaseStore: DataStore = {
   async setParcelPhoto(id, photo) {
     const supabase = await createSupabaseClient();
     try {
-      await storePhoto(supabase, PARCELS_BUCKET, id, photo, ({ path, thumbPath }) =>
+      await storePhoto(supabaseFiles(supabase), PARCELS_BUCKET, id, photo, ({ path, thumbPath }) =>
         supabase.rpc("set_parcel_photo", {
           p_id: id,
           p_path: path,
@@ -3294,7 +3190,7 @@ export const supabaseStore: DataStore = {
     const { data } = await supabase.from("parcels").select("photo_path, photo_thumb_path").eq("id", id).maybeSingle();
     return data?.photo_path
       ? downloadPhoto(
-          supabase,
+          supabaseFiles(supabase),
           PARCELS_BUCKET,
           { storage_path: data.photo_path, thumb_path: data.photo_thumb_path },
           thumb,
@@ -3702,50 +3598,12 @@ export const supabaseStore: DataStore = {
     return toPasskeyStatus(data);
   },
 
-  async getConciergePasskeyRequest(id) {
-    const { data, error } = await createSupabaseAdminClient().rpc("concierge_passkey_request", { p_id: id });
-    // * 22P02: lo que venía en el enlace no es un id.
-    if (error?.code === "22P02") return null;
-    if (error) fail("leer el QR de la huella", error);
-    return data ? toPasskeyRequest(id, data) : null;
-  },
-
-  async completeConciergePasskeyRegistration(id, credential) {
-    const { error } = await createSupabaseAdminClient().rpc("complete_concierge_passkey_registration", {
-      p_id: id,
-      p_credential_id: credential.id,
-      p_public_key: credential.publicKey,
-      p_sign_count: credential.signCount,
-      p_transports: credential.transports,
-    });
-    return error ? passkeyError("registrar la huella", error) : { ok: true };
-  },
-
-  async completeConciergePasskeyVerification(id, credentialId, signCount) {
-    const { error } = await createSupabaseAdminClient().rpc("complete_concierge_passkey_verification", {
-      p_id: id,
-      p_credential_id: credentialId,
-      p_sign_count: signCount,
-    });
-    return error ? passkeyError("revisar la huella", error) : { ok: true };
-  },
-
   async removeConciergePasskey(conciergeId) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("remove_concierge_passkey", { p_id: conciergeId });
     return error ? passkeyError("quitar la huella", error) : { ok: true };
   },
 };
-
-/**
- * Errores de la huella: los de la base ya están en español y le sirven al conserje (QR vencido, huella de otro).
- * Una credencial repetida es la de otro conserje en el mismo celular.
- */
-function passkeyError(what: string, error: { code?: string; message: string }): ChangeResult {
-  if (error.code === "23505") return { ok: false, message: "Esa huella ya está registrada para otro conserje." };
-  if (error.code === "P0002" || error.code === "42501") return { ok: false, message: error.message };
-  return changeError(what, error);
-}
 
 /** Lo que responde concierge_passkey_request_status() (jsonb). */
 function toPasskeyStatus(data: unknown): ConciergePasskeyRequestStatus {
@@ -3759,29 +3617,6 @@ function toPasskeyStatus(data: unknown): ConciergePasskeyRequestStatus {
       name: row.name ?? "",
     };
   return { status: row.status === "pending" ? "pending" : "expired" };
-}
-
-/** Lo que responde concierge_passkey_request() (jsonb). */
-function toPasskeyRequest(id: string, data: unknown): ConciergePasskeyRequest {
-  const row = data as {
-    purpose: ConciergePasskeyRequest["purpose"];
-    challenge: string;
-    conciergeId: string;
-    firstName: string;
-    name: string;
-    status: ConciergePasskeyRequest["status"];
-    credential: { id: string; publicKey: string; signCount: number; transports: string[] | null } | null;
-  };
-  return {
-    id,
-    purpose: row.purpose,
-    challenge: row.challenge,
-    conciergeId: row.conciergeId,
-    firstName: row.firstName,
-    name: row.name,
-    status: row.status,
-    credential: row.credential && { ...row.credential, transports: row.credential.transports ?? [] },
-  };
 }
 
 /** Lo que responden start_concierge_shift() y register_concierge_replacement() (jsonb). */

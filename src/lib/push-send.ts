@@ -2,8 +2,8 @@ import { sendNotification, WebPushError } from "web-push";
 import { isBoothTerm, DEFAULT_BOOTH_TERM } from "@/lib/booth-terms";
 import { isPushEndpoint, openNotificationHref, pushText, type PushPayload } from "@/lib/push";
 import { pushKeys } from "@/lib/push-env";
+import { provider } from "@/lib/provider";
 import { site } from "@/lib/site";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /** Envíos a la vez: una mascota perdida avisa a todo el condominio. */
 const BATCH = 50;
@@ -11,30 +11,31 @@ const BATCH = 50;
 const TTL_SECONDS = 24 * 60 * 60;
 
 /**
- * Envía al celular las notificaciones que la base acaba de crear. Lee con la clave secreta solo el tipo y los
- * dispositivos (push_deliveries(), sin nombres ni detalle). Un dispositivo que ya no existe se olvida.
+ * Envía al celular las notificaciones que la base acaba de crear. Lee como tarea del sistema solo el tipo y
+ * los dispositivos (sin nombres ni detalle). Un dispositivo que ya no existe se olvida.
  */
 export async function sendPush(ids: string[]): Promise<{ sent: number; failed: number }> {
   const keys = pushKeys();
   if (!keys || !ids.length) return { sent: 0, failed: 0 };
-  const supabase = createSupabaseAdminClient();
-  const { data, error } = await supabase.rpc("push_deliveries", { p_ids: ids });
-  if (error) throw new Error(`No se pudieron leer los avisos al celular: ${error.message}`);
+  const { system } = provider;
+  const deliveries = await system.getPushDeliveries(ids).catch((error: unknown) => {
+    throw new Error(`No se pudieron leer los avisos al celular: ${error instanceof Error ? error.message : error}`);
+  });
 
   const vapidDetails = { subject: site.url, ...keys };
   const gone: string[] = [];
   let sent = 0;
   let failed = 0;
-  for (let i = 0; i < data.length; i += BATCH) {
+  for (let i = 0; i < deliveries.length; i += BATCH) {
     await Promise.all(
-      data.slice(i, i + BATCH).map(async (row) => {
-        const term = isBoothTerm(row.booth_term) ? row.booth_term : DEFAULT_BOOTH_TERM;
+      deliveries.slice(i, i + BATCH).map(async (row) => {
+        const term = isBoothTerm(row.boothTerm) ? row.boothTerm : DEFAULT_BOOTH_TERM;
         const text = pushText(row.kind, row, term);
         if (!text || !isPushEndpoint(row.endpoint)) return;
         const payload: PushPayload = {
           ...text,
-          id: row.notification_id,
-          url: openNotificationHref(row.notification_id),
+          id: row.notificationId,
+          url: openNotificationHref(row.notificationId),
           badge: site.branding.mark,
         };
         try {
@@ -60,6 +61,7 @@ export async function sendPush(ids: string[]): Promise<{ sent: number; failed: n
       }),
     );
   }
-  if (gone.length) await supabase.rpc("forget_push_subscriptions", { p_endpoints: gone });
+  // * Si no se pudieron olvidar, el próximo aviso lo vuelve a intentar: estos ya se enviaron.
+  if (gone.length) await system.forgetPushDevices(gone).catch(() => {});
   return { sent, failed };
 }
