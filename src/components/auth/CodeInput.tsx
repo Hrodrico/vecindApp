@@ -75,7 +75,7 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
     <span
       key={index}
       data-digit
-      className={`flex h-14 w-11 items-center justify-center rounded-xl border-2 bg-background font-mono text-2xl font-bold tabular-nums transition max-[420px]:w-10 max-[380px]:w-9 sm:w-12 ${
+      className={`flex h-14 min-w-0 flex-1 items-center justify-center rounded-xl border-2 bg-background font-mono text-2xl font-bold tabular-nums transition ${
         focused && index === active ? "border-primary" : marked ? "border-danger" : "border-border"
       }`}
     >
@@ -85,12 +85,13 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
 
   return (
     <div>
-      <div className="flex items-center justify-center gap-1">
-        <div className="relative">
+      {/* * Las casillas miden lo mismo que el botón de abajo; desde `sm`, "Pegar" queda por fuera, a la derecha. */}
+      <div className="relative flex items-center gap-1">
+        <div className="relative min-w-0 flex-1">
           {/* * Dos grupos de 3 juntos, con un guion entre ellos: se lee como "123-456" (como en el correo). */}
-          <div aria-hidden className="flex items-center justify-center gap-2">
+          <div aria-hidden className="flex items-center gap-1.5 sm:gap-2">
             {Array.from({ length: GROUP }, (_, i) => box(i))}
-            <span className="w-3 text-center text-xl font-bold text-muted">-</span>
+            <span className="w-3 shrink-0 text-center text-xl font-bold text-muted">-</span>
             {Array.from({ length: GROUP }, (_, i) => box(GROUP + i))}
           </div>
           <input
@@ -137,17 +138,19 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
         </div>
         {pasteAvailable && (
           // * Al lado de la última casilla, como el ojo de una contraseña: así el error queda a la vista.
-          <Tooltip label="Pegar código">
-            {/* * type="button": pegar no envía el formulario. */}
-            <button
-              type="button"
-              aria-label="Pegar código"
-              onClick={paste}
-              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-accent/25 hover:text-foreground"
-            >
-              <ClipboardIcon aria-hidden className="h-5 w-5" />
-            </button>
-          </Tooltip>
+          <div className="shrink-0 sm:absolute sm:left-full sm:ml-1">
+            <Tooltip label="Pegar código">
+              {/* * type="button": pegar no envía el formulario. */}
+              <button
+                type="button"
+                aria-label="Pegar código"
+                onClick={paste}
+                className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-accent/25 hover:text-foreground"
+              >
+                <ClipboardIcon aria-hidden className="h-5 w-5" />
+              </button>
+            </Tooltip>
+          </div>
         )}
       </div>
       {nativeError && (
