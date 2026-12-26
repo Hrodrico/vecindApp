@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
+import { ProductFooter } from "../product-footer";
 import { getPublicPrivacyNotice } from "@/lib/data";
 import { controllerLabel, noticeDate, privacyProviders, privacyPurposeViews, privacyRights } from "@/lib/privacy";
 import { Container } from "@/components/layout/Container";
@@ -27,21 +28,24 @@ const purposeIcons: Record<string, typeof HomeIcon> = {
  */
 export default function PrivacyPage() {
   return (
-    <main className="flex-1 py-10 lg:py-14">
-      <Container width="3xl" className="space-y-10">
-        <header className="space-y-3">
-          <p className="text-sm font-semibold tracking-wider text-accent-text uppercase">{site.shortName}</p>
-          <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight lg:text-4xl">
-            <ShieldCheckIcon className="h-9 w-9 shrink-0 text-primary" />
-            Aviso de privacidad
-          </h1>
-          <p className="text-muted">Vigente desde el {noticeDate(site.locale)}.</p>
-        </header>
-        <Suspense fallback={<PrivacySkeleton />}>
-          <PrivacyContent />
-        </Suspense>
-      </Container>
-    </main>
+    <>
+      <main className="flex-1 py-10 lg:py-14">
+        <Container width="3xl" className="space-y-10">
+          <header className="space-y-3">
+            <p className="text-sm font-semibold tracking-wider text-accent-text uppercase">{site.shortName}</p>
+            <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight lg:text-4xl">
+              <ShieldCheckIcon className="h-9 w-9 shrink-0 text-primary" />
+              Aviso de privacidad
+            </h1>
+            <p className="text-muted">Vigente desde el {noticeDate(site.locale)}.</p>
+          </header>
+          <Suspense fallback={<PrivacySkeleton />}>
+            <PrivacyContent />
+          </Suspense>
+        </Container>
+      </main>
+      <ProductFooter />
+    </>
   );
 }
 
