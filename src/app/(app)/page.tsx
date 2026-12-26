@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/icons";
 import { StayAlert } from "@/components/visitors/StayAlert";
 import { Alert } from "@/components/ui/Alert";
+import { KeptScreen } from "@/components/ui/KeepScreen";
 import { RefreshAt } from "@/components/ui/RefreshAt";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { LostPetNotice } from "@/components/pets/LostPetNotice";
@@ -74,7 +75,15 @@ export default function HomePage() {
     <>
       <LeafDecoration area="app" />
       <Container className="space-y-6 py-6 lg:py-10">
-        <Suspense fallback={<HomeSkeleton />}>
+        <Suspense
+          fallback={
+            <>
+              {/* * Al venir del aviso de privacidad, sigue el aviso en pantalla en vez del esqueleto. */}
+              <KeptScreen />
+              <HomeSkeleton />
+            </>
+          }
+        >
           <HomeContent />
         </Suspense>
       </Container>

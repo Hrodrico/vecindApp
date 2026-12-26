@@ -84,6 +84,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - **dígitos de códigos** (código del correo, de la app de códigos, PIN y patentes: `font-mono`, Geist Mono con el cero cruzado, `--font-mono--font-feature-settings: "zero"` en `globals.css`, como el código del correo y para no confundir el 0 con la O)
     - **Alert** (todo aviso de información o advertencia, igual en toda la app: `severity="info"`, con la "i" en el color principal, para lo que conviene saber, ej: una solicitud que queda pendiente o un módulo desactivado; `severity="warning"`, con el triángulo en el amarillo del acento, para lo que exige atención sin ser un error, ej: registrar una visita sin identificar o una vivienda que pasa su límite; los errores siguen en rojo con `FormMessage` y `FieldError`; las confirmaciones del menú ⋮ (`ConfirmForm`, borrar una publicación) usan el mismo aviso con la pregunta y el detalle, `warning` si quita algo e `info` si lo devuelve, y el botón aparte, fuera del aviso, en un panel de fondo neutro)
     - notify + Toaster (notificaciones, Sonner)
+    - KeepScreen y KeptScreen (la pantalla de un formulario sigue a la vista hasta que el destino está listo, en vez de su esqueleto; ej: del aviso de privacidad al inicio)
     - ActionForm (acción de un botón)
     - useNotifyResult/useResultAction
     - FormField
@@ -102,7 +103,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - RefreshAt y RefreshOnReturn (volver a leer la página cuando la hora cambia lo que muestra, cada tanto y al volver a la pestaña, para las pantallas que la caseta deja abiertas; ver Estacionamientos)
     - PhotoPicker y AddPhotosForm (elegir y agregar fotos comprimidas)
     - CommentForm (mensaje corto: comentarios del muro, preguntas de mantención)
-  - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir), LeafDecoration (las hojas de las esquinas del ingreso y del inicio), ProductCopyright (el pie del producto) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
+  - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir), LeafDecoration (las hojas de las esquinas del ingreso y, en las otras dos esquinas, del inicio), ProductCopyright (el pie del producto) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
 - `src/lib/`
   - `data.ts`: Capa de acceso a datos: única puerta a viviendas, residentes y reservas; usa el almacenamiento del proveedor
   - `provider.ts`: Elige el proveedor completo (memoria en el modo demo, Supabase en lo demás); su contrato, en `provider-types.ts` (ver Capa de proveedor en [plataforma.md](plataforma.md))

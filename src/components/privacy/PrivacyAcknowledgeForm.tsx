@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 import type { ResultAction } from "@/components/ui/action-result";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { buttonClass } from "@/components/ui/button-styles";
+import { KeepScreen } from "@/components/ui/KeepScreen";
 import { PRIVACY_ACKNOWLEDGE_FIELD } from "@/lib/privacy";
 
 type Props = {
@@ -21,6 +23,8 @@ export function PrivacyAcknowledgeForm({ action, secondary }: Props) {
   const [checked, setChecked] = useState(false);
   return (
     <ActionForm action={action} className="flex flex-col gap-5">
+      {/* * El aviso sigue en pantalla hasta que el inicio está listo. */}
+      <KeepScreen />
       <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface p-4">
         <input
           type="checkbox"
@@ -34,10 +38,14 @@ export function PrivacyAcknowledgeForm({ action, secondary }: Props) {
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
         <button type="submit" disabled={!checked} className={`${buttonClass("primary", "md")} w-full sm:flex-1`}>
-          Entendido
+          <SubmitLabel />
         </button>
         {secondary}
       </div>
     </ActionForm>
   );
+}
+
+function SubmitLabel() {
+  return useFormStatus().pending ? "Entrando…" : "Entendido";
 }
