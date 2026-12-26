@@ -38,7 +38,7 @@ export function AnnouncementCard({ item, headingLevel = 2 }: Props) {
   return (
     <article
       data-kind={item.kind}
-      className="group relative flex items-start gap-3 rounded-2xl border border-border bg-background p-3 transition duration-200 focus-within:border-primary/40 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] active:shadow-none motion-reduce:transform-none sm:gap-4 sm:p-4 dark:bg-foreground/5"
+      className="group relative flex items-start gap-3 rounded-2xl border border-border bg-background p-3 transition duration-200 focus-within:border-primary/40 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] active:shadow-none motion-reduce:transform-none sm:gap-4 sm:p-4 dark:bg-[color-mix(in_oklab,var(--color-foreground)_5%,var(--color-background))]"
     >
       {item.cover ? (
         <Media

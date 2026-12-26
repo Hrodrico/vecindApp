@@ -19,11 +19,12 @@ function Leaves({ paths, className }: { paths: readonly [string, string]; classN
 const areas = {
   screen: "inset-0",
   // * Bajo el header y al lado de la barra lateral (a cualquiera de los dos lados, abierta o en solo íconos).
-  app: "inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] bottom-[calc(3.5rem+env(safe-area-inset-bottom))] transition-[left,right] duration-200 motion-reduce:transition-none lg:top-16 lg:bottom-0 lg:left-60 lg:in-data-[nav-collapsed=true]:left-18 lg:in-data-[nav-side=right]:right-60 lg:in-data-[nav-side=right]:left-0 lg:in-data-[nav-side=right]:in-data-[nav-collapsed=true]:right-18 lg:in-data-[nav-side=right]:in-data-[nav-collapsed=true]:left-0",
+  // * En espejo (arriba a la derecha y abajo a la izquierda): el saludo y los títulos van arriba a la izquierda.
+  app: "-scale-x-100 inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] bottom-[calc(3.5rem+env(safe-area-inset-bottom))] transition-[left,right] duration-200 motion-reduce:transition-none lg:top-16 lg:bottom-0 lg:left-60 lg:in-data-[nav-collapsed=true]:left-18 lg:in-data-[nav-side=right]:right-60 lg:in-data-[nav-side=right]:left-0 lg:in-data-[nav-side=right]:in-data-[nav-collapsed=true]:right-18 lg:in-data-[nav-side=right]:in-data-[nav-collapsed=true]:left-0",
 } as const;
 
 type Props = {
-  /** "screen": toda la pantalla (el ingreso). "app": solo el contenido, entre el header y los menús (el inicio). */
+  /** "screen": toda la pantalla (el ingreso). "app": solo el contenido, entre el header y los menús, en las otras dos esquinas (el inicio). */
   area?: keyof typeof areas;
 };
 

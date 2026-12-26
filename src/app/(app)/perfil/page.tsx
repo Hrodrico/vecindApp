@@ -74,7 +74,7 @@ const sectionClass = "space-y-4 rounded-3xl bg-surface p-4 sm:p-6";
 export default function ProfilePage() {
   return (
     <Container width="3xl" className="space-y-6 py-6 lg:py-10">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Mi perfil</h1>
         {/* * En el celular no hay globo: el botón dice "Ayuda". En computador, solo el ícono. */}
         <Tooltip label="Ayuda: cómo usar la app, paso a paso" describes>
