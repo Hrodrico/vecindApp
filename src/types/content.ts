@@ -641,7 +641,12 @@ export type PrivacyContact = { controllerName: string | null; contactEmail: stri
 export type PublicPrivacyNotice = PrivacyContact & { retention: RetentionSettings };
 
 /** Cuántas personas leyeron la versión vigente del aviso, de las que deben leerlo. */
-export type PrivacyReadSummary = { read: number; total: number };
+export type PrivacyReadSummary = {
+  read: number;
+  total: number;
+  /** Los conserjes, aparte: cada uno lo lee en su primer turno. Total 0 con el conserje de turno apagado. */
+  concierges: { read: number; total: number };
+};
 
 /** Espacio usado en la nube: tamaño de la base y peso de las fotos de cada bucket, en bytes. */
 export type CloudUsage = {
@@ -820,6 +825,8 @@ export type ConciergeRosterEntry = {
   lockedUntil: string | null;
   /** Registró su huella: puede identificarse con su celular en vez del PIN. */
   hasPasskey: boolean;
+  /** Versión del aviso de privacidad que leyó (null si nunca). */
+  privacyNoticeRead: string | null;
 };
 
 /** Turno abierto en este equipo de la caseta. */
@@ -830,6 +837,8 @@ export type ConciergeShift = {
   pending: boolean;
   /** ISO UTC: el próximo cambio de turno. */
   endsAt: string;
+  /** Versión del aviso de privacidad que leyó este conserje (null si nunca). */
+  privacyNoticeRead: string | null;
 };
 
 /**

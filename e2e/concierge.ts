@@ -20,6 +20,15 @@ export async function turnOnConciergeShift(page: Page): Promise<void> {
   await expect(fingerprint).toHaveAttribute("aria-checked", "true");
 }
 
+/** El aviso de privacidad que cada conserje lee en su primer turno, antes de todo lo demás. */
+export async function readConciergeNotice(page: Page, name: string): Promise<void> {
+  await expect(page).toHaveURL(/\/ingresar\/privacidad$/);
+  await expect(page.getByText(`${name}, lee esto antes de seguir.`)).toBeVisible();
+  await page.getByRole("checkbox", { name: /Declaro haber leído/ }).check();
+  await page.getByRole("button", { name: "Entendido" }).click();
+  await expect(page).not.toHaveURL(/\/ingresar/);
+}
+
 /** Con la huella encendida, después del PIN se ofrece registrarla: "Ahora no" sigue al inicio. */
 export async function skipFingerprintOffer(page: Page): Promise<void> {
   if (!config.features.conciergeFingerprint) return;

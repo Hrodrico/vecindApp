@@ -73,7 +73,17 @@ async function PrivacyAdminContent() {
         </h2>
         <p className="text-sm text-muted">
           Cada persona lo ve una vez al entrar y queda registrado cuándo. Versión vigente desde el{" "}
-          {noticeDate(site.locale)}. La cuenta de la caseta no cuenta: es compartida.
+          {noticeDate(site.locale)}.
+        </p>
+        <p className="text-sm">
+          {summary.concierges.total > 0 ? (
+            <>
+              <span className="font-semibold">Personal de la caseta:</span> {summary.concierges.read} de{" "}
+              {summary.concierges.total}. Cada uno lo lee en su primer turno.
+            </>
+          ) : (
+            "La caseta no cuenta: su cuenta es compartida. Con el conserje de turno encendido, lo lee cada uno."
+          )}
         </p>
       </section>
       {!notice.contactEmail && (

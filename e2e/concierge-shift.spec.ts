@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
-import { skipFingerprintOffer, turnOnConciergeShift } from "./concierge";
+import { readConciergeNotice, skipFingerprintOffer, turnOnConciergeShift } from "./concierge";
 import { actAs } from "./session";
 import { config, demo, notification } from "./site";
 
@@ -93,10 +93,24 @@ test(
     await form.getByLabel("Repite el PIN", { exact: true }).fill(PIN);
     await form.getByRole("button", { name: "Registrarme y empezar turno" }).click();
     await expect(notification(page, "Turno iniciado")).toBeVisible();
-    await skipFingerprintOffer(page);
-    // * El nombre queda con mayúscula inicial.
+    // * El nombre queda con mayúscula inicial. En su primer turno lee el aviso de privacidad, y no hay cómo saltárselo.
     const name = `Reemplazo ${lastName}`;
-    await expect(page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`))).toBeVisible();
+    await expect(page).toHaveURL(/\/ingresar\/privacidad$/);
+    await page.goto("/");
+    await readConciergeNotice(page, name);
+    await skipFingerprintOffer(page);
+    const account = page.getByRole("banner").getByLabel(new RegExp(`^De turno: ${name}\\.`));
+    await expect(account).toBeVisible();
+
+    // * Lo lee una sola vez: en el turno siguiente entra directo.
+    await account.click();
+    await page.getByRole("button", { name: "Terminar mi turno" }).click();
+    await expect(page).toHaveURL(/\/turno$/);
+    await page.getByRole("radio", { name: new RegExp(name) }).check();
+    await page.getByLabel("PIN", { exact: true }).fill(PIN);
+    await page.getByRole("button", { name: "Empezar turno", exact: true }).click();
+    await skipFingerprintOffer(page);
+    await expect(account).toBeVisible();
 
     await actAs(page, { role: "admin" });
     await page.goto("/administracion/conserjes");

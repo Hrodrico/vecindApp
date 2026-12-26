@@ -11,10 +11,17 @@ import {
 } from "@/lib/auth";
 import { normalizeEmail } from "@/lib/contact";
 import { demoMode } from "@/lib/demo-mode";
-import { getLoginPasskeyEnabled, readPrivacyNotice } from "@/lib/data";
+import {
+  getConciergeRoster,
+  getConciergeShift,
+  getLoginPasskeyEnabled,
+  readConciergePrivacyNotice,
+  readPrivacyNotice,
+} from "@/lib/data";
 import { PRIVACY_ACKNOWLEDGE_FIELD, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { LOGIN_PATH, getSessionForPrivacyNotice, pathAfterSignIn } from "@/lib/session";
 import { isCredentialJSON, type SignInChallengeResult } from "@/lib/webauthn";
+import { afterPrivacyNotice } from "../(app)/turno/next";
 import type { ActionResult } from "@/components/ui/action-result";
 import type { LoginFormState } from "@/components/auth/LoginForm";
 
@@ -80,6 +87,16 @@ export async function readPrivacyNoticeAction(_state: ActionResult, formData: Fo
   const { resident } = await getSessionForPrivacyNotice();
   if (formData.get(PRIVACY_ACKNOWLEDGE_FIELD) !== "on") {
     return { status: "error", message: "Marca la casilla para declarar que leíste el aviso." };
+  }
+  // * La caseta: la constancia es del conserje de turno, no de la cuenta compartida.
+  if (resident.role === "concierge") {
+    const shift = await getConciergeShift();
+    // * Se cerró mientras lo leía: el inicio lo lleva a identificarse.
+    if (!shift) redirect("/");
+    const read = await readConciergePrivacyNotice(PRIVACY_NOTICE_VERSION);
+    if (!read.ok) return { status: "error", message: read.message };
+    const entry = (await getConciergeRoster()).find((item) => item.id === shift.conciergeId);
+    redirect(await afterPrivacyNotice(entry?.hasPasskey ?? false));
   }
   const result = await readPrivacyNotice(resident.id, PRIVACY_NOTICE_VERSION);
   if (!result.ok) return { status: "error", message: result.message };

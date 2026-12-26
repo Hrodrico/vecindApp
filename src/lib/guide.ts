@@ -518,6 +518,7 @@ export const guideSections: GuideSection[] = [
       {
         text: "Al abrir la app, elige tu nombre y escribe tu PIN. La primera vez, el PIN que escribas queda como el tuyo.",
       },
+      { text: "En tu primer turno, lee el aviso de privacidad, marca la casilla y toca “Entendido”." },
       { text: "Si tienes la huella registrada, escanea el QR con tu celular y pon tu huella." },
       { text: "Al irte, toca tu nombre arriba y “Terminar mi turno”." },
     ],

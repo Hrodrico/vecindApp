@@ -387,6 +387,8 @@ export type DataStore = {
   getPrivacyNoticeRead(personId: string): Promise<string | null>;
   /** Deja constancia de que la persona de la sesión leyó esta versión. */
   readPrivacyNotice(personId: string, version: string): Promise<ChangeResult>;
+  /** Lo mismo, por el conserje con el turno abierto en este equipo (la cuenta de la caseta es compartida). */
+  readConciergePrivacyNotice(version: string): Promise<ChangeResult>;
   /** Cuántas personas leyeron esta versión, de las que deben leerla (solo la gestión). */
   getPrivacyReadSummary(version: string): Promise<PrivacyReadSummary>;
   /**

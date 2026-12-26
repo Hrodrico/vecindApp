@@ -7,7 +7,6 @@ import {
   endConciergeShift,
   getBoothTerm,
   getConciergePasskeyRequestStatus,
-  getConciergeRoster,
   getConciergeSettings,
   getEnabledFeatures,
   registerConciergeReplacement,
@@ -25,10 +24,11 @@ import {
   secondsUntil,
 } from "@/lib/concierges";
 import { boothText } from "@/lib/booth-terms";
-import { CONCIERGE_FINGERPRINT_HREF, CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
+import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { site } from "@/lib/site";
 import { setFlash } from "@/lib/flash";
 import { getNow, getSession } from "@/lib/session";
+import { afterShiftStart } from "./next";
 import type { ConciergeFormState } from "@/components/concierge/types";
 import type { PasskeyPoll, PasskeyStart } from "@/components/concierge/PasskeyQrPanel";
 import type { ConciergePasskeyPurpose } from "@/types/content";
@@ -55,7 +55,7 @@ const boothCookie = (maxAge: number) =>
   ({ path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge }) as const;
 
 /**
- * Guarda el turno en este equipo y vuelve al inicio (el header muestra quién está de turno). Con `conciergeId`,
+ * Guarda el turno en este equipo y sigue a `next` (en la app, el header muestra quién está de turno). Con `conciergeId`,
  * recuerda quién trabajó aquí: si su turno se cierra por la hora y el relevo se atrasa, sigue con solo su PIN.
  */
 async function openShift(
@@ -76,16 +76,6 @@ async function openShift(
   redirect(next);
 }
 
-/**
- * * Con la huella encendida, quien entró con su PIN y aún no la registra pasa por la pantalla que se la ofrece (puede
- * * decir "Ahora no").
- */
-async function afterPin(conciergeId: string): Promise<string> {
-  if (!(await getEnabledFeatures()).conciergeFingerprint) return "/";
-  const entry = (await getConciergeRoster()).find((item) => item.id === conciergeId);
-  return entry && !entry.hasPasskey ? CONCIERGE_FINGERPRINT_HREF : "/";
-}
-
 /** Elige su nombre y escribe su PIN (la primera vez, el que escribe queda como el suyo). */
 export async function startShiftAction(_prev: ConciergeFormState, formData: FormData): Promise<ConciergeFormState> {
   if (!(await booth())) return notBooth();
@@ -96,7 +86,7 @@ export async function startShiftAction(_prev: ConciergeFormState, formData: Form
   const invalid = pinError(pin, pinLength);
   if (invalid) return { status: "error", message: invalid, fieldErrors: { pin: invalid } };
   const result = await startConciergeShift(conciergeId, pin);
-  return openShift(result, conciergeId, "Turno iniciado", result.ok ? await afterPin(conciergeId) : "/");
+  return openShift(result, conciergeId, "Turno iniciado", result.ok ? await afterShiftStart(conciergeId) : "/");
 }
 
 /** Un reemplazo que no está en la lista: queda pendiente y trabaja de inmediato. */
@@ -121,7 +111,7 @@ export async function registerReplacementAction(
     result,
     undefined,
     "Turno iniciado: falta que la administración te apruebe",
-    result.ok && (await getEnabledFeatures()).conciergeFingerprint ? CONCIERGE_FINGERPRINT_HREF : "/",
+    result.ok ? await afterShiftStart() : "/",
   );
 }
 
@@ -157,7 +147,12 @@ export async function pollPasskeyAction(id: string): Promise<PasskeyPoll> {
     redirect("/");
   }
   if (!result.shiftId) return { status: "expired" };
-  const opened = await openShift({ ok: true, shiftId: result.shiftId, name: result.name }, result.conciergeId);
+  const opened = await openShift(
+    { ok: true, shiftId: result.shiftId, name: result.name },
+    result.conciergeId,
+    "Turno iniciado",
+    await afterShiftStart(result.conciergeId),
+  );
   return opened.status === "error" ? opened : { status: "expired" };
 }
 

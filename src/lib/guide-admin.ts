@@ -105,7 +105,9 @@ export const adminGuideSections: GuideSection[] = [
     steps: [
       { text: "En Administración, en Día a día, abre “Conserjes de la caseta”." },
       { text: "Toca “Agregar conserje” y escribe su nombre y su RUT. No necesita correo." },
-      { text: "En su primer turno, el conserje crea su PIN, que es su clave de números." },
+      {
+        text: "En su primer turno, el conserje crea su PIN, que es su clave de números, y lee el aviso de privacidad.",
+      },
       { text: "Si un reemplazo se registró en la caseta, revisa sus datos y toca “Aprobar” o “Rechazar”." },
     ],
     options: [
