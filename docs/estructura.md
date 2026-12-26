@@ -48,7 +48,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `manifest.ts`, `icon.tsx`, `apple-icon.tsx`: PWA instalable (ícono generado con los colores del tema).
   - `opengraph-image.tsx`: Vista previa al compartir el enlace (símbolo y nombre del condominio).
 - `src/components/`
-  - `layout/`: AppHeader (con HeaderName: el nombre más largo que cabe, "Santa Herminia IV", "SH IV" de `compactName()` en `lib/site-name.ts` o solo el símbolo), NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), NavigationSkeleton (su esqueleto mientras se sabe el perfil), DemoProfileSwitcher, AccountMenu, Container
+  - `layout/`: GoTo (lleva a otra pantalla una sola vez, para las páginas que a veces redirigen), AppHeader (con HeaderName: el nombre más largo que cabe, "Santa Herminia IV", "SH IV" de `compactName()` en `lib/site-name.ts` o solo el símbolo), NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), NavigationSkeleton (su esqueleto mientras se sabe el perfil), DemoProfileSwitcher, AccountMenu, Container
   - `auth/`: LoginForm, CodeInput (código en 6 casillas: un solo campo transparente encima, para pegar y autocompletar; con el botón de pegar al lado de la última casilla, solo el ícono, como el ojo de una contraseña, que lee lo copiado)
   - `parking/`: SpotGrid, ReservationForm, ReservationList, AllReservationsList
   - `admin/`: ModuleToggleList, CommitteeEmailForm
@@ -84,7 +84,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - **dígitos de códigos** (código del correo, de la app de códigos, PIN y patentes: `font-mono`, Geist Mono con el cero cruzado, `--font-mono--font-feature-settings: "zero"` en `globals.css`, como el código del correo y para no confundir el 0 con la O)
     - **Alert** (todo aviso de información o advertencia, igual en toda la app: `severity="info"`, con la "i" en el color principal, para lo que conviene saber, ej: una solicitud que queda pendiente o un módulo desactivado; `severity="warning"`, con el triángulo en el amarillo del acento, para lo que exige atención sin ser un error, ej: registrar una visita sin identificar o una vivienda que pasa su límite; los errores siguen en rojo con `FormMessage` y `FieldError`; las confirmaciones del menú ⋮ (`ConfirmForm`, borrar una publicación) usan el mismo aviso con la pregunta y el detalle, `warning` si quita algo e `info` si lo devuelve, y el botón aparte, fuera del aviso, en un panel de fondo neutro)
     - notify + Toaster (notificaciones, Sonner)
-    - KeepScreen y KeptScreen (la pantalla de un formulario sigue a la vista hasta que el destino está listo, en vez de su esqueleto; ej: del aviso de privacidad al inicio)
+    - KeepScreen y KeptScreen (la pantalla de un formulario sigue a la vista hasta que el destino está listo, en vez de su esqueleto; ej: del ingreso, del aviso de privacidad o del turno al inicio)
     - ActionForm (acción de un botón)
     - useNotifyResult/useResultAction
     - FormField

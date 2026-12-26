@@ -8,6 +8,7 @@ import { LOGIN_PATH } from "@/lib/session";
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import { cancelSecondFactorAction, secondFactorAction } from "../actions";
 import { buttonClass } from "@/components/ui/button-styles";
+import { KeepScreen, KeptScreen } from "@/components/ui/KeepScreen";
 
 export const metadata: Metadata = {
   title: "Código de la app",
@@ -25,7 +26,7 @@ export default function SecondFactorPage() {
       <p className="max-w-md text-muted">
         Activaste la app de códigos: abre Google Authenticator (u otra) y escribe el código de {site.shortName}.
       </p>
-      <Suspense fallback={null}>
+      <Suspense fallback={<KeptScreen />}>
         <SecondFactor />
       </Suspense>
     </main>
@@ -46,7 +47,9 @@ async function SecondFactor() {
         help="Cambia cada 30 segundos: escribe el que se ve ahora."
         submitLabel="Ingresar"
         pendingLabel="Verificando…"
-      />
+      >
+        <KeepScreen />
+      </TotpCodeForm>
       <p className="max-w-sm text-sm text-muted">
         ¿Perdiste el celular? Pide a la administración que restablezca tu ingreso: después entras solo con el código del
         correo.

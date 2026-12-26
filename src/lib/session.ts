@@ -6,6 +6,7 @@ import {
   demoDefaultResident,
   demoResidentByUnit,
   demoStaffMember,
+  getConciergeShift,
   getCurrentMember,
   getDowntime,
   getEnabledFeatures,
@@ -17,6 +18,8 @@ import {
 } from "@/lib/data";
 import { secondFactorPending } from "@/lib/auth";
 import { demoMode } from "@/lib/demo-mode";
+import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
+import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { DOWNTIME_PATH, isDowntimeActive } from "@/lib/downtime";
 import { PRIVACY_NOTICE_PATH, mustReadPrivacyNotice } from "@/lib/privacy";
 import { activeSite } from "@/sites";
@@ -72,7 +75,10 @@ export const getSessionForPrivacyNotice = cache(async (): Promise<Session> => {
  */
 export async function pathAfterSignIn(): Promise<string> {
   const member = await getCurrentMember();
-  if (member) return mustReadPrivacyNotice(member.resident) ? PRIVACY_NOTICE_PATH : "/";
+  if (member) {
+    if (mustReadPrivacyNotice(member.resident)) return PRIVACY_NOTICE_PATH;
+    return (await mustStartShift(member.resident)) ? CONCIERGE_SHIFT_HREF : "/";
+  }
   return (await secondFactorPending()) ? SECOND_FACTOR_PATH : "/";
 }
 
@@ -158,3 +164,13 @@ export const getVisibleModules = cache(async (): Promise<Record<ModuleKey, boole
   ]);
   return visibleModules(resident, { modules, features });
 });
+
+/** La caseta sin nadie de turno, que no eligió "Seguir sin identificarme": su primera pantalla es el turno. */
+export async function mustStartShift({ role }: Pick<Resident, "role">): Promise<boolean> {
+  return (
+    role === "concierge" &&
+    (await getEnabledFeatures()).conciergeShift &&
+    !(await cookies()).has(CONCIERGE_SHIFT_SKIP_COOKIE) &&
+    !(await getConciergeShift())
+  );
+}

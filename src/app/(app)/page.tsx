@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { site } from "@/lib/site";
 import {
@@ -25,17 +24,17 @@ import {
 import { HOME_ANNOUNCEMENTS, homeOrder, isCurrent } from "@/lib/announcements";
 import { awaitsReview } from "@/lib/frequent-visitors";
 import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
-import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
 import { localDate } from "@/lib/datetime";
 import { parcelInstructions } from "@/lib/parcels";
 import { parkingChanges, reservedLaterToday, spotStatus } from "@/lib/parking";
 import { can } from "@/lib/roles";
 import { passAwaited } from "@/lib/visitor-passes";
 import { roleLabel } from "@/lib/booth-terms";
-import { getNow, getSession, getVisibleModules } from "@/lib/session";
+import { getNow, getSession, getVisibleModules, mustStartShift } from "@/lib/session";
 import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
 import { LeafDecoration } from "@/components/brand/LeafDecoration";
 import { Container } from "@/components/layout/Container";
+import { GoTo } from "@/components/layout/GoTo";
 import { ReservationList } from "@/components/parking/ReservationList";
 import {
   BadgeIcon,
@@ -78,7 +77,7 @@ export default function HomePage() {
         <Suspense
           fallback={
             <>
-              {/* * Al venir del aviso de privacidad, sigue el aviso en pantalla en vez del esqueleto. */}
+              {/* * Al venir del ingreso, del aviso de privacidad o del turno, sigue esa pantalla en vez del esqueleto. */}
               <KeptScreen />
               <HomeSkeleton />
             </>
@@ -104,13 +103,12 @@ async function HomeContent() {
    * * La caseta sin nadie de turno abre la app en el turno: identificarse es lo primero de cada turno. No obliga:
    * * "Seguir sin identificarme" la deja en el inicio hasta el próximo cambio de turno.
    */
-  if (
-    resident.role === "concierge" &&
-    features.conciergeShift &&
-    !(await cookies()).has(CONCIERGE_SHIFT_SKIP_COOKIE) &&
-    !(await getConciergeShift())
-  )
-    redirect(CONCIERGE_SHIFT_HREF);
+  if (await mustStartShift(resident))
+    return (
+      <GoTo key={crypto.randomUUID()} href={CONCIERGE_SHIFT_HREF}>
+        <HomeSkeleton />
+      </GoTo>
+    );
   // * Del resto de las viviendas solo se sabe qué horarios están ocupados (privacidad).
   const [busy, mine, permits] = modules.parking
     ? await Promise.all([

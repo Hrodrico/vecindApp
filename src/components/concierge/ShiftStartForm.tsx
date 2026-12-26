@@ -7,6 +7,7 @@ import { FieldError } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { buttonClass } from "@/components/ui/button-styles";
 import { FingerprintIcon } from "@/components/ui/icons";
+import { KeepScreen } from "@/components/ui/KeepScreen";
 import { PasskeyQrPanel, type PasskeyPoll, type PasskeyStart } from "./PasskeyQrPanel";
 import { PinField } from "./PinField";
 import type { ConciergeAction } from "./types";
@@ -79,6 +80,7 @@ export function ShiftStartForm({ roster, pinLength, action, continueAs, fingerpr
       noValidate
       className="space-y-5"
     >
+      <KeepScreen />
       {continueAs ? (
         <input type="hidden" name="conciergeId" value={continueAs.id} />
       ) : (

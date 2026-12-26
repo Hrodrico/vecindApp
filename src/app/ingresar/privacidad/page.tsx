@@ -9,6 +9,7 @@ import { getSessionForPrivacyNotice } from "@/lib/session";
 import { PrivacyAcknowledgeForm } from "@/components/privacy/PrivacyAcknowledgeForm";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ShieldCheckIcon } from "@/components/ui/icons";
+import { KeptScreen } from "@/components/ui/KeepScreen";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 import { readPrivacyNoticeAction } from "../actions";
 
@@ -30,9 +31,12 @@ export default function PrivacyNoticePage() {
       <h1 className="text-center text-3xl font-bold tracking-tight">Tus datos en la app</h1>
       <Suspense
         fallback={
-          <SkeletonPage>
-            <Skeleton className="h-64 w-80" />
-          </SkeletonPage>
+          <>
+            <KeptScreen />
+            <SkeletonPage>
+              <Skeleton className="h-64 w-80" />
+            </SkeletonPage>
+          </>
         }
       >
         <PrivacySummary />

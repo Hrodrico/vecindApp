@@ -36,6 +36,16 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await expect(page.getByRole("navigation", { name: "Principal" }).first()).toBeVisible();
   await expect(page.getByText("Nadie se identificó en la caseta.")).toBeVisible();
   await expect(page.getByRole("banner").getByLabel(/^Nadie se identificó en la caseta\./)).toBeVisible();
+
+  // * Cambia el turno con la app abierta: el inicio lo lleva de nuevo al turno y puede volver a seguir sin identificarse.
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Visitas" }).click();
+  await expect(page).toHaveURL(/\/visitas$/);
+  await page.context().clearCookies({ name: "concierge_shift_skip" });
+  await page.getByRole("banner").getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/turno$/);
+  await page.getByRole("button", { name: "Seguir sin identificarme" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Conserjería" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
   await page.getByRole("main").getByRole("link", { name: "Identificarme" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Turno de conserjería" })).toBeVisible();
 
