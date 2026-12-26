@@ -5,6 +5,7 @@ import {
   GUIDE_FULL_PATH,
   GUIDE_FAQS_VISIBLE,
   GUIDE_PATH,
+  GUIDE_PDF_IMAGE_DIR,
   guideAudiences,
   guideFaqs,
   guideFaqsFor,
@@ -34,7 +35,13 @@ const allModules: ModuleKey[] = [
 ];
 const everything: GuideToggles = {
   modules: Object.fromEntries(allModules.map((key) => [key, true])),
-  features: { visitorsFrequent: true, visitorsPass: true, conciergeShift: true, visitorsIdScan: true },
+  features: {
+    visitorsFrequent: true,
+    visitorsPass: true,
+    conciergeShift: true,
+    visitorsIdScan: true,
+    residenceCertificate: true,
+  },
 };
 const nothing: GuideToggles = { modules: {}, features: {} };
 const labels = Object.fromEntries(allModules.map((key) => [key, `Módulo ${key}`])) as Record<ModuleKey, string>;
@@ -49,6 +56,21 @@ describe("guideSectionsFor", () => {
     expect(full.map(({ id }) => id)).not.toContain("reservar");
     expect(full.map(({ id }) => id)).toContain("mascotas");
     expect(basic.every(({ audience }) => audience === "residents")).toBe(true);
+  });
+
+  it("sin nivel, los vecinos reciben la guía entera", () => {
+    const ids = guideSectionsFor("residents", undefined, everything, names).map(({ id }) => id);
+    expect(ids).toContain("reservar");
+    expect(ids).toContain("mascotas");
+  });
+
+  it("oculta la opción de una sección apagada", () => {
+    const optionNames = (features: GuideToggles["features"]) =>
+      guideSectionsFor("admin", undefined, { ...everything, features }, names)
+        .find(({ id }) => id === "admin-estacionamientos")
+        ?.options?.map(({ name }) => name);
+    expect(optionNames({ parkingWorkPermit: true })).toContain("Dar un permiso por obra");
+    expect(optionNames({})).not.toContain("Dar un permiso por obra");
   });
 
   it("la caseta tiene una sola guía, sin importar el nivel", () => {
@@ -121,11 +143,12 @@ describe("nombres del condominio", () => {
 
   it("no deja marcas sin completar", () => {
     const text = JSON.stringify([
-      ...(["residents", "booth"] as const).flatMap((audience) =>
+      ...(["residents", "booth", "admin"] as const).flatMap((audience) =>
         (["basic", "full"] as const).map((level) => guideSectionsFor(audience, level, everything, names)),
       ),
       guideFaqsFor("residents", everything, names),
       guideFaqsFor("booth", everything, names),
+      guideFaqsFor("admin", everything, names),
     ]);
     expect(text).not.toMatch(/\{\w+\}/);
   });
@@ -148,18 +171,21 @@ describe("preguntas visibles de entrada", () => {
 });
 
 describe("guías por perfil", () => {
-  it("la caseta y los vecinos ven solo la suya; la gestión, ambas", () => {
+  it("la caseta y los vecinos ven solo la suya; el comité, ambas, y la administración, además la propia", () => {
     expect(guideAudiences("concierge")).toEqual(["booth"]);
     expect(guideAudiences("resident")).toEqual(["residents"]);
     expect(guideAudiences("events")).toEqual(["residents"]);
     expect(guideAudiences("committee")).toEqual(["residents", "booth"]);
-    expect(guideAudiences("admin")).toEqual(["booth", "residents"]);
+    expect(guideAudiences("admin")).toEqual(["admin", "booth", "residents"]);
+    expect(guideAudiences("superadmin")).toEqual(["admin", "booth", "residents"]);
   });
 
   it("solo abre la guía pedida si el perfil la ve", () => {
     expect(parseGuideAudience("conserjeria", "resident")).toBe("residents");
     expect(parseGuideAudience("conserjeria", "committee")).toBe("booth");
-    expect(parseGuideAudience(undefined, "admin")).toBe("booth");
+    expect(parseGuideAudience(undefined, "admin")).toBe("admin");
+    expect(parseGuideAudience("administracion", "committee")).toBe("residents");
+    expect(parseGuideAudience("administracion", "resident")).toBe("residents");
     expect(parseGuideAudience("vecinos", "admin")).toBe("residents");
   });
 });
@@ -172,10 +198,21 @@ describe("contenido", () => {
     expect(new Set(faqs).size).toBe(faqs.length);
   });
 
-  it("cada captura declarada está en public/guia (npm run guide:screenshots)", () => {
+  it("cada captura declarada está para la página y para el PDF (npm run guide:screenshots)", () => {
     for (const section of guideSections.filter(({ image }) => image)) {
       expect(existsSync(join(process.cwd(), "public", guideImageSrc(section.id))), section.id).toBe(true);
+      expect(existsSync(join(process.cwd(), GUIDE_PDF_IMAGE_DIR, `${section.id}.jpg`)), `${section.id} (PDF)`).toBe(
+        true,
+      );
     }
+  });
+
+  it("la guía de la administración no menciona lo que solo ve el super administrador", () => {
+    const admin = JSON.stringify([
+      guideSectionsFor("admin", undefined, everything, names),
+      guideFaqsFor("admin", everything, names),
+    ]);
+    expect(admin).not.toMatch(/bloque|super administrador|auditoría|módulos contratados/i);
   });
 
   it("no nombra al condominio: sirve en cualquier comunidad", () => {

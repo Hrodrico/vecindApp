@@ -3,14 +3,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { GUIDE_FULL_PATH, GUIDE_PRINT_PATH, guideAudienceParam } from "@/lib/guide";
 import { Container } from "@/components/layout/Container";
+import { GuideContents } from "@/components/guide/GuideContents";
 import { GuideFaqList } from "@/components/guide/GuideFaqList";
 import { GuideSectionCard } from "@/components/guide/GuideSectionCard";
 import { buttonClass } from "@/components/ui/button-styles";
 import { filterChipClass } from "@/components/ui/filter-styles";
-import { BookIcon, PrinterIcon } from "@/components/ui/icons";
+import { BookIcon, DownloadIcon, PrinterIcon } from "@/components/ui/icons";
 import { PageTools } from "@/components/ui/PageTools";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
-import { loadGuide } from "./view";
+import { guidePdfHref, loadGuide } from "./view";
 
 export const metadata: Metadata = {
   title: "Ayuda",
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
 
 /**
  * * Guía de uso según el perfil: arriba las preguntas frecuentes con su buscador y luego lo básico paso a paso. Los
- * * vecinos siguen en la guía completa; la caseta imprime la suya para dejarla en la caseta. La gestión ve ambas.
+ * * vecinos siguen en la guía completa; la caseta imprime la suya y la administración descarga la suya en PDF. La gestión ve
+ * * también las de los demás.
  */
 export default function GuidePage({ searchParams }: PageProps<"/ayuda">) {
   return (
@@ -38,6 +40,7 @@ async function GuideContent({ searchParams }: Pick<PageProps<"/ayuda">, "searchP
   const params = await searchParams;
   const guide = await loadGuide(params.guia, "basic");
   const booth = guide.audience === "booth";
+  const sectionsTitle = { residents: "Lo básico", booth: "Tu turno, paso a paso", admin: "Tu trabajo, paso a paso" };
 
   return (
     <>
@@ -69,10 +72,18 @@ async function GuideContent({ searchParams }: Pick<PageProps<"/ayuda">, "searchP
         />
       )}
 
+      {guide.audience === "admin" && (
+        <PageTools
+          label="Herramientas de la ayuda"
+          items={[{ href: guidePdfHref("admin"), label: "Descargar en PDF", icon: <DownloadIcon />, download: true }]}
+        />
+      )}
+
       <GuideFaqList items={guide.faqs} />
 
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold">{booth ? "Tu turno, paso a paso" : "Lo básico"}</h2>
+        <h2 className="text-xl font-semibold">{sectionsTitle[guide.audience]}</h2>
+        {guide.audience === "admin" && <GuideContents items={guide.sections} />}
         {guide.sections.map((section) => (
           <GuideSectionCard key={section.id} {...section} hrefLabel={section.linkText} />
         ))}
@@ -82,12 +93,19 @@ async function GuideContent({ searchParams }: Pick<PageProps<"/ayuda">, "searchP
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-5">
           <p className="font-semibold">¿Quieres saber más?</p>
           <p className="text-muted">
-            La guía completa explica, paso a paso, el resto de lo que puedes hacer en la app.
+            La guía completa explica, paso a paso, todo lo que puedes hacer en la app. También puedes descargarla para
+            leerla con calma o imprimirla.
           </p>
-          <Link href={GUIDE_FULL_PATH} className={buttonClass("secondary")}>
-            <BookIcon aria-hidden className="h-5 w-5" />
-            Ver la guía completa
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={GUIDE_FULL_PATH} className={buttonClass("secondary")}>
+              <BookIcon aria-hidden className="h-5 w-5" />
+              Ver la guía completa
+            </Link>
+            <a href={guidePdfHref("residents")} download className={buttonClass("secondary")}>
+              <DownloadIcon aria-hidden className="h-5 w-5" />
+              Descargar en PDF
+            </a>
+          </div>
         </div>
       )}
     </>

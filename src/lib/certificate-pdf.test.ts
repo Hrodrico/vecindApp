@@ -1,7 +1,8 @@
 import { crc32, deflateSync } from "node:zlib";
 import { PDFDict, PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { certificatePdf, fitSignature, wrap } from "./certificate-pdf";
+import { certificatePdf, fitSignature } from "./certificate-pdf";
+import { wrap } from "./pdf-text";
 
 // * Un PNG real de 1 × 1: pdf-lib lo decodifica entero.
 const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";

@@ -100,9 +100,9 @@ export default defineConfig({
     timeout: 180_000,
     /**
      * * Modo demo: entra sin login y elige perfil y vivienda con cookies (ver e2e/session.ts).
-     * * Los tests usan el directorio ficticio aunque el equipo tenga el real en private/; las capturas
-     * * de la guía, el que haya.
+     * ! Siempre el directorio ficticio, aunque el equipo tenga el real en private/: las capturas de la guía se
+     * ! versionan y van en el PDF, así que nunca deben mostrar datos reales.
      */
-    env: supabase ? supabaseEnv() : { DEMO_MODE: "true", ...(guideShots ? {} : { DEMO_FICTITIOUS_DIRECTORY: "true" }) },
+    env: supabase ? supabaseEnv() : { DEMO_MODE: "true", DEMO_FICTITIOUS_DIRECTORY: "true" },
   },
 });

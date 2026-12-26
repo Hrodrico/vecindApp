@@ -1785,11 +1785,23 @@ export const supabaseStore: DataStore = {
     return { ok: true };
   },
 
+  async readConciergePrivacyNotice(version) {
+    const supabase = await createSupabaseClient();
+    // * La base toma al conserje del turno de este equipo, no de lo que diga la app.
+    const { error } = await supabase.rpc("read_concierge_privacy_notice", { p_version: version });
+    if (error) return changeError("guardar que leíste el aviso de privacidad", error);
+    return { ok: true };
+  },
+
   async getPrivacyReadSummary(version) {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("privacy_notice_summary", { p_version: version }).maybeSingle();
     if (error) fail("contar quiénes leyeron el aviso de privacidad", error);
-    return { read: data?.read_count ?? 0, total: data?.total ?? 0 };
+    return {
+      read: data?.read_count ?? 0,
+      total: data?.total ?? 0,
+      concierges: { read: data?.concierge_read_count ?? 0, total: data?.concierge_total ?? 0 },
+    };
   },
 
   async getCertificateIssuer() {
@@ -3420,6 +3432,7 @@ export const supabaseStore: DataStore = {
       hasPin: row.has_pin,
       lockedUntil: row.locked_until ? iso(row.locked_until) : null,
       hasPasskey: row.has_passkey,
+      privacyNoticeRead: row.privacy_version,
     }));
   },
 
@@ -3429,7 +3442,14 @@ export const supabaseStore: DataStore = {
     if (error) fail("leer el turno", error);
     const [row] = data;
     return row
-      ? { id: row.id, conciergeId: row.concierge_id, name: row.name, pending: row.pending, endsAt: iso(row.ends_at) }
+      ? {
+          id: row.id,
+          conciergeId: row.concierge_id,
+          name: row.name,
+          pending: row.pending,
+          endsAt: iso(row.ends_at),
+          privacyNoticeRead: row.privacy_version,
+        }
       : null;
   },
 

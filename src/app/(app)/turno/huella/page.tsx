@@ -10,6 +10,7 @@ import { Container } from "@/components/layout/Container";
 import { RegisterFingerprint } from "@/components/concierge/RegisterFingerprint";
 import { Alert } from "@/components/ui/Alert";
 import { FingerprintIcon } from "@/components/ui/icons";
+import { KeptScreen } from "@/components/ui/KeepScreen";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
 import { pollPasskeyAction, startPasskeyAction } from "../actions";
 
@@ -34,7 +35,14 @@ export default function FingerprintPage() {
         <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">Registra tu huella</h1>
         <p className="mt-2 text-lg text-muted">La próxima vez entras con tu huella, sin el PIN.</p>
       </header>
-      <Suspense fallback={<FingerprintSkeleton />}>
+      <Suspense
+        fallback={
+          <>
+            <KeptScreen />
+            <FingerprintSkeleton />
+          </>
+        }
+      >
         <FingerprintContent />
       </Suspense>
     </Container>

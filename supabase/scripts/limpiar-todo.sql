@@ -70,6 +70,7 @@ truncate table
   public.frequent_visitors,
   public.concierge_pins,
   public.concierge_passkeys,
+  public.concierge_privacy_reads,
   public.concierges,
   public.blocked_people,
   public.privacy_notice_reads,

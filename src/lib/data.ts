@@ -502,6 +502,8 @@ export const getPrivacyNoticeRead: DataStore["getPrivacyNoticeRead"] = (personId
   store.getPrivacyNoticeRead(personId);
 export const readPrivacyNotice: DataStore["readPrivacyNotice"] = (personId, version) =>
   store.readPrivacyNotice(personId, version);
+export const readConciergePrivacyNotice: DataStore["readConciergePrivacyNotice"] = (version) =>
+  store.readConciergePrivacyNotice(version);
 export const getPrivacyReadSummary: DataStore["getPrivacyReadSummary"] = (version) =>
   store.getPrivacyReadSummary(version);
 

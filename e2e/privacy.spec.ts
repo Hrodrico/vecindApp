@@ -6,6 +6,7 @@ import { config, notification } from "./site";
 test("el aviso de privacidad se lee sin sesión, con los plazos del condominio", async ({ page }) => {
   await page.goto("/privacidad");
   await expect(page.getByRole("heading", { level: 1, name: "Aviso de privacidad" })).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toHaveText(/^© \d{4} Comunitara$/);
   await expect(page.getByRole("heading", { name: "Tu cuenta y tu vivienda" })).toBeVisible();
   if (config.modules.visitors) {
     await expect(page.getByRole("heading", { name: "Visitas", exact: true })).toBeVisible();

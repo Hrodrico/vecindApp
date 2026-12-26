@@ -6,6 +6,7 @@ import {
   demoDefaultResident,
   demoResidentByUnit,
   demoStaffMember,
+  getConciergeShift,
   getCurrentMember,
   getDowntime,
   getEnabledFeatures,
@@ -17,8 +18,10 @@ import {
 } from "@/lib/data";
 import { secondFactorPending } from "@/lib/auth";
 import { demoMode } from "@/lib/demo-mode";
+import { CONCIERGE_SHIFT_SKIP_COOKIE } from "@/lib/concierges";
+import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { DOWNTIME_PATH, isDowntimeActive } from "@/lib/downtime";
-import { PRIVACY_NOTICE_PATH, mustReadPrivacyNotice } from "@/lib/privacy";
+import { PRIVACY_NOTICE_PATH, PRIVACY_NOTICE_VERSION, mustReadPrivacyNotice } from "@/lib/privacy";
 import { activeSite } from "@/sites";
 import { visibleModules } from "@/lib/features";
 import { committeeFeatures, isRole, isStaff } from "@/lib/roles";
@@ -50,7 +53,7 @@ export const SECOND_FACTOR_PATH = "/ingresar/codigo-app";
  */
 export const getSession = cache(async (): Promise<Session> => {
   const session = await getSessionForPrivacyNotice();
-  if (mustReadPrivacyNotice(session.resident)) redirect(PRIVACY_NOTICE_PATH);
+  if (await privacyNoticePending(session.resident)) redirect(PRIVACY_NOTICE_PATH);
   return session;
 });
 
@@ -64,6 +67,20 @@ export const getSessionForPrivacyNotice = cache(async (): Promise<Session> => {
     redirect(DOWNTIME_PATH);
   return session;
 });
+
+/**
+ * * A dónde entra quien acaba de ingresar: al código de la app de códigos o al aviso de privacidad si le falta, y si no
+ * * al inicio. getSession() igual lo exige en cada página, pero desde el inicio se alcanzaban a ver el menú y el
+ * * esqueleto antes de saltar al aviso.
+ */
+export async function pathAfterSignIn(): Promise<string> {
+  const member = await getCurrentMember();
+  if (member) {
+    if (await privacyNoticePending(member.resident)) return PRIVACY_NOTICE_PATH;
+    return (await mustStartShift(member.resident)) ? CONCIERGE_SHIFT_HREF : "/";
+  }
+  return (await secondFactorPending()) ? SECOND_FACTOR_PATH : "/";
+}
 
 async function loadSession(): Promise<Session> {
   // * Leer la cookie primero hace la ruta dinámica: así el build no ejecuta la sesión al prerenderizar.
@@ -147,3 +164,23 @@ export const getVisibleModules = cache(async (): Promise<Record<ModuleKey, boole
   ]);
   return visibleModules(resident, { modules, features });
 });
+
+/**
+ * Si falta leer el aviso de privacidad vigente. La cuenta de la caseta es compartida: ahí lo lee cada conserje, en su
+ * primer turno; sin nadie de turno no se pide.
+ */
+export async function privacyNoticePending(resident: Pick<Resident, "role" | "privacyNoticeRead">): Promise<boolean> {
+  if (resident.role !== "concierge") return mustReadPrivacyNotice(resident);
+  const shift = await getConciergeShift();
+  return shift !== null && shift.privacyNoticeRead !== PRIVACY_NOTICE_VERSION;
+}
+
+/** La caseta sin nadie de turno, que no eligió "Seguir sin identificarme": su primera pantalla es el turno. */
+export async function mustStartShift({ role }: Pick<Resident, "role">): Promise<boolean> {
+  return (
+    role === "concierge" &&
+    (await getEnabledFeatures()).conciergeShift &&
+    !(await cookies()).has(CONCIERGE_SHIFT_SKIP_COOKIE) &&
+    !(await getConciergeShift())
+  );
+}

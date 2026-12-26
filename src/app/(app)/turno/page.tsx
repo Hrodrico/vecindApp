@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
@@ -17,12 +17,14 @@ import { demoMode } from "@/lib/demo-mode";
 import { formatMoment } from "@/lib/datetime";
 import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
+import { GoTo } from "@/components/layout/GoTo";
 import { ConciergeForm } from "@/components/concierge/ConciergeForm";
 import { ShiftStartForm, type FingerprintOption, type RosterItem } from "@/components/concierge/ShiftStartForm";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BadgeIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { KeepScreen, KeptScreen } from "@/components/ui/KeepScreen";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
 import { BoothText } from "../booth-text";
 import {
@@ -58,7 +60,14 @@ export default function ShiftPage() {
         </h1>
         <p className="mt-1 text-muted">Al empezar tu turno, identifícate: así se sabe quién registró cada visita.</p>
       </header>
-      <Suspense fallback={<ShiftSkeleton />}>
+      <Suspense
+        fallback={
+          <>
+            <KeptScreen />
+            <ShiftSkeleton />
+          </>
+        }
+      >
         <ShiftContent />
       </Suspense>
     </Container>
@@ -95,7 +104,12 @@ async function ShiftContent() {
   ]);
 
   // * Con el turno abierto no hay nada que hacer aquí: quién está y "Terminar mi turno" van en el menú de la cuenta.
-  if (shift) redirect("/");
+  if (shift)
+    return (
+      <GoTo key={crypto.randomUUID()} href="/">
+        <ShiftSkeleton />
+      </GoTo>
+    );
 
   const items: RosterItem[] = roster.map((item) => ({
     id: item.id,
@@ -195,6 +209,7 @@ async function ShiftContent() {
 
       {/* * La única salida sin identificarse: una visita no espera (lo registrado queda como "Conserjería"). */}
       <form action={skipShiftAction} className="border-t border-border pt-6 text-center">
+        <KeepScreen />
         <button
           type="submit"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 font-semibold text-primary underline-offset-4 hover:underline"

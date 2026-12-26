@@ -3,12 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getPublicPrivacyNotice } from "@/lib/data";
-import { PRIVACY_PATH, controllerLabel, mustReadPrivacyNotice } from "@/lib/privacy";
-import { getSessionForPrivacyNotice } from "@/lib/session";
+import { getConciergeShift, getPublicPrivacyNotice } from "@/lib/data";
+import { PRIVACY_PATH, controllerLabel } from "@/lib/privacy";
+import { getSessionForPrivacyNotice, privacyNoticePending } from "@/lib/session";
 import { PrivacyAcknowledgeForm } from "@/components/privacy/PrivacyAcknowledgeForm";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ShieldCheckIcon } from "@/components/ui/icons";
+import { KeptScreen } from "@/components/ui/KeepScreen";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 import { readPrivacyNoticeAction } from "../actions";
 
@@ -17,7 +18,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Resumen del aviso de privacidad que cada persona ve una vez al entrar (y de nuevo si el aviso cambia): getSession()
+ * Resumen del aviso de privacidad que cada persona ve una vez al entrar, y cada conserje en su primer turno (y de nuevo
+ * si el aviso cambia): getSession()
  * la trae aquí. La casilla y "Entendido" dejan constancia de que se le informó; no es un consentimiento.
  */
 export default function PrivacyNoticePage() {
@@ -30,9 +32,12 @@ export default function PrivacyNoticePage() {
       <h1 className="text-center text-3xl font-bold tracking-tight">Tus datos en la app</h1>
       <Suspense
         fallback={
-          <SkeletonPage>
-            <Skeleton className="h-64 w-80" />
-          </SkeletonPage>
+          <>
+            <KeptScreen />
+            <SkeletonPage>
+              <Skeleton className="h-64 w-80" />
+            </SkeletonPage>
+          </>
         }
       >
         <PrivacySummary />
@@ -43,16 +48,38 @@ export default function PrivacyNoticePage() {
 
 async function PrivacySummary() {
   const [{ resident }, notice] = await Promise.all([getSessionForPrivacyNotice(), getPublicPrivacyNotice()]);
-  if (!mustReadPrivacyNotice(resident)) redirect("/");
+  if (!(await privacyNoticePending(resident))) redirect("/");
+  // * En la caseta lo lee el conserje de turno: dice a quién le toca y habla de sus datos, no de una vivienda.
+  const shift = resident.role === "concierge" ? await getConciergeShift() : null;
 
   return (
     <div className="flex w-full max-w-lg flex-col gap-5">
+      {shift && (
+        <p className="text-center">
+          <strong>{shift.name}</strong>, lee esto antes de seguir.
+        </p>
+      )}
       <ul className="list-disc space-y-2 pl-6">
-        <li>
-          Guardamos tu nombre, RUT, correo, celular, vivienda y patentes para administrar el condominio y avisarte de lo
-          que te corresponde.
-        </li>
-        <li>La caseta registra a tus visitas por la seguridad de todos.</li>
+        {shift ? (
+          <>
+            <li>
+              Guardamos tu nombre, tu RUT, tu PIN (cifrado) y tus turnos para saber quién registró cada visita o
+              encomienda.
+            </li>
+            <li>
+              Solo la administración ve las horas y los turnos que haces en el mes. Si usas tu huella, queda en tu
+              celular: la app nunca la recibe.
+            </li>
+          </>
+        ) : (
+          <>
+            <li>
+              Guardamos tu nombre, RUT, correo, celular, vivienda y patentes para administrar el condominio y avisarte
+              de lo que te corresponde.
+            </li>
+            <li>La caseta registra a tus visitas por la seguridad de todos.</li>
+          </>
+        )}
         <li>
           Cada dato se borra solo pasado su plazo (de las copias de seguridad, hasta 3 meses después). No los usamos
           para publicidad ni los compartimos con terceros.

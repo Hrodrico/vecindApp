@@ -25,7 +25,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
       - `huella/`: registrar la huella del conserje de turno.
     - `perfil/`: Mi Perfil: celular, patentes de la vivienda, visitas frecuentes, publicaciones nuevas del muro y preferencias (actions.ts).
     - `notificaciones/`: Notificaciones de la campana: filtro (todas, no leídas, leídas), abrir una (la marca leída y lleva a lo que avisa) y marcar todas (actions.ts y view.ts).
-    - `ayuda/`: Guía de uso según el perfil: preguntas frecuentes con buscador y lo básico paso a paso (page.tsx), la guía completa de los vecinos (completa/), la hoja para imprimir (imprimir/) y lo que arma cada una (view.ts).
+    - `ayuda/`: Guía de uso según el perfil: preguntas frecuentes con buscador y lo básico paso a paso (page.tsx), la guía completa de los vecinos (completa/), la hoja para imprimir (imprimir/), el PDF para descargar (pdf/) y lo que arma cada una (view.ts).
     - `encomiendas/`: Encomiendas: la caseta registra y entrega; cada vecino ve las suyas (page.tsx, actions.ts y view.ts).
       - `historial/`: búsqueda por fechas.
       - `fotos/[id]/`: la foto del paquete y su miniatura.
@@ -48,7 +48,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `manifest.ts`, `icon.tsx`, `apple-icon.tsx`: PWA instalable (ícono generado con los colores del tema).
   - `opengraph-image.tsx`: Vista previa al compartir el enlace (símbolo y nombre del condominio).
 - `src/components/`
-  - `layout/`: AppHeader (con HeaderName: el nombre más largo que cabe, "Santa Herminia IV", "SH IV" de `compactName()` en `lib/site-name.ts` o solo el símbolo), NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), NavigationSkeleton (su esqueleto mientras se sabe el perfil), DemoProfileSwitcher, AccountMenu, Container
+  - `layout/`: GoTo (lleva a otra pantalla una sola vez, para las páginas que a veces redirigen), AppHeader (con HeaderName: el nombre más largo que cabe, "Santa Herminia IV", "SH IV" de `compactName()` en `lib/site-name.ts` o solo el símbolo), NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), NavigationSkeleton (su esqueleto mientras se sabe el perfil), DemoProfileSwitcher, AccountMenu, Container
   - `auth/`: LoginForm, CodeInput (código en 6 casillas: un solo campo transparente encima, para pegar y autocompletar; con el botón de pegar al lado de la última casilla, solo el ícono, como el ojo de una contraseña, que lee lo copiado)
   - `parking/`: SpotGrid, ReservationForm, ReservationList, AllReservationsList
   - `admin/`: ModuleToggleList, CommitteeEmailForm
@@ -70,7 +70,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `pets/`: PetCard (tocar la foto la agranda con `ImageLightbox`, sin abrir la ficha), PetCensus (censo con buscador), PetForm (ficha con sus fotos), PetPhotoList, LostPetForm y LostPetNotice (aviso de perdida, con la X en el inicio)
   - `announcements/`: AnnouncementComposer (publicar: tipo, frase lista, fotos o PDF, a quién y hasta cuándo), AnnouncementCard, AnnouncementEditForm, WhenFields, KindIcon, MarkAnnouncementRead, TemplateForm y TemplateCard (avisos rápidos)
   - `indicators/`: MonthlyChart (barras SVG de 12 meses con su globo y "Ver como tabla"), DonutChart (reparto de pocas partes en un anillo, con el total al centro y la leyenda con cada número y su %), useChartSelection (la parte que se mira: mouse, toque o flechas), BreakdownBars (reparto en barras horizontales, para lo que tiene orden: días y horas), StatTile (número destacado) y UnitRanking (viviendas que más usan, solo la administración)
-  - `guide/`: GuideFaqList (preguntas frecuentes: 5 de entrada, "Ver todas las preguntas" y el buscador) y GuideSectionCard (una tarea: pasos numerados, nota, captura y el botón a la pantalla)
+  - `guide/`: GuideFaqList (preguntas frecuentes: 5 de entrada, "Ver todas las preguntas" y el buscador) GuideContents (el índice de una guía larga) y GuideSectionCard (una tarea: pasos numerados, qué hace cada opción, nota, captura y el botón a la pantalla)
   - `logbook/`: LogbookComposer (anotar: novedad o reclamo, frase rápida, hora, vivienda y fotos), LogbookEntryCard, LogbookCorrectForm, LogbookAnswerForm, PhraseForm y PhraseCard
   - `wall/`: WallComposer, WallPostCard (LikeButton, AuthorLine, WallPostMenu, RemovePhotosForm, PhotoOrderForm), TagFilter, TagManager, UpcomingEventForm, UpcomingEventCard
   - `ui/`: Piezas pequeñas (RichText y RichTextEditor (texto con formato, ver Muro) con EmojiPanel, ButtonLink, BackLink (único enlace para volver atrás: flecha ← y "Volver a" + el nombre del menú o una frase, ej: "Volver a la publicación"), Media, ImageGallery (con `ImageLightbox`, la vista a pantalla completa, que usa también la foto de cada mascota; mientras carga la foto completa muestra su miniatura, `thumbSrc`, que suele estar en caché), ImageCarousel, ThemeToggle, Skeleton, icons) y compartidas por varios módulos:
@@ -84,6 +84,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - **dígitos de códigos** (código del correo, de la app de códigos, PIN y patentes: `font-mono`, Geist Mono con el cero cruzado, `--font-mono--font-feature-settings: "zero"` en `globals.css`, como el código del correo y para no confundir el 0 con la O)
     - **Alert** (todo aviso de información o advertencia, igual en toda la app: `severity="info"`, con la "i" en el color principal, para lo que conviene saber, ej: una solicitud que queda pendiente o un módulo desactivado; `severity="warning"`, con el triángulo en el amarillo del acento, para lo que exige atención sin ser un error, ej: registrar una visita sin identificar o una vivienda que pasa su límite; los errores siguen en rojo con `FormMessage` y `FieldError`; las confirmaciones del menú ⋮ (`ConfirmForm`, borrar una publicación) usan el mismo aviso con la pregunta y el detalle, `warning` si quita algo e `info` si lo devuelve, y el botón aparte, fuera del aviso, en un panel de fondo neutro)
     - notify + Toaster (notificaciones, Sonner)
+    - KeepScreen y KeptScreen (la pantalla de un formulario sigue a la vista hasta que el destino está listo, en vez de su esqueleto; ej: del ingreso, del aviso de privacidad o del turno al inicio)
     - ActionForm (acción de un botón)
     - useNotifyResult/useResultAction
     - FormField
@@ -102,7 +103,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - RefreshAt y RefreshOnReturn (volver a leer la página cuando la hora cambia lo que muestra, cada tanto y al volver a la pestaña, para las pantallas que la caseta deja abiertas; ver Estacionamientos)
     - PhotoPicker y AddPhotosForm (elegir y agregar fotos comprimidas)
     - CommentForm (mensaje corto: comentarios del muro, preguntas de mantención)
-  - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
+  - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir), LeafDecoration (las hojas de las esquinas del ingreso y, en las otras dos esquinas, del inicio), ProductCopyright (el pie del producto) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
 - `src/lib/`
   - `data.ts`: Capa de acceso a datos: única puerta a viviendas, residentes y reservas; usa el almacenamiento del proveedor
   - `provider.ts`: Elige el proveedor completo (memoria en el modo demo, Supabase en lo demás); su contrato, en `provider-types.ts` (ver Capa de proveedor en [plataforma.md](plataforma.md))
@@ -132,6 +133,9 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `announcements.ts`: Reglas de los avisos: validar, plazos por tipo, quién ve, corrige o cierra cada uno, orden del inicio, lecturas y avisos rápidos
   - `indicators.ts`: Reglas de los indicadores: quién ve cada uno (`canViewIndicator()`, el espejo de la base), meses, series, ocupación, solicitudes dentro del plazo, "Lo que cambió" y el CSV
   - `guide.ts`: Guía de uso: secciones y preguntas frecuentes con su público, módulo o sección y captura; filtrar por perfil y lo encendido, y los nombres del condominio (`guideText()`)
+  - `guide-admin.ts`: Las secciones y preguntas de la guía de la administración
+  - `guide-pdf.ts`: La guía en PDF
+  - `pdf-text.ts`: Escribir y cortar texto en los PDF (certificado y guías)
   - `logbook.ts`: Reglas del libro de novedades: validar, la hora (de hoy o de ayer), turnos y el día del libro, agrupar por turno, quién corrige y quién responde
   - `photos.ts`: Fotos que sube la gente (muro, mantención): reconocerlas por su contenido, validarlas y ubicarlas (orden, huecos)
   - `certificates.ts`: Certificado de residencia: armar el texto del correo y del PDF con las plantillas del condominio, validar la solicitud, los datos del emisor y la firma (PNG por su contenido)

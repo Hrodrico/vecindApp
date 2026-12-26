@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { turnOnConciergeShift } from "./concierge";
+import { readConciergeNotice, turnOnConciergeShift } from "./concierge";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
 import { config, notification } from "./site";
@@ -53,7 +53,7 @@ test(
     const name = `Reemplazo ${lastName}`;
     await turnOnConciergeShift(page);
 
-    // * Un reemplazo nuevo entra con su PIN y la app le ofrece registrar su huella.
+    // * Un reemplazo nuevo entra con su PIN, lee el aviso de privacidad y la app le ofrece registrar su huella.
     await actAs(page, { role: "concierge" });
     await page.goto("/turno");
     const form = page.getByRole("region", { name: "¿No estás en la lista?" });
@@ -64,6 +64,7 @@ test(
     await form.getByLabel("Tu PIN", { exact: true }).fill(PIN);
     await form.getByLabel("Repite el PIN", { exact: true }).fill(PIN);
     await form.getByRole("button", { name: "Registrarme y empezar turno" }).click();
+    await readConciergeNotice(page, name);
     await expect(page.getByRole("heading", { level: 1, name: "Registra tu huella" })).toBeVisible();
 
     // * Registrar: el QR lo escanea el celular, que pide la huella; la caseta sigue sola.

@@ -7,6 +7,7 @@ import { normalizeEmail } from "@/lib/contact";
 import { controlClass, FieldError } from "@/components/ui/FormField";
 import { CodeInput } from "./CodeInput";
 import { ClearableInput } from "@/components/ui/ClearableInput";
+import { KeepScreen } from "@/components/ui/KeepScreen";
 
 export type LoginFormState = {
   step: "email" | "code";
@@ -70,6 +71,8 @@ export function LoginForm({ action }: Props) {
       noValidate={emailStep}
       className="w-full max-w-sm space-y-4 text-left"
     >
+      {/* * Al ingresar, esta pantalla sigue a la vista hasta que la siguiente está lista. */}
+      <KeepScreen />
       {emailStep ? (
         <div>
           {/* * Sin la etiqueta a la vista (el texto de ejemplo dice qué va): más compacto; el lector de pantalla la lee. */}

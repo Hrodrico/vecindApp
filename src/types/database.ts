@@ -359,6 +359,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"concierge_privacy_reads": {
+                  Row: {
+                    "community_id": string,"concierge_id": string,"read_at": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"concierge_id": string,"read_at"?: string,"version": string
+                  }
+                  Update: {
+                    "community_id"?: string,"concierge_id"?: string,"read_at"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "concierge_privacy_reads_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "concierge_privacy_reads_concierge_id_fkey"
+      columns: ["concierge_id"]
+isOneToOne: true
+      referencedRelation: "concierges"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"concierge_shifts": {
                   Row: {
                     "community_id": string,"concierge_id": string,"ended_at": string | null,"ends_at": string,"id": string,"person_id": string,"started_at": string
@@ -1785,7 +1811,7 @@ isOneToOne: false
                            },
 "concierge_roster":
 { Args: Record<PropertyKey, never>; Returns: {
-              "has_passkey": boolean,"has_pin": boolean,"id": string,"locked_until": string,"name": string,"pending": boolean
+              "has_passkey": boolean,"has_pin": boolean,"id": string,"locked_until": string,"name": string,"pending": boolean,"privacy_version": string
             }[]
                            },
 "concierge_shift_enabled":
@@ -1826,7 +1852,7 @@ isOneToOne: false
                            },
 "current_concierge_shift":
 { Args: Record<PropertyKey, never>; Returns: {
-              "concierge_id": string,"ends_at": string,"id": string,"name": string,"pending": boolean
+              "concierge_id": string,"ends_at": string,"id": string,"name": string,"pending": boolean,"privacy_version": string
             }[]
                            },
 "current_concierge_shift_id":
@@ -2209,7 +2235,7 @@ isOneToOne: false
                            },
 "privacy_notice_summary":
 { Args: { "p_version": string }; Returns: {
-              "read_count": number,"total": number
+              "concierge_read_count": number,"concierge_total": number,"read_count": number,"total": number
             }[]
                            },
 "public_downtime":
@@ -2268,6 +2294,9 @@ isOneToOne: false
 { Args: { "p_ids": (string)[] }; Returns: {
               "auth": string,"booth_term": string,"endpoint": string,"kind": string,"letter": boolean,"named": boolean,"notification_id": string,"p256dh": string
             }[]
+                           },
+"read_concierge_privacy_notice":
+{ Args: { "p_version": string }; Returns: undefined
                            },
 "read_privacy_notice":
 { Args: { "p_version": string }; Returns: undefined

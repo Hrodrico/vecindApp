@@ -261,6 +261,8 @@ type StoredConcierge = Omit<Concierge, "hasPin" | "hasPasskey"> & {
   pin?: string;
   failedAttempts: number;
   passkey?: ConciergePasskeyCredential;
+  /** Como concierge_privacy_reads: la versión del aviso que leyó. */
+  privacyNoticeRead?: string;
 };
 type StoredShift = { id: string; conciergeId: string; endsAt: string; endedAt?: string };
 /** Como concierge_passkey_requests: el QR de la huella, de un solo uso y por 2 minutos. */
@@ -282,6 +284,8 @@ const demoConcierges = (): StoredConcierge[] =>
     lockedUntil: null,
     failedAttempts: 0,
     createdAt: new Date(0).toISOString(),
+    // * Como las personas del demo, ya leyó el aviso; un reemplazo nuevo sí lo ve.
+    privacyNoticeRead: PRIVACY_NOTICE_VERSION,
   }));
 
 const { config, demo } = activeSite;
@@ -2001,10 +2005,28 @@ export const memoryStore: DataStore = {
       .map(issuedView);
   },
 
+  async readConciergePrivacyNotice(version) {
+    const shift = await demoShift();
+    const concierge = shift && findConcierge(shift.conciergeId);
+    if (!concierge) return { ok: false, message: "Tu turno se cerró. Identifícate de nuevo." };
+    concierge.privacyNoticeRead = version;
+    return { ok: true };
+  },
+
   async getPrivacyReadSummary(version) {
     const people = store.people.filter((person) => person.active && person.role !== "concierge");
     const reads = await Promise.all(people.map((person) => this.getPrivacyNoticeRead(person.id)));
-    return { read: reads.filter((read) => read === version).length, total: people.length };
+    const concierges = conciergeShiftEnabled()
+      ? store.concierges.filter((c) => c.status === "approved" || c.status === "pending")
+      : [];
+    return {
+      read: reads.filter((read) => read === version).length,
+      total: people.length,
+      concierges: {
+        read: concierges.filter((c) => c.privacyNoticeRead === version).length,
+        total: concierges.length,
+      },
+    };
   },
 
   async getIndicators(actor, now) {
@@ -3356,6 +3378,7 @@ export const memoryStore: DataStore = {
         hasPin: Boolean(c.pin),
         lockedUntil: c.lockedUntil && new Date(c.lockedUntil) > now ? c.lockedUntil : null,
         hasPasskey: Boolean(c.passkey),
+        privacyNoticeRead: c.privacyNoticeRead ?? null,
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
   },
@@ -3370,6 +3393,7 @@ export const memoryStore: DataStore = {
       name: conciergeName(concierge),
       pending: concierge.status === "pending",
       endsAt: shift.endsAt,
+      privacyNoticeRead: concierge.privacyNoticeRead ?? null,
     };
   },
 

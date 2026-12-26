@@ -9,6 +9,8 @@ type Props = {
   title: string;
   intro?: string;
   steps: { text: string }[];
+  /** Qué hace cada botón o parte de la pantalla. */
+  options?: { name: string; text: string }[];
   tip?: string;
   /** La pantalla donde se hace; sin ella, no hay botón (ej: instalar la app). */
   href?: string;
@@ -19,10 +21,10 @@ type Props = {
 };
 
 /**
- * Una tarea de la guía de uso: título, para qué sirve, los pasos numerados y, si la hay, una nota y el botón para ir a
+ * Una tarea de la guía de uso: título, para qué sirve, los pasos numerados, qué hace cada opción y, si la hay, una nota y el botón para ir a
  * la pantalla. Lleva su id como ancla, para llegar desde una pregunta frecuente.
  */
-export function GuideSectionCard({ id, title, intro, steps, tip, href, hrefLabel, image }: Props) {
+export function GuideSectionCard({ id, title, intro, steps, options, tip, href, hrefLabel, image }: Props) {
   const headingId = `${id}-titulo`;
   return (
     <section
@@ -49,6 +51,19 @@ export function GuideSectionCard({ id, title, intro, steps, tip, href, hrefLabel
           </li>
         ))}
       </ol>
+      {options && options.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="font-semibold">Qué significa cada opción</h3>
+          <dl className="divide-y divide-border">
+            {options.map((option) => (
+              <div key={option.name} className="py-2">
+                <dt className="font-semibold">{option.name}</dt>
+                <dd className="text-muted">{option.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
       {tip && <Alert severity="info">{tip}</Alert>}
       {image && (
         // * La del celular, angosta como un teléfono; la del computador, a lo ancho. Al imprimir, solo los pasos.

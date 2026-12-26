@@ -29,6 +29,20 @@ describe("GuideSectionCard", () => {
     );
   });
 
+  it("explica cada opción", () => {
+    render(
+      <GuideSectionCard
+        id="reservar"
+        title="Reserva"
+        steps={[{ text: "Elige el día." }]}
+        options={[{ name: "Liberar", text: "Termina la reserva en curso." }]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Qué significa cada opción" })).toBeInTheDocument();
+    expect(screen.getByRole("term")).toHaveTextContent("Liberar");
+    expect(screen.getByRole("definition")).toHaveTextContent("Termina la reserva en curso.");
+  });
+
   it("sin pantalla, no hay botón", () => {
     render(<GuideSectionCard id="instalar" title="Instala la app" steps={[{ text: "Abre el enlace." }]} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
