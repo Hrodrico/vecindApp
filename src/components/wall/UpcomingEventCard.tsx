@@ -27,7 +27,10 @@ type Props = {
 export function UpcomingEventCard({ event, dismissAction, deleteAction }: Props) {
   const titleId = `evento-${event.id}`;
   return (
-    <section aria-labelledby={titleId} className="flex gap-4 rounded-3xl border border-accent bg-accent/20 p-5">
+    <section
+      aria-labelledby={titleId}
+      className="flex gap-4 rounded-3xl border border-accent bg-[color-mix(in_oklab,var(--color-accent)_20%,var(--color-background))] p-5"
+    >
       <CalendarIcon className="h-10 w-10 shrink-0 text-accent-text" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="text-sm font-semibold text-accent-text">Próximo evento</p>

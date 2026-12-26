@@ -16,13 +16,24 @@ function Leaves({ paths, className }: { paths: readonly [string, string]; classN
   );
 }
 
+const areas = {
+  screen: "inset-0",
+  // * Bajo el header y al lado de la barra lateral (a cualquiera de los dos lados, abierta o en solo íconos).
+  app: "inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] bottom-[calc(3.5rem+env(safe-area-inset-bottom))] transition-[left,right] duration-200 motion-reduce:transition-none lg:top-16 lg:bottom-0 lg:left-60 lg:in-data-[nav-collapsed=true]:left-18 lg:in-data-[nav-side=right]:right-60 lg:in-data-[nav-side=right]:left-0 lg:in-data-[nav-side=right]:in-data-[nav-collapsed=true]:right-18 lg:in-data-[nav-side=right]:in-data-[nav-collapsed=true]:left-0",
+} as const;
+
+type Props = {
+  /** "screen": toda la pantalla (el ingreso). "app": solo el contenido, entre el header y los menús (el inicio). */
+  area?: keyof typeof areas;
+};
+
 /**
- * * Hojas suaves en dos esquinas de las pantallas de ingreso, en el color principal muy transparente: siguen la
+ * * Hojas suaves en dos esquinas del ingreso y del inicio, en el color principal muy transparente: siguen la
  * * paleta de cada condominio y el modo oscuro. Son solo decoración: detrás del contenido, sin foco ni lectura.
  */
-export function LeafDecoration() {
+export function LeafDecoration({ area = "screen" }: Props) {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div aria-hidden className={`pointer-events-none fixed -z-10 overflow-hidden print:hidden ${areas[area]}`}>
       <Leaves paths={corners.topLeft} className="absolute top-0 left-0 w-48 sm:w-80" />
       <Leaves paths={corners.bottomRight} className="absolute right-0 bottom-0 w-48 rotate-180 sm:w-80" />
     </div>

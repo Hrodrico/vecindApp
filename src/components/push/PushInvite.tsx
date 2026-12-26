@@ -38,7 +38,7 @@ export function PushInvite(props: PushDeviceProps) {
   return (
     <section
       aria-labelledby="invitacion-avisos"
-      className="relative flex flex-col items-start gap-3 rounded-2xl border border-primary/30 bg-primary/8 p-4"
+      className="relative flex flex-col items-start gap-3 rounded-2xl border border-primary/30 bg-[color-mix(in_oklab,var(--color-primary)_8%,var(--color-background))] p-4"
     >
       <div className="flex items-start gap-3 pr-8">
         <BellIcon className="mt-0.5 h-6 w-6 shrink-0 text-primary" />

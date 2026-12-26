@@ -34,6 +34,7 @@ import { passAwaited } from "@/lib/visitor-passes";
 import { roleLabel } from "@/lib/booth-terms";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { AnnouncementCard } from "@/components/announcements/AnnouncementCard";
+import { LeafDecoration } from "@/components/brand/LeafDecoration";
 import { Container } from "@/components/layout/Container";
 import { ReservationList } from "@/components/parking/ReservationList";
 import {
@@ -70,11 +71,14 @@ import { Skeleton, SkeletonList, SkeletonPage, SkeletonSection } from "@/compone
 
 export default function HomePage() {
   return (
-    <Container className="space-y-6 py-6 lg:py-10">
-      <Suspense fallback={<HomeSkeleton />}>
-        <HomeContent />
-      </Suspense>
-    </Container>
+    <>
+      <LeafDecoration area="app" />
+      <Container className="space-y-6 py-6 lg:py-10">
+        <Suspense fallback={<HomeSkeleton />}>
+          <HomeContent />
+        </Suspense>
+      </Container>
+    </>
   );
 }
 

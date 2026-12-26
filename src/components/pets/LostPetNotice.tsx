@@ -33,7 +33,7 @@ export function LostPetNotice({ pet, dismissAction }: Props) {
   return (
     <article
       aria-labelledby={`perdida-${pet.id}`}
-      className="relative flex gap-4 rounded-2xl border border-accent-text/60 bg-accent/30 p-4"
+      className="relative flex gap-4 rounded-2xl border border-accent-text/60 bg-[color-mix(in_oklab,var(--color-accent)_30%,var(--color-background))] p-4"
     >
       <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-background sm:h-28 sm:w-28">
         {pet.photo ? (
