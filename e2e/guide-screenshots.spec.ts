@@ -2,13 +2,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { ResidentRole } from "../src/types/content";
-import { guideDevice, guideImageSizes, guideSections, GUIDE_IMAGE_DIR } from "../src/lib/guide";
+import { guideDevice, guideImageSizes, guideSections, GUIDE_IMAGE_DIR, GUIDE_PDF_IMAGE_DIR } from "../src/lib/guide";
 import { actAs } from "./session";
 
 /**
  * * Capturas de la guía de uso (/ayuda): no es un test, es un generador. Corre solo con `npm run guide:screenshots`
  * * (proyecto "guide" de Playwright, fuera del CI) contra el build en modo demo, con datos ficticios. Guarda cada
- * * captura en public/guia/<id>.webp, que se versiona. Volver a correrlo cuando cambie una pantalla de la guía.
+ * * captura en public/guia/<id>.webp y, para el PDF (que no admite WebP), en src/assets/guia-pdf/<id>.jpg; se versionan. Volver a correrlo cuando cambie una pantalla de la guía.
  */
 
 type Shot = {
@@ -37,6 +37,16 @@ const shots: Record<string, Shot> = {
   avisos: { role: "resident", path: "/avisos" },
   comunidad: { role: "resident", path: "/comunidad" },
   indicadores: { role: "resident", path: "/indicadores" },
+  "admin-inicio": { role: "admin", path: "/administracion" },
+  "admin-vecinos": { role: "admin", path: "/administracion/vecinos" },
+  "admin-conserjes": { role: "admin", path: "/administracion/conserjes" },
+  "admin-solicitudes": { role: "admin", path: "/solicitudes/mantencion" },
+  "admin-avisos": { role: "admin", path: "/avisos/nuevo" },
+  "admin-estacionamientos": { role: "admin", path: "/estacionamientos/ocupacion" },
+  "admin-libro": { role: "admin", path: "/libro" },
+  "admin-indicadores": { role: "admin", path: "/indicadores" },
+  "admin-comite": { role: "admin", path: "/administracion/comite" },
+  "admin-privacidad": { role: "admin", path: "/administracion/privacidad" },
   "caseta-visitas": { role: "concierge", path: "/visitas" },
   "caseta-estacionamientos": { role: "concierge", path: "/estacionamientos/ocupacion" },
   "caseta-encomiendas": { role: "concierge", path: "/encomiendas" },
@@ -48,10 +58,10 @@ const OUTPUT = join("public", GUIDE_IMAGE_DIR);
 /** Calidad de WebP: el texto de las pantallas se lee bien y cada captura pesa decenas de KB. */
 const QUALITY = 0.8;
 
-/** Pasa la captura a WebP con el canvas del propio navegador: sin dependencias nuevas. */
-async function toWebp(page: Page, png: Buffer): Promise<Buffer> {
+/** Pasa la captura a WebP o JPG con el canvas del propio navegador: sin dependencias nuevas. */
+async function convert(page: Page, png: Buffer, type: "image/webp" | "image/jpeg"): Promise<Buffer> {
   const dataUrl = await page.evaluate(
-    async ({ base64, quality }) => {
+    async ({ base64, quality, type }) => {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
       await image.decode();
@@ -59,9 +69,9 @@ async function toWebp(page: Page, png: Buffer): Promise<Buffer> {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       canvas.getContext("2d")!.drawImage(image, 0, 0);
-      return canvas.toDataURL("image/webp", quality);
+      return canvas.toDataURL(type, quality);
     },
-    { base64: png.toString("base64"), quality: QUALITY },
+    { base64: png.toString("base64"), quality: QUALITY, type },
   );
   return Buffer.from(dataUrl.split(",")[1], "base64");
 }
@@ -101,7 +111,9 @@ test.describe("capturas de la guía", () => {
       await page.locator("[data-demo-chip]").evaluateAll((chips) => chips.forEach((chip) => chip.remove()));
       await mkdir(OUTPUT, { recursive: true });
       const png = await page.screenshot({ animations: "disabled", caret: "hide" });
-      await writeFile(join(OUTPUT, `${section.id}.webp`), await toWebp(page, png));
+      await mkdir(GUIDE_PDF_IMAGE_DIR, { recursive: true });
+      await writeFile(join(OUTPUT, `${section.id}.webp`), await convert(page, png, "image/webp"));
+      await writeFile(join(GUIDE_PDF_IMAGE_DIR, `${section.id}.jpg`), await convert(page, png, "image/jpeg"));
       await context.close();
     });
   }

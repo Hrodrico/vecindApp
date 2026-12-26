@@ -3,18 +3,21 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { GUIDE_PATH, guideAudienceParam } from "@/lib/guide";
 import { Container } from "@/components/layout/Container";
+import { GuideContents } from "@/components/guide/GuideContents";
 import { GuideSectionCard } from "@/components/guide/GuideSectionCard";
 import { BackLink } from "@/components/ui/BackLink";
 import { SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
-import { loadGuide } from "../view";
+import { PageTools } from "@/components/ui/PageTools";
+import { DownloadIcon } from "@/components/ui/icons";
+import { guidePdfHref, loadGuide } from "../view";
 
 export const metadata: Metadata = {
   title: "Guía completa · Ayuda",
 };
 
 /**
- * * La guía completa de los vecinos: una sección por cada parte de la app que el condominio tiene encendida, para quien
- * * quiere leer el manual entero. Va aparte de /ayuda para que lo básico se lea rápido.
+ * * La guía completa de los vecinos: lo básico y una sección por cada parte de la app que el condominio tiene encendida,
+ * * para quien quiere leer el manual entero, aquí o en PDF. Va aparte de /ayuda para que lo básico se lea rápido.
  */
 export default function FullGuidePage() {
   return (
@@ -38,29 +41,17 @@ export default function FullGuidePage() {
 }
 
 async function FullGuide() {
-  const guide = await loadGuide(guideAudienceParam.residents, "full");
+  const guide = await loadGuide(guideAudienceParam.residents);
   // * La caseta no tiene guía completa: su guía ya está entera en /ayuda.
   if (guide.audience !== "residents") redirect(GUIDE_PATH);
 
   return (
     <>
-      {guide.sections.length > 1 && (
-        <nav aria-label="Contenido de la guía" className="rounded-2xl border border-border p-5">
-          <p className="mb-2 font-semibold">En esta guía</p>
-          <ul className="grid gap-1 sm:grid-cols-2">
-            {guide.sections.map((section) => (
-              <li key={section.id}>
-                <a
-                  href={`#${section.id}`}
-                  className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
-                >
-                  {section.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <PageTools
+        label="Herramientas de la guía"
+        items={[{ href: guidePdfHref("residents"), label: "Descargar en PDF", icon: <DownloadIcon />, download: true }]}
+      />
+      <GuideContents items={guide.sections} />
       <div className="space-y-4">
         {guide.sections.map((section) => (
           <GuideSectionCard key={section.id} {...section} hrefLabel={section.linkText} />

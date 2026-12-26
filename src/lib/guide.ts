@@ -1,4 +1,5 @@
 import { boothText, type BoothTerm } from "@/lib/booth-terms";
+import { adminGuideFaqs, adminGuideSections } from "@/lib/guide-admin";
 import { normalizeSearch } from "@/lib/search";
 import type { ResidentRole } from "@/types/content";
 import type { FeatureKey, ModuleKey } from "@/types/site";
@@ -12,13 +13,17 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
 export const GUIDE_PATH = "/ayuda";
 export const GUIDE_FULL_PATH = "/ayuda/completa";
 export const GUIDE_PRINT_PATH = "/ayuda/imprimir";
+export const GUIDE_PDF_PATH = "/ayuda/pdf";
 
-/** Para quién es: los vecinos (y quienes viven en el condominio) o la caseta. */
-export type GuideAudience = "residents" | "booth";
-/** De los vecinos: lo básico va en /ayuda; lo completo, en /ayuda/completa. La caseta tiene una sola guía. */
+/** Para quién es: los vecinos (y quienes viven en el condominio), la caseta o la administración. */
+export type GuideAudience = "residents" | "booth" | "admin";
+/** De los vecinos: en /ayuda va solo lo básico; el resto, en /ayuda/completa. Las demás guías tienen un solo nivel. */
 export type GuideLevel = "basic" | "full";
 
 export type GuideStep = { text: string };
+
+/** Un botón o una parte de la pantalla y para qué sirve, en una frase. Apagado su módulo o sección, no se muestra. */
+export type GuideOption = { name: string; text: string; module?: ModuleKey; feature?: FeatureKey };
 
 /**
  * * Capturas de la guía: las saca `npm run guide:screenshots` desde el modo demo (datos ficticios) y se guardan en
@@ -27,6 +32,8 @@ export type GuideStep = { text: string };
 export type GuideDevice = "mobile" | "desktop";
 
 export const GUIDE_IMAGE_DIR = "/guia";
+/** Las mismas capturas en JPG para el PDF, desde la raíz del proyecto: pdf-lib no lee WebP. */
+export const GUIDE_PDF_IMAGE_DIR = "src/assets/guia-pdf";
 
 /** Tamaño de cada captura en píxeles: el celular al doble (pantallas de alta densidad), el computador tal cual. */
 export const guideImageSizes: Record<GuideDevice, { width: number; height: number }> = {
@@ -42,7 +49,7 @@ export type GuideImage = {
 export const guideImageSrc = (id: string) => `${GUIDE_IMAGE_DIR}/${id}.webp`;
 
 /** El dispositivo de las capturas de cada público. */
-export const guideDevice = (audience: GuideAudience): GuideDevice => (audience === "booth" ? "desktop" : "mobile");
+export const guideDevice = (audience: GuideAudience): GuideDevice => (audience === "residents" ? "mobile" : "desktop");
 
 export type GuideSection = {
   id: string;
@@ -54,6 +61,8 @@ export type GuideSection = {
   title: string;
   intro?: string;
   steps: GuideStep[];
+  /** Qué hace cada opción de la pantalla, tras los pasos. */
+  options?: GuideOption[];
   /** Una nota al final, ej: qué pasa si algo falla. */
   tip?: string;
   /** Captura de la pantalla (ver `guideImageSrc`); sin ella, solo los pasos. */
@@ -102,13 +111,14 @@ export type GuideToggles = {
 export const guideAudienceLabels: Record<GuideAudience, string> = {
   residents: "Vecinos",
   booth: "Conserjería",
+  admin: "Administración",
 };
 
 /** Ancla de una sección dentro de su página, para enlazarla desde una pregunta frecuente. */
 export const guideSectionHref = (section: Pick<GuideSection, "id" | "audience" | "level">) =>
   section.audience === "residents" && section.level === "full"
     ? `${GUIDE_FULL_PATH}#${section.id}`
-    : `${GUIDE_PATH}${section.audience === "booth" ? "?guia=conserjeria" : ""}#${section.id}`;
+    : `${GUIDE_PATH}${section.audience === "residents" ? "" : `?guia=${guideAudienceParam[section.audience]}`}#${section.id}`;
 
 export const guideSections: GuideSection[] = [
   // * Vecinos: lo básico.
@@ -121,10 +131,11 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "iPhone: abre el enlace de la app en Safari, toca Compartir y luego “Agregar a inicio”." },
       {
-        text: "Android: abre el enlace en Chrome, toca el menú ⋮ y luego “Instalar app” o “Agregar a la pantalla principal”.",
+        text: "Android: abre el enlace en Chrome, toca los tres puntos (⋮) y luego “Instalar app” o “Agregar a la pantalla principal”.",
       },
       { text: "Desde ahora, ábrela con su ícono en la pantalla de inicio." },
     ],
+    tip: "Se hace una sola vez. Si no encuentras la opción, pídele ayuda a alguien de confianza: no hace falta entregarle tu correo ni tu código.",
   },
   {
     id: "ingresar",
@@ -141,6 +152,28 @@ export const guideSections: GuideSection[] = [
     tip: "Si no te llega, revisa el spam o promociones. Si dice que tu correo no está habilitado, pide a la administración que lo agregue.",
   },
   {
+    id: "pantalla",
+    audience: "residents",
+    level: "basic",
+    title: "Conoce la pantalla",
+    intro: "Estos botones y dibujos se repiten en toda la app.",
+    steps: [
+      { text: "Toca el nombre del condominio, arriba a la izquierda, para volver al inicio." },
+      {
+        text: "En el celular, abajo están las secciones más usadas. Toca “Más” para ver el resto. En el computador, el menú está al costado.",
+      },
+      { text: "Arriba a la derecha están la campana, con tus avisos, y tu nombre, con tu perfil y esta ayuda." },
+    ],
+    options: [
+      { name: "Tres puntos (⋮)", text: "Muestran más opciones, como editar o borrar." },
+      { name: "Signo más (+)", text: "Abre un formulario para agregar algo." },
+      { name: "Flecha hacia abajo", text: "Abre o cierra una parte de la pantalla." },
+      { name: "Equis (X)", text: "Cierra una ventana u oculta un aviso." },
+      { name: "Signo de pregunta (?)", text: "Explica para qué sirve una opción." },
+    ],
+    tip: "¿La letra es muy chica? En el celular, separa dos dedos sobre la pantalla para acercarla. En el computador, aprieta Ctrl y + (en Mac, Cmd y +).",
+  },
+  {
     id: "perfil",
     audience: "residents",
     level: "basic",
@@ -153,6 +186,17 @@ export const guideSections: GuideSection[] = [
         text: "En Celular, escribe tu número y toca “Guardar celular”. Si ya tienes uno, toca “Editar” para cambiarlo.",
       },
       { text: "En Patentes, toca “+ Patente nueva” para agregar la de tu vehículo." },
+    ],
+    options: [
+      { name: "Celular", text: "El número al que te llama la conserjería." },
+      { name: "Patentes", text: "Los vehículos de tu vivienda. Quita los que ya no usas." },
+      {
+        name: "Publicaciones nuevas del muro",
+        text: "Apágalo si no quieres un aviso por cada publicación.",
+        module: "wall",
+      },
+      { name: "Mascotas perdidas", text: "Apágalo si no quieres estos avisos.", module: "pets" },
+      { name: "Activar avisos", text: "Te avisamos en el celular aunque la app esté cerrada.", feature: "pushNotices" },
     ],
     tip: "Las patentes las cambian el propietario, su cónyuge o el arrendatario. El nombre y el correo los cambia la administración.",
     href: "/perfil",
@@ -171,6 +215,17 @@ export const guideSections: GuideSection[] = [
       { text: "Elige el estacionamiento y toca “Reservar”." },
       { text: "Para anularla, toca “Cancelar” en tu reserva. Si ya empezó, “Liberar” la deja libre desde ahora." },
     ],
+    options: [
+      { name: "Tus reservas", text: "Las que tienes vigentes. Cuentan para toda tu vivienda." },
+      { name: "Cancelar", text: "Anula una reserva que aún no empieza." },
+      { name: "Liberar", text: "Termina la que está en curso, para que otro vecino lo pueda usar." },
+      {
+        name: "¿Tienes una obra en tu casa?",
+        text: "Pide un estacionamiento de visitas por algunos días, si la administración ya autorizó la obra.",
+        feature: "parkingWorkPermit",
+      },
+    ],
+    tip: "Es solo para tus visitas. Si tu visita se va antes, libéralo.",
     href: "/estacionamientos",
   },
   {
@@ -189,6 +244,12 @@ export const guideSections: GuideSection[] = [
       { text: "Si alguien de fuera la retira por ti, toca “Autorizar a otra persona” en la encomienda." },
       { text: "Si no es tuya, toca “No es mío” para que la conserjería la corrija." },
     ],
+    options: [
+      { name: "Avisar que espero una", text: "Le dices a la caseta qué viene y si debe recibirlo." },
+      { name: "Autorizar a otra persona", text: "Alguien que no vive contigo la retira, con su nombre y documento." },
+      { name: "No es mío", text: "Avisa que se equivocaron de persona." },
+    ],
+    tip: "Quienes viven contigo pueden retirarla sin autorización, pero el aviso te llega solo a ti.",
     href: "/encomiendas",
   },
   {
@@ -201,6 +262,10 @@ export const guideSections: GuideSection[] = [
       { text: "La campana de arriba muestra cuántos avisos no has leído." },
       { text: "Tócala para ver los últimos; toca uno para ir a lo que avisa." },
       { text: "En “Ver todas” están todos, con filtros de leídas y no leídas." },
+    ],
+    options: [
+      { name: "Marcar todas como leídas", text: "Quita el número de la campana. No borra los avisos." },
+      { name: "Ver todas", text: "Abre la lista completa, con los avisos anteriores." },
     ],
     href: "/notificaciones",
     linkText: "Ver todas las notificaciones",
@@ -218,6 +283,15 @@ export const guideSections: GuideSection[] = [
       { text: "En {visitors} ves quién entró a tu vivienda en los últimos 30 días y quién sigue dentro." },
       { text: "Si una visita necesita más tiempo en el estacionamiento, pídelo a la conserjería." },
     ],
+    options: [
+      { name: "Dentro", text: "La visita aún no registra su salida." },
+      {
+        name: "Autorizar una visita o empresa",
+        text: "Avisa a la caseta antes de que llegue.",
+        feature: "visitorsPass",
+      },
+      { name: "Visitas frecuentes", text: "Personas que entran sin que te llamen.", feature: "visitorsFrequent" },
+    ],
     href: "/visitas",
   },
   {
@@ -231,6 +305,14 @@ export const guideSections: GuideSection[] = [
       { text: "En {visitors}, toca “Autorizar una visita o empresa” y completa sus datos." },
       { text: "Envíale el mensaje con el QR: al llegar, lo muestra en la caseta y entra más rápido." },
     ],
+    options: [
+      { name: "Visita", text: "Familia o amigos. Recibe un QR, que es un cuadro que la caseta lee con la cámara." },
+      { name: "Empresa", text: "Quienes vienen a trabajar a tu casa. La caseta siempre te llama cuando llegan." },
+      { name: "No me llamen cuando llegue", text: "Tu visita entra directo, sin que la conserjería te pregunte." },
+      { name: "Enviar QR", text: "Manda el QR a tu visita por WhatsApp o correo." },
+      { name: "Anular autorización", text: "Si ya no viene. Avísale tú, porque no le llega ningún aviso." },
+    ],
+    tip: "El QR sirve solo ese día y una sola vez.",
     href: "/visitas",
   },
   {
@@ -243,9 +325,16 @@ export const guideSections: GuideSection[] = [
     image: { alt: "Las visitas frecuentes de la vivienda" },
     intro: "Familia, la trabajadora de casa particular o amistades que entran sin que la conserjería te llame.",
     steps: [
-      { text: "En {visitors}, abre “Visitas frecuentes” y toca “Pedir visita frecuente”." },
-      { text: "Escribe su nombre, su RUT o documento y, si viene en auto, sus patentes." },
+      { text: "En {visitors}, abre “Visitas frecuentes” y toca “Agregar visita frecuente”." },
+      {
+        text: "Escribe su nombre, su RUT o documento y, si viene en auto, sus patentes. Toca “Pedir visita frecuente”.",
+      },
       { text: "Queda pendiente hasta que la administración la apruebe; te llega un aviso." },
+    ],
+    options: [
+      { name: "Por aprobar", text: "La administración todavía no la revisa." },
+      { name: "Agregar patente", text: "Suma otro vehículo. También espera la aprobación." },
+      { name: "Dar de baja", text: "Desde ese momento, la conserjería te vuelve a llamar cuando llegue." },
     ],
     tip: "Las piden el propietario, su cónyuge o el arrendatario.",
     href: "/visitas/frecuentes",
@@ -263,6 +352,13 @@ export const guideSections: GuideSection[] = [
       { text: "Escribe qué pasa, elige si es de un espacio común o de tu vivienda y agrega fotos si ayudan." },
       { text: "Sigue su avance en la misma solicitud. Cuando quede resuelta, confirma si se arregló." },
     ],
+    options: [
+      { name: "Abierta", text: "Ya la recibimos, pero nadie la ha tomado." },
+      { name: "En progreso", text: "Alguien está trabajando en eso." },
+      { name: "Resuelta", text: "El trabajo está hecho. Responde si quedó bien." },
+      { name: "Descartada", text: "No se hará. La nota explica por qué." },
+      { name: "Preguntas y respuestas", text: "Para conversar con quienes la resuelven." },
+    ],
     tip: "Si otro vecino ya reportó lo mismo en un espacio común, toca “A mí también me pasa” en vez de reportarlo otra vez.",
     href: "/solicitudes/mantencion",
     linkText: "Ir a Mantención",
@@ -278,8 +374,9 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "En {maintenance}, abre Certificado de residencia." },
       { text: "Elige para quién es y, si quieres, el motivo." },
-      { text: "Según el condominio, lo descargas al tiro en PDF o se lo pides a la administración por correo." },
+      { text: "Según el condominio, lo descargas de inmediato en PDF o se lo pides a la administración por correo." },
     ],
+    tip: "Sirve para acreditar tu domicilio. Los de tu vivienda que siguen vigentes se pueden descargar de nuevo.",
     href: "/solicitudes/certificado-residencia",
     linkText: "Ir al certificado",
   },
@@ -291,10 +388,19 @@ export const guideSections: GuideSection[] = [
     title: "Censo de mascotas",
     image: { alt: "El censo de mascotas" },
     steps: [
-      { text: "En {pets}, registra las de tu vivienda con una foto, su nombre y su tipo." },
-      { text: "Si se pierde, ábrela, toca el menú ⋮ y “Reportar perdida”: todo el condominio recibe el aviso." },
-      { text: "Cuando aparezca, márcala como encontrada desde el mismo menú." },
+      { text: "En {pets}, toca “Agregar mascota”. Bastan una foto, su nombre y qué animal es." },
+      {
+        text: "Si se pierde, ábrela, toca los tres puntos (⋮) y “Reportar perdida”: todo el condominio recibe el aviso.",
+      },
+      { text: "Cuando aparezca, abre su ficha y toca “Marcar como encontrada”." },
     ],
+    options: [
+      { name: "Editar datos y fotos", text: "Corrige la ficha o cambia su foto." },
+      { name: "Reportar perdida", text: "Avisa a todos con su foto y tu celular, para que te llamen." },
+      { name: "Marcar como encontrada", text: "Avisa que apareció y quita el aviso." },
+      { name: "Dar de baja", text: "Cuando murió o ya no vive contigo." },
+    ],
+    tip: "Las registran el propietario, su cónyuge o el arrendatario. Los demás vecinos solo ven las que están perdidas.",
     href: "/mascotas",
   },
   {
@@ -306,6 +412,11 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "En {wall} están las publicaciones de la comunidad: eventos, fotos y noticias." },
       { text: "Puedes dar me gusta y comentar. Si no quieres el aviso de cada publicación, apágalo en Mi Perfil." },
+    ],
+    options: [
+      { name: "Corazón", text: "Dice que te gusta. Tócalo otra vez para quitarlo." },
+      { name: "Comentarios", text: "Los leen todos los vecinos, con tu nombre." },
+      { name: "Etiquetas", text: "Arriba, para ver solo un tema." },
     ],
     href: "/muro",
   },
@@ -319,6 +430,11 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "En {announcements} están los cortes, trabajos, objetos perdidos y comunicados oficiales." },
       { text: "Los vigentes también salen en el inicio. Abrir uno lo marca como leído." },
+    ],
+    options: [
+      { name: "Vigentes", text: "Lo que está pasando ahora." },
+      { name: "Anteriores", text: "Los que ya terminaron." },
+      { name: "Tipo", text: "Muestra solo una clase de aviso. Ej: cortes." },
     ],
     href: "/avisos",
   },
@@ -334,6 +450,12 @@ export const guideSections: GuideSection[] = [
         text: "En {community} están los teléfonos de la caseta, la administración y el comité, la cuenta del condominio y la información útil.",
       },
     ],
+    options: [
+      { name: "Contactos", text: "Toca un teléfono para llamar o un correo para escribir." },
+      { name: "Cuenta del condominio", text: "Los datos para transferir, con un botón para copiarlos." },
+      { name: "Documentos y formularios", text: "El reglamento y otros enlaces.", feature: "communityDocuments" },
+      { name: "Información útil", text: "Trámites y datos prácticos.", feature: "communityInfo" },
+    ],
     href: "/comunidad",
   },
   {
@@ -347,6 +469,11 @@ export const guideSections: GuideSection[] = [
       { text: "En {indicators} ves los números del condominio de los últimos 12 meses y los de tu vivienda." },
       { text: "Toca la estrella de un gráfico para verlo también en tu inicio." },
     ],
+    options: [
+      { name: "Tu vivienda", text: "Lo de tu casa este mes. Solo lo ven quienes viven en ella." },
+      { name: "Ver como tabla", text: "Los mismos números en una lista, más fácil de leer." },
+      { name: "Estrella", text: "Deja ese gráfico en tu inicio." },
+    ],
     href: "/indicadores",
   },
   {
@@ -359,9 +486,13 @@ export const guideSections: GuideSection[] = [
       { text: "En Mi Perfil, en Seguridad del ingreso, registra este dispositivo." },
       { text: "La próxima vez, toca “Entrar con huella o Face ID” sin escribir tu correo." },
     ],
+    tip: "Regístralo solo en tu propio celular, nunca en uno prestado o compartido.",
     href: "/perfil",
     linkText: "Ir a Mi Perfil",
   },
+
+  // * La administración: en su propio archivo, porque es la más larga.
+  ...adminGuideSections,
 
   // * La caseta: una sola guía, ordenada por lo que se hace en el turno.
   {
@@ -390,6 +521,11 @@ export const guideSections: GuideSection[] = [
       { text: "Si tienes la huella registrada, escanea el QR con tu celular y pon tu huella." },
       { text: "Al irte, toca tu nombre arriba y “Terminar mi turno”." },
     ],
+    options: [
+      { name: "Terminar mi turno", text: "Úsalo siempre al irte. La cuenta queda abierta para quien sigue." },
+      { name: "Seguir con mi turno", text: "Si tu relevo no llega, sigues con tu nombre." },
+      { name: "Seguir sin identificarme", text: "Solo si hay apuro. Lo que registres queda sin tu nombre." },
+    ],
     tip: "¿Estás de reemplazo y no apareces en la lista? Regístrate como reemplazo: trabajas de inmediato mientras la administración te aprueba.",
     href: "/turno",
     linkText: "Ir al turno",
@@ -408,6 +544,13 @@ export const guideSections: GuideSection[] = [
       },
       { text: "Agrega la patente y, si estaciona, el estacionamiento. Toca “Registrar ingreso”." },
       { text: "Cuando se va, búscala en “Dentro del condominio” y toca “Registrar salida”." },
+    ],
+    options: [
+      { name: "Visita", text: "Familia o amigos de la vivienda." },
+      { name: "Es extranjero (sin RUT chileno)", text: "Permite escribir el pasaporte u otro documento." },
+      { name: "Patente extranjera", text: "Acepta patentes con otro formato." },
+      { name: "Extender plazo", text: "Suma horas si la vivienda lo pide." },
+      { name: "Historial de visitas", text: "Busca ingresos de otros días." },
     ],
     tip: "Un repartidor sin cédula se registra con “Registrar sin identificar”, con su patente o una descripción.",
     href: "/visitas",
@@ -428,6 +571,13 @@ export const guideSections: GuideSection[] = [
         text: "Si una visita se pasó del plazo, en {visitors} toca “Extender” o pídele que se retire según las normas.",
       },
     ],
+    options: [
+      { name: "Liberar", text: "Termina ahora una reserva en curso." },
+      {
+        name: "Cancelar reserva",
+        text: "Anula una futura. A quien la hizo le llega un aviso, así que confirma antes con la vivienda.",
+      },
+    ],
     href: "/estacionamientos/ocupacion",
   },
   {
@@ -442,6 +592,13 @@ export const guideSections: GuideSection[] = [
       { text: "Revisa la casa en grande y toca “Confirmar y avisar”: al destinatario le llega el aviso." },
       { text: "Si quieres, toca “Avisar por WhatsApp” para escribirle con el mensaje listo." },
       { text: "Al retirarla, toca “Entregar” y elige quién la retira." },
+    ],
+    options: [
+      { name: "Carta certificada", text: "Siempre es importante, porque tiene plazos." },
+      { name: "Es esta", text: "El vecino ya la había anunciado: completa los datos por ti." },
+      { name: "La rechacé", text: "El vecino pidió no recibirla. Le llega el aviso." },
+      { name: "Corregir casa o destinatario", text: "En los tres puntos (⋮), si te equivocaste al registrarla." },
+      { name: "Cerrar sin entregar", text: "Solo en casos especiales, ej: ya no vive aquí. Pide un motivo." },
     ],
     tip: "Arriba en {parcels} están las indicaciones de los vecinos (qué recibir y qué no): revísalas en cada turno.",
     href: "/encomiendas",
@@ -458,6 +615,12 @@ export const guideSections: GuideSection[] = [
       { text: "Elige el tipo, a quién va y hasta cuándo se muestra, y publícalo." },
       { text: "Cuando termine (volvió la luz, apareció la mascota), ciérralo con “Ya terminó”." },
     ],
+    options: [
+      { name: "Trabajos y visitas técnicas", text: "Ej: vienen a medir la luz." },
+      { name: "Cortes y seguridad", text: "Ej: corte de agua o de luz." },
+      { name: "Perdido o encontrado", text: "Ej: unas llaves. No muestres datos personales en la foto." },
+      { name: "Comunicado", text: "Un mensaje oficial, con imágenes o un PDF." },
+    ],
     href: "/avisos",
   },
   {
@@ -472,11 +635,16 @@ export const guideSections: GuideSection[] = [
       { text: "Usa las frases rápidas para lo que se anota en cada turno." },
       { text: "Puedes corregir lo tuyo hasta el cambio de turno; lo anterior queda a la vista." },
     ],
+    options: [
+      { name: "Novedad", text: "Lo que pasó en el turno. No le avisa a nadie." },
+      { name: "Reclamo", text: "Le llega un aviso a la administración, que te responde ahí mismo." },
+    ],
     href: "/libro",
   },
 ];
 
 export const guideFaqs: GuideFaq[] = [
+  ...adminGuideFaqs,
   {
     id: "codigo-no-llega",
     audiences: ["residents", "booth"],
@@ -504,7 +672,8 @@ export const guideFaqs: GuideFaq[] = [
     audiences: ["residents"],
     topic: "Ingreso",
     question: "¿Cómo dejo la app en mi celular?",
-    answer: "Desde el navegador: en iPhone, Compartir → “Agregar a inicio”; en Android, el menú ⋮ → “Instalar app”.",
+    answer:
+      "Desde el navegador: en iPhone, Compartir → “Agregar a inicio”; en Android, los tres puntos (⋮) → “Instalar app”.",
     href: "#instalar",
     linkText: "Ver los pasos",
   },
@@ -621,7 +790,7 @@ export const guideFaqs: GuideFaq[] = [
     topic: "Turno",
     feature: "conciergeShift",
     question: "Mi relevo no llegó",
-    answer: "Al cambio de turno, toca “Sigo yo” y escribe tu PIN para seguir con tu nombre.",
+    answer: "Al cambio de turno, escribe tu PIN y toca “Seguir con mi turno” para seguir con tu nombre.",
   },
   {
     id: "caseta-sin-cedula",
@@ -679,16 +848,18 @@ export const guideFaqs: GuideFaq[] = [
 const isOn = (item: { module?: ModuleKey; feature?: FeatureKey }, toggles: GuideToggles) =>
   (!item.module || Boolean(toggles.modules[item.module])) && (!item.feature || Boolean(toggles.features[item.feature]));
 
-/** Las secciones para ese público y nivel (la caseta no tiene niveles), con los nombres del condominio. */
+/** Las secciones para ese público y nivel (solo los vecinos tienen; sin nivel, todas), con los nombres del condominio. */
 export function guideSectionsFor(
   audience: GuideAudience,
-  level: GuideLevel,
+  level: GuideLevel | undefined,
   toggles: GuideToggles,
   names: GuideNames,
 ): GuideSection[] {
   const fill = (text: string) => guideText(text, names);
   return guideSections
-    .filter((section) => section.audience === audience && (audience === "booth" || section.level === level))
+    .filter(
+      (section) => section.audience === audience && (!level || audience !== "residents" || section.level === level),
+    )
     .filter((section) => isOn(section, toggles))
     .map((section) => {
       const linkText = section.linkText ?? (section.module && `Ir a {${section.module}}`);
@@ -699,6 +870,9 @@ export function guideSectionsFor(
         tip: section.tip && fill(section.tip),
         image: section.image && { alt: fill(section.image.alt) },
         steps: section.steps.map((step) => ({ text: fill(step.text) })),
+        options: section.options
+          ?.filter((option) => isOn(option, toggles))
+          .map((option) => ({ name: fill(option.name), text: fill(option.text) })),
         linkText: section.href && linkText ? fill(linkText) : undefined,
       };
     });
@@ -721,6 +895,7 @@ export const GUIDE_FAQS_VISIBLE = 5;
 const featuredFaqs: Record<GuideAudience, string[]> = {
   residents: ["codigo-no-llega", "cancelar-reserva", "patente", "encomienda-otro", "visita-frecuente"],
   booth: ["caseta-sin-cedula", "caseta-cerrar-sesion", "caseta-plazo", "caseta-no-es", "caseta-pin"],
+  admin: ["admin-no-entra", "admin-mudanza", "admin-pin", "admin-reemplazo", "admin-apagar"],
 };
 
 /**
@@ -755,8 +930,8 @@ export function guideFaqsFor(audience: GuideAudience, toggles: GuideToggles, nam
 }
 
 /**
- * Qué guías ve cada perfil y cuál abre primero. La gestión ve ambas: capacita a la caseta y responde a los vecinos.
- * El comité parte en la de vecinos; la administración y el super administrador, en la de la caseta.
+ * Qué guías ve cada perfil y cuál abre primero. La administración y el super administrador ven todas y parten en la
+ * suya: también capacitan a la caseta y responden a los vecinos. El comité ve la de vecinos y la de la caseta.
  */
 export function guideAudiences(role: ResidentRole): GuideAudience[] {
   switch (role) {
@@ -766,21 +941,21 @@ export function guideAudiences(role: ResidentRole): GuideAudience[] {
       return ["residents", "booth"];
     case "admin":
     case "superadmin":
-      return ["booth", "residents"];
+      return ["admin", "booth", "residents"];
     default:
       return ["residents"];
   }
 }
 
-/** La guía pedida en la URL (`?guia=vecinos|conserjeria`), si el perfil la ve; si no, la primera de las suyas. */
+/** La guía pedida en la URL (`?guia=vecinos|conserjeria|administracion`), si el perfil la ve; si no, la primera de las suyas. */
 export function parseGuideAudience(value: string | string[] | undefined, role: ResidentRole): GuideAudience {
   const audiences = guideAudiences(role);
-  const asked = value === "conserjeria" ? "booth" : value === "vecinos" ? "residents" : undefined;
-  return asked && audiences.includes(asked) ? asked : audiences[0];
+  return audiences.find((audience) => guideAudienceParam[audience] === value) ?? audiences[0];
 }
 
 /** El valor de `?guia=` de cada guía. */
 export const guideAudienceParam: Record<GuideAudience, string> = {
   residents: "vecinos",
   booth: "conserjeria",
+  admin: "administracion",
 };

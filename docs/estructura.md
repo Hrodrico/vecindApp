@@ -25,7 +25,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
       - `huella/`: registrar la huella del conserje de turno.
     - `perfil/`: Mi Perfil: celular, patentes de la vivienda, visitas frecuentes, publicaciones nuevas del muro y preferencias (actions.ts).
     - `notificaciones/`: Notificaciones de la campana: filtro (todas, no leídas, leídas), abrir una (la marca leída y lleva a lo que avisa) y marcar todas (actions.ts y view.ts).
-    - `ayuda/`: Guía de uso según el perfil: preguntas frecuentes con buscador y lo básico paso a paso (page.tsx), la guía completa de los vecinos (completa/), la hoja para imprimir (imprimir/) y lo que arma cada una (view.ts).
+    - `ayuda/`: Guía de uso según el perfil: preguntas frecuentes con buscador y lo básico paso a paso (page.tsx), la guía completa de los vecinos (completa/), la hoja para imprimir (imprimir/), el PDF para descargar (pdf/) y lo que arma cada una (view.ts).
     - `encomiendas/`: Encomiendas: la caseta registra y entrega; cada vecino ve las suyas (page.tsx, actions.ts y view.ts).
       - `historial/`: búsqueda por fechas.
       - `fotos/[id]/`: la foto del paquete y su miniatura.
@@ -70,7 +70,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `pets/`: PetCard (tocar la foto la agranda con `ImageLightbox`, sin abrir la ficha), PetCensus (censo con buscador), PetForm (ficha con sus fotos), PetPhotoList, LostPetForm y LostPetNotice (aviso de perdida, con la X en el inicio)
   - `announcements/`: AnnouncementComposer (publicar: tipo, frase lista, fotos o PDF, a quién y hasta cuándo), AnnouncementCard, AnnouncementEditForm, WhenFields, KindIcon, MarkAnnouncementRead, TemplateForm y TemplateCard (avisos rápidos)
   - `indicators/`: MonthlyChart (barras SVG de 12 meses con su globo y "Ver como tabla"), DonutChart (reparto de pocas partes en un anillo, con el total al centro y la leyenda con cada número y su %), useChartSelection (la parte que se mira: mouse, toque o flechas), BreakdownBars (reparto en barras horizontales, para lo que tiene orden: días y horas), StatTile (número destacado) y UnitRanking (viviendas que más usan, solo la administración)
-  - `guide/`: GuideFaqList (preguntas frecuentes: 5 de entrada, "Ver todas las preguntas" y el buscador) y GuideSectionCard (una tarea: pasos numerados, nota, captura y el botón a la pantalla)
+  - `guide/`: GuideFaqList (preguntas frecuentes: 5 de entrada, "Ver todas las preguntas" y el buscador) GuideContents (el índice de una guía larga) y GuideSectionCard (una tarea: pasos numerados, qué hace cada opción, nota, captura y el botón a la pantalla)
   - `logbook/`: LogbookComposer (anotar: novedad o reclamo, frase rápida, hora, vivienda y fotos), LogbookEntryCard, LogbookCorrectForm, LogbookAnswerForm, PhraseForm y PhraseCard
   - `wall/`: WallComposer, WallPostCard (LikeButton, AuthorLine, WallPostMenu, RemovePhotosForm, PhotoOrderForm), TagFilter, TagManager, UpcomingEventForm, UpcomingEventCard
   - `ui/`: Piezas pequeñas (RichText y RichTextEditor (texto con formato, ver Muro) con EmojiPanel, ButtonLink, BackLink (único enlace para volver atrás: flecha ← y "Volver a" + el nombre del menú o una frase, ej: "Volver a la publicación"), Media, ImageGallery (con `ImageLightbox`, la vista a pantalla completa, que usa también la foto de cada mascota; mientras carga la foto completa muestra su miniatura, `thumbSrc`, que suele estar en caché), ImageCarousel, ThemeToggle, Skeleton, icons) y compartidas por varios módulos:
@@ -102,7 +102,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - RefreshAt y RefreshOnReturn (volver a leer la página cuando la hora cambia lo que muestra, cada tanto y al volver a la pestaña, para las pantallas que la caseta deja abiertas; ver Estacionamientos)
     - PhotoPicker y AddPhotosForm (elegir y agregar fotos comprimidas)
     - CommentForm (mensaje corto: comentarios del muro, preguntas de mantención)
-  - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
+  - `brand/`: AppIconImage (ícono para ImageResponse), ShareImage (vista previa al compartir), LeafDecoration (las hojas de las esquinas del ingreso y del inicio), ProductCopyright (el pie del producto) y BrandMark (el símbolo del condominio en el color del tema, con una máscara: el header y la verificación del certificado)
 - `src/lib/`
   - `data.ts`: Capa de acceso a datos: única puerta a viviendas, residentes y reservas; usa el almacenamiento del proveedor
   - `provider.ts`: Elige el proveedor completo (memoria en el modo demo, Supabase en lo demás); su contrato, en `provider-types.ts` (ver Capa de proveedor en [plataforma.md](plataforma.md))
@@ -132,6 +132,9 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `announcements.ts`: Reglas de los avisos: validar, plazos por tipo, quién ve, corrige o cierra cada uno, orden del inicio, lecturas y avisos rápidos
   - `indicators.ts`: Reglas de los indicadores: quién ve cada uno (`canViewIndicator()`, el espejo de la base), meses, series, ocupación, solicitudes dentro del plazo, "Lo que cambió" y el CSV
   - `guide.ts`: Guía de uso: secciones y preguntas frecuentes con su público, módulo o sección y captura; filtrar por perfil y lo encendido, y los nombres del condominio (`guideText()`)
+  - `guide-admin.ts`: Las secciones y preguntas de la guía de la administración
+  - `guide-pdf.ts`: La guía en PDF
+  - `pdf-text.ts`: Escribir y cortar texto en los PDF (certificado y guías)
   - `logbook.ts`: Reglas del libro de novedades: validar, la hora (de hoy o de ayer), turnos y el día del libro, agrupar por turno, quién corrige y quién responde
   - `photos.ts`: Fotos que sube la gente (muro, mantención): reconocerlas por su contenido, validarlas y ubicarlas (orden, huecos)
   - `certificates.ts`: Certificado de residencia: armar el texto del correo y del PDF con las plantillas del condominio, validar la solicitud, los datos del emisor y la firma (PNG por su contenido)

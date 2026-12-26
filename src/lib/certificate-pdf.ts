@@ -9,6 +9,7 @@ import {
   displayRut,
   longDate,
 } from "@/lib/certificates";
+import { INK, safe, wrap, writer } from "@/lib/pdf-text";
 import { qrModules } from "@/lib/qr";
 import { fullCommunityName } from "@/lib/site-name";
 
@@ -33,7 +34,6 @@ const SIGNATURE_GAP = 20;
 const SIGNATURE_FLOOR = 232;
 // * Lo más que se aprieta la lista de personas de una vivienda muy numerosa.
 const PEOPLE_MIN_STEP = 12.5;
-const INK = rgb(0.1, 0.1, 0.12);
 const MUTED = rgb(0.4, 0.4, 0.45);
 /** Alto de los logos del encabezado; el de la administración, además, hasta este ancho. */
 const LOGO_HEIGHT = 46;
@@ -261,47 +261,6 @@ export function fitSignature(input: {
       ? LEADING
       : Math.max(PEOPLE_MIN_STEP, Math.min(LEADING, (room - otherHeight - signatureMaxHeight) / peopleLines));
   return { signatureMaxHeight, peopleStep };
-}
-
-/** Escribe texto ya limpio para la fuente. */
-function writer(page: PDFPage) {
-  return (
-    text: string,
-    options: { x: number; y: number; size: number; font: PDFFont; color?: ReturnType<typeof rgb> },
-  ) => page.drawText(safe(options.font, text), { color: INK, ...options });
-}
-
-/** Cambia por su letra base lo que la fuente no escribe (y lo que tampoco así, por "?"). */
-function safe(font: PDFFont, text: string): string {
-  return Array.from(text, (char) => {
-    if (fits(font, char)) return char;
-    const base = char.normalize("NFD").replace(/\p{M}/gu, "");
-    return base && fits(font, base) ? base : "?";
-  }).join("");
-}
-
-function fits(font: PDFFont, char: string): boolean {
-  try {
-    font.encodeText(char);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Corta un texto en líneas que caben en el ancho, por palabras. */
-export function wrap(font: PDFFont, text: string, size: number, maxWidth: number): string[] {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of safe(font, text).split(/\s+/).filter(Boolean)) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && font.widthOfTextAtSize(next, size) > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
 }
 
 /** Una dirección no tiene espacios: se corta por caracteres. */

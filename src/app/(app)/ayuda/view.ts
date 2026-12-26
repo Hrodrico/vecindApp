@@ -9,6 +9,7 @@ import {
   guideFaqsFor,
   guideSectionsFor,
   GUIDE_PATH,
+  GUIDE_PDF_PATH,
   parseGuideAudience,
   type GuideAudience,
   type GuideLevel,
@@ -17,12 +18,15 @@ import { boothText } from "@/lib/booth-terms";
 import { getSession } from "@/lib/session";
 import { site } from "@/lib/site";
 
+/** El perfil con cuyos módulos se filtra cada guía. */
+const audienceRoles = { residents: "resident", booth: "concierge", admin: "admin" } as const;
+
 /**
  * * Lo que muestran las páginas de /ayuda: las guías del perfil, la elegida y su contenido con lo encendido en el
  * * condominio. Cada guía filtra con los módulos que ve su público (la de la caseta, con los de la caseta), así la
- * * administración ve lo mismo que verá el conserje al que capacita.
+ * * administración ve lo mismo que verá el conserje al que capacita. Sin `level`, la guía entera.
  */
-export async function loadGuide(param: string | string[] | undefined, level: GuideLevel) {
+export async function loadGuide(param: string | string[] | undefined, level?: GuideLevel) {
   const [{ resident }, modules, features, term] = await Promise.all([
     getSession(),
     getEnabledModules(),
@@ -31,7 +35,7 @@ export async function loadGuide(param: string | string[] | undefined, level: Gui
   ]);
   const audience = parseGuideAudience(param, resident.role);
   const toggles = {
-    modules: visibleModules({ role: audience === "booth" ? "concierge" : "resident" }, { modules, features }),
+    modules: visibleModules({ role: audienceRoles[audience] }, { modules, features }),
     features,
   };
   const names = { term, labels: site.labels };
@@ -55,5 +59,8 @@ export async function loadGuide(param: string | string[] | undefined, level: Gui
   };
 }
 
-/** La guía de un público en /ayuda (`?guia=vecinos` o `?guia=conserjeria`). */
+/** La guía de un público en /ayuda (ej: `?guia=vecinos`). */
 export const guideHref = (audience: GuideAudience) => `${GUIDE_PATH}?guia=${guideAudienceParam[audience]}`;
+
+/** El PDF de la guía entera de un público, para descargar. */
+export const guidePdfHref = (audience: GuideAudience) => `${GUIDE_PDF_PATH}?guia=${guideAudienceParam[audience]}`;

@@ -39,6 +39,8 @@ import {
   LockIcon,
   QuestionCircleFillIcon,
 } from "@/components/ui/icons";
+import { buttonClass } from "@/components/ui/button-styles";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { PushDeviceManager } from "@/components/push/PushDeviceManager";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
@@ -72,7 +74,16 @@ const sectionClass = "space-y-4 rounded-3xl bg-surface p-4 sm:p-6";
 export default function ProfilePage() {
   return (
     <Container width="3xl" className="space-y-6 py-6 lg:py-10">
-      <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Mi perfil</h1>
+      <div className="flex items-center gap-3">
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Mi perfil</h1>
+        {/* * En el celular no hay globo: el botón dice "Ayuda". En computador, solo el ícono. */}
+        <Tooltip label="Ayuda: cómo usar la app, paso a paso" describes>
+          <Link href={GUIDE_PATH} className={`${buttonClass("secondary", "sm")} lg:w-11 lg:px-0`}>
+            <QuestionCircleFillIcon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
+            <span className="lg:sr-only">Ayuda</span>
+          </Link>
+        </Tooltip>
+      </div>
       <Suspense fallback={<ProfileSkeleton />}>
         <ProfileContent />
       </Suspense>
@@ -212,12 +223,6 @@ async function ProfileContent() {
             <Link href={PRIVACY_PATH} className="font-semibold text-primary underline" target="_blank" rel="noopener">
               Conoce nuestro aviso de privacidad
               <span className="sr-only"> (se abre en otra pestaña)</span>
-            </Link>
-          </p>
-          <p className="flex items-center gap-1.5">
-            <QuestionCircleFillIcon aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-            <Link href={GUIDE_PATH} className="font-semibold text-primary underline">
-              ¿Dudas? Revisa la ayuda
             </Link>
           </p>
         </div>

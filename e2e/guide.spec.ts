@@ -41,15 +41,38 @@ test.describe("Ayuda", () => {
     await expect(page.getByRole("button", { name: "Imprimir o guardar como PDF" })).toBeVisible();
   });
 
-  test("la administración parte en la guía de la caseta y cambia a la de los vecinos", async ({ page }) => {
+  test("la administración parte en su guía, la descarga en PDF y cambia a las otras", async ({ page }) => {
     await actAs(page, { role: "admin" });
     await page.goto("/ayuda");
     const tabs = page.getByRole("navigation", { name: "Guía" });
     const current = tabs.locator('[aria-current="page"]');
-    await expect(current).not.toHaveText("Vecinos");
+    await expect(current).toHaveText("Administración");
+    await expect(page.getByRole("heading", { name: "Tu trabajo, paso a paso" })).toBeVisible();
+    const pdf = await page.request.get(
+      (await page.getByRole("link", { name: "Descargar en PDF" }).getAttribute("href")) ?? "",
+    );
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    expect(pdf.headers()["content-disposition"]).toContain("guia-administracion.pdf");
+
     await tabs.getByRole("link", { name: "Vecinos" }).click();
     await expect(page).toHaveURL(/guia=vecinos/);
     await expect(current).toHaveText("Vecinos");
     await expect(page.getByRole("heading", { name: "Lo básico" })).toBeVisible();
+  });
+
+  test("el vecino descarga la guía completa y no la de la administración", async ({ page }) => {
+    await actAs(page);
+    await page.goto("/ayuda/completa");
+    const link = page.getByRole("link", { name: "Descargar en PDF" });
+    await expect(link).toHaveAttribute("href", "/ayuda/pdf?guia=vecinos");
+    const other = await page.request.get("/ayuda/pdf?guia=administracion");
+    expect(other.headers()["content-disposition"]).toContain("guia-vecinos.pdf");
+  });
+
+  test("Mi perfil lleva a la ayuda desde el botón junto al título", async ({ page }) => {
+    await actAs(page);
+    await page.goto("/perfil");
+    await page.getByRole("main").getByRole("link", { name: "Ayuda" }).click();
+    await expect(page).toHaveURL(/\/ayuda$/);
   });
 });
