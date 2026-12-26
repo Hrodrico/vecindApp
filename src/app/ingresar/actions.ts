@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import {
   finishPasskeySignIn,
   requestLoginCode,
-  secondFactorPending,
   signOut,
   startPasskeySignIn,
   verifyLoginCode,
@@ -14,7 +13,7 @@ import { normalizeEmail } from "@/lib/contact";
 import { demoMode } from "@/lib/demo-mode";
 import { getLoginPasskeyEnabled, readPrivacyNotice } from "@/lib/data";
 import { PRIVACY_ACKNOWLEDGE_FIELD, PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
-import { LOGIN_PATH, SECOND_FACTOR_PATH, getSessionForPrivacyNotice } from "@/lib/session";
+import { LOGIN_PATH, getSessionForPrivacyNotice, pathAfterSignIn } from "@/lib/session";
 import { isCredentialJSON, type SignInChallengeResult } from "@/lib/webauthn";
 import type { ActionResult } from "@/components/ui/action-result";
 import type { LoginFormState } from "@/components/auth/LoginForm";
@@ -33,8 +32,7 @@ export async function loginAction(state: LoginFormState, formData: FormData): Pr
   if (intent === "verify") {
     const result = await verifyLoginCode(email, String(formData.get("code") ?? "").trim());
     if (!result.ok) return { step: "code", email, error: result.message };
-    // * Con la app de códigos activa, falta su código: hasta entonces la base no reconoce la sesión.
-    redirect((await secondFactorPending()) ? SECOND_FACTOR_PATH : "/");
+    redirect(await pathAfterSignIn());
   }
 
   const result = await requestLoginCode(email);
@@ -60,7 +58,7 @@ export async function finishPasskeySignInAction(challengeId: string, credential:
     return { error: "No pudimos leer la passkey. Inténtalo de nuevo." };
   const result = await finishPasskeySignIn(challengeId, credential);
   if (!result.ok) return { error: result.message };
-  redirect("/");
+  redirect(await pathAfterSignIn());
 }
 
 /** Código de la app de códigos, después del código del correo. */
@@ -68,7 +66,7 @@ export async function secondFactorAction(_state: ActionResult, formData: FormDat
   if (demoMode) redirect("/");
   const result = await verifyTotp(String(formData.get("code") ?? "").trim());
   if (!result.ok) return { status: "error", message: result.message };
-  redirect("/");
+  redirect(await pathAfterSignIn());
 }
 
 /** Salir del paso del código de la app (ej: entró con otro correo por error). */

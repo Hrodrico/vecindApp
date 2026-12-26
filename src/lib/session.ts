@@ -65,6 +65,17 @@ export const getSessionForPrivacyNotice = cache(async (): Promise<Session> => {
   return session;
 });
 
+/**
+ * * A dónde entra quien acaba de ingresar: al código de la app de códigos o al aviso de privacidad si le falta, y si no
+ * * al inicio. getSession() igual lo exige en cada página, pero desde el inicio se alcanzaban a ver el menú y el
+ * * esqueleto antes de saltar al aviso.
+ */
+export async function pathAfterSignIn(): Promise<string> {
+  const member = await getCurrentMember();
+  if (member) return mustReadPrivacyNotice(member.resident) ? PRIVACY_NOTICE_PATH : "/";
+  return (await secondFactorPending()) ? SECOND_FACTOR_PATH : "/";
+}
+
 async function loadSession(): Promise<Session> {
   // * Leer la cookie primero hace la ruta dinámica: así el build no ejecuta la sesión al prerenderizar.
   const cookieStore = await cookies();
