@@ -27,7 +27,7 @@ type Shot = {
 };
 
 const shots: Record<string, Shot> = {
-  // * El modo demo no tiene ingreso: esta sale aparte (ver `SIGN_IN`).
+  // * El modo demo no tiene ingreso: esta y la de la caseta salen aparte (ver `SIGN_IN`).
   ingresar: { role: "resident", path: "/ingresar" },
   perfil: { role: "resident", path: "/perfil" },
   reservar: {
@@ -57,6 +57,7 @@ const shots: Record<string, Shot> = {
   "admin-indicadores": { role: "admin", path: "/indicadores" },
   "admin-comite": { role: "admin", path: "/administracion/comite" },
   "admin-privacidad": { role: "admin", path: "/administracion/privacidad" },
+  "caseta-ingresar": { role: "concierge", path: "/ingresar" },
   "caseta-visitas": { role: "concierge", path: "/visitas" },
   "caseta-estacionamientos": { role: "concierge", path: "/estacionamientos/ocupacion" },
   "caseta-encomiendas": { role: "concierge", path: "/encomiendas" },
@@ -65,10 +66,10 @@ const shots: Record<string, Shot> = {
 };
 
 /**
- * * La única captura que no sale del modo demo, que entra sin login: con Supabase local encendido,
- * * `E2E_BACKEND=supabase npm run guide:screenshots`. Solo abre la página, sin iniciar sesión ni tocar la base.
+ * * Las únicas capturas que no salen del modo demo, que entra sin login: con Supabase local encendido,
+ * * `E2E_BACKEND=supabase npm run guide:screenshots`. Solo abren la página, sin iniciar sesión ni tocar la base.
  */
-const SIGN_IN = "ingresar";
+const SIGN_IN = ["ingresar", "caseta-ingresar"];
 
 const OUTPUT = join("public", GUIDE_IMAGE_DIR);
 /** Calidad de WebP: el texto de las pantallas se lee bien y cada captura pesa decenas de KB. */
@@ -102,7 +103,7 @@ test.describe("capturas de la guía", () => {
     const shot = shots[section.id];
     if (!shot) continue;
     test(section.id, async ({ browser }) => {
-      test.skip((section.id === SIGN_IN) !== (backend === "supabase"), "Sale con el otro modo");
+      test.skip(SIGN_IN.includes(section.id) !== (backend === "supabase"), "Sale con el otro modo");
       const device = guideDevice(section.audience);
       const { width, height } = guideImageSizes[device];
       // * El celular al doble de densidad (824 px de ancho reales para 412 de pantalla); el computador, tal cual.
@@ -115,7 +116,7 @@ test.describe("capturas de la guía", () => {
         colorScheme: "light",
       });
       const page = await context.newPage();
-      if (section.id !== SIGN_IN) await actAs(page, { role: shot.role });
+      if (!SIGN_IN.includes(section.id)) await actAs(page, { role: shot.role });
       await page.goto(shot.path);
       await page.waitForLoadState("networkidle");
       // * Sin esqueletos de carga a la vista.

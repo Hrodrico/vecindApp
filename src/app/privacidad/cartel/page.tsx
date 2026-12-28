@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import Image from "next/image";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
+import { documentFont } from "@/app/document-font";
 import { getPublicPrivacyNotice } from "@/lib/data";
 import { PRIVACY_PATH, controllerLabel } from "@/lib/privacy";
 import { monthsLabel } from "@/lib/retention";
@@ -13,15 +13,6 @@ import { PrintButton } from "@/components/privacy/PrintButton";
 import { QrCode } from "@/components/ui/QrCode";
 import { ShieldCheckIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
-
-/** La misma letra de los PDF (guías y resumen para la asamblea): el cartel es otro de los impresos del condominio. */
-const posterFont = localFont({
-  src: [
-    { path: "../../../assets/fuentes-pdf/Figtree-Regular.ttf", weight: "400" },
-    { path: "../../../assets/fuentes-pdf/Figtree-SemiBold.ttf", weight: "600" },
-    { path: "../../../assets/fuentes-pdf/Figtree-Bold.ttf", weight: "700" },
-  ],
-});
 
 export const metadata: Metadata = {
   title: "Cartel de privacidad",
@@ -57,7 +48,7 @@ async function Poster() {
   return (
     // * `print-color-adjust`: el navegador imprime la franja y el recuadro, que son fondos.
     <article
-      className={`${posterFont.className} relative flex w-full flex-col items-center gap-6 overflow-hidden rounded-3xl border-2 border-primary bg-background pb-8 [print-color-adjust:exact] print:break-inside-avoid`}
+      className={`${documentFont.className} relative flex w-full flex-col items-center gap-6 overflow-hidden rounded-3xl border-2 border-primary bg-background pb-8 [print-color-adjust:exact] print:break-inside-avoid`}
     >
       <div className="flex w-full justify-center bg-primary px-8 py-8 text-primary-foreground print:py-6">
         {cover ? (

@@ -83,6 +83,22 @@ describe("guidePdf", () => {
     expect((await load({ sections, faqs: [], image: wide, device: "desktop" })).getPageCount()).toBe(3);
   });
 
+  it("el contenido cabe en una página aunque tenga muchas tareas", async () => {
+    for (const count of [18, 19, 20, 21, 22, 23]) {
+      const sections = Array.from({ length: count }, (_, i) => ({ ...input.sections[0], id: `t${i}` }));
+      expect((await load({ sections, faqs: [] })).getPageCount(), `${count} tareas`).toBe(2 + count);
+    }
+  });
+
+  it("si por poco no caben en una página, las preguntas van más juntas", async () => {
+    const faqs = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ topic: "Tema", question: `¿Pregunta ${i}?`, answer: "Así." }));
+    const pages = async (count: number) => (await load({ faqs: faqs(count) })).getPageCount();
+    // * Con la separación normal (48 puntos cada una) caben 11.
+    expect(await pages(13)).toBe(await pages(1));
+    expect(await pages(20)).toBe((await pages(1)) + 1);
+  });
+
   it("la tarea que se ilustra con el ícono de la app existe en la guía", () => {
     expect(guideSections.some(({ id }) => id === "instalar")).toBe(true);
   });

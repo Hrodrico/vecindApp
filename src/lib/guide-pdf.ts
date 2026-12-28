@@ -1,5 +1,5 @@
 import { PDFDocument, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
-import { GUIDE_PDF_PHONE_RATIO, type GuideDevice, type GuideFaqView, type GuideSection } from "@/lib/guide";
+import { GUIDE_PDF_PHONE_RATIO, stepLetter, type GuideDevice, type GuideFaqView, type GuideSection } from "@/lib/guide";
 import {
   drawBranch,
   drawCover,
@@ -34,12 +34,12 @@ import { wrap } from "@/lib/pdf-text";
 
 const BODY = 13;
 const LEADING = 18;
-/** Sangría del texto de un paso, a la derecha de su número. */
+/** Sangría del texto de un paso, a la derecha de su letra. */
 const STEP_INDENT = 30;
 /** El celular va al lado de los pasos, con este ancho. */
 const PHONE = { width: 160, gap: 26 };
 /** Alto máximo de una captura de computador, y lo más que se achica para que lo que sigue quepa en la página. */
-const WINDOW_HEIGHT = { max: 330, min: 190 };
+const WINDOW_HEIGHT = { max: 330, min: 165 };
 /** Ancho del nombre de cada opción, a la izquierda de su explicación. */
 const OPTION_NAME = 150;
 /** La tarea que se ilustra con el ícono de la app en un celular: la pantalla de inicio no se puede capturar. */
@@ -117,20 +117,20 @@ export async function guidePdf(input: GuidePdfInput): Promise<Uint8Array> {
     }
   };
 
-  /** Un paso con su número; lo que va antes de los dos puntos ("iPhone:") queda destacado. */
-  const step = (text: string, number: number, width: number) => {
+  /** Un paso con su letra; lo que va antes de los dos puntos ("iPhone:") queda destacado. */
+  const step = (text: string, letter: string, width: number) => {
     const x = PDF_MARGIN + STEP_INDENT;
     const style = { x, width: width - STEP_INDENT };
     const lead = /^\p{L}+:/u.exec(text)?.[0];
     need(heightOf(text, style));
     const top = y;
-    numberCircle(page, String(number), {
+    numberCircle(page, letter, {
       x: PDF_MARGIN + 10,
       y: y - LEADING / 2,
       radius: 9.5,
       font: fonts.bold,
-      fill: palette.primary,
-      color: palette.white,
+      fill: palette.mintStrong,
+      color: palette.primary,
     });
     if (!lead) paragraph(text, style);
     else {
@@ -273,8 +273,9 @@ export async function guidePdf(input: GuidePdfInput): Promise<Uint8Array> {
   y -= 12;
   const entries: { page: PDFPage; y: number; target?: { page: PDFPage; number: number } }[] = [];
   const index = [...input.sections.map(({ title }) => title), ...(input.faqs.length ? ["Preguntas frecuentes"] : [])];
-  // * Las filas se separan para llenar la página; con muchas tareas quedan más juntas.
-  const row = Math.max(26, Math.min(34, (y - PDF_BOTTOM) / index.length));
+  // * Las filas se separan para llenar la página; con muchas tareas quedan más juntas. El punto
+  // * de holgura evita que, por el redondeo, la última pase sola a otra página.
+  const row = Math.max(26, Math.min(34, (y - PDF_BOTTOM - 1) / index.length));
   for (const [position, title] of index.entries()) {
     need(row);
     y -= row;
@@ -335,7 +336,7 @@ export async function guidePdf(input: GuidePdfInput): Promise<Uint8Array> {
       paragraph(section.intro, { width, color: palette.muted });
       y -= 12;
     }
-    for (const [number, { text }] of section.steps.entries()) step(text, number + 1, width);
+    for (const [number, { text }] of section.steps.entries()) step(text, stepLetter(number), width);
     // * Lo que sigue va a todo el ancho, bajo el celular (si los pasos no pasaron ya a otra página).
     if (page === start) y = Math.min(y, phoneBottom);
     if (image && !phone) drawDesktop(image, restHeight(section));
@@ -345,23 +346,39 @@ export async function guidePdf(input: GuidePdfInput): Promise<Uint8Array> {
 
   if (input.faqs.length) {
     startTask("Preguntas frecuentes", index.length - 1);
-    const answer = { x: PDF_MARGIN + 14 };
+    const groups = [...Map.groupBy(input.faqs, (faq) => faq.topic)];
+    const spacing = { leading: LEADING, topic: 6, afterTopic: 14, faq: 12 };
+    const compact = { leading: 16, topic: 3, afterTopic: 9, faq: 8 };
+    const faqsHeight = ({ leading, topic, afterTopic, faq }: typeof spacing) =>
+      groups.length * (topic + 4 + LEADING + afterTopic) +
+      input.faqs.reduce(
+        (sum, { question, answer }) =>
+          sum +
+          faq +
+          heightOf(question, { x: PDF_MARGIN + 14, font: fonts.semibold, leading }) +
+          heightOf(answer, { x: PDF_MARGIN + 14, leading }),
+        0,
+      );
+    // * Si por poco no caben en la página, van más juntas: que no quede una pregunta sola en otra hoja.
+    const free = y - PDF_BOTTOM;
+    const gaps = faqsHeight(spacing) > free && faqsHeight(compact) <= free ? compact : spacing;
+    const answer = { x: PDF_MARGIN + 14, leading: gaps.leading };
     const question = { ...answer, font: fonts.semibold };
     const faqHeight = (faq: (typeof input.faqs)[number]) =>
       heightOf(faq.question, question) + heightOf(faq.answer, answer);
-    for (const [topic, faqs] of Map.groupBy(input.faqs, (faq) => faq.topic)) {
+    for (const [topic, faqs] of groups) {
       // * El tema nunca queda solo al pie: reserva también su primera pregunta.
       need(42 + faqHeight(faqs[0]));
-      y -= 6;
+      y -= gaps.topic;
       roundedBox(page, { x: PDF_MARGIN, y: y - 26, width: PDF_WIDTH, height: 26 }, 8, { color: palette.mint });
       y -= 4;
-      paragraph(topic, { ...answer, font: fonts.bold, color: palette.primary });
-      y -= 14;
+      paragraph(topic, { ...answer, leading: LEADING, font: fonts.bold, color: palette.primary });
+      y -= gaps.afterTopic;
       for (const faq of faqs) {
         need(faqHeight(faq));
         paragraph(faq.question, question);
         paragraph(faq.answer, { ...answer, color: palette.muted });
-        y -= 12;
+        y -= gaps.faq;
       }
     }
   }

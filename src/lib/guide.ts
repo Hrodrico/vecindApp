@@ -22,6 +22,9 @@ export type GuideLevel = "basic" | "full";
 
 export type GuideStep = { text: string };
 
+/** * En papel las tareas van numeradas: sus pasos llevan letras (A, B, C…), para no repetir los mismos números. */
+export const stepLetter = (index: number) => (index < 26 ? String.fromCharCode(65 + index) : String(index + 1));
+
 /** Un botón o una parte de la pantalla y para qué sirve, en una frase. Apagado su módulo o sección, no se muestra. */
 export type GuideOption = { name: string; text: string; module?: ModuleKey; feature?: FeatureKey };
 
@@ -514,6 +517,7 @@ export const guideSections: GuideSection[] = [
       },
       { text: "No cierres sesión al irte: el siguiente conserje necesitaría el código del correo." },
     ],
+    image: { alt: "La pantalla de ingreso en el computador, con el campo del correo y el botón para pedir el código." },
   },
   {
     id: "caseta-turno",
