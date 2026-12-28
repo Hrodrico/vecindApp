@@ -32,13 +32,13 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - `mascotas/`: Censo de mascotas: la vivienda y el censo (page.tsx), la ficha ([id]/), editar datos y fotos ([id]/editar/), fotos (fotos/[id]/route.ts), actions.ts y view.ts.
     - `avisos/`: Avisos de la conserjería y la administración: listado con filtros (page.tsx), publicar (nuevo/, también con un aviso rápido: ?rapido=<id>), el aviso ([id]/) y corregirlo ([id]/editar/), avisos rápidos (rapidos/), fotos (fotos/[id]/), documento (documento/[id]/), actions.ts y view.ts.
     - `libro/`: Libro de novedades de la caseta: anotar y el libro del día por turno, con los reclamos abiertos arriba (page.tsx), el registro con sus versiones y la respuesta ([id]/), frases rápidas (frases/), fotos (fotos/[id]/), actions.ts y view.ts.
-    - `indicadores/`: Indicadores: los 12 meses por área (page.tsx), el resumen para la asamblea (asamblea/), el CSV (csv/route.ts), la carga compartida (load.ts) y las secciones según el perfil (view.ts, con su test).
+    - `indicadores/`: Indicadores: los 12 meses por área (page.tsx), el resumen para la asamblea y su PDF (asamblea/), el CSV (csv/route.ts), la carga compartida (load.ts) y las secciones según el perfil (view.ts, con su test).
     - `solicitudes/`: Solicitudes (módulo `maintenance`): página de entrada (page.tsx, view.ts).
       - `mantencion/`: listado, reportar/, detalle con su historial y gestión ([id]/), fotos (fotos/[id]/route.ts), actions.ts y view.ts.
       - `certificado-residencia/`: formulario y sus acciones (pedir por correo y descargar el PDF).
     - `estacionamientos/`: Página del módulo + view.ts (reservas → props de los componentes).
       - `ocupacion/`: Ocupación: reservas de todos los vecinos (permiso `parking:view-all`: conserjería, administración y super administrador).
-  - `ingresar/`: Login (su layout.tsx pone al pie "© 2026 Comunitara": el nombre del producto es `PRODUCT_NAME` de `lib/product.ts`, nunca de la config del condominio; el año, con `"use cache"`, en la zona del condominio): correo → código de 6 dígitos (loginAction) o passkey; codigo-app/: el código de la app de códigos, si la activó; privacidad/: el resumen del aviso de privacidad con "Entendido" (getSession() trae aquí a quien no leyó la versión vigente). En modo demo solo enlaza a la app.
+  - `ingresar/`: Login (su layout.tsx pone al pie "© 2027 Comunitara": el nombre del producto es `PRODUCT_NAME` de `lib/product.ts`, nunca de la config del condominio; el año, con `"use cache"`, en la zona del condominio): correo → código de 6 dígitos (loginAction) o passkey; codigo-app/: el código de la app de códigos, si la activó; privacidad/: el resumen del aviso de privacidad con "Entendido" (getSession() trae aquí a quien no leyó la versión vigente). En modo demo solo enlaza a la app.
   - `certificado/[codigo]/`: Verificación pública del certificado de residencia en PDF (lo abre su QR): folio, vivienda, nombres y fechas, sin RUT.
   - `privacidad/`: Aviso de privacidad (Ley 21.719), público y sin sesión; cartel/: el cartel imprimible de la caseta con un QR al aviso.
   - `en-mantencion/`: Página que ve todo el resto mientras la app está en mantención (getSession() los trae aquí); no lee la sesión. El super administrador entra por ingresar/mantencion/ (con la clave de su enlace).
@@ -70,7 +70,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `pets/`: PetCard (tocar la foto la agranda con `ImageLightbox`, sin abrir la ficha), PetCensus (censo con buscador), PetForm (ficha con sus fotos), PetPhotoList, LostPetForm y LostPetNotice (aviso de perdida, con la X en el inicio)
   - `announcements/`: AnnouncementComposer (publicar: tipo, frase lista, fotos o PDF, a quién y hasta cuándo), AnnouncementCard, AnnouncementEditForm, WhenFields, KindIcon, MarkAnnouncementRead, TemplateForm y TemplateCard (avisos rápidos)
   - `indicators/`: MonthlyChart (barras SVG de 12 meses con su globo y "Ver como tabla"), DonutChart (reparto de pocas partes en un anillo, con el total al centro y la leyenda con cada número y su %), useChartSelection (la parte que se mira: mouse, toque o flechas), BreakdownBars (reparto en barras horizontales, para lo que tiene orden: días y horas), StatTile (número destacado) y UnitRanking (viviendas que más usan, solo la administración)
-  - `guide/`: GuideFaqList (preguntas frecuentes: 5 de entrada, "Ver todas las preguntas" y el buscador) GuideContents (el índice de una guía larga) y GuideSectionCard (una tarea: pasos numerados, qué hace cada opción, nota, captura y el botón a la pantalla)
+  - `guide/`: GuideFaqList (preguntas frecuentes: 5 de entrada, "Ver todas las preguntas" y el buscador) GuideContents (el índice de una guía larga), GuideSheet (la hoja para imprimir) y GuideSectionCard (una tarea: pasos numerados, qué hace cada opción, nota, captura y el botón a la pantalla)
   - `logbook/`: LogbookComposer (anotar: novedad o reclamo, frase rápida, hora, vivienda y fotos), LogbookEntryCard, LogbookCorrectForm, LogbookAnswerForm, PhraseForm y PhraseCard
   - `wall/`: WallComposer, WallPostCard (LikeButton, AuthorLine, WallPostMenu, RemovePhotosForm, PhotoOrderForm), TagFilter, TagManager, UpcomingEventForm, UpcomingEventCard
   - `ui/`: Piezas pequeñas (RichText y RichTextEditor (texto con formato, ver Muro) con EmojiPanel, ButtonLink, BackLink (único enlace para volver atrás: flecha ← y "Volver a" + el nombre del menú o una frase, ej: "Volver a la publicación"), Media, ImageGallery (con `ImageLightbox`, la vista a pantalla completa, que usa también la foto de cada mascota; mientras carga la foto completa muestra su miniatura, `thumbSrc`, que suele estar en caché), ImageCarousel, ThemeToggle, Skeleton, icons) y compartidas por varios módulos:
@@ -135,6 +135,9 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `guide.ts`: Guía de uso: secciones y preguntas frecuentes con su público, módulo o sección y captura; filtrar por perfil y lo encendido, y los nombres del condominio (`guideText()`)
   - `guide-admin.ts`: Las secciones y preguntas de la guía de la administración
   - `guide-pdf.ts`: La guía en PDF
+  - `pdf-brand.ts`: Imagen de los PDF de la app (fuente, paleta, portada, encabezado, pie y marcos); el certificado no la usa
+  - `pdf-assets.ts`: Lee del disco la fuente y los logos para esos PDF
+  - `assembly-pdf.ts`: El resumen para la asamblea en PDF
   - `pdf-text.ts`: Escribir y cortar texto en los PDF (certificado y guías)
   - `logbook.ts`: Reglas del libro de novedades: validar, la hora (de hoy o de ayer), turnos y el día del libro, agrupar por turno, quién corrige y quién responde
   - `photos.ts`: Fotos que sube la gente (muro, mantención): reconocerlas por su contenido, validarlas y ubicarlas (orden, huecos)

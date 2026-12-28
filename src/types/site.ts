@@ -278,6 +278,11 @@ export type SiteConfig = {
      * Sin valor, el ícono muestra las iniciales.
      */
     mark?: string;
+    /**
+     * Logo completo (ruta en /public) para la portada de los PDF: PNG claro con transparencia, va sobre el color
+     * principal. Sin valor, la portada lleva el símbolo y el nombre.
+     */
+    cover?: string;
   };
   theme: ThemeColors;
   /**

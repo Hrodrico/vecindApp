@@ -22,6 +22,9 @@ export type GuideLevel = "basic" | "full";
 
 export type GuideStep = { text: string };
 
+/** * En papel las tareas van numeradas: sus pasos llevan letras (A, B, C…), para no repetir los mismos números. */
+export const stepLetter = (index: number) => (index < 26 ? String.fromCharCode(65 + index) : String(index + 1));
+
 /** Un botón o una parte de la pantalla y para qué sirve, en una frase. Apagado su módulo o sección, no se muestra. */
 export type GuideOption = { name: string; text: string; module?: ModuleKey; feature?: FeatureKey };
 
@@ -40,6 +43,12 @@ export const guideImageSizes: Record<GuideDevice, { width: number; height: numbe
   mobile: { width: 824, height: 1280 },
   desktop: { width: 1280, height: 800 },
 };
+
+/**
+ * Alto / ancho de las capturas de celular del PDF: más altas que las de la página, para que el celular dibujado
+ * tenga la proporción de un iPhone (`drawPhone()` en lib/pdf-brand.ts).
+ */
+export const GUIDE_PDF_PHONE_RATIO = 1.907;
 
 export type GuideImage = {
   /** Qué muestra, para el lector de pantalla. */
@@ -142,6 +151,7 @@ export const guideSections: GuideSection[] = [
     audience: "residents",
     level: "basic",
     title: "Ingresa con el código de tu correo",
+    image: { alt: "La página de ingreso, donde se escribe el correo" },
     intro: "No hay contraseña: cada vez que ingresas te llega un código nuevo.",
     steps: [
       { text: "Escribe el correo que entregaste a la administración y toca “Enviar código de acceso”." },
@@ -507,6 +517,7 @@ export const guideSections: GuideSection[] = [
       },
       { text: "No cierres sesión al irte: el siguiente conserje necesitaría el código del correo." },
     ],
+    image: { alt: "La pantalla de ingreso en el computador, con el campo del correo y el botón para pedir el código." },
   },
   {
     id: "caseta-turno",
@@ -841,7 +852,8 @@ export const guideFaqs: GuideFaq[] = [
     topic: "{parcels}",
     module: "parcels",
     question: "El vecino no tiene celular registrado",
-    answer: "La app le avisa en la campana igual. Si es urgente, avísale por citófono.",
+    answer:
+      "La app le avisa igual en la campana. Pide a la administración que agregue su celular: así puedes llamarlo o escribirle por WhatsApp.",
   },
 ];
 

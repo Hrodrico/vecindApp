@@ -17,6 +17,7 @@ import {
   guideText,
   type GuideNames,
   type GuideToggles,
+  stepLetter,
 } from "@/lib/guide";
 import { site } from "@/lib/site";
 import type { ModuleKey } from "@/types/site";
@@ -215,6 +216,10 @@ describe("contenido", () => {
     expect(admin).not.toMatch(/bloque|super administrador|auditoría|módulos contratados/i);
   });
 
+  it("no manda a usar el citófono: no todos los condominios lo tienen (sección `intercom`)", () => {
+    expect(JSON.stringify([guideSections, guideFaqs])).not.toMatch(/cit[oó]fono/i);
+  });
+
   it("no nombra al condominio: sirve en cualquier comunidad", () => {
     const text = JSON.stringify([guideSections, guideFaqs]);
     expect(text).not.toContain(site.name);
@@ -224,5 +229,11 @@ describe("contenido", () => {
   it("las secciones completas de los vecinos viven en su propia página", () => {
     const full = guideSections.find(({ level, audience }) => audience === "residents" && level === "full");
     expect(full && guideSectionHref(full)).toBe(`${GUIDE_FULL_PATH}#${full?.id}`);
+  });
+});
+
+describe("stepLetter", () => {
+  it("nombra los pasos con letras y, pasada la Z, con su número", () => {
+    expect([0, 1, 25, 26].map(stepLetter)).toEqual(["A", "B", "Z", "27"]);
   });
 });

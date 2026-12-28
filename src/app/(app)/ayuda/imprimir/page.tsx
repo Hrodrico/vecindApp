@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { documentFont } from "@/app/document-font";
+import { localDate } from "@/lib/datetime";
+import { productYear } from "@/lib/product";
 import { site } from "@/lib/site";
+import { fullCommunityName } from "@/lib/site-name";
+import { PrintHeader } from "@/components/brand/PrintHeader";
 import { Container } from "@/components/layout/Container";
-import { GuideSectionCard } from "@/components/guide/GuideSectionCard";
+import { GuideSheet } from "@/components/guide/GuideSheet";
 import { PrintButton } from "@/components/privacy/PrintButton";
 import { BackLink } from "@/components/ui/BackLink";
 import { SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
-import { guideHref, loadGuide } from "../view";
+import { guideDocumentTexts, guideHref, loadGuide } from "../view";
 
 export const metadata: Metadata = {
   title: "Guía para imprimir · Ayuda",
 };
 
 /**
- * * La guía en una hoja para dejar en la caseta (o repartir a los vecinos): los pasos y las preguntas frecuentes con
- * * su respuesta a la vista, sin botones. Sale en la paleta clara aunque la pantalla esté en modo oscuro
+ * * La guía en una hoja para dejar en la caseta (o repartir a los vecinos): el contenido, los pasos y las
+ * * preguntas frecuentes con su respuesta a la vista, sin capturas. Sale en la paleta clara aunque la pantalla esté en modo oscuro
  * * (`@media not print` en globals.css) y sin el header ni las barras de la app.
  */
 export default function PrintableGuidePage({ searchParams }: PageProps<"/ayuda/imprimir">) {
@@ -36,42 +41,25 @@ export default function PrintableGuidePage({ searchParams }: PageProps<"/ayuda/i
 async function PrintableGuide({ searchParams }: Pick<PageProps<"/ayuda/imprimir">, "searchParams">) {
   const params = await searchParams;
   const guide = await loadGuide(params.guia, "basic");
-  const label = guide.tabs.find(({ value }) => value === guide.audience)?.label ?? "";
+  const { title, subtitle } = guideDocumentTexts[guide.audience];
+  const year = productYear(localDate(new Date(), site.timeZone));
 
   return (
-    <article className="space-y-6">
+    <article className={`${documentFont.className} space-y-8 print:space-y-4`}>
       <div className="print:hidden">
         <BackLink href={guideHref(guide.audience)} to="Ayuda" />
       </div>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-muted">{site.name}</p>
-          <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Guía de uso · {label}</h1>
-        </div>
-        <PrintButton label="Imprimir o guardar como PDF" />
-      </header>
-
-      <div className="space-y-4">
-        {guide.sections.map((section) => (
-          <GuideSectionCard key={section.id} {...section} />
-        ))}
-      </div>
-
-      {guide.faqs.length > 0 && (
-        <section aria-labelledby="preguntas-impresas" className="space-y-3 print:break-before-page">
-          <h2 id="preguntas-impresas" className="text-xl font-semibold">
-            Preguntas frecuentes
-          </h2>
-          <dl className="space-y-3">
-            {guide.faqs.map((faq) => (
-              <div key={faq.id} className="print:break-inside-avoid">
-                <dt className="font-semibold">{faq.question}</dt>
-                <dd className="text-muted">{faq.answer}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      <PrintHeader
+        name={fullCommunityName(site.kind, site.name)}
+        mark={site.branding.mark}
+        // * De los vecinos va solo lo básico: la completa se descarga en PDF.
+        title={guide.audience === "residents" ? "Guía para vecinos" : title}
+        subtitle={subtitle}
+        edition={`Edición ${year}`}
+      >
+        <PrintButton label="Imprimir o guardar como PDF" text="Imprimir" />
+      </PrintHeader>
+      <GuideSheet sections={guide.sections} faqs={guide.faqs} />
     </article>
   );
 }

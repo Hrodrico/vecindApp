@@ -286,7 +286,7 @@ select 'santa-herminia-iv', m.kind, now() - make_interval(hours => m.hours_ago),
 from (values
   ('novelty', 'Recibo el turno sin novedades', '', null, 2, null, false),
   ('novelty', 'Monitoreo de CCTV sin observaciones', '', null, 1, null, false),
-  ('complaint', 'Ruidos molestos', 'Vecinos de la casa del lado llaman por música fuerte después de las 23:00. Se habló por citófono.', 'casa-14', 10, null, false),
+  ('complaint', 'Ruidos molestos', 'Vecinos de la casa del lado llaman por música fuerte después de las 23:00. Se habló por WhatsApp.', 'casa-14', 10, null, false),
   ('novelty', 'Portón vehicular queda abierto', 'Se cierra a mano y se avisa a la administración para revisar el motor.', null, 12, null, false),
   ('complaint', 'Auto mal estacionado frente al acceso', '', 'casa-7', 30, 'Se habló con la vivienda: no volverá a pasar.', true)
 ) as m (kind, activity, notes, unit_code, hours_ago, response, closed)

@@ -85,7 +85,10 @@ test.describe("indicadores", () => {
     await page.goto("/indicadores");
     await page.getByRole("link", { name: "Resumen para la asamblea" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Resumen para la asamblea" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Imprimir o guardar como PDF" })).toBeVisible();
+    const href = await page.getByRole("link", { name: "Descargar en PDF" }).getAttribute("href");
+    const pdf = await page.request.get(href ?? "");
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    expect(pdf.headers()["content-disposition"]).toContain("resumen-asamblea-");
     await expect(page.getByText("Viviendas que más reservan")).toHaveCount(0);
   });
 
@@ -94,5 +97,6 @@ test.describe("indicadores", () => {
     await page.goto("/indicadores");
     await expect(page.getByRole("heading", { level: 1, name: config.labels.indicators })).toHaveCount(0);
     await expect(page.getByRole("link", { name: config.labels.indicators })).toHaveCount(0);
+    expect((await page.request.get("/indicadores/asamblea/pdf")).status()).toBe(404);
   });
 });

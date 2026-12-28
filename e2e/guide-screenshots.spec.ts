@@ -2,7 +2,15 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { ResidentRole } from "../src/types/content";
-import { guideDevice, guideImageSizes, guideSections, GUIDE_IMAGE_DIR, GUIDE_PDF_IMAGE_DIR } from "../src/lib/guide";
+import {
+  guideDevice,
+  guideImageSizes,
+  guideSections,
+  GUIDE_IMAGE_DIR,
+  GUIDE_PDF_IMAGE_DIR,
+  GUIDE_PDF_PHONE_RATIO,
+} from "../src/lib/guide";
+import { backend } from "./env";
 import { actAs } from "./session";
 
 /**
@@ -19,6 +27,8 @@ type Shot = {
 };
 
 const shots: Record<string, Shot> = {
+  // * El modo demo no tiene ingreso: esta y la de la caseta salen aparte (ver `SIGN_IN`).
+  ingresar: { role: "resident", path: "/ingresar" },
   perfil: { role: "resident", path: "/perfil" },
   reservar: {
     role: "resident",
@@ -47,12 +57,19 @@ const shots: Record<string, Shot> = {
   "admin-indicadores": { role: "admin", path: "/indicadores" },
   "admin-comite": { role: "admin", path: "/administracion/comite" },
   "admin-privacidad": { role: "admin", path: "/administracion/privacidad" },
+  "caseta-ingresar": { role: "concierge", path: "/ingresar" },
   "caseta-visitas": { role: "concierge", path: "/visitas" },
   "caseta-estacionamientos": { role: "concierge", path: "/estacionamientos/ocupacion" },
   "caseta-encomiendas": { role: "concierge", path: "/encomiendas" },
   "caseta-avisos": { role: "concierge", path: "/avisos/nuevo" },
   "caseta-libro": { role: "concierge", path: "/libro" },
 };
+
+/**
+ * * Las únicas capturas que no salen del modo demo, que entra sin login: con Supabase local encendido,
+ * * `E2E_BACKEND=supabase npm run guide:screenshots`. Solo abren la página, sin iniciar sesión ni tocar la base.
+ */
+const SIGN_IN = ["ingresar", "caseta-ingresar"];
 
 const OUTPUT = join("public", GUIDE_IMAGE_DIR);
 /** Calidad de WebP: el texto de las pantallas se lee bien y cada captura pesa decenas de KB. */
@@ -86,6 +103,7 @@ test.describe("capturas de la guía", () => {
     const shot = shots[section.id];
     if (!shot) continue;
     test(section.id, async ({ browser }) => {
+      test.skip(SIGN_IN.includes(section.id) !== (backend === "supabase"), "Sale con el otro modo");
       const device = guideDevice(section.audience);
       const { width, height } = guideImageSizes[device];
       // * El celular al doble de densidad (824 px de ancho reales para 412 de pantalla); el computador, tal cual.
@@ -98,7 +116,7 @@ test.describe("capturas de la guía", () => {
         colorScheme: "light",
       });
       const page = await context.newPage();
-      await actAs(page, { role: shot.role });
+      if (!SIGN_IN.includes(section.id)) await actAs(page, { role: shot.role });
       await page.goto(shot.path);
       await page.waitForLoadState("networkidle");
       // * Sin esqueletos de carga a la vista.
@@ -110,10 +128,18 @@ test.describe("capturas de la guía", () => {
       // * La guía muestra la app real: sin el chip "Demo" del header (las capturas salen del modo demo).
       await page.locator("[data-demo-chip]").evaluateAll((chips) => chips.forEach((chip) => chip.remove()));
       await mkdir(OUTPUT, { recursive: true });
-      const png = await page.screenshot({ animations: "disabled", caret: "hide" });
+      const capture = () => page.screenshot({ animations: "disabled", caret: "hide" });
+      const png = await capture();
+      if (device === "mobile") {
+        await page.setViewportSize({
+          width: width / scale,
+          height: Math.round((width / scale) * GUIDE_PDF_PHONE_RATIO),
+        });
+      }
+      const pdfPng = device === "mobile" ? await capture() : png;
       await mkdir(GUIDE_PDF_IMAGE_DIR, { recursive: true });
       await writeFile(join(OUTPUT, `${section.id}.webp`), await convert(page, png, "image/webp"));
-      await writeFile(join(GUIDE_PDF_IMAGE_DIR, `${section.id}.jpg`), await convert(page, png, "image/jpeg"));
+      await writeFile(join(GUIDE_PDF_IMAGE_DIR, `${section.id}.jpg`), await convert(page, pdfPng, "image/jpeg"));
       await context.close();
     });
   }

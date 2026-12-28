@@ -58,7 +58,7 @@ export default defineConfig({
   workers: process.env.CI ? 3 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   // * Contra Supabase, solo los flujos críticos: equilibrio entre cobertura y duración del CI.
-  grep: supabase ? new RegExp(CRITICAL) : undefined,
+  grep: supabase && !guideShots ? new RegExp(CRITICAL) : undefined,
   // * Arma el video de la cámara falsa antes de abrir los navegadores (proyecto "camera").
   globalSetup: supabase || guideShots ? undefined : "./e2e/camera.ts",
   use: {

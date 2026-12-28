@@ -35,6 +35,10 @@ test.describe("Ayuda", () => {
     await page.goto("/ayuda");
     await expect(page.getByRole("heading", { name: "Lo básico" })).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Guía" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Descargar en PDF" })).toHaveAttribute(
+      "href",
+      "/ayuda/pdf?guia=conserjeria",
+    );
     await page.getByRole("link", { name: "Imprimir para la caseta" }).click();
     await expect(page).toHaveURL(/\/ayuda\/imprimir\?guia=conserjeria$/);
     await expect(page.getByRole("heading", { name: "Preguntas frecuentes" })).toBeVisible();

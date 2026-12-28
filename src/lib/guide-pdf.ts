@@ -1,209 +1,412 @@
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
-import type { GuideFaqView, GuideSection } from "@/lib/guide";
-import { INK, wrap, writer } from "@/lib/pdf-text";
+import { PDFDocument, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { GUIDE_PDF_PHONE_RATIO, stepLetter, type GuideDevice, type GuideFaqView, type GuideSection } from "@/lib/guide";
+import {
+  drawBranch,
+  drawCover,
+  drawPageHeader,
+  drawPhone,
+  drawWindow,
+  embedPdfFonts,
+  finishPages,
+  lift,
+  numberCircle,
+  PDF_BOTTOM,
+  PDF_MARGIN,
+  PDF_PAGE,
+  PDF_TOP,
+  PDF_WIDTH,
+  pdfPalette,
+  phoneHeight,
+  printable,
+  roundedBox,
+  windowHeight,
+  type PdfBrand,
+  type PdfFontFiles,
+} from "@/lib/pdf-brand";
+import { wrap } from "@/lib/pdf-text";
 
 /**
- * * La guía de uso en PDF (A4), para descargarla o imprimirla: portada con el contenido, una tarea tras otra con sus
- * * pasos, sus opciones y su captura, y al final las preguntas frecuentes. La letra es más grande que la de un
- * * documento común, porque la lee gente de todas las edades.
+ * * La guía de uso en PDF (A4), para descargarla o imprimirla: portada, contenido, una tarea por página con sus pasos,
+ * * su captura, sus opciones y su nota, y al final las preguntas frecuentes por tema. La letra es más grande que la de
+ * * un documento común, porque la lee gente de todas las edades. La imagen (portada, encabezado, marcos) vive en
+ * * `lib/pdf-brand.ts`.
  */
 
-const PAGE = { width: 595.28, height: 841.89 };
-const MARGIN = 56;
-const WIDTH = PAGE.width - MARGIN * 2;
-/** Hasta dónde baja el contenido: más abajo va el pie. */
-const BOTTOM = 72;
 const BODY = 13;
-const LEADING = 19;
-const MUTED = rgb(0.32, 0.36, 0.38);
-const RULE = rgb(0.82, 0.82, 0.8);
-/** Alto máximo de una captura: la de celular se lee bien y la página no queda para una sola imagen. */
-const IMAGE_MAX_HEIGHT = 330;
-/** Lo más que se achica una captura para que lo que sigue quepa en la misma página. */
-const IMAGE_MIN_HEIGHT = 190;
+const LEADING = 18;
+/** Sangría del texto de un paso, a la derecha de su letra. */
+const STEP_INDENT = 30;
+/** El celular va al lado de los pasos, con este ancho. */
+const PHONE = { width: 160, gap: 26 };
+/** Alto máximo de una captura de computador, y lo más que se achica para que lo que sigue quepa en la página. */
+const WINDOW_HEIGHT = { max: 330, min: 165 };
+/** Ancho del nombre de cada opción, a la izquierda de su explicación. */
+const OPTION_NAME = 150;
+/** La tarea que se ilustra con el ícono de la app en un celular: la pantalla de inicio no se puede capturar. */
+const INSTALL_SECTION = "instalar";
 
 export type GuidePdfInput = {
   /** Ej: "Guía de la administración". */
   title: string;
-  communityName: string;
-  /** Pie de cada página, ej: "© 2026 Comunitara". */
+  /** Bajo el título de la portada. */
+  subtitle: string;
+  /** Al pie de la portada, tras el nombre del condominio. Ej: "Edición 2027". */
+  edition: string;
+  brand: PdfBrand;
+  fonts: PdfFontFiles;
+  /** Pie de cada página, ej: "© 2027 Comunitara". */
   copyright: string;
-  /** Color principal del condominio, en hex. */
-  color: string;
+  /** Las capturas de los vecinos van en un celular; las demás, en una ventana de computador. */
+  device: GuideDevice;
   sections: Pick<GuideSection, "id" | "title" | "intro" | "steps" | "options" | "tip">[];
   faqs: Pick<GuideFaqView, "topic" | "question" | "answer">[];
   /** Captura en JPG de una sección; sin ella (o si no se pudo leer), la sección va solo con texto. */
   image: (id: string) => Promise<Uint8Array | null>;
 };
 
-/** Los símbolos que las fuentes del PDF no escriben, en palabras: "los tres puntos (⋮)" y "Compartir → Agregar". */
+/** Los símbolos que la fuente no dibuja, en palabras: "los tres puntos (⋮)" y "Compartir → Agregar". */
 export const pdfGuideText = (text: string) =>
   text
     .replace(/ ?\(⋮\)/g, "")
     .replace(/⋮/g, "tres puntos")
     .replace(/→/g, ">");
 
-function hexColor(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255);
-  return rgb(r, g, b);
-}
-
 export async function guidePdf(input: GuidePdfInput): Promise<Uint8Array> {
+  const { brand } = input;
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${input.title} · ${input.communityName}`, { showInWindowTitleBar: true });
+  pdf.setTitle(`${input.title} · ${brand.name}`, { showInWindowTitleBar: true });
   pdf.setLanguage("es-CL");
-  pdf.setCreator(input.communityName);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const color = hexColor(input.color);
+  pdf.setCreator(brand.name);
+  const fonts = await embedPdfFonts(pdf, input.fonts);
+  const palette = pdfPalette(brand.colors);
+  const assets = { fonts, palette, brand };
+  const mark = brand.mark && (await pdf.embedPng(brand.mark.primary));
 
-  let page: PDFPage = pdf.addPage([PAGE.width, PAGE.height]);
-  let y = PAGE.height - MARGIN;
+  const cover = pdf.addPage([PDF_PAGE.width, PDF_PAGE.height]);
+  await drawCover(pdf, cover, assets, {
+    title: input.title,
+    subtitle: input.subtitle,
+    footer: `${brand.fullName}  ·  ${input.edition}`,
+  });
+
+  let page: PDFPage = cover;
+  let y = PDF_TOP;
   const newPage = () => {
-    page = pdf.addPage([PAGE.width, PAGE.height]);
-    y = PAGE.height - MARGIN;
+    page = pdf.addPage([PDF_PAGE.width, PDF_PAGE.height]);
+    drawPageHeader(page, assets, mark);
+    y = PDF_TOP;
   };
   /** Pasa a otra página si no quedan `height` puntos. */
   const need = (height: number) => {
-    if (y - height < BOTTOM) newPage();
+    if (y - height < PDF_BOTTOM) newPage();
   };
+  /** La portada no lleva número: el contenido es la página 1. */
+  const pageNumber = () => pdf.getPageCount() - 1;
 
-  type Style = { font?: PDFFont; size?: number; leading?: number; indent?: number; color?: ReturnType<typeof rgb> };
-  const linesOf = (text: string, { font = regular, size = BODY, indent = 0 }: Style = {}) =>
-    wrap(font, pdfGuideText(text), size, WIDTH - indent);
+  type Style = { font?: PDFFont; size?: number; leading?: number; x?: number; width?: number; color?: RGB };
+  const linesOf = (text: string, { font = fonts.regular, size = BODY, x = PDF_MARGIN, width }: Style = {}) =>
+    wrap(font, printable(font, pdfGuideText(text)), size, width ?? PDF_PAGE.width - PDF_MARGIN - x);
+  const heightOf = (text: string, style: Style = {}) => linesOf(text, style).length * (style.leading ?? LEADING);
   /** Un párrafo completo, con salto de página entre líneas si hace falta. */
   const paragraph = (text: string, style: Style = {}) => {
-    const { font = regular, size = BODY, leading = LEADING, indent = 0, color: ink = INK } = style;
+    const { font = fonts.regular, size = BODY, leading = LEADING, x = PDF_MARGIN, color = palette.ink } = style;
     for (const line of linesOf(text, style)) {
       need(leading);
       y -= leading;
-      writer(page)(line, { x: MARGIN + indent, y, size, font, color: ink });
+      page.drawText(line, { x, y: y + lift(leading, size), size, font, color });
     }
   };
-  /** Título que nunca queda solo al pie: reserva también espacio para lo que sigue. */
-  const heading = (text: string, size: number, following = 60) => {
-    const style = { font: bold, size, leading: size * 1.3, color };
-    need(linesOf(text, style).length * style.leading + following);
-    paragraph(text, style);
+
+  /** Un paso con su letra; lo que va antes de los dos puntos ("iPhone:") queda destacado. */
+  const step = (text: string, letter: string, width: number) => {
+    const x = PDF_MARGIN + STEP_INDENT;
+    const style = { x, width: width - STEP_INDENT };
+    const lead = /^\p{L}+:/u.exec(text)?.[0];
+    need(heightOf(text, style));
+    const top = y;
+    numberCircle(page, letter, {
+      x: PDF_MARGIN + 10,
+      y: y - LEADING / 2,
+      radius: 9.5,
+      font: fonts.bold,
+      fill: palette.mintStrong,
+      color: palette.primary,
+    });
+    if (!lead) paragraph(text, style);
+    else {
+      // * La palabra destacada es algo más ancha: las líneas se cortan con ese margen.
+      const extra = fonts.bold.widthOfTextAtSize(lead, BODY) - fonts.regular.widthOfTextAtSize(lead, BODY);
+      const [first, ...rest] = linesOf(text, { x, width: style.width - extra });
+      const baseline = top - LEADING + lift(LEADING, BODY);
+      page.drawText(lead, { x, y: baseline, size: BODY, font: fonts.bold, color: palette.ink });
+      page.drawText(first.slice(lead.length), {
+        x: x + fonts.bold.widthOfTextAtSize(lead, BODY),
+        y: baseline,
+        size: BODY,
+        font: fonts.regular,
+        color: palette.ink,
+      });
+      y -= LEADING;
+      for (const line of rest) paragraph(line, style);
+    }
+    y -= 9;
   };
 
-  // * Portada: qué guía es y su contenido, con la página de cada tarea (se completa al final).
-  y -= 24;
-  paragraph(input.communityName, { size: 14, color: MUTED });
-  y -= 4;
-  heading(input.title, 28);
-  y -= 10;
-  paragraph("Explica paso a paso cómo usar la app. No hace falta leerla entera: busca abajo lo que necesitas.", {
-    color: MUTED,
-  });
-  y -= 18;
-  paragraph("Contenido", { font: bold, size: 17, leading: 24 });
-  y -= 4;
-  const entries: { title: string; page: PDFPage; y: number; target?: number }[] = [];
+  type Section = GuidePdfInput["sections"][number];
+  const optionStyles = {
+    name: { font: fonts.semibold, x: PDF_MARGIN, width: OPTION_NAME - 14 },
+    text: { x: PDF_MARGIN + OPTION_NAME },
+  };
+  const optionHeight = ({ name, text }: NonNullable<Section["options"]>[number]) =>
+    Math.max(heightOf(name, optionStyles.name), heightOf(text, optionStyles.text)) + 11;
+  const tipStyle = { x: PDF_MARGIN + 48, width: PDF_WIDTH - 64 };
+  const tipHeight = (tip: string) => heightOf(tip, tipStyle) + LEADING + 26;
+  /** Cuánto ocupan las opciones y la nota de una tarea, con sus espacios. */
+  const restHeight = ({ options = [], tip }: Section) =>
+    (options.length ? 40 : 0) +
+    options.reduce((sum, option) => sum + optionHeight(option), 0) +
+    (tip ? 16 + tipHeight(tip) : 0);
+
+  const drawOptions = (options: NonNullable<Section["options"]>) => {
+    const title = (text: string) => {
+      paragraph(text, { font: fonts.bold, size: 15, leading: 22, color: palette.primary });
+      y -= 4;
+    };
+    y -= 14;
+    need(26 + optionHeight(options[0]));
+    title("Qué significa cada opción");
+    for (const option of options) {
+      const height = optionHeight(option);
+      const before = page;
+      need(height);
+      if (page !== before) title("Qué significa cada opción (continuación)");
+      page.drawLine({
+        start: { x: PDF_MARGIN, y },
+        end: { x: PDF_PAGE.width - PDF_MARGIN, y },
+        thickness: 0.6,
+        color: palette.rule,
+      });
+      const top = y;
+      y = top - 5;
+      paragraph(option.name, optionStyles.name);
+      y = top - 5;
+      paragraph(option.text, { ...optionStyles.text, color: palette.muted });
+      y = top - height;
+    }
+  };
+
+  const drawTip = (tip: string) => {
+    const height = tipHeight(tip);
+    y -= 16;
+    need(height);
+    const top = y;
+    roundedBox(page, { x: PDF_MARGIN, y: top - height, width: PDF_WIDTH, height }, 12, { color: palette.mint });
+    numberCircle(page, "i", {
+      x: PDF_MARGIN + 26,
+      y: top - 13 - LEADING / 2,
+      radius: 11,
+      font: fonts.bold,
+      fill: palette.primary,
+      color: palette.white,
+    });
+    y = top - 13;
+    paragraph("Ten en cuenta", { ...tipStyle, font: fonts.bold, color: palette.primary });
+    paragraph(tip, tipStyle);
+    y = top - height;
+  };
+
+  const phoneStyle = { palette, font: fonts.bold };
+  /** La pantalla de inicio de un celular con el ícono de la app. */
+  const drawHomeScreen = (box: { x: number; y: number; width: number; height: number }) =>
+    drawPhone(page, box, phoneStyle, ({ screen }) => {
+      page.drawRectangle({ ...screen, color: palette.mintStrong });
+      const side = 64;
+      const icon = { x: screen.x + (screen.width - side) / 2, y: screen.y + screen.height * 0.6, width: side };
+      roundedBox(page, { ...icon, height: side }, 17, { color: palette.primary });
+      if (lightMark) {
+        const size = lightMark.scaleToFit(side - 14, side - 14);
+        page.drawImage(lightMark, {
+          ...size,
+          x: icon.x + (side - size.width) / 2,
+          y: icon.y + (side - size.height) / 2,
+        });
+      }
+      const [name] = wrap(fonts.semibold, printable(fonts.semibold, brand.name), 12, screen.width - 12);
+      page.drawText(name, {
+        x: screen.x + (screen.width - fonts.semibold.widthOfTextAtSize(name, 12)) / 2,
+        y: icon.y - 18,
+        size: 12,
+        font: fonts.semibold,
+        color: palette.ink,
+      });
+      // * Los espacios de otras apps, para que se reconozca la pantalla de inicio.
+      const dock = 28;
+      const gap = (screen.width - 12 - dock * 4) / 5;
+      roundedBox(page, { x: screen.x + 6, y: screen.y + 12, width: screen.width - 12, height: dock + 14 }, 14, {
+        color: palette.mint,
+      });
+      for (const slot of [0, 1, 2, 3]) {
+        const x = screen.x + 6 + gap + slot * (dock + gap);
+        roundedBox(page, { x, y: screen.y + 19, width: dock, height: dock }, 7, { color: palette.paper });
+      }
+    });
+  const lightMark =
+    brand.mark && input.sections.some(({ id }) => id === INSTALL_SECTION) ? await pdf.embedPng(brand.mark.light) : null;
+
+  const drawDesktop = (image: PDFImage, rest: number) => {
+    const ratio = image.height / image.width;
+    const free = y - PDF_BOTTOM - rest - 12;
+    const max = free >= WINDOW_HEIGHT.min ? Math.min(free, WINDOW_HEIGHT.max) : WINDOW_HEIGHT.max;
+    const width = Math.min(PDF_WIDTH, (max - windowHeight(0, ratio)) / ratio);
+    const height = windowHeight(width, ratio);
+    y -= 8;
+    need(height);
+    y -= height;
+    drawWindow(page, { x: PDF_MARGIN + (PDF_WIDTH - width) / 2, y, width, height }, palette, image);
+    y -= 4;
+  };
+
+  // * El contenido: los números de página se completan al final, cuando ya se sabe dónde quedó cada tarea.
+  newPage();
+  drawBranch(page, palette);
+  paragraph("Contenido", { font: fonts.bold, size: 32, leading: 44, color: palette.primary });
+  y -= 12;
+  const entries: { page: PDFPage; y: number; target?: { page: PDFPage; number: number } }[] = [];
   const index = [...input.sections.map(({ title }) => title), ...(input.faqs.length ? ["Preguntas frecuentes"] : [])];
-  for (const title of index) {
+  // * Las filas se separan para llenar la página; con muchas tareas quedan más juntas. El punto
+  // * de holgura evita que, por el redondeo, la última pase sola a otra página.
+  const row = Math.max(26, Math.min(34, (y - PDF_BOTTOM - 1) / index.length));
+  for (const [position, title] of index.entries()) {
+    need(row);
+    y -= row;
+    const x = PDF_MARGIN + 42;
+    numberCircle(page, String(position + 1), {
+      x: PDF_MARGIN + 13,
+      y: y + row / 2,
+      radius: 11,
+      font: fonts.semibold,
+      fill: palette.mintStrong,
+      color: palette.primary,
+    });
     // * Un título cabe en una línea: deja a la derecha el espacio del número de página.
-    const [line] = wrap(regular, pdfGuideText(title), BODY, WIDTH - 40);
-    need(23);
-    y -= 23;
-    writer(page)(line, { x: MARGIN, y, size: BODY, font: regular });
-    entries.push({ title, page, y });
+    const [line] = linesOf(title, { x, width: PDF_WIDTH - 90 });
+    page.drawText(line, { x, y: y + row / 2 - 4.5, size: BODY, font: fonts.regular, color: palette.ink });
+    entries.push({ page, y });
   }
 
-  /** Cuánto ocupan las opciones y la nota de una tarea, con sus espacios. */
-  const restHeight = ({ options = [], tip }: GuidePdfInput["sections"][number]) =>
-    (options.length ? 32 : 0) +
-    options.reduce((sum, option) => sum + 5 + LEADING * (1 + linesOf(option.text, { indent: 14 }).length), 0) +
-    (tip ? 30 + LEADING * (1 + linesOf(tip, { indent: 28 }).length) : 0);
-
-  /** La captura, más chica si así cabe en la página todo lo que sigue (`rest`): que una nota no quede sola en otra. */
-  const drawImage = (image: PDFImage, rest: number) => {
-    const free = y - BOTTOM - rest - 18;
-    const maxHeight = free >= IMAGE_MIN_HEIGHT ? Math.min(free, IMAGE_MAX_HEIGHT) : IMAGE_MAX_HEIGHT;
-    const scale = Math.min(WIDTH / image.width, maxHeight / image.height);
-    const width = image.width * scale;
-    const height = image.height * scale;
-    need(height + 16);
-    y -= height + 10;
-    const box = { x: MARGIN + (WIDTH - width) / 2, y, width, height };
-    page.drawImage(image, box);
-    page.drawRectangle({ ...box, borderColor: RULE, borderWidth: 0.75 });
-    y -= 6;
+  /** Parte una tarea en página nueva, con su número y su título. */
+  const startTask = (title: string, position: number) => {
+    newPage();
+    entries[position].target = { page, number: pageNumber() };
+    const style = { font: fonts.bold, size: 22, leading: 28, x: PDF_MARGIN + 52, color: palette.primary };
+    const height = Math.max(36, heightOf(title, style));
+    const top = y;
+    numberCircle(page, String(position + 1), {
+      x: PDF_MARGIN + 18,
+      y: top - height / 2,
+      radius: 18,
+      font: fonts.bold,
+      fill: palette.primary,
+      color: palette.white,
+    });
+    y = top - (height - heightOf(title, style)) / 2;
+    paragraph(title, style);
+    y = top - height - 12;
   };
 
   // * Cada tarea parte en su propia página: se puede imprimir o entregar solo la que se necesita.
   for (const [position, section] of input.sections.entries()) {
-    newPage();
-    entries[position].target = pdf.getPageCount();
-    heading(section.title, 21);
-    if (section.intro) {
-      y -= 4;
-      paragraph(section.intro, { color: MUTED });
-    }
-    y -= 10;
-    for (const [step, { text }] of section.steps.entries()) {
-      const lines = linesOf(text, { indent: 28 });
-      need(lines.length * LEADING);
-      writer(page)(`${step + 1}.`, { x: MARGIN, y: y - LEADING, size: BODY, font: bold, color });
-      paragraph(text, { indent: 28 });
-      y -= 7;
-    }
+    startTask(section.title, position);
     const bytes = await input.image(section.id);
-    if (bytes) drawImage(await pdf.embedJpg(bytes), restHeight(section));
-    if (section.options?.length) {
-      y -= 10;
-      need(80);
-      paragraph("Qué significa cada opción", { font: bold, size: 15, leading: 22 });
-      for (const option of section.options) {
-        need(LEADING * (1 + linesOf(option.text, { indent: 14 }).length) + 5);
-        y -= 5;
-        paragraph(option.name, { font: bold, indent: 14 });
-        paragraph(option.text, { indent: 14, color: MUTED });
-      }
+    const image = bytes && (await pdf.embedJpg(bytes));
+    const home = !image && section.id === INSTALL_SECTION;
+    const phone = home || (image && input.device === "mobile");
+    const start = page;
+    const top = y;
+    let phoneBottom = y;
+    if (phone) {
+      const height = phoneHeight(PHONE.width, image ? image.height / image.width : GUIDE_PDF_PHONE_RATIO);
+      const box = { x: PDF_PAGE.width - PDF_MARGIN - PHONE.width, y: top - height, width: PHONE.width, height };
+      if (image) drawPhone(page, box, phoneStyle, ({ app }) => page.drawImage(image, app));
+      else drawHomeScreen(box);
+      phoneBottom = box.y;
     }
-    if (section.tip) {
-      const height = linesOf(section.tip, { indent: 28 }).length * LEADING;
-      y -= 14;
-      need(height + LEADING + 16);
-      const top = y;
-      y -= 4;
-      paragraph("Ten en cuenta", { font: bold, indent: 14 });
-      paragraph(section.tip, { indent: 14 });
-      y -= 8;
-      page.drawRectangle({ x: MARGIN, y, width: 3, height: top - y, color });
+    const width = phone ? PDF_WIDTH - PHONE.width - PHONE.gap : PDF_WIDTH;
+    if (section.intro) {
+      paragraph(section.intro, { width, color: palette.muted });
+      y -= 12;
     }
+    for (const [number, { text }] of section.steps.entries()) step(text, stepLetter(number), width);
+    // * Lo que sigue va a todo el ancho, bajo el celular (si los pasos no pasaron ya a otra página).
+    if (page === start) y = Math.min(y, phoneBottom);
+    if (image && !phone) drawDesktop(image, restHeight(section));
+    if (section.options?.length) drawOptions(section.options);
+    if (section.tip) drawTip(section.tip);
   }
 
   if (input.faqs.length) {
-    newPage();
-    entries[entries.length - 1].target = pdf.getPageCount();
-    heading("Preguntas frecuentes", 21);
-    for (const faq of input.faqs) {
-      y -= 12;
-      need((linesOf(faq.question, { font: bold }).length + linesOf(faq.answer).length) * LEADING);
-      paragraph(faq.question, { font: bold });
-      paragraph(faq.answer, { color: MUTED });
+    startTask("Preguntas frecuentes", index.length - 1);
+    const groups = [...Map.groupBy(input.faqs, (faq) => faq.topic)];
+    const spacing = { leading: LEADING, topic: 6, afterTopic: 14, faq: 12 };
+    const compact = { leading: 16, topic: 3, afterTopic: 9, faq: 8 };
+    const faqsHeight = ({ leading, topic, afterTopic, faq }: typeof spacing) =>
+      groups.length * (topic + 4 + LEADING + afterTopic) +
+      input.faqs.reduce(
+        (sum, { question, answer }) =>
+          sum +
+          faq +
+          heightOf(question, { x: PDF_MARGIN + 14, font: fonts.semibold, leading }) +
+          heightOf(answer, { x: PDF_MARGIN + 14, leading }),
+        0,
+      );
+    // * Si por poco no caben en la página, van más juntas: que no quede una pregunta sola en otra hoja.
+    const free = y - PDF_BOTTOM;
+    const gaps = faqsHeight(spacing) > free && faqsHeight(compact) <= free ? compact : spacing;
+    const answer = { x: PDF_MARGIN + 14, leading: gaps.leading };
+    const question = { ...answer, font: fonts.semibold };
+    const faqHeight = (faq: (typeof input.faqs)[number]) =>
+      heightOf(faq.question, question) + heightOf(faq.answer, answer);
+    for (const [topic, faqs] of groups) {
+      // * El tema nunca queda solo al pie: reserva también su primera pregunta.
+      need(42 + faqHeight(faqs[0]));
+      y -= gaps.topic;
+      roundedBox(page, { x: PDF_MARGIN, y: y - 26, width: PDF_WIDTH, height: 26 }, 8, { color: palette.mint });
+      y -= 4;
+      paragraph(topic, { ...answer, leading: LEADING, font: fonts.bold, color: palette.primary });
+      y -= gaps.afterTopic;
+      for (const faq of faqs) {
+        need(faqHeight(faq));
+        paragraph(faq.question, question);
+        paragraph(faq.answer, { ...answer, color: palette.muted });
+        y -= gaps.faq;
+      }
     }
   }
 
-  for (const entry of entries) {
-    const number = String(entry.target);
-    const x = PAGE.width - MARGIN - bold.widthOfTextAtSize(number, BODY);
-    writer(entry.page)(number, { x, y: entry.y, size: BODY, font: bold });
-    entry.page.drawLine({
-      start: { x: MARGIN, y: entry.y - 6 },
-      end: { x: PAGE.width - MARGIN, y: entry.y - 6 },
-      thickness: 0.5,
-      color: RULE,
+  for (const { page: from, y: bottom, target } of entries) {
+    if (!target) continue;
+    const number = String(target.number);
+    from.drawText(number, {
+      x: PDF_PAGE.width - PDF_MARGIN - 40 - fonts.semibold.widthOfTextAtSize(number, BODY),
+      y: bottom + row / 2 - 4.5,
+      size: BODY,
+      font: fonts.semibold,
+      color: palette.primary,
     });
+    // * Cada fila lleva a su página al tocarla.
+    from.node.addAnnot(
+      pdf.context.register(
+        pdf.context.obj({
+          Type: "Annot",
+          Subtype: "Link",
+          Rect: [PDF_MARGIN, bottom, PDF_PAGE.width - PDF_MARGIN, bottom + row],
+          Border: [0, 0, 0],
+          Dest: [target.page.ref, "Fit"],
+        }),
+      ),
+    );
   }
-  const pages = pdf.getPages();
-  for (const [position, item] of pages.entries()) {
-    const write = writer(item);
-    write(input.copyright, { x: MARGIN, y: 36, size: 10, font: regular, color: MUTED });
-    const number = `Página ${position + 1} de ${pages.length}`;
-    const x = PAGE.width - MARGIN - regular.widthOfTextAtSize(number, 10);
-    write(number, { x, y: 36, size: 10, font: regular, color: MUTED });
-  }
+
+  finishPages(pdf, assets, input.copyright);
   return pdf.save();
 }

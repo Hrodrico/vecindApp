@@ -74,7 +74,12 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
     });
 
     it("los logos configurados existen en public/", () => {
-      for (const logo of [config.branding.logo, config.branding.logoDark, config.branding.mark]) {
+      for (const logo of [
+        config.branding.logo,
+        config.branding.logoDark,
+        config.branding.mark,
+        config.branding.cover,
+      ]) {
         if (logo?.startsWith("/")) expect(existsSync(join(process.cwd(), "public", logo)), logo).toBe(true);
       }
     });

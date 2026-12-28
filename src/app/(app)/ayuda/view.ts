@@ -64,3 +64,16 @@ export const guideHref = (audience: GuideAudience) => `${GUIDE_PATH}?guia=${guid
 
 /** El PDF de la guía entera de un público, para descargar. */
 export const guidePdfHref = (audience: GuideAudience) => `${GUIDE_PDF_PATH}?guia=${guideAudienceParam[audience]}`;
+
+/** El título y la bajada de cada guía en papel: la portada del PDF y el encabezado de la hoja para imprimir. */
+export const guideDocumentTexts: Record<GuideAudience, { title: string; subtitle: string }> = {
+  residents: {
+    title: "Guía completa para vecinos",
+    subtitle: "Aprende paso a paso cómo usar la app de tu condominio",
+  },
+  booth: { title: "Guía de la caseta", subtitle: "Lo que haces en cada turno, explicado paso a paso" },
+  admin: {
+    title: "Guía de la administración",
+    subtitle: "Cómo manejar la app del condominio, paso a paso",
+  },
+};
