@@ -49,7 +49,7 @@ import type {
   CertificateImage,
   IssuedCertificate,
 } from "@/types/content";
-import { certificateReady } from "@/lib/certificates";
+import { certificateReady, MAX_CERTIFICATES_PER_DAY } from "@/lib/certificates";
 import { formatDocument } from "@/lib/rut";
 import type { ToggleKey } from "@/types/site";
 import { COMMITTEE_GROUP_KEY } from "@/lib/directory";
@@ -1913,6 +1913,16 @@ export const memoryStore: DataStore = {
       return { ok: false, message: "La administración aún no completa los datos del certificado." };
     const unit = store.units.find((candidate) => candidate.id === unitId);
     const issuedAt = new Date();
+    const today = localDate(issuedAt, config.timeZone);
+    const issuedToday = store.certificates.issued.filter(
+      (certificate) =>
+        certificate.unitId === unitId && localDate(new Date(certificate.issuedAt), config.timeZone) === today,
+    );
+    if (issuedToday.length >= MAX_CERTIFICATES_PER_DAY)
+      return {
+        ok: false,
+        message: `Tu vivienda ya emitió ${MAX_CERTIFICATES_PER_DAY} certificados hoy, el máximo por día. Puedes volver a descargar los vigentes.`,
+      };
     const certificate = {
       id: crypto.randomUUID(),
       folio: store.certificates.nextFolio++,
@@ -1956,7 +1966,8 @@ export const memoryStore: DataStore = {
     return { folio, communityName: config.name, unitLabel, names: people.map((p) => p.name), issuedAt, expiresAt };
   },
 
-  // * Repite unit_residence_certificates(): de la vivienda, vigentes y con la sección encendida.
+  // * Repite unit_residence_certificates(): de la vivienda, vigentes y con la sección encendida. ! La demo no guarda
+  // * desde cuándo vive cada persona, así que no repite can_see_certificate().
   async getUnitCertificates(unitId) {
     if (!certificatePdfEnabled()) return [];
     const now = Date.now();

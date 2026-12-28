@@ -1,7 +1,7 @@
 -- * Tests del comité en el directorio (pgTAP): sale de las personas con el perfil Comité, con su cargo en la forma
 -- * que elige cada una, y el celular solo si la persona lo permite. Nadie escribe integrantes a mano en el grupo del comité.
 begin;
-select plan(17);
+select plan(21);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -92,6 +92,24 @@ select results_eq(
     ) select count(*)::int from changed$$,
   $$values (1)$$,
   'la administración elige el cargo'
+);
+-- * Lo que decide cada persona no lo cambia la administración por la API.
+select throws_ok(
+  $$update public.people set directory_phone = true where id = '00000000-0000-0000-0000-0000000000b2'$$,
+  '42501', 'Solo la propia persona muestra su celular en el directorio.',
+  'la administración no publica el celular de otra persona'
+);
+select throws_ok(
+  $$update public.people set committee_form = 'male' where id = '00000000-0000-0000-0000-0000000000b2'$$,
+  '42501', 'Solo la propia persona elige la forma de su cargo.', 'ni elige la forma de su cargo'
+);
+select lives_ok(
+  $$update public.people set full_name = 'Ana María Pérez Soto' where id = '00000000-0000-0000-0000-0000000000b1'$$,
+  'sí edita los datos de quien ya eligió'
+);
+select lives_ok(
+  $$update public.people set directory_phone = false where id = '00000000-0000-0000-0000-0000000000b1'$$,
+  'y puede ocultar un celular'
 );
 select throws_ok(
   $$insert into public.directory_contacts (community_id, group_id, name)

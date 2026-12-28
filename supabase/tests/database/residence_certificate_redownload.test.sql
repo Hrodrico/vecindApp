@@ -1,7 +1,7 @@
 -- * Tests de volver a descargar el certificado (pgTAP): la vivienda ve y descarga sus certificados vigentes, sin
 -- * folio nuevo ni aviso; otra vivienda no, y uno vencido tampoco. Se revierte al final.
 begin;
-select plan(9);
+select plan(15);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -74,6 +74,50 @@ select throws_ok(
   '42501', 'Ese certificado no es de tu vivienda.', 'otra vivienda no lo descarga'
 );
 
+-- * Dani se cambia a la Casa 1 después de la emisión: no ve los datos de quienes vivían antes.
+reset role;
+update public.residence_certificates set issued_at = now() - interval '1 day'
+where id = current_setting('test.id')::uuid;
+-- * La auditoría no deja cambiar created_at a mano.
+alter table public.unit_members disable trigger user;
+update public.unit_members set created_at = now() - interval '1 year'
+where unit_id = '00000000-0000-0000-0000-0000000000a1';
+alter table public.unit_members enable trigger user;
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b4', 'tenant');
+set local role authenticated;
+select pg_temp.login('4');
+select is(
+  (select count(*)::int from public.unit_residence_certificates('00000000-0000-0000-0000-0000000000a1')), 0,
+  'quien llega después no ve los certificados anteriores'
+);
+select throws_ok(
+  format($$select * from public.residence_certificate_document(%L)$$, current_setting('test.id')),
+  '42501', 'Ese certificado no es de tu vivienda.', 'ni los descarga'
+);
+
+-- * El motivo queda en una línea y la vivienda emite hasta 5 al día (el de ayer no cuenta).
+select lives_ok(
+  $$select * from generate_series(1, 5) n, lateral public.issue_residence_certificate(
+    '00000000-0000-0000-0000-0000000000a1', '{00000000-0000-0000-0000-0000000000b4}', E'Banco\n\nOtro párrafo' || repeat(' ', n))$$,
+  'emite 5 en el día'
+);
+select is(
+  (select array_agg(distinct purpose) from public.unit_residence_certificates('00000000-0000-0000-0000-0000000000a1')),
+  '{Banco Otro párrafo}'::text[], 'el motivo no agrega párrafos, y ve los que se emitieron desde que llegó'
+);
+select throws_ok(
+  $$select * from public.issue_residence_certificate(
+    '00000000-0000-0000-0000-0000000000a1', '{00000000-0000-0000-0000-0000000000b4}', 'Otro')$$,
+  '22023', 'Tu vivienda ya emitió 5 certificados hoy, el máximo por día. Puedes volver a descargar los vigentes.',
+  'el sexto del día se rechaza'
+);
+select pg_temp.login('2');
+select is(
+  (select count(*)::int from public.unit_residence_certificates('00000000-0000-0000-0000-0000000000a1')), 6,
+  'quien ya vivía ahí los ve todos'
+);
+
 -- * Vencido, ya no se ofrece ni se descarga.
 reset role;
 update public.residence_certificates set expires_at = now() - interval '1 minute'
@@ -81,7 +125,8 @@ where id = current_setting('test.id')::uuid;
 set local role authenticated;
 select pg_temp.login('1');
 select is(
-  (select count(*)::int from public.unit_residence_certificates('00000000-0000-0000-0000-0000000000a1')), 0,
+  (select count(*)::int from public.unit_residence_certificates('00000000-0000-0000-0000-0000000000a1')
+   where folio = 1), 0,
   'un certificado vencido ya no aparece'
 );
 select throws_ok(
