@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { localDate } from "@/lib/datetime";
-import { PRODUCT_NAME } from "@/lib/product";
+import { PRODUCT_NAME, productYear } from "@/lib/product";
 import { site } from "@/lib/site";
 import { ProductCopyright } from "@/components/brand/ProductCopyright";
 
@@ -11,10 +11,10 @@ import { ProductCopyright } from "@/components/brand/ProductCopyright";
 async function currentYear(): Promise<number> {
   "use cache";
   cacheLife("days");
-  return Number(localDate(new Date(), site.timeZone).slice(0, 4));
+  return productYear(localDate(new Date(), site.timeZone));
 }
 
-/** "© 2026 Comunitara": el pie de las páginas sin menú (el ingreso y el aviso de privacidad). */
+/** "© 2027 Comunitara": el pie de las páginas sin menú (el ingreso y el aviso de privacidad). */
 export async function ProductFooter() {
   return <ProductCopyright name={PRODUCT_NAME} year={await currentYear()} />;
 }

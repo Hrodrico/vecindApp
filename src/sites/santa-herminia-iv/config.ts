@@ -21,6 +21,8 @@ export const config: SiteConfig = {
   branding: {
     // * Árbol recortado de public/logos/Logo SH4.png.
     mark: "/logos/santa-herminia-mark.png",
+    // * El logo entero de public/logos/Logo SH4.png, sin su fondo ni su marco.
+    cover: "/logos/santa-herminia-cover.png",
   },
   // * Colores del logo: azul petróleo y crema.
   theme: {

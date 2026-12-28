@@ -215,6 +215,10 @@ describe("contenido", () => {
     expect(admin).not.toMatch(/bloque|super administrador|auditoría|módulos contratados/i);
   });
 
+  it("no manda a usar el citófono: no todos los condominios lo tienen (sección `intercom`)", () => {
+    expect(JSON.stringify([guideSections, guideFaqs])).not.toMatch(/cit[oó]fono/i);
+  });
+
   it("no nombra al condominio: sirve en cualquier comunidad", () => {
     const text = JSON.stringify([guideSections, guideFaqs]);
     expect(text).not.toContain(site.name);

@@ -394,7 +394,7 @@ export const logbook: Site["demo"]["logbook"] = [
   {
     kind: "complaint",
     activity: "Ruidos molestos",
-    notes: "Vecinos de la casa del lado llaman por música fuerte después de las 23:00. Se habló por citófono.",
+    notes: "Vecinos de la casa del lado llaman por música fuerte después de las 23:00. Se habló por WhatsApp.",
     unitId: "casa-14",
     hoursAgo: 10,
   },

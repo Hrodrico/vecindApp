@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 /**
  * * Guía de uso según el perfil: arriba las preguntas frecuentes con su buscador y luego lo básico paso a paso. Los
- * * vecinos siguen en la guía completa; la caseta imprime la suya y la administración descarga la suya en PDF. La gestión ve
+ * * vecinos siguen en la guía completa; la caseta imprime la suya, y las tres se descargan en PDF. La gestión ve
  * * también las de los demás.
  */
 export default function GuidePage({ searchParams }: PageProps<"/ayuda">) {
@@ -68,6 +68,7 @@ async function GuideContent({ searchParams }: Pick<PageProps<"/ayuda">, "searchP
               label: "Imprimir para la caseta",
               icon: <PrinterIcon className="h-5 w-5" />,
             },
+            { href: guidePdfHref("booth"), label: "Descargar en PDF", icon: <DownloadIcon />, download: true },
           ]}
         />
       )}

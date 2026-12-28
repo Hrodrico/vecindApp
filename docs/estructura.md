@@ -38,7 +38,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
       - `certificado-residencia/`: formulario y sus acciones (pedir por correo y descargar el PDF).
     - `estacionamientos/`: Página del módulo + view.ts (reservas → props de los componentes).
       - `ocupacion/`: Ocupación: reservas de todos los vecinos (permiso `parking:view-all`: conserjería, administración y super administrador).
-  - `ingresar/`: Login (su layout.tsx pone al pie "© 2026 Comunitara": el nombre del producto es `PRODUCT_NAME` de `lib/product.ts`, nunca de la config del condominio; el año, con `"use cache"`, en la zona del condominio): correo → código de 6 dígitos (loginAction) o passkey; codigo-app/: el código de la app de códigos, si la activó; privacidad/: el resumen del aviso de privacidad con "Entendido" (getSession() trae aquí a quien no leyó la versión vigente). En modo demo solo enlaza a la app.
+  - `ingresar/`: Login (su layout.tsx pone al pie "© 2027 Comunitara": el nombre del producto es `PRODUCT_NAME` de `lib/product.ts`, nunca de la config del condominio; el año, con `"use cache"`, en la zona del condominio): correo → código de 6 dígitos (loginAction) o passkey; codigo-app/: el código de la app de códigos, si la activó; privacidad/: el resumen del aviso de privacidad con "Entendido" (getSession() trae aquí a quien no leyó la versión vigente). En modo demo solo enlaza a la app.
   - `certificado/[codigo]/`: Verificación pública del certificado de residencia en PDF (lo abre su QR): folio, vivienda, nombres y fechas, sin RUT.
   - `privacidad/`: Aviso de privacidad (Ley 21.719), público y sin sesión; cartel/: el cartel imprimible de la caseta con un QR al aviso.
   - `en-mantencion/`: Página que ve todo el resto mientras la app está en mantención (getSession() los trae aquí); no lee la sesión. El super administrador entra por ingresar/mantencion/ (con la clave de su enlace).
@@ -135,6 +135,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `guide.ts`: Guía de uso: secciones y preguntas frecuentes con su público, módulo o sección y captura; filtrar por perfil y lo encendido, y los nombres del condominio (`guideText()`)
   - `guide-admin.ts`: Las secciones y preguntas de la guía de la administración
   - `guide-pdf.ts`: La guía en PDF
+  - `pdf-brand.ts`: Imagen de los PDF de la app (fuente, paleta, portada, encabezado, pie y marcos); el certificado no la usa
   - `pdf-text.ts`: Escribir y cortar texto en los PDF (certificado y guías)
   - `logbook.ts`: Reglas del libro de novedades: validar, la hora (de hoy o de ayer), turnos y el día del libro, agrupar por turno, quién corrige y quién responde
   - `photos.ts`: Fotos que sube la gente (muro, mantención): reconocerlas por su contenido, validarlas y ubicarlas (orden, huecos)

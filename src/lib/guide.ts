@@ -41,6 +41,12 @@ export const guideImageSizes: Record<GuideDevice, { width: number; height: numbe
   desktop: { width: 1280, height: 800 },
 };
 
+/**
+ * Alto / ancho de las capturas de celular del PDF: más altas que las de la página, para que el celular dibujado
+ * tenga la proporción de un iPhone (`drawPhone()` en lib/pdf-brand.ts).
+ */
+export const GUIDE_PDF_PHONE_RATIO = 1.907;
+
 export type GuideImage = {
   /** Qué muestra, para el lector de pantalla. */
   alt: string;
@@ -142,6 +148,7 @@ export const guideSections: GuideSection[] = [
     audience: "residents",
     level: "basic",
     title: "Ingresa con el código de tu correo",
+    image: { alt: "La página de ingreso, donde se escribe el correo" },
     intro: "No hay contraseña: cada vez que ingresas te llega un código nuevo.",
     steps: [
       { text: "Escribe el correo que entregaste a la administración y toca “Enviar código de acceso”." },
@@ -841,7 +848,8 @@ export const guideFaqs: GuideFaq[] = [
     topic: "{parcels}",
     module: "parcels",
     question: "El vecino no tiene celular registrado",
-    answer: "La app le avisa en la campana igual. Si es urgente, avísale por citófono.",
+    answer:
+      "La app le avisa igual en la campana. Pide a la administración que agregue su celular: así puedes llamarlo o escribirle por WhatsApp.",
   },
 ];
 
