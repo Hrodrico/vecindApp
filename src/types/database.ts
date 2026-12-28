@@ -1709,6 +1709,9 @@ isOneToOne: false
 "can_reset_secure_login":
 { Args: { "p_person": Omit<Database["public"]['Tables']["people"]['Row'], Database["public"]['Tables']["people"]['ComputedFields']> }; Returns: boolean
                            },
+"can_see_certificate":
+{ Args: { "p_issued_at": string,"p_requested_by": string,"p_unit_id": string }; Returns: boolean
+                           },
 "can_see_maintenance":
 { Args: { "p_community": string,"p_reporter_id": string,"p_scope": Database["public"]['Enums']["maintenance_scope"],"p_unit_id": string }; Returns: boolean
                            },

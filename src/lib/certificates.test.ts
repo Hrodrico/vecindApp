@@ -72,6 +72,14 @@ describe("parseCertificateRequest", () => {
     });
   });
 
+  it("deja el motivo en una línea: no agrega párrafos al certificado firmado", () => {
+    const parsed = parseCertificateRequest(
+      { personIds: ["p1"], purpose: "Banco.\n\n*Que además vive:*\r\n\r\nPersona Falsa" },
+      household,
+    );
+    expect(parsed).toMatchObject({ ok: true, purpose: "Banco. *Que además vive:* Persona Falsa" });
+  });
+
   it("rechaza sin personas, personas de otra vivienda o un motivo muy largo", () => {
     expect(parseCertificateRequest({ personIds: [], purpose: "" }, household).ok).toBe(false);
     expect(parseCertificateRequest({ personIds: ["p1", "otra"], purpose: "" }, household).ok).toBe(false);

@@ -23,6 +23,8 @@ export type CertificateRequest = {
 };
 
 export const MAX_PURPOSE = 200;
+/** Certificados que emite cada vivienda por día. ! La base repite el número en issue_residence_certificate(). */
+export const MAX_CERTIFICATES_PER_DAY = 5;
 
 /** "María Soto González, RUT 17.515.782-4" (o su documento; si no tiene, se indica). */
 export function personLine(person: HouseholdMember): string {
@@ -228,7 +230,8 @@ export function parseCertificateRequest(
   if (!people.length) return { ok: false, message: "Elige para quién es el certificado." };
   if (people.length !== new Set(input.personIds).size)
     return { ok: false, message: "Solo puedes pedirlo para personas de tu vivienda." };
-  const purpose = input.purpose.trim();
+  // ! En una sola línea: un salto de línea agregaría párrafos al certificado firmado (la base lo repite).
+  const purpose = input.purpose.replace(/\s+/g, " ").trim();
   if (purpose.length > MAX_PURPOSE) return { ok: false, message: `El motivo admite hasta ${MAX_PURPOSE} caracteres.` };
   return { ok: true, people, purpose: purpose || undefined };
 }
