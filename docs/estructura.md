@@ -157,7 +157,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `notifications.ts`: Contenido de los correos de la app (asunto, texto y HTML)
   - `app-notifications.ts`: Notificaciones de la campana: título, texto y enlace de cada tipo, filtros y el globo con el número
   - `email.ts`: Envío por SMTP (nodemailer); en modo demo o sin SMTP no envía
-  - `brand.ts`: Archivos de /public como data URL para los íconos
+  - `brand.ts`: Logos de /public/logos como data URL para los íconos (solo esa carpeta: así el resto de /public no viaja en las funciones de Vercel)
   - `datetime.ts`: Fechas en la zona horaria del condominio
   - `site.ts`, `navigation.ts`, `theme.ts`, `images.ts`
 - `src/sites/<id>/`: config.ts (SiteConfig) + demo.ts (viviendas, residentes y directorio ficticios)

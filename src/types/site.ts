@@ -273,7 +273,7 @@ export type SiteConfig = {
     /** Versión del logo para modo oscuro (ruta en /public). Sin valor, se usa `logo` en ambos modos. */
     logoDark?: string;
     /**
-     * Símbolo de la comunidad (ruta en /public): PNG cuadrado, blanco sobre fondo transparente.
+     * Símbolo de la comunidad (siempre en /public/logos, ver `lib/brand.ts`): PNG cuadrado, blanco sobre fondo transparente.
      * Se usa en el ícono de la app y, teñido con el color primario, junto al nombre en el header.
      * Sin valor, el ícono muestra las iniciales.
      */
