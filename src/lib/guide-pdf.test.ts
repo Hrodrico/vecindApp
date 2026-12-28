@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFName, type PDFDict } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { GUIDE_PDF_IMAGE_DIR, guideSections } from "./guide";
@@ -91,6 +92,20 @@ describe("printable", () => {
   it("quita lo que la fuente no dibuja y conserva tildes, eñes y comillas", async () => {
     const { regular } = await embedPdfFonts(await PDFDocument.create(), fonts);
     expect(printable(regular, "¿Año, “día” y pingüino? 🐶")).toBe("¿Año, “día” y pingüino? ");
+  });
+});
+
+describe("embedPdfFonts", () => {
+  it("cada carácter usa el dibujo cuyo ancho queda en el PDF (el $ de las letras gruesas no)", async () => {
+    const embedded = await embedPdfFonts(await PDFDocument.create(), fonts);
+    for (const [name, file] of Object.entries(fonts) as [keyof typeof fonts, Uint8Array][]) {
+      const source = fontkit.create(file as Buffer);
+      for (const code of embedded[name].getCharacterSet()) {
+        const char = String.fromCodePoint(code);
+        const id = source.glyphForCodePoint(code).id.toString(16).padStart(4, "0").toUpperCase();
+        expect(embedded[name].encodeText(char).asString(), `${name} ${char}`).toBe(id);
+      }
+    }
   });
 });
 

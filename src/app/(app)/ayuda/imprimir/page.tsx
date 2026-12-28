@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
+import { PrintHeader } from "@/components/brand/PrintHeader";
 import { Container } from "@/components/layout/Container";
 import { GuideSectionCard } from "@/components/guide/GuideSectionCard";
 import { PrintButton } from "@/components/privacy/PrintButton";
@@ -43,11 +44,9 @@ async function PrintableGuide({ searchParams }: Pick<PageProps<"/ayuda/imprimir"
       <div className="print:hidden">
         <BackLink href={guideHref(guide.audience)} to="Ayuda" />
       </div>
+      <PrintHeader name={site.name} mark={site.branding.mark} />
       <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-muted">{site.name}</p>
-          <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Guía de uso · {label}</h1>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-primary lg:text-3xl">Guía de uso · {label}</h1>
         <PrintButton label="Imprimir o guardar como PDF" />
       </header>
 

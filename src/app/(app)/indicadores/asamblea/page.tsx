@@ -2,22 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { canViewSnapshot, monthLabel } from "@/lib/indicators";
-import { localDate } from "@/lib/datetime";
+import { monthLabel } from "@/lib/indicators";
 import { Container } from "@/components/layout/Container";
-import { PrintButton } from "@/components/privacy/PrintButton";
 import { BackLink } from "@/components/ui/BackLink";
+import { buttonClass } from "@/components/ui/button-styles";
+import { DownloadIcon } from "@/components/ui/icons";
 import { SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
-import { loadIndicators } from "../load";
-import { INDICATORS_HREF, indicatorHighlights, indicatorSections } from "../view";
+import { INDICATORS_HREF } from "../view";
+import { ASSEMBLY_PDF_HREF, loadAssemblySummary } from "./load";
 
 export const metadata: Metadata = {
   title: `Resumen para la asamblea · ${site.labels.indicators}`,
 };
 
 /**
- * * Resumen de los 12 meses para presentar en la asamblea: lo mismo de Indicadores en tablas, para imprimir o
- * * guardar como PDF desde el navegador. Para el comité y la administración (sin el detalle por vivienda).
+ * * Resumen de los 12 meses para presentar en la asamblea: lo mismo de Indicadores en tablas, para verlo en
+ * * pantalla o descargarlo en PDF (pdf/route.ts). Para el comité y la administración (sin el detalle por vivienda).
  */
 export default function AssemblySummaryPage() {
   if (!site.modules.indicators) notFound();
@@ -40,32 +40,24 @@ export default function AssemblySummaryPage() {
 }
 
 async function AssemblySummary() {
-  const { resident, loaded } = await loadIndicators();
-  if (!loaded || !canViewSnapshot(resident)) notFound();
-  const { data, ctx } = loaded;
-  // * Sin el detalle por vivienda, las horas por conserje ni "Tu vivienda": el resumen se muestra a toda la asamblea.
-  const sections = indicatorSections({ ...data, units: [], concierges: [], mine: [] }, ctx).map((section) => ({
-    ...section,
-    rankings: [],
-  }));
-  const changes = indicatorHighlights(data, ctx);
-  const first = monthLabel(ctx.months[0], ctx.locale, "long");
-  const last = monthLabel(ctx.months[ctx.months.length - 1], ctx.locale, "long");
-  const today = new Intl.DateTimeFormat(ctx.locale, { dateStyle: "long", timeZone: "UTC" }).format(
-    new Date(`${localDate(ctx.now, ctx.timeZone)}T12:00:00Z`),
-  );
+  const summary = await loadAssemblySummary();
+  if (!summary) notFound();
+  const { sections, changes, months, locale, period } = summary;
 
   return (
     <article className="space-y-8">
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-muted">{site.name}</p>
           <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Resumen para la asamblea</h1>
           <p className="mt-1 text-muted">
-            De {first} a {last} (mes en curso hasta el {today}).
+            {period.range} (mes en curso hasta el {period.today}).
           </p>
         </div>
-        <PrintButton label="Imprimir o guardar como PDF" />
+        <a href={ASSEMBLY_PDF_HREF} download className={`${buttonClass("secondary", "sm")} shrink-0 print:hidden`}>
+          <DownloadIcon aria-hidden className="h-4 w-4" />
+          Descargar en PDF
+        </a>
       </header>
 
       {changes.length > 0 && (
@@ -114,11 +106,11 @@ async function AssemblySummary() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ctx.months.map((month, index) => (
+                  {months.map((month, index) => (
                     <tr key={month} className="border-t border-border">
                       <th scope="row" className="py-1 pr-3 text-left font-normal">
-                        {monthLabel(month, ctx.locale, "long")}
-                        {index === ctx.months.length - 1 && <span className="text-muted"> (en curso)</span>}
+                        {monthLabel(month, locale, "long")}
+                        {index === months.length - 1 && <span className="text-muted"> (en curso)</span>}
                       </th>
                       {section.charts.map((chart) => (
                         <td key={chart.id} className="py-1 pl-3 text-right tabular-nums">

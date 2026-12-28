@@ -1,13 +1,14 @@
-import { PDFDocument, PDFName, PDFString, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { GUIDE_PDF_PHONE_RATIO, type GuideDevice, type GuideFaqView, type GuideSection } from "@/lib/guide";
 import {
   drawBranch,
   drawCover,
-  drawPageFooter,
   drawPageHeader,
   drawPhone,
   drawWindow,
   embedPdfFonts,
+  finishPages,
+  lift,
   numberCircle,
   PDF_BOTTOM,
   PDF_MARGIN,
@@ -33,8 +34,6 @@ import { wrap } from "@/lib/pdf-text";
 
 const BODY = 13;
 const LEADING = 18;
-/** Cuánto sube la letra dentro de su renglón para quedar al centro (las mayúsculas miden 0,7 del tamaño). */
-const lift = (leading: number, size: number) => (leading - size * 0.7) / 2;
 /** Sangría del texto de un paso, a la derecha de su número. */
 const STEP_INDENT = 30;
 /** El celular va al lado de los pasos, con este ancho. */
@@ -391,14 +390,6 @@ export async function guidePdf(input: GuidePdfInput): Promise<Uint8Array> {
     );
   }
 
-  const pages = pdf.getPages().slice(1);
-  for (const [position, item] of pages.entries()) {
-    drawPageFooter(item, assets, { left: input.copyright, right: `Página ${position + 1} de ${pages.length}` });
-  }
-  // * El lector de PDF muestra los mismos números impresos: la portada no cuenta.
-  pdf.catalog.set(
-    PDFName.of("PageLabels"),
-    pdf.context.obj({ Nums: [0, { P: PDFString.of("Portada") }, 1, { S: "D" }] }),
-  );
+  finishPages(pdf, assets, input.copyright);
   return pdf.save();
 }

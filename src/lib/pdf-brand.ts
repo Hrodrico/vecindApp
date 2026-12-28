@@ -13,13 +13,15 @@ import {
   type PDFDocument,
   type PDFFont,
   type PDFImage,
+  PDFName,
   type PDFPage,
+  PDFString,
   type RGB,
 } from "pdf-lib";
 import { wrap } from "@/lib/pdf-text";
 
 /**
- * * La imagen de los documentos que entrega la app (hoy, las guías de uso): fuente, colores, portada, encabezado, pie
+ * * La imagen de los documentos que entrega la app (las guías de uso y el resumen para la asamblea): fuente, colores, portada, encabezado, pie
  * * y marcos de las capturas. Todo sale de la config del condominio, así sirve en cualquier comunidad.
  * * El certificado de residencia tiene su propio diseño y no usa este archivo.
  */
@@ -83,10 +85,14 @@ export function pdfPalette({ primary, success, background, foreground, muted }: 
 }
 export type PdfPalette = ReturnType<typeof pdfPalette>;
 
+/**
+ * ! Sin `rvrn` (variantes por grosor): cambia el "$" de las letras gruesas por otro dibujo cuyo ancho pdf-lib no
+ * ! guarda en el archivo, y los montos salían con un hueco y corridos.
+ */
 export async function embedPdfFonts(pdf: PDFDocument, files: PdfFontFiles): Promise<PdfFonts> {
   pdf.registerFontkit(fontkit);
   const [regular, semibold, bold] = await Promise.all(
-    [files.regular, files.semibold, files.bold].map((file) => pdf.embedFont(file)),
+    [files.regular, files.semibold, files.bold].map((file) => pdf.embedFont(file, { features: { rvrn: false } })),
   );
   return { regular, semibold, bold };
 }
@@ -365,7 +371,7 @@ export function drawPageHeader(page: PDFPage, { fonts, palette, brand }: Assets,
 }
 
 /** El pie: de quién es el documento y el número de página. */
-export function drawPageFooter(
+function drawPageFooter(
   page: PDFPage,
   { fonts, palette }: Pick<Assets, "fonts" | "palette">,
   { left, right }: { left: string; right: string },
@@ -382,4 +388,32 @@ export function drawPageFooter(
     ...style,
     x: PDF_PAGE.width - PDF_MARGIN - fonts.regular.widthOfTextAtSize(right, style.size),
   });
+}
+
+/** Cuánto sube la letra dentro de su renglón para quedar al centro (las mayúsculas miden 0,7 del tamaño). */
+export const lift = (leading: number, size: number) => (leading - size * 0.7) / 2;
+
+/** Escribe renglones ya cortados desde `y` hacia abajo; `right` los alinea al borde derecho en vez de a `x`. */
+export function drawLines(
+  page: PDFPage,
+  lines: string[],
+  style: { x: number; y: number; size: number; leading: number; font: PDFFont; color: RGB; right?: boolean },
+) {
+  const { x, y, size, leading, font, color, right } = style;
+  lines.forEach((line, index) => {
+    const start = right ? x - font.widthOfTextAtSize(line, size) : x;
+    page.drawText(line, { x: start, y: y - leading * (index + 1) + lift(leading, size), size, font, color });
+  });
+}
+
+/** Al terminar: el pie de cada página y los mismos números en el lector de PDF. La portada no se cuenta. */
+export function finishPages(pdf: PDFDocument, assets: Pick<Assets, "fonts" | "palette">, copyright: string) {
+  const pages = pdf.getPages().slice(1);
+  for (const [position, page] of pages.entries()) {
+    drawPageFooter(page, assets, { left: copyright, right: `Página ${position + 1} de ${pages.length}` });
+  }
+  pdf.catalog.set(
+    PDFName.of("PageLabels"),
+    pdf.context.obj({ Nums: [0, { P: PDFString.of("Portada") }, 1, { S: "D" }] }),
+  );
 }

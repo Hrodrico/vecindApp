@@ -66,9 +66,10 @@ const nextConfig: NextConfig = {
       { source: "/mantencion/:path*", destination: "/solicitudes/mantencion/:path*", permanent: true },
     ];
   },
-  // * Las capturas, la fuente y los logos del PDF de la guía se leen del disco: van junto a su función (en Vercel, `public` no viaja con ellas).
+  // * Las capturas, la fuente y los logos de los PDF se leen del disco: van junto a su función (en Vercel, `public` no viaja con ellas).
   outputFileTracingIncludes: {
     "/ayuda/pdf": ["./src/assets/guia-pdf/*.jpg", "./src/assets/fuentes-pdf/*.ttf", "./public/logos/*.png"],
+    "/indicadores/asamblea/pdf": ["./src/assets/fuentes-pdf/*.ttf", "./public/logos/*.png"],
   },
   cacheComponents: true,
   experimental: {

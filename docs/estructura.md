@@ -32,7 +32,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - `mascotas/`: Censo de mascotas: la vivienda y el censo (page.tsx), la ficha ([id]/), editar datos y fotos ([id]/editar/), fotos (fotos/[id]/route.ts), actions.ts y view.ts.
     - `avisos/`: Avisos de la conserjería y la administración: listado con filtros (page.tsx), publicar (nuevo/, también con un aviso rápido: ?rapido=<id>), el aviso ([id]/) y corregirlo ([id]/editar/), avisos rápidos (rapidos/), fotos (fotos/[id]/), documento (documento/[id]/), actions.ts y view.ts.
     - `libro/`: Libro de novedades de la caseta: anotar y el libro del día por turno, con los reclamos abiertos arriba (page.tsx), el registro con sus versiones y la respuesta ([id]/), frases rápidas (frases/), fotos (fotos/[id]/), actions.ts y view.ts.
-    - `indicadores/`: Indicadores: los 12 meses por área (page.tsx), el resumen para la asamblea (asamblea/), el CSV (csv/route.ts), la carga compartida (load.ts) y las secciones según el perfil (view.ts, con su test).
+    - `indicadores/`: Indicadores: los 12 meses por área (page.tsx), el resumen para la asamblea y su PDF (asamblea/), el CSV (csv/route.ts), la carga compartida (load.ts) y las secciones según el perfil (view.ts, con su test).
     - `solicitudes/`: Solicitudes (módulo `maintenance`): página de entrada (page.tsx, view.ts).
       - `mantencion/`: listado, reportar/, detalle con su historial y gestión ([id]/), fotos (fotos/[id]/route.ts), actions.ts y view.ts.
       - `certificado-residencia/`: formulario y sus acciones (pedir por correo y descargar el PDF).
@@ -136,6 +136,8 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `guide-admin.ts`: Las secciones y preguntas de la guía de la administración
   - `guide-pdf.ts`: La guía en PDF
   - `pdf-brand.ts`: Imagen de los PDF de la app (fuente, paleta, portada, encabezado, pie y marcos); el certificado no la usa
+  - `pdf-assets.ts`: Lee del disco la fuente y los logos para esos PDF
+  - `assembly-pdf.ts`: El resumen para la asamblea en PDF
   - `pdf-text.ts`: Escribir y cortar texto en los PDF (certificado y guías)
   - `logbook.ts`: Reglas del libro de novedades: validar, la hora (de hoy o de ayer), turnos y el día del libro, agrupar por turno, quién corrige y quién responde
   - `photos.ts`: Fotos que sube la gente (muro, mantención): reconocerlas por su contenido, validarlas y ubicarlas (orden, huecos)
