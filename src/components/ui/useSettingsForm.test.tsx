@@ -1,3 +1,4 @@
+import { renderToString } from "react-dom/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,6 +49,17 @@ describe("formulario de ajustes", () => {
     expect(await screen.findByText("No se pudo guardar.")).toBeInTheDocument();
     expect(field).toHaveValue(9);
     expect(off("Guardar")).toBe(false);
+  });
+
+  it('al volver con "atrás", lo que el navegador repuso sin guardar cuenta como cambio', async () => {
+    const form = <FrequentLimitForm limit={5} action={vi.fn()} />;
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(form);
+    // * El navegador repone el valor antes de que React tome la página.
+    container.querySelector<HTMLInputElement>("input[name=limit]")!.value = "8";
+    render(form, { container, hydrate: true });
+    await waitFor(() => expect(off("Guardar")).toBe(false));
   });
 
   it("nota también lo que se elige en una ventana (la hora del turno)", async () => {

@@ -8,6 +8,16 @@ const contents = (form: HTMLFormElement) =>
   JSON.stringify([...new FormData(form)].filter(([name]) => !name.startsWith("$")));
 
 /**
+ * Lo guardado al abrir la página: los valores que mandó el servidor, no los que se ven. Al volver con "atrás", el
+ * navegador repone lo elegido sin guardar, y ese cambio tiene que contar como tal.
+ */
+function initial(form: HTMLFormElement) {
+  const copy = form.cloneNode(true) as HTMLFormElement;
+  copy.reset();
+  return contents(copy);
+}
+
+/**
  * * Un formulario de ajustes: sigue en pantalla al guardar (no hay una lista a la que volver). Por eso su botón
  * * (`SettingsButton`) parte apagado, se enciende al cambiar algo y se vuelve a apagar al guardar: junto con la
  * * notificación, se nota que quedó guardado. Con un error, lo escrito se conserva y el botón sigue encendido.
@@ -28,7 +38,7 @@ export function useSettingsForm(action: ResultAction) {
   // * En cada render y no solo al escribir: algunos campos cambian por su estado (ej: elegir la hora en la ventana).
   useEffect(() => {
     if (!ref.current) return;
-    saved.current ??= contents(ref.current);
+    saved.current ??= initial(ref.current);
     if (sent.current && sent.current.from !== state) {
       if (state.status === "success") saved.current = sent.current.contents;
       sent.current = undefined;
