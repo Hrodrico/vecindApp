@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode, RefObject } from "react";
+import { isFirstInvalid } from "./first-invalid";
 import { controlClass, describedBy } from "./FormField";
 import { CalendarIcon } from "./icons";
 
@@ -73,7 +74,8 @@ export function PickerTrigger({
           onChange={() => {}}
           onInvalid={(event) => {
             onInvalid(event);
-            buttonRef.current?.focus();
+            // * El campo oculto no se ve: el foco va al botón, pero solo si es el primer error del formulario.
+            if (isFirstInvalid(event.currentTarget)) buttonRef.current?.focus();
           }}
           className="sr-only"
         />
