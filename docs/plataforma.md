@@ -117,7 +117,17 @@ Server Action + `useActionState`, que devuelve `ActionResult` (`ui/action-result
 
 **Toda acción que crea, cambia o borra algo devuelve un mensaje con el dato** ("Patente BBCC-12 agregada.", "Comentario borrado.", "Reserva cancelada: …"). El éxito sale como **notificación**, sin punto final (`toastText()` en `notify`, que lo quita en un solo lugar) y con mensajes cortos que quepan en una línea del celular (Sonner, `ui/Toaster.tsx` en el layout raíz con los tokens del tema; la app solo usa `notify` de `ui/notify.ts`, nunca la librería); el error queda junto al formulario (`FormMessage`: alerta en rojo, `danger`; `variant="boxed"` sobre una lista, `reserveSpace` para que el botón no salte) y el progreso ("Subiendo foto 1 de 2…") también. Un botón suelto (cancelar, borrar, reactivar) va en `ActionForm`, que notifica éxito y error y deshabilita el botón mientras la acción responde (dos toques seguidos la enviarían dos veces); con `quiet`, el éxito solo se anuncia al lector de pantalla, cuando el cambio ya se ve (subir o bajar).
 
-**Si el formulario desaparece con el éxito** (la fila borrada, la persona que se muda), usar `useResultAction`: notifica al responder; un efecto ya no correría.
+**Si el formulario desaparece con el éxito** (la fila borrada, la persona que se muda), usar `useResultAction`: notifica al responder; un efecto ya no correría. Con el éxito también cierra el panel que contiene el formulario, aunque la página lo vuelva a crear con los datos nuevos (`key`), y cuida el foco (`keepFocus()` en `ui/keep-focus.ts`): si el botón desaparece, pasa a la sección donde estaba y no al inicio de la página. Los avisos que se ocultan con una X (`useDismissed`) hacen lo mismo.
+
+**Guardar siempre se nota**, además de la notificación. Según el caso:
+
+- **Crear algo de una lista** ("+ Agregar…", "+ Nueva publicación", "+ Patente nueva"): el formulario se cierra y, al reabrirlo, parte en blanco. Los campos con su propio estado (fecha, hora, texto con formato) no se vacían solos: van en un contenedor con `key={useSavedCount(state)}`, y el `FormMessage` fuera de él y siempre montado (si se vuelve a crear, no cierra el panel).
+- **Editar algo** (menú ⋮ o "Editar"): se cierra y se ve el dato nuevo.
+- **Ajustes** (plazos, cargos, correo del comité, turnos…), que no tienen una lista a la que volver: `useSettingsForm` + `SettingsButton`. La pantalla sigue igual y el botón está apagado mientras no haya cambios; al guardar se vuelve a apagar. El texto del botón no cambia a "Guardado": eso lo dice la notificación.
+- **Reservar:** la vista y el foco van a la reserva nueva de la lista.
+- **Lo que se usa muchas veces seguidas** (ingreso de visitas, encomiendas, libro de novedades): sigue abierto y vacío.
+
+**Con un error**, el foco va al primer campo que hay que corregir (`isFirstInvalid()` en `ui/first-invalid.ts`), también si es una fecha.
 
 **Si la acción redirige** (borrar o editar una publicación), `setFlash()` (`lib/flash.ts`) deja el mensaje en una cookie de un solo uso y `FlashToast` lo muestra en la página nueva. Los E2E buscan los avisos con `notification(page, texto)` (`e2e/site.ts`). `ReservationForm` envía con `startTransition` para evitar el reinicio automático de React 19 (dejaba marcada una opción ya ocupada); sin JavaScript, `action` sigue funcionando. Tras mutar se llama a `refresh()`.
 

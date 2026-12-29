@@ -12,6 +12,6 @@ Parte de la [documentación de arquitectura](../arquitectura.md). Lo que anota l
 
 **Nada se borra:** quien lo anotó lo corrige desde el menú ⋮ hasta el cambio de turno, con el mismo conserje de turno (`canCorrectLogbook()`, en la base `correct_logbook_entry()` con `shift_end_after()`), y lo que decía queda a la vista en "Antes decía" (`logbook_entry_versions`) con la marca "Corregido".
 
-**Reclamos:** parten "Abierto", avisan en la campana a quienes los responden (la administración y el comité habilitado: `logbook_readers()`; las novedades no avisan) y la administración o el comité los responden para la caseta y los cierran (`answer_logbook_complaint()`; al cerrarlo se va el aviso) o reabren.
+**Reclamos:** parten "Abierto", avisan en la campana a quienes los responden (la administración y el comité habilitado: `logbook_readers()`; las novedades no avisan) y la administración o el comité los responden para la caseta y los cierran (`answer_logbook_complaint()`; al cerrarlo se va el aviso) o reabren. La respuesta guardada se lee como texto; "Editar respuesta" la corrige.
 
 **En la base**, los registros los escriben solo las funciones (`add_logbook_entry()`, que copia quién lo anotó de la sesión); `purge_old_logbook()` (pg_cron, semanal) los borra pasado "Libro de novedades" en Plazos de conservación (24 meses por defecto) y el cron mensual, sus fotos. Libro y frases de ejemplo en `demo.ts` (también en el seed).
