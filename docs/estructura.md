@@ -107,7 +107,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
 - `src/lib/`
   - `data.ts`: Capa de acceso a datos: única puerta a viviendas, residentes y reservas; usa el almacenamiento del proveedor
   - `provider.ts`: Elige el proveedor completo (memoria en el modo demo, Supabase en lo demás); su contrato, en `provider-types.ts` (ver Capa de proveedor en [plataforma.md](plataforma.md))
-  - `store/`: `types.ts`, el contrato de datos (`DataStore`), y `memory.ts`, el modo demo y los tests
+  - `store/`: `types.ts`, el contrato de datos (`DataStore`, la suma de un tipo por módulo), y `memory/`, el modo demo y los tests: un archivo por módulo más `state.ts` (el estado), `demo-data.ts` (con qué parte), `helpers.ts` (lo que comparten) y `system.ts`
   - `system-types.ts`, `files-types.ts` y `auth-types.ts`: Los demás contratos: tareas del sistema, archivos y login
   - `providers/`: `memory.ts` (arma el del modo demo) y `supabase/`, lo único que sabe de Supabase: `store.ts` (datos con la sesión), `system.ts` (tareas con la clave secreta), `auth.ts`, `files.ts` (Storage), `session-refresh.ts` (la usa el proxy), `errors.ts` y los clientes (`server.ts`, `admin.ts`, `env.ts`)
   - `photo-files.ts`: Foto con su miniatura en el almacenamiento: subir (y deshacer si falla), ver y borrar

@@ -1,0 +1,279 @@
+import { canBeBlocked } from "@/lib/residents";
+import type { FrequentVisitor, Person, PersonInput } from "@/types/content";
+import { frequentCount, isActiveFrequent } from "@/lib/frequent-visitors";
+import { shortName } from "@/lib/wall";
+import { duplicateMessages, type ChangeResult, type PeopleStore } from "@/lib/store/types";
+import { demo } from "./demo-data";
+import { removeFrequentVisitorsOf, cancelVisitorPassesOf, frequentLimitReached } from "./visitors";
+import { closeWorkPermitsOf } from "./parking";
+import { store } from "./state";
+import { findPerson, demoActor, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
+import { dropCommitteeNotice } from "./directory";
+
+/** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
+function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null {
+  const others = store.people.filter((person) => person.id !== exceptId);
+  if (input.email && others.some((person) => person.email === input.email))
+    return { ok: false, message: duplicateMessages.email };
+  if (input.rut && others.some((person) => person.rut === input.rut))
+    return { ok: false, message: duplicateMessages.rut };
+  if (input.foreignId && others.some((person) => person.foreignId === input.foreignId))
+    return { ok: false, message: duplicateMessages.foreign_id };
+  return null;
+}
+
+/** Como notify_contact_change(): a la administración (salvo ella misma) y a conserjería si está encendido. */
+function notifyContactChange(
+  actor: Person,
+  unitId: string | undefined,
+  change: "phone" | "plate-added" | "plate-removed",
+  value: string,
+) {
+  const recipients = [
+    ...(actor.role === "admin" || actor.role === "superadmin" ? [] : peopleWithRole("admin")),
+    ...(actor.role !== "concierge" && store.enabledToggles.includes("contactChangeConcierge")
+      ? peopleWithRole("concierge")
+      : []),
+  ];
+  const unitLabel = unitId
+    ? unitLabelOf(unitId)
+    : actor.memberships
+        .map((m) => unitLabelOf(m.unitId))
+        .filter(Boolean)
+        .join(", ") || null;
+  notifyPeople(recipients, { kind: "contact-change", personName: actor.name, unitLabel, change, value }, actor.id);
+}
+
+/** Viviendas, personas, sus vínculos y sus patentes. */
+export const peopleStore: PeopleStore = {
+  async getUnits() {
+    return store.units;
+  },
+
+  async getUnit(id) {
+    return store.units.find((unit) => unit.id === id);
+  },
+
+  async setUnitExterior(unitId, exterior) {
+    const unit = store.units.find((u) => u.id === unitId);
+    if (!unit) return { ok: false, message: "La vivienda no existe." };
+    unit.exterior = exterior;
+    return { ok: true };
+  },
+
+  async getResidents() {
+    return demo.residents;
+  },
+
+  async getPeople() {
+    return structuredClone(store.people);
+  },
+
+  async getVehicles(options) {
+    return store.vehicles.filter((vehicle) => !options?.unitId || vehicle.unitId === options.unitId);
+  },
+
+  async getUnitShortNames() {
+    return store.people
+      .filter((person) => person.active)
+      .toSorted((a, b) => a.name.localeCompare(b.name, "es"))
+      .flatMap((person) => person.memberships.map((m) => ({ unitId: m.unitId, name: shortName(person.name) })));
+  },
+
+  async getLastSignIns() {
+    return { ...store.signIns };
+  },
+
+  async createPerson(input, membership) {
+    const duplicate = duplicateOf(input);
+    if (duplicate) return duplicate;
+    const id = crypto.randomUUID();
+    store.people.push({ ...input, id, active: true, memberships: membership ? [membership] : [] });
+    return { ok: true, id };
+  },
+
+  async updatePerson(personId, input) {
+    const duplicate = duplicateOf(input, personId);
+    if (duplicate) return duplicate;
+    // * Los campos opcionales que no vienen se borran (ej: pasó de RUT a pasaporte), como en la base.
+    Object.assign(findPerson(personId), {
+      email: undefined,
+      phone: undefined,
+      rut: undefined,
+      foreignId: undefined,
+      ...input,
+    });
+    // * Quien deja el comité deja de ser responsable y pierde su cargo y su forma (clear_committee_responsible() en la base).
+    if (input.role !== "committee") {
+      findPerson(personId).committeeResponsible = false;
+      findPerson(personId).committeePosition = undefined;
+      findPerson(personId).committeeForm = undefined;
+      dropCommitteeNotice(personId);
+    }
+    return { ok: true };
+  },
+
+  async getOwnPhone(personId) {
+    return store.people.find((person) => person.id === personId)?.phone;
+  },
+
+  async updateOwnPhone(personId, phone) {
+    const person = store.people.find((p) => p.id === personId && p.active);
+    if (!person) return { ok: false, message: "No se encontró tu cuenta." };
+    const changed = person.phone !== phone;
+    person.phone = phone;
+    if (changed) notifyContactChange(person, undefined, "phone", phone);
+    return { ok: true };
+  },
+
+  async getOwnDirectorySettings(personId) {
+    const person = store.people.find((p) => p.id === personId);
+    return {
+      showPhone: Boolean(person?.directoryPhone),
+      position: person?.committeePosition,
+      form: person?.committeeForm,
+    };
+  },
+
+  async setOwnCommitteeForm(personId, form) {
+    const person = store.people.find((p) => p.id === personId && p.active && p.role === "committee");
+    if (!person) return { ok: false, message: "Solo los integrantes del comité salen en el directorio." };
+    person.committeeForm = form ?? undefined;
+    return { ok: true };
+  },
+
+  async setOwnDirectoryPhone(personId, visible) {
+    const person = store.people.find((p) => p.id === personId && p.active);
+    if (!person) return { ok: false, message: "No se encontró tu cuenta." };
+    person.directoryPhone = visible;
+    return { ok: true };
+  },
+
+  async setPersonActive(personId, active) {
+    const person = findPerson(personId);
+    if (person.active && !active) {
+      removeFrequentVisitorsOf(personId);
+      cancelVisitorPassesOf(personId);
+      closeWorkPermitsOf(personId);
+    }
+    person.active = active;
+    return { ok: true };
+  },
+
+  async getBlockedPeople() {
+    return [...store.blocked];
+  },
+
+  async isBlocked(personId) {
+    return store.blocked.includes(personId);
+  },
+
+  async setPersonBlocked(personId, blocked) {
+    const person = findPerson(personId);
+    // * Como guard_blocked_people() en la base: solo vecinos; al personal se le da de baja en Equipo.
+    if (!canBeBlocked(person.role))
+      return { ok: false, message: "Solo se bloquea a vecinos; al personal se le da de baja en Equipo." };
+    store.blocked = blocked
+      ? [...new Set([...store.blocked, personId])]
+      : store.blocked.filter((id) => id !== personId);
+    return { ok: true };
+  },
+
+  async setMembership(personId, membership) {
+    const person = findPerson(personId);
+    person.memberships = [...person.memberships.filter((m) => m.unitId !== membership.unitId), membership];
+    return { ok: true };
+  },
+
+  async removeMembership(personId, unitId) {
+    const person = findPerson(personId);
+    person.memberships = person.memberships.filter((m) => m.unitId !== unitId);
+    removeFrequentVisitorsOf(personId, unitId);
+    cancelVisitorPassesOf(personId, unitId);
+    closeWorkPermitsOf(personId, unitId);
+    return { ok: true };
+  },
+
+  async movePerson(personId, move) {
+    const person = findPerson(personId);
+    if (person.memberships.some((m) => m.unitId === move.toUnitId))
+      return { ok: false, message: duplicateMessages.membership };
+    // * Como move_person(): se lleva las visitas frecuentes elegidas (sin nuevo visto bueno) si caben en la nueva.
+    const moving = store.frequentVisitors.filter(
+      (v) =>
+        move.frequentVisitorIds.includes(v.id) &&
+        v.unitId === move.fromUnitId &&
+        v.requestedBy === personId &&
+        isActiveFrequent(v),
+    );
+    if (
+      moving.length &&
+      frequentCount(store.frequentVisitors, move.toUnitId) + moving.length > store.frequentVisitorLimit
+    )
+      return frequentLimitReached();
+    const document = (v: FrequentVisitor) => v.rut ?? v.foreignId;
+    const already = store.frequentVisitors
+      .filter((v) => v.unitId === move.toUnitId && isActiveFrequent(v))
+      .map(document);
+    if (moving.some((v) => already.includes(document(v))))
+      return { ok: false, message: duplicateMessages.frequentVisitor };
+    for (const visitor of moving) visitor.unitId = move.toUnitId;
+    removeFrequentVisitorsOf(personId, move.fromUnitId);
+    cancelVisitorPassesOf(personId, move.fromUnitId);
+    closeWorkPermitsOf(personId, move.fromUnitId);
+    person.memberships = person.memberships.map((m) =>
+      m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
+    );
+    for (const vehicle of store.vehicles) {
+      if (move.vehicleIds.includes(vehicle.id) && vehicle.unitId === move.fromUnitId) vehicle.unitId = move.toUnitId;
+    }
+    return { ok: true };
+  },
+
+  async addVehicle(unitId, plate) {
+    if (store.vehicles.some((vehicle) => vehicle.plate === plate))
+      return { ok: false, message: duplicateMessages.plate };
+    store.vehicles.push({ id: crypto.randomUUID(), unitId, plate });
+    // * Como notify_own_vehicle(): solo si quien la agrega vive ahí (Mi Perfil).
+    const actor = await demoActor();
+    if (actor?.memberships.some((m) => m.unitId === unitId)) notifyContactChange(actor, unitId, "plate-added", plate);
+    return { ok: true };
+  },
+
+  async getHousehold(unitId) {
+    return store.people
+      .filter((person) => person.active && person.memberships.some((m) => m.unitId === unitId))
+      .map(({ id, name, rut, foreignId }) => ({ id, name, rut, foreignId }))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
+  },
+
+  async getAdministrationEmails() {
+    return store.people
+      .filter((person) => person.role === "admin" && person.active && person.email)
+      .map((person) => person.email as string);
+  },
+
+  async getContactChangeConciergeEmails() {
+    return [
+      ...new Set(
+        store.people
+          .filter((person) => person.role === "concierge" && person.active && person.email)
+          .map((person) => person.email as string),
+      ),
+    ];
+  },
+
+  async deleteVehicle(vehicleId) {
+    const vehicle = store.vehicles.find((v) => v.id === vehicleId);
+    store.vehicles = store.vehicles.filter((v) => v.id !== vehicleId);
+    const actor = await demoActor();
+    if (vehicle && actor?.memberships.some((m) => m.unitId === vehicle.unitId))
+      notifyContactChange(actor, vehicle.unitId, "plate-removed", vehicle.plate);
+    return { ok: true };
+  },
+
+  // * En el modo demo nadie inicia sesión: el perfil se elige con el panel Demo (ver lib/session.ts).
+  async getCurrentMember() {
+    return null;
+  },
+};

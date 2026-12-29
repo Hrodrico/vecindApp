@@ -191,17 +191,13 @@ export type FrequentVisitorActor = { personId: string; admin: boolean };
 
 export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
 
-/**
- * Lo que debe saber hacer cada almacenamiento (memoria del modo demo y Supabase). Solo lo usa
- * `lib/data.ts`, que elige uno según el modo; páginas y Server Actions llaman a `lib/data.ts`.
- */
-export type DataStore = {
+/** Viviendas, personas, sus vínculos y sus patentes. */
+export type PeopleStore = {
   getUnits(): Promise<Unit[]>;
   getUnit(id: string): Promise<Unit | undefined>;
   /** Marca una vivienda como exterior (da a la calle) o interior: solo la administración. */
   setUnitExterior(unitId: string, exterior: boolean): Promise<ChangeResult>;
   getResidents(): Promise<Resident[]>;
-
   // * Mantención de vecinos (administración y super administrador; con Supabase, RLS y el trigger guard_people_changes).
   /** Todas las personas del condominio (activas y dadas de baja) con sus viviendas. */
   getPeople(): Promise<Person[]>;
@@ -243,6 +239,45 @@ export type DataStore = {
   /** Mudanza: mueve a la persona y las patentes elegidas a otra vivienda (y, si se indica, cambia su relación). */
   movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
   addVehicle(unitId: string, plate: string): Promise<ChangeResult>;
+  getAdministrationEmails(): Promise<string[]>;
+  /**
+   * Correo de las cuentas de conserjería (el buzón compartido de la caseta) para los cambios de Mi Perfil.
+   * Con Supabase, vacío si "Avisar a conserjería los cambios de contacto" está apagada.
+   */
+  getContactChangeConciergeEmails(): Promise<string[]>;
+  /** Personas activas de una vivienda con su documento. Con Supabase, solo si quien pide vive en ella. */
+  getHousehold(unitId: string): Promise<HouseholdMember[]>;
+  deleteVehicle(vehicleId: string): Promise<ChangeResult>;
+  /** Quién inició sesión. null si nadie (o si su correo ya no está habilitado). */
+  getCurrentMember(): Promise<Member | null>;
+};
+
+/** Módulos encendidos, ingreso seguro, auditoría y espacio en la nube. */
+export type SettingsStore = {
+  /** Si la pantalla de ingreso (sin sesión) ofrece entrar con passkey. */
+  getLoginPasskeyEnabled(): Promise<boolean>;
+  /**
+   * Personas con app de códigos o passkey que quien pide puede restablecer (id → qué tiene): la
+   * administración, los vecinos; el super administrador, todos.
+   */
+  getSecureLogins(): Promise<Record<string, SecureLogin>>;
+  /** Cuántas personas usan cada opción de ingreso, para advertir antes de apagarla. Solo el super administrador; al resto, ceros. */
+  getSecureLoginUsage(): Promise<SecureLoginUsage>;
+  /** Borra la app de códigos y las passkeys de la persona (perdió el celular); vuelve a entrar con el correo. */
+  resetSecureLogin(personId: string): Promise<ChangeResult>;
+  /** Auditoría (solo el super administrador; con Supabase, RLS). En modo demo no hay: devuelve vacío. */
+  getAuditLog(query: AuditQuery): Promise<{ entries: AuditEntry[]; total: number }>;
+  /** Espacio usado en la nube; null si quien pide no es el super administrador. */
+  getCloudUsage(): Promise<CloudUsage | null>;
+  /** Apagados (lo contratado parte encendido) y encendidos (las secciones que parten apagadas). */
+  getToggleState(): Promise<ToggleState>;
+  setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void>;
+  /** Contrata un módulo (queda apagado hasta que la administración lo encienda) o lo quita (se apaga). */
+  setPlanToggle(key: PlanKey, included: boolean): Promise<void>;
+};
+
+/** Solicitudes de mantención. */
+export type MaintenanceStore = {
   // * Mantención (con Supabase, RLS: comunes para todos; de vivienda, para esa vivienda y la gestión).
   getMaintenanceRequests(query: MaintenanceQuery): Promise<{ requests: MaintenanceRequest[]; total: number }>;
   /** Con su historial y fotos; proveedor y costo solo si `viewer.manager`. null si no existe o no la puede ver. */
@@ -274,25 +309,6 @@ export type DataStore = {
   ): Promise<ChangeResult>;
   /** Correo de quien reportó (solo la gestión) y de las cuentas de administración (urgentes, certificados). */
   getMaintenanceReporterEmail(requestId: string): Promise<string | null>;
-  getAdministrationEmails(): Promise<string[]>;
-  /**
-   * Correo de las cuentas de conserjería (el buzón compartido de la caseta) para los cambios de Mi Perfil.
-   * Con Supabase, vacío si "Avisar a conserjería los cambios de contacto" está apagada.
-   */
-  getContactChangeConciergeEmails(): Promise<string[]>;
-  /** Personas activas de una vivienda con su documento. Con Supabase, solo si quien pide vive en ella. */
-  getHousehold(unitId: string): Promise<HouseholdMember[]>;
-  /** Si la pantalla de ingreso (sin sesión) ofrece entrar con passkey. */
-  getLoginPasskeyEnabled(): Promise<boolean>;
-  /**
-   * Personas con app de códigos o passkey que quien pide puede restablecer (id → qué tiene): la
-   * administración, los vecinos; el super administrador, todos.
-   */
-  getSecureLogins(): Promise<Record<string, SecureLogin>>;
-  /** Cuántas personas usan cada opción de ingreso, para advertir antes de apagarla. Solo el super administrador; al resto, ceros. */
-  getSecureLoginUsage(): Promise<SecureLoginUsage>;
-  /** Borra la app de códigos y las passkeys de la persona (perdió el celular); vuelve a entrar con el correo. */
-  resetSecureLogin(personId: string): Promise<ChangeResult>;
   getMaintenancePhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
   /** Estado, nota en el historial, responsable y, al resolver, proveedor y costo (solo la gestión). */
   changeMaintenanceStatus(id: string, change: MaintenanceStatusChange, author: { name: string }): Promise<ChangeResult>;
@@ -301,11 +317,10 @@ export type DataStore = {
     id: string,
     details: Pick<MaintenanceInput, "category" | "priority" | "scope" | "unitId">,
   ): Promise<ChangeResult>;
-  /** Auditoría (solo el super administrador; con Supabase, RLS). En modo demo no hay: devuelve vacío. */
-  getAuditLog(query: AuditQuery): Promise<{ entries: AuditEntry[]; total: number }>;
-  deleteVehicle(vehicleId: string): Promise<ChangeResult>;
-  /** Quién inició sesión. null si nadie (o si su correo ya no está habilitado). */
-  getCurrentMember(): Promise<Member | null>;
+};
+
+/** Reservas de estacionamientos y permisos por obra. */
+export type ParkingStore = {
   getParkingReservations(options: { from: Date; unitId?: string }): Promise<ParkingReservation[]>;
   /** Reglas de reserva de la comunidad (en la base, community_settings; en demo, demo.ts). */
   getParkingRules(): Promise<ParkingRules>;
@@ -314,6 +329,18 @@ export type DataStore = {
   cancelParkingReservation(id: string, unitId: string, now: Date): Promise<boolean>;
   /** Personal: cancela (futura) o libera (en curso) la reserva de cualquier vivienda. Devuelve cómo era, o null. */
   staffCancelParkingReservation(id: string, now: Date): Promise<ParkingReservation | null>;
+  /** Permisos por obra, también los terminados. Con Supabase, RLS: los de la propia vivienda o, el personal, todos. */
+  getWorkPermits(query: { unitId?: string }): Promise<WorkPermit[]>;
+  /** "taken" se responde como un mensaje: otro reservó el estacionamiento entretanto. La base revisa los máximos. */
+  createWorkPermit(input: WorkPermitInput, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
+  /** Sin motivo, lo termina un titular; con motivo, lo anula la administración. */
+  closeWorkPermit(id: string, reason: string | undefined, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
+  /** Solo la administración. `until`: "AAAA-MM-DD". */
+  extendWorkPermit(id: string, until: string, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
+};
+
+/** Registro de visitas, acceso previo y visitas frecuentes. */
+export type VisitorsStore = {
   getVisitorEntries(options: VisitorEntryQuery): Promise<VisitorEntry[]>;
   /** Visitas de una vivienda para quien vive ahí: sin RUT, documento, teléfono ni notas; 30 días y desde que llegó. */
   getUnitVisitorEntries(unitId: string, from: Date): Promise<VisitorEntry[]>;
@@ -347,35 +374,42 @@ export type DataStore = {
   /** `today`: "AAAA-MM-DD" (la base usa el suyo). El QR se arma con el id. */
   createVisitorPass(input: VisitorPassInput, personId: string, today: string): Promise<ChangeResult & { id?: string }>;
   cancelVisitorPass(id: string): Promise<ChangeResult>;
-  /** Permisos por obra, también los terminados. Con Supabase, RLS: los de la propia vivienda o, el personal, todos. */
-  getWorkPermits(query: { unitId?: string }): Promise<WorkPermit[]>;
-  /** "taken" se responde como un mensaje: otro reservó el estacionamiento entretanto. La base revisa los máximos. */
-  createWorkPermit(input: WorkPermitInput, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
-  /** Sin motivo, lo termina un titular; con motivo, lo anula la administración. */
-  closeWorkPermit(id: string, reason: string | undefined, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
-  /** Solo la administración. `until`: "AAAA-MM-DD". */
-  extendWorkPermit(id: string, until: string, actor: WorkPermitActor, now: Date): Promise<ChangeResult>;
   /** Cupos de visitas frecuentes por vivienda (lo ajusta la administración). */
   getFrequentVisitorLimit(): Promise<number>;
   setFrequentVisitorLimit(limit: number): Promise<ChangeResult>;
+  /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
+  findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;
+  /**
+   * Personal: ocupación de una visita sin reserva (reserva de la vivienda a nombre de quien la
+   * registra). "taken" si el estacionamiento se ocupó entretanto.
+   */
+  createVisitorOccupancy(input: {
+    unitId: string;
+    spotId: string;
+    personId: string;
+    startsAt: Date;
+    endsAt: Date;
+    /** false para un servicio: no cuenta para el límite de reservas de la vivienda. */
+    countsTowardLimit: boolean;
+  }): Promise<{ ok: true; reservationId: string } | { ok: false; reason: "taken" }>;
+  /** null si la visita no existe o ya salió; `released`: si liberó la reserva en curso que ocupaba. */
+  registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null>;
+  /**
+   * Personal: la reserva que ocupa una visita que sigue dentro termina en `until`; la nota se agrega a
+   * las de la visita. "taken" si choca con otra reserva; "not-found" si ya salió o no ocupa una.
+   */
+  extendVisitorStay(
+    id: string,
+    until: Date,
+    note: string | undefined,
+    now: Date,
+  ): Promise<"ok" | "taken" | "not-found">;
+};
+
+/** Plazos de conservación y aviso de privacidad. */
+export type PrivacyStore = {
   /** Plazos de conservación de los datos personales (los ajusta la administración). */
   getRetentionSettings(): Promise<RetentionSettings>;
-  /** Espacio usado en la nube; null si quien pide no es el super administrador. */
-  getCloudUsage(): Promise<CloudUsage | null>;
-  /**
-   * * Indicadores de los últimos meses que el perfil puede ver (la base filtra con can_view_indicator(); el modo
-   * * demo, con canViewIndicator()). El detalle por vivienda llega solo a la administración.
-   */
-  getIndicators(actor: Actor & { blocked?: boolean }, now: Date): Promise<Omit<IndicatorData, "mine">>;
-  /**
-   * * "Tu vivienda": lo de quien mira en el mes en curso y en el anterior (indicator_mine() en la base, que toma a la
-   * * persona de la sesión). Nunca lo de otra persona.
-   */
-  getMyIndicators(viewer: IndicatorViewer, now: Date): Promise<IndicatorMineRow[]>;
-  /** Claves de los indicadores favoritos de la persona, en el orden en que los marcó. */
-  getIndicatorFavorites(personId: string): Promise<string[]>;
-  /** Marca o desmarca un favorito; rechaza el quinto (set_indicator_favorite() en la base). */
-  setIndicatorFavorite(personId: string, key: string, favorite: boolean): Promise<ChangeResult>;
   setRetentionSettings(settings: RetentionSettings): Promise<ChangeResult>;
   /**
    * * Aviso de privacidad: lo que muestra la página pública, también sin sesión (el responsable y los plazos). El
@@ -391,6 +425,10 @@ export type DataStore = {
   readConciergePrivacyNotice(version: string): Promise<ChangeResult>;
   /** Cuántas personas leyeron esta versión, de las que deben leerla (solo la gestión). */
   getPrivacyReadSummary(version: string): Promise<PrivacyReadSummary>;
+};
+
+/** Certificado de residencia. */
+export type CertificatesStore = {
   /**
    * * Certificado de residencia en PDF: los datos del emisor y la firma (solo la administración los lee y cambia),
    * * emitir uno para personas de la propia vivienda y verificarlo por su código, también sin sesión.
@@ -424,33 +462,28 @@ export type DataStore = {
   ): Promise<{ ok: true; document: CertificateDocument } | { ok: false; message: string }>;
   /** Los últimos emitidos, del más nuevo al más antiguo (solo la administración). */
   getIssuedCertificates(limit: number): Promise<IssuedCertificate[]>;
-  /** Último ingreso con esa patente o ese RUT (visitas frecuentes), o null. */
-  findLastVisitor(query: { plate?: string; rut?: string; foreignId?: string }): Promise<VisitorEntry | null>;
+};
+
+/** Indicadores y favoritos. */
+export type IndicatorsStore = {
   /**
-   * Personal: ocupación de una visita sin reserva (reserva de la vivienda a nombre de quien la
-   * registra). "taken" si el estacionamiento se ocupó entretanto.
+   * * Indicadores de los últimos meses que el perfil puede ver (la base filtra con can_view_indicator(); el modo
+   * * demo, con canViewIndicator()). El detalle por vivienda llega solo a la administración.
    */
-  createVisitorOccupancy(input: {
-    unitId: string;
-    spotId: string;
-    personId: string;
-    startsAt: Date;
-    endsAt: Date;
-    /** false para un servicio: no cuenta para el límite de reservas de la vivienda. */
-    countsTowardLimit: boolean;
-  }): Promise<{ ok: true; reservationId: string } | { ok: false; reason: "taken" }>;
-  /** null si la visita no existe o ya salió; `released`: si liberó la reserva en curso que ocupaba. */
-  registerVisitorExit(id: string, now: Date): Promise<{ released: boolean } | null>;
+  getIndicators(actor: Actor & { blocked?: boolean }, now: Date): Promise<Omit<IndicatorData, "mine">>;
   /**
-   * Personal: la reserva que ocupa una visita que sigue dentro termina en `until`; la nota se agrega a
-   * las de la visita. "taken" si choca con otra reserva; "not-found" si ya salió o no ocupa una.
+   * * "Tu vivienda": lo de quien mira en el mes en curso y en el anterior (indicator_mine() en la base, que toma a la
+   * * persona de la sesión). Nunca lo de otra persona.
    */
-  extendVisitorStay(
-    id: string,
-    until: Date,
-    note: string | undefined,
-    now: Date,
-  ): Promise<"ok" | "taken" | "not-found">;
+  getMyIndicators(viewer: IndicatorViewer, now: Date): Promise<IndicatorMineRow[]>;
+  /** Claves de los indicadores favoritos de la persona, en el orden en que los marcó. */
+  getIndicatorFavorites(personId: string): Promise<string[]>;
+  /** Marca o desmarca un favorito; rechaza el quinto (set_indicator_favorite() en la base). */
+  setIndicatorFavorite(personId: string, key: string, favorite: boolean): Promise<ChangeResult>;
+};
+
+/** Muro y próximo evento. */
+export type WallStore = {
   getWallTags(): Promise<WallTag[]>;
   createWallTag(name: string): Promise<void>;
   updateWallTag(id: string, changes: { name?: string; active?: boolean }): Promise<void>;
@@ -488,6 +521,13 @@ export type DataStore = {
   getUpcomingEvents(): Promise<UpcomingEvent[]>;
   createUpcomingEvent(input: UpcomingEventInput): Promise<void>;
   deleteUpcomingEvent(id: string): Promise<void>;
+  /** Si recibe los avisos del muro (lo elige en Mi Perfil). */
+  getWallNotifications(personId: string): Promise<boolean>;
+  setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
+};
+
+/** Directorio de la comunidad y comité. */
+export type DirectoryStore = {
   /** Directorio de la comunidad (contactos, cuenta para pagos, documentos e información útil). */
   getCommunityDirectory(): Promise<CommunityDirectory>;
   /** Integrantes del comité para el directorio (salen de Vecinos; sin los bloqueados). */
@@ -513,11 +553,6 @@ export type DataStore = {
   updateDirectoryContactBasics(id: string, input: ContactBasicsInput): Promise<ChangeResult>;
   moveDirectoryContact(id: string, offset: -1 | 1): Promise<ChangeResult>;
   updateDirectoryNoteText(id: string, text: string): Promise<ChangeResult>;
-  /** Apagados (lo contratado parte encendido) y encendidos (las secciones que parten apagadas). */
-  getToggleState(): Promise<ToggleState>;
-  setToggleEnabled(key: ToggleKey, enabled: boolean): Promise<void>;
-  /** Contrata un módulo (queda apagado hasta que la administración lo encienda) o lo quita (se apaga). */
-  setPlanToggle(key: PlanKey, included: boolean): Promise<void>;
   /** Modo demo: si a esa persona le valen los permisos del comité. Con Supabase lo trae `getCurrentMember()`. */
   isCommitteeResponsible(personId: string): Promise<boolean>;
   setCommitteeResponsible(personId: string, responsible: boolean): Promise<ChangeResult>;
@@ -528,6 +563,10 @@ export type DataStore = {
    * y el super administrador; con Supabase, set_committee_email() exige el perfil.
    */
   setCommitteeEmail(email: string | null): Promise<ChangeResult>;
+};
+
+/** La campana y los avisos al celular. */
+export type NotificationsStore = {
   /**
    * Notificaciones de la campana de esa persona, de la más nueva a la más antigua. Con Supabase, RLS ya
    * entrega solo las de la sesión: `personId` lo usa el modo demo.
@@ -545,38 +584,10 @@ export type DataStore = {
   /** Si el dispositivo sigue activo para la persona de la sesión. */
   hasPushDevice(id: string): Promise<boolean>;
   deletePushDevice(id: string): Promise<void>;
-  /**
-   * * Censo de mascotas. Con Supabase, RLS decide qué ve cada uno: la vivienda las suyas, el personal todas y el
-   * * resto del condominio solo las perdidas. En el modo demo, las páginas filtran con `canViewPet()`.
-   */
-  /** Mascotas activas de una vivienda o, sin `unitId`, de todas las que puede ver quien pide. */
-  getPets(query: { unitId?: string }): Promise<Pet[]>;
-  /** Una mascota (también dada de baja), o null si no existe o no la puede ver. */
-  getPet(id: string): Promise<Pet | null>;
-  /** Las que siguen perdidas (las ve todo el condominio). */
-  getLostPets(): Promise<Pet[]>;
-  createPet(unitId: string, input: PetInput): Promise<ChangeResult & { id?: string }>;
-  updatePet(id: string, input: PetInput): Promise<ChangeResult>;
-  addPetPhoto(petId: string, photo: NewPhoto): Promise<ChangeResult>;
-  /** Quita la foto (registro y archivo). */
-  deletePetPhoto(petId: string, photoId: string): Promise<ChangeResult>;
-  getPetPhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
-  /** Dar de baja (murió o se fue) o reactivar. */
-  setPetActive(id: string, active: boolean): Promise<ChangeResult>;
-  /**
-   * Perdida: la base copia el contacto de quien la reporta si vive ahí (en el modo demo, `reporter`) y avisa a
-   * todo el condominio.
-   */
-  reportLostPet(
-    id: string,
-    note: string | undefined,
-    reporter: { personId: string; name: string; phone?: string; livesThere: boolean },
-  ): Promise<ChangeResult>;
-  /** `finderId`: quien la marca, que no recibe el aviso (en la base lo sabe la sesión). */
-  markPetFound(id: string, finderId?: string): Promise<ChangeResult>;
-  /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
-  getPetNotifications(personId: string): Promise<boolean>;
-  setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
+};
+
+/** Avisos y avisos rápidos. */
+export type AnnouncementsStore = {
   /**
    * * Avisos de la conserjería y la administración. Con Supabase, RLS decide cuáles ve cada persona y las funciones
    * * quién los escribe; en el modo demo, `viewer` y las Server Actions.
@@ -614,6 +625,10 @@ export type DataStore = {
   /** Crea uno o, con `id`, lo corrige. El título no se repite en el condominio. */
   saveAnnouncementTemplate(input: AnnouncementTemplateInput, id?: string): Promise<ChangeResult>;
   deleteAnnouncementTemplate(id: string): Promise<ChangeResult>;
+};
+
+/** Libro de novedades. */
+export type LogbookStore = {
   /**
    * * Libro de novedades de la caseta. Con Supabase, RLS decide quién lo lee y las funciones quién escribe, corrige o
    * * responde; en el modo demo, las Server Actions, y cada método repite lo que hace la base (versiones y avisos).
@@ -640,6 +655,46 @@ export type DataStore = {
   /** Crea una o, con `id`, la corrige. No se repiten en el condominio. */
   saveLogbookPhrase(phrase: { text: string; notes: string }, id?: string): Promise<ChangeResult>;
   deleteLogbookPhrase(id: string): Promise<ChangeResult>;
+};
+
+/** Censo de mascotas. */
+export type PetsStore = {
+  /**
+   * * Censo de mascotas. Con Supabase, RLS decide qué ve cada uno: la vivienda las suyas, el personal todas y el
+   * * resto del condominio solo las perdidas. En el modo demo, las páginas filtran con `canViewPet()`.
+   */
+  /** Mascotas activas de una vivienda o, sin `unitId`, de todas las que puede ver quien pide. */
+  getPets(query: { unitId?: string }): Promise<Pet[]>;
+  /** Una mascota (también dada de baja), o null si no existe o no la puede ver. */
+  getPet(id: string): Promise<Pet | null>;
+  /** Las que siguen perdidas (las ve todo el condominio). */
+  getLostPets(): Promise<Pet[]>;
+  createPet(unitId: string, input: PetInput): Promise<ChangeResult & { id?: string }>;
+  updatePet(id: string, input: PetInput): Promise<ChangeResult>;
+  addPetPhoto(petId: string, photo: NewPhoto): Promise<ChangeResult>;
+  /** Quita la foto (registro y archivo). */
+  deletePetPhoto(petId: string, photoId: string): Promise<ChangeResult>;
+  getPetPhoto(photoId: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Dar de baja (murió o se fue) o reactivar. */
+  setPetActive(id: string, active: boolean): Promise<ChangeResult>;
+  /**
+   * Perdida: la base copia el contacto de quien la reporta si vive ahí (en el modo demo, `reporter`) y avisa a
+   * todo el condominio.
+   */
+  reportLostPet(
+    id: string,
+    note: string | undefined,
+    reporter: { personId: string; name: string; phone?: string; livesThere: boolean },
+  ): Promise<ChangeResult>;
+  /** `finderId`: quien la marca, que no recibe el aviso (en la base lo sabe la sesión). */
+  markPetFound(id: string, finderId?: string): Promise<ChangeResult>;
+  /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
+  getPetNotifications(personId: string): Promise<boolean>;
+  setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
+};
+
+/** Encomiendas. */
+export type ParcelsStore = {
   /**
    * * Encomiendas. Las escriben solo las funciones de la base, que también avisan a quien corresponde; en el modo
    * * demo, cada método repite lo que hacen. Los permisos los revisan las Server Actions y otra vez la base.
@@ -674,22 +729,10 @@ export type DataStore = {
   /** Cada cuántos días se recuerda una sin retirar y a los cuántos se avisa a la administración. */
   getParcelSettings(): Promise<ParcelSettings>;
   setParcelSettings(settings: ParcelSettings): Promise<ChangeResult>;
-  /**
-   * * Modo mantención: la en curso o, si no hay, la próxima programada (null si no hay). Programar, encender,
-   * * apagar y cancelar: solo el super administrador (lo revisa la base).
-   */
-  getDowntime(): Promise<Downtime | null>;
-  /** Clave del enlace de acceso del super administrador durante la mantención (null para el resto). */
-  getDowntimeAccessKey(): Promise<string | null>;
-  /** ¿La clave es la de la mantención en curso o programada? Se consulta sin sesión. */
-  isDowntimeKeyValid(key: string): Promise<boolean>;
-  scheduleDowntime(input: DowntimeInput): Promise<ChangeResult>;
-  startDowntime(reason: string | null): Promise<ChangeResult>;
-  endDowntime(): Promise<ChangeResult>;
-  cancelDowntime(): Promise<ChangeResult>;
-  /** Si recibe los avisos del muro (lo elige en Mi Perfil). */
-  getWallNotifications(personId: string): Promise<boolean>;
-  setWallNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;
+};
+
+/** Conserje de turno y huella. */
+export type ConciergesStore = {
   /**
    * * Conserje de turno, en la caseta (cuenta de conserjería). El turno de este equipo lo lleva cada petición:
    * * con Supabase, en la cabecera `x-concierge-shift` (la base lo valida); en el modo demo, en la cookie.
@@ -737,6 +780,45 @@ export type DataStore = {
   /** La gestión borra su huella (perdió o cambió el celular): vuelve al PIN. */
   removeConciergePasskey(conciergeId: string): Promise<ChangeResult>;
 };
+
+/** Modo mantención. */
+export type DowntimeStore = {
+  /**
+   * * Modo mantención: la en curso o, si no hay, la próxima programada (null si no hay). Programar, encender,
+   * * apagar y cancelar: solo el super administrador (lo revisa la base).
+   */
+  getDowntime(): Promise<Downtime | null>;
+  /** Clave del enlace de acceso del super administrador durante la mantención (null para el resto). */
+  getDowntimeAccessKey(): Promise<string | null>;
+  /** ¿La clave es la de la mantención en curso o programada? Se consulta sin sesión. */
+  isDowntimeKeyValid(key: string): Promise<boolean>;
+  scheduleDowntime(input: DowntimeInput): Promise<ChangeResult>;
+  startDowntime(reason: string | null): Promise<ChangeResult>;
+  endDowntime(): Promise<ChangeResult>;
+  cancelDowntime(): Promise<ChangeResult>;
+};
+
+/**
+ * Lo que debe saber hacer cada almacenamiento (memoria del modo demo y Supabase). Solo lo usa
+ * `lib/data.ts`, que elige uno según el modo; páginas y Server Actions llaman a `lib/data.ts`.
+ */
+export type DataStore = PeopleStore &
+  SettingsStore &
+  MaintenanceStore &
+  ParkingStore &
+  VisitorsStore &
+  PrivacyStore &
+  CertificatesStore &
+  IndicatorsStore &
+  WallStore &
+  DirectoryStore &
+  NotificationsStore &
+  AnnouncementsStore &
+  LogbookStore &
+  PetsStore &
+  ParcelsStore &
+  ConciergesStore &
+  DowntimeStore;
 
 export type ConciergeShiftResult = { ok: true; shiftId: string; name: string } | { ok: false; message: string };
 
