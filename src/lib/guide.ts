@@ -718,6 +718,17 @@ export const guideFaqs: GuideFaq[] = [
     linkText: "Ir a {parking}",
   },
   {
+    id: "varias-visitas",
+    audiences: ["residents"],
+    topic: "{parking}",
+    module: "parking",
+    question: "¿Puedo reservar para varias visitas a la vez?",
+    answer:
+      "Sí, si llegan a la misma hora: en {parking}, toca un estacionamiento por cada visita y luego “Reservar”. Hay un máximo de reservas por vivienda, y un permiso por obra cuenta como una. Si llegan a distinta hora, haz una reserva por cada horario.",
+    href: "/estacionamientos",
+    linkText: "Ir a {parking}",
+  },
+  {
     id: "quien-reservo",
     audiences: ["residents"],
     topic: "{parking}",
