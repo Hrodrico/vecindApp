@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { PlateField } from "@/components/ui/PlateField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { idle } from "@/components/ui/action-result";
+import { useResultAction } from "@/components/ui/useNotifyResult";
 import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { ChevronDownIcon, PlusIcon } from "@/components/ui/icons";
 import type { Option, ResidentAction } from "./types";
@@ -25,7 +27,8 @@ type Props = {
  */
 export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction }: Props) {
   const [addState, add, adding] = useActionState(addAction, { status: "idle" });
-  const [deleteState, remove, removing] = useActionState(deleteAction, { status: "idle" });
+  // * La patente quitada desaparece con su botón: así el foco no se pierde.
+  const [deleteState, remove, removing] = useResultAction(deleteAction, idle);
   // * Controlado: si la patente no es válida se conserva lo escrito para corregirlo; se limpia al agregarla.
   const [plate, setPlate] = useState("");
   const [foreign, setForeign] = useState(false);
@@ -103,7 +106,8 @@ export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction
             />
             Es extranjera (sin formato chileno)
           </label>
-          {addState.status === "success" && <FormMessage state={addState} />}
+          {/* * El error va en el campo. Siempre montado: si aparece recién con el éxito, no cierra el panel. */}
+          <FormMessage state={addState.status === "error" ? idle : addState} />
           <button type="submit" disabled={adding} className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}>
             {adding ? "Agregando…" : "Agregar patente"}
           </button>

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WallRules } from "@/types/site";
 import { WallComposer } from "./WallComposer";
 import type { FormState } from "./types";
+import { CloseOnSuccess } from "@/components/ui/CloseOnSuccess";
 import { notify } from "@/components/ui/notify";
 
 vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
@@ -33,7 +34,7 @@ const rules: WallRules = {
 };
 const photo = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 
-function setup(overrides: Partial<Parameters<typeof WallComposer>[0]> = {}) {
+function setup(overrides: Partial<Parameters<typeof WallComposer>[0]> = {}, onClose = () => {}) {
   const props = {
     tags: [{ value: "t1", label: "Navidad" }],
     rules,
@@ -49,7 +50,11 @@ function setup(overrides: Partial<Parameters<typeof WallComposer>[0]> = {}) {
     discardAction: vi.fn(async () => {}),
     ...overrides,
   };
-  render(<WallComposer {...props} />);
+  render(
+    <CloseOnSuccess onClose={onClose}>
+      <WallComposer {...props} />
+    </CloseOnSuccess>,
+  );
   return props;
 }
 
@@ -88,6 +93,21 @@ describe("WallComposer", () => {
     expect(vi.mocked(props.uploadAction).mock.calls[1]?.[0].get("sortOrder")).toBe("1");
     expect(props.publishAction).toHaveBeenCalledWith("p1");
     expect(screen.getByLabelText("Título")).toHaveValue("");
+  });
+
+  it("al publicar cierra su panel; con un error lo deja abierto", async () => {
+    const onClose = vi.fn();
+    const publishAction = vi.fn(async (): Promise<FormState> => ({ status: "error", message: "No se pudo publicar." }));
+    setup({ publishAction }, onClose);
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Adornos" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("No se pudo publicar."));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Título")).toHaveValue("Adornos");
+
+    publishAction.mockResolvedValue({ status: "success", message: "Publicado en el muro." });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 
   it("si una foto falla, descarta el borrador y avisa", async () => {

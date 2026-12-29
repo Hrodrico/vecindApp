@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { idle, type ResultAction } from "@/components/ui/action-result";
-import { useCloseOnSuccess } from "@/components/ui/CloseOnSuccess";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
 type Props = {
@@ -25,10 +24,9 @@ type Props = {
  * la enviarían dos veces). Sin JavaScript, la acción se ejecuta igual (solo sin notificación).
  */
 export function ActionForm({ action, children, className, quiet = false }: Props) {
-  // * La fila suele desaparecer con el éxito (ej: el comentario borrado): se notifica al responder.
+  // * La fila suele desaparecer con el éxito (ej: el comentario borrado): se notifica al responder. Dentro de un panel
+  // * del menú ⋮, el éxito lo cierra; no con `quiet`, que se toca varias veces (subir o bajar).
   const [state, formAction, pending] = useResultAction(action, idle, { errors: true, success: !quiet });
-  // * Dentro de un panel del menú ⋮, el éxito lo cierra; no con `quiet`, que se toca varias veces (subir o bajar).
-  useCloseOnSuccess(state, !quiet);
   return (
     <form action={formAction} className={className} aria-busy={pending || undefined}>
       {/* * Un fieldset deshabilitado deshabilita su botón sin que cada uso lo tenga que recibir. */}
