@@ -14,7 +14,9 @@ import {
   spotLight,
   spotStatus,
   startTimeOptions,
+  remainingForUnit,
   validateReservation,
+  validateReservations,
   type ReservationRequest,
 } from "./parking";
 
@@ -148,6 +150,33 @@ describe("validateReservation", () => {
       reservation("3", "casa-1", "2026-12-02T20:00:00Z", "2026-12-02T21:00:00Z", { cancelledAt: now.toISOString() }),
     ];
     expect(validate(request(), old)).toBeNull();
+  });
+});
+
+describe("validateReservations", () => {
+  const taken = (spotId: string, permitId?: string) => ({
+    ...reservation(spotId, "casa-1", "2026-12-01T20:00:00Z", "2026-12-01T21:00:00Z"),
+    ...(permitId && { permitId }),
+  });
+  const limit = { ...rules, maxActivePerUnit: 3 };
+  const many = Array.from({ length: 5 }, (_, i) => ({ id: `v${i}`, label: `Visita ${i}` }));
+  const check = (count: number, reservations: ParkingReservation[]) =>
+    validateReservations(
+      { ...request(), unitId: "casa-1", spotIds: many.slice(0, count).map(({ id }) => id) },
+      { now, spots: many, rules: limit, reservations },
+    );
+
+  it("acepta varios hasta el máximo de la vivienda", () => {
+    expect(check(3, [])).toBeNull();
+    expect(check(4, [])).toMatchObject({ code: "unit-limit", message: expect.stringContaining("te quedan 3") });
+    expect(check(0, [])).toMatchObject({ message: "Elige al menos un estacionamiento." });
+  });
+
+  it("un permiso por obra descuenta uno, aunque ocupe varios días", () => {
+    const permit = [taken("x", "obra"), taken("y", "obra")];
+    expect(remainingForUnit(permit, "casa-1", limit, now)).toBe(2);
+    expect(check(2, permit)).toBeNull();
+    expect(check(3, permit)).toMatchObject({ code: "unit-limit", message: expect.stringContaining("te quedan 2") });
   });
 });
 

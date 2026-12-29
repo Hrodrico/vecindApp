@@ -1,4 +1,4 @@
-import { validateReservation } from "@/lib/parking";
+import { validateReservations } from "@/lib/parking";
 import { permitActive, permitLimit, permitMessages, permitRanges, permitSpots } from "@/lib/work-permits";
 import { overstaySlots } from "@/lib/visitors";
 import { isUnitHolder } from "@/lib/residents";
@@ -84,8 +84,8 @@ export const parkingStore: ParkingStore = {
     return { ...demo.parkingRules };
   },
 
-  async reserveParkingSpot(request, now) {
-    const error = validateReservation(request, {
+  async reserveParkingSpots(request, now) {
+    const error = validateReservations(request, {
       now,
       spots: config.parking.spots,
       rules: demo.parkingRules,
@@ -93,17 +93,17 @@ export const parkingStore: ParkingStore = {
     });
     if (error) return { ok: false, error };
 
-    const reservation: ParkingReservation = {
+    const reservations: ParkingReservation[] = request.spotIds.map((spotId) => ({
       id: crypto.randomUUID(),
-      spotId: request.spotId,
+      spotId,
       unitId: request.unitId,
       residentId: request.residentId,
       startsAt: request.startsAt.toISOString(),
       endsAt: request.endsAt.toISOString(),
       createdAt: now.toISOString(),
-    };
-    store.reservations.push(reservation);
-    return { ok: true, reservation };
+    }));
+    store.reservations.push(...reservations);
+    return { ok: true, reservations };
   },
 
   async cancelParkingReservation(id, unitId, now) {

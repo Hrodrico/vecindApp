@@ -4,7 +4,7 @@ import { activeSite } from "@/sites";
 import { committeeContacts } from "@/lib/committee";
 import { administrationEmail, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
 import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from "@/lib/features";
-import type { ReservationRequest } from "@/lib/parking";
+import type { ReservationsRequest } from "@/lib/parking";
 import type {
   AppNotification,
   Downtime,
@@ -352,14 +352,14 @@ export function getBusySlots(from: Date): Promise<BusySlot[]> {
 }
 
 /**
- * Valida y guarda una reserva. En la base de datos, la restricción de exclusión impide además que
- * dos vecinos tomen el mismo estacionamiento a la vez.
+ * Valida y guarda las reservas de una vivienda en un mismo horario: todas o ninguna. En la base de datos, la
+ * restricción de exclusión impide además que dos vecinos tomen el mismo estacionamiento a la vez.
  */
-export function reserveParkingSpot(
-  request: ReservationRequest & { residentId: string },
+export function reserveParkingSpots(
+  request: ReservationsRequest & { residentId: string },
   now: Date,
 ): Promise<ReserveResult> {
-  return store.reserveParkingSpot(request, now);
+  return store.reserveParkingSpots(request, now);
 }
 
 /**

@@ -5,7 +5,7 @@ import type { LogbookCorrection } from "@/lib/logbook";
 import type { PlanKey } from "@/lib/features";
 import type { PushDevice } from "@/lib/push";
 import type { ParcelSettings, ParcelViewer } from "@/lib/parcels";
-import type { ReservationError, ReservationRequest } from "@/lib/parking";
+import type { ReservationError, ReservationsRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type {
@@ -189,7 +189,7 @@ export type VisitorPassQuery = { id?: string; unitId?: string; from?: string; to
 /** Quién toca el libro: la administración (lo suyo queda aprobado) o una persona de la vivienda (pendiente). */
 export type FrequentVisitorActor = { personId: string; admin: boolean };
 
-export type ReserveResult = { ok: true; reservation: ParkingReservation } | { ok: false; error: ReservationError };
+export type ReserveResult = { ok: true; reservations: ParkingReservation[] } | { ok: false; error: ReservationError };
 
 /** Viviendas, personas, sus vínculos y sus patentes. */
 export type PeopleStore = {
@@ -325,7 +325,8 @@ export type ParkingStore = {
   /** Reglas de reserva de la comunidad (en la base, community_settings; en demo, demo.ts). */
   getParkingRules(): Promise<ParkingRules>;
   getBusySlots(from: Date): Promise<BusySlot[]>;
-  reserveParkingSpot(request: ReservationRequest & { residentId: string }, now: Date): Promise<ReserveResult>;
+  /** Todos los estacionamientos pedidos o ninguno. */
+  reserveParkingSpots(request: ReservationsRequest & { residentId: string }, now: Date): Promise<ReserveResult>;
   cancelParkingReservation(id: string, unitId: string, now: Date): Promise<boolean>;
   /** Personal: cancela (futura) o libera (en curso) la reserva de cualquier vivienda. Devuelve cómo era, o null. */
   staffCancelParkingReservation(id: string, now: Date): Promise<ParkingReservation | null>;

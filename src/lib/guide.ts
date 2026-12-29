@@ -222,7 +222,7 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "Abre {parking} y lee “Antes de reservar”: son las normas del condominio." },
       { text: "Elige el día, la hora de inicio y la duración. Solo aparecen los horarios disponibles." },
-      { text: "Elige el estacionamiento y toca “Reservar”." },
+      { text: "Toca los estacionamientos que necesites, uno por visita, y luego “Reservar”. Otro toque lo desmarca." },
       { text: "Para anularla, toca “Cancelar” en tu reserva. Si ya empezó, “Liberar” la deja libre desde ahora." },
     ],
     options: [
@@ -714,6 +714,17 @@ export const guideFaqs: GuideFaq[] = [
     module: "parking",
     question: "¿Cómo cancelo una reserva?",
     answer: "En {parking}, toca “Cancelar” en tu reserva. Si ya empezó, “Liberar” la deja libre desde ahora.",
+    href: "/estacionamientos",
+    linkText: "Ir a {parking}",
+  },
+  {
+    id: "varias-visitas",
+    audiences: ["residents"],
+    topic: "{parking}",
+    module: "parking",
+    question: "¿Puedo reservar para varias visitas a la vez?",
+    answer:
+      "Sí, si llegan a la misma hora: en {parking}, toca un estacionamiento por cada visita y luego “Reservar”. Hay un máximo de reservas por vivienda, y un permiso por obra cuenta como una. Si llegan a distinta hora, haz una reserva por cada horario.",
     href: "/estacionamientos",
     linkText: "Ir a {parking}",
   },

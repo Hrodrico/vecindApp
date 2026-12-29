@@ -42,7 +42,7 @@ test.describe("app de vecinos", () => {
     if (!startTime) throw new Error("No hay horarios disponibles para mañana.");
     await from.selectOption(startTime);
     await page.getByLabel("Duración").selectOption({ label: "1 h" });
-    await page.getByRole("radio", { name: spot.label, exact: true }).check({ force: true });
+    await page.getByRole("checkbox", { name: spot.label, exact: true }).check({ force: true });
     await page.getByRole("button", { name: "Reservar" }).click();
 
     await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
@@ -68,6 +68,28 @@ test.describe("app de vecinos", () => {
     await expect(cancel).toHaveCount(0);
   });
 
+  test("reserva varios estacionamientos de una vez", { tag: CRITICAL }, async ({ page }, testInfo) => {
+    const index = testInfo.project.name === "mobile" ? 0 : 1;
+    const unit = demo.units[14 + index];
+    // * Los del medio: los últimos los reservan otros tests a la misma hora.
+    const spots = config.parking.spots.filter((item) => !item.accessible).slice(3 + index * 2, 5 + index * 2);
+    await actAs(page, { unitId: unit.id });
+    await page.goto("/estacionamientos");
+    await page.getByLabel("Día", { exact: true }).selectOption({ label: "Mañana" });
+    await page.getByLabel("Duración").selectOption({ label: "1 h" });
+    for (const spot of spots)
+      await page.getByRole("checkbox", { name: spot.label, exact: true }).check({ force: true });
+    await page.getByRole("button", { name: "Reservar 2 estacionamientos" }).click();
+    await expect(notification(page, `Reservados: ${spots[0].label} y ${spots[1].label}`)).toBeVisible();
+
+    // * Son dos reservas: cada una se cancela por separado.
+    for (const spot of spots) {
+      const cancel = page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}, Mañana`) });
+      await cancel.click();
+      await expect(cancel).toHaveCount(0);
+    }
+  });
+
   test("el inicio anticipa lo reservado para más tarde hoy, sin decir quién", async ({ page }, testInfo) => {
     const index = testInfo.project.name === "mobile" ? 0 : 1;
     const unit = demo.units[18 + index];
@@ -81,7 +103,7 @@ test.describe("app de vecinos", () => {
     test.skip(!today || times < 3, "Cerca de la medianoche no quedan horarios para más tarde hoy.");
     await page.getByLabel("Desde").selectOption({ index: times - 1 });
     await page.getByLabel("Duración").selectOption({ index: 0 });
-    await page.getByRole("radio", { name: spot.label, exact: true }).check({ force: true });
+    await page.getByRole("checkbox", { name: spot.label, exact: true }).check({ force: true });
     await page.getByRole("button", { name: "Reservar" }).click();
     await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
 

@@ -2382,6 +2382,30 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"reserve_parking_spots":
+{ Args: { "p_accepts_accessible"?: boolean,"p_ends_at": string,"p_spot_ids": (string)[],"p_starts_at": string,"p_unit_id": string }; Returns: {
+              "cancelled_at": string | null,
+"cancelled_by": string | null,
+"community_id": string,
+"counts_toward_limit": boolean,
+"created_at": string,
+"created_by": string | null,
+"ends_at": string,
+"id": string,
+"permit_id": string | null,
+"person_id": string | null,
+"spot_id": string,
+"starts_at": string,
+"unit_id": string,
+"updated_at": string,
+"updated_by": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "parking_reservations"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "reset_concierge_pin":
 { Args: { "p_id": string }; Returns: undefined
                            },

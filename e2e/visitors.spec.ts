@@ -163,7 +163,7 @@ test.describe("conserjería cancela reservas", () => {
     if (!startTime) throw new Error("No hay horarios disponibles para mañana.");
     await from.selectOption(startTime);
     await page.getByLabel("Duración").selectOption({ label: "1 h" });
-    await page.getByRole("radio", { name: spot.label, exact: true }).check({ force: true });
+    await page.getByRole("checkbox", { name: spot.label, exact: true }).check({ force: true });
     await page.getByRole("button", { name: "Reservar" }).click();
     await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
 

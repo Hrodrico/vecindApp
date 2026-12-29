@@ -14,7 +14,7 @@ import {
   getWorkPermits,
 } from "@/lib/data";
 import { dayLabel, formatDuration, localDate } from "@/lib/datetime";
-import { activeNotices, currentForUnit, parkingChanges, reservedLaterToday } from "@/lib/parking";
+import { activeNotices, currentForUnit, parkingChanges, remainingForUnit, reservedLaterToday } from "@/lib/parking";
 import { ADMIN_HREF, PARKING_OCCUPANCY_HREF } from "@/lib/navigation";
 import { formatPlate } from "@/lib/plate";
 import { isUnitHolder } from "@/lib/residents";
@@ -155,6 +155,7 @@ async function ParkingContent() {
               spots={spots}
               rules={rules}
               reservations={busy}
+              remaining={remainingForUnit(mine, unit.id, rules, now)}
               now={now.toISOString()}
               locale={site.locale}
               timeZone={site.timeZone}

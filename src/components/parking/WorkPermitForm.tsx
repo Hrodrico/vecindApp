@@ -249,8 +249,8 @@ export function WorkPermitForm({
         detail={`(${free.length} libres todos esos días)`}
         spots={spots}
         freeIds={new Set(free.map((spot) => spot.id))}
-        value={values.spotId}
-        onChange={(spotId) => change("spotId", spotId)}
+        selected={values.spotId ? [values.spotId] : []}
+        onToggle={(spotId) => change("spotId", spotId)}
         error={errors.spotId}
       />
       <FormMessage state={state} />

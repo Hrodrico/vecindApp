@@ -32,6 +32,9 @@ export type ReservationErrorCode =
 
 export type ReservationError = { code: ReservationErrorCode; message: string };
 
+/** Varios estacionamientos en el mismo horario (ej: tres visitas que llegan juntas). */
+export type ReservationsRequest = Omit<ReservationRequest, "spotId"> & { spotIds: string[] };
+
 type Context = {
   now: Date;
   spots: ParkingSpot[];
@@ -66,6 +69,16 @@ export function currentForUnit(reservations: ParkingReservation[], unitId: strin
     permits.add(r.permitId);
     return true;
   });
+}
+
+/** Cuántas reservas más puede hacer la vivienda (nunca menos de 0). Un permiso por obra descuenta una. */
+export function remainingForUnit(
+  reservations: ParkingReservation[],
+  unitId: string,
+  rules: Pick<ParkingRules, "maxActivePerUnit">,
+  now: Date,
+): number {
+  return Math.max(0, rules.maxActivePerUnit - currentForUnit(reservations, unitId, now).length);
 }
 
 /** Estacionamientos que no tienen reservas en el rango pedido. */
@@ -212,6 +225,27 @@ export function validateReservation(request: ReservationRequest, context: Contex
     };
   }
 
+  return null;
+}
+
+/**
+ * Valida varios estacionamientos a la vez: se reservan todos o ninguno. Si no caben todos en el máximo de la
+ * vivienda, dice cuántos le quedan. Devuelve el primer error o null.
+ */
+export function validateReservations(request: ReservationsRequest, context: Context): ReservationError | null {
+  const { spotIds, ...shared } = request;
+  if (!spotIds.length) return { code: "spot-not-found", message: "Elige al menos un estacionamiento." };
+  const remaining = remainingForUnit(context.reservations, request.unitId, context.rules, context.now);
+  for (const spotId of spotIds) {
+    const error = validateReservation({ ...shared, spotId }, context);
+    if (error) return error;
+  }
+  if (spotIds.length > remaining) {
+    return {
+      code: "unit-limit",
+      message: `Tu vivienda puede tener ${context.rules.maxActivePerUnit} reservas vigentes: ${remaining === 1 ? "te queda 1" : `te quedan ${remaining}`}.`,
+    };
+  }
   return null;
 }
 

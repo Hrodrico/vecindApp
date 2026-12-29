@@ -23,7 +23,7 @@ import {
   getVisitorPasses,
   registerVisitorEntry,
   registerVisitorExit,
-  reserveParkingSpot,
+  reserveParkingSpots,
   setToggleEnabled,
   staffCancelParkingReservation,
 } from "@/lib/data";
@@ -88,16 +88,16 @@ export async function reserveParkingAction(
   const date = String(formData.get("date") ?? "");
   const start = String(formData.get("start") ?? "");
   const duration = Number(formData.get("duration"));
-  const spotId = String(formData.get("spotId") ?? "");
+  const spotIds = [...new Set(formData.getAll("spotId").map(String))];
   const startsAt = zonedToUtc(date, start, site.timeZone);
-  if (!startsAt || !Number.isInteger(duration) || duration <= 0 || !spotId) {
-    return { status: "error", message: "Revisa el día, la hora, la duración y el estacionamiento." };
+  if (!startsAt || !Number.isInteger(duration) || duration <= 0) {
+    return { status: "error", message: "Revisa el día, la hora y la duración." };
   }
   const endsAt = new Date(startsAt.getTime() + duration * MINUTE);
 
-  const result = await reserveParkingSpot(
+  const result = await reserveParkingSpots(
     {
-      spotId,
+      spotIds,
       unitId: unit.id,
       residentId: resident.id,
       startsAt,
@@ -106,14 +106,20 @@ export async function reserveParkingAction(
     },
     now,
   );
-  if (!result.ok) return { status: "error", message: result.error.message };
+  if (!result.ok) {
+    // * Otro vecino lo tomó recién: el formulario vuelve a leer lo ocupado y lo desmarca.
+    if (result.error.code === "spot-taken") refresh();
+    const none = spotIds.length > 1 && result.error.code === "spot-taken" ? " No se reservó ninguno." : "";
+    return { status: "error", message: `${result.error.message}${none}` };
+  }
 
   refresh();
-  const spot = site.parking.spots.find((s) => s.id === spotId);
+  const range = formatRange(startsAt, endsAt, now, site.locale, site.timeZone);
+  const reserved = site.parking.spots.filter((s) => spotIds.includes(s.id)).map((s) => s.label);
   return {
     status: "success",
-    reservationId: result.reservation.id,
-    message: `Reservado: ${spot?.label ?? spotId}, ${formatRange(startsAt, endsAt, now, site.locale, site.timeZone)}.`,
+    reservationIds: result.reservations.map((reservation) => reservation.id),
+    message: `${reserved.length > 1 ? "Reservados" : "Reservado"}: ${new Intl.ListFormat("es", { type: "conjunction" }).format(reserved)}, ${range}.`,
   };
 }
 
