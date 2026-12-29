@@ -1,39 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { buttonClass } from "@/components/ui/button-styles";
 import { BellIcon, CloseIcon } from "@/components/ui/icons";
+import { useDismissed } from "@/components/ui/useDismissed";
 import { InstallSteps, type PushDeviceProps } from "./PushDeviceManager";
 import { usePushDevice } from "./usePushDevice";
-
-const KEY = "push-invite-dismissed";
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-/** Solo en pantallas táctiles: en el computador se activan desde Mi Perfil, sin invitar. */
-function shouldInvite(): boolean {
-  try {
-    return matchMedia("(pointer: coarse)").matches && localStorage.getItem(KEY) !== "1";
-  } catch {
-    return false;
-  }
-}
 
 /** Invitación del inicio a activar los avisos en este celular; la X la oculta para siempre en él. */
 export function PushInvite(props: PushDeviceProps) {
   const { support, active, pending, enable } = usePushDevice(props);
   const [showSteps, setShowSteps] = useState(false);
-  const invited = useSyncExternalStore(subscribe, shouldInvite, () => false);
-  if (!invited || active || (support !== "ready" && support !== "install")) return null;
-
-  const dismiss = () => {
-    localStorage.setItem(KEY, "1");
-    listeners.forEach((listener) => listener());
-  };
+  // * Sin saber si la ocultó (en el servidor, sin localStorage) no se invita.
+  const { dismissed, dismiss } = useDismissed("local", "push-invite-dismissed", true);
+  if (dismissed || active || (support !== "ready" && support !== "install")) return null;
+  // * Solo en pantallas táctiles: en el computador se activan desde Mi Perfil, sin invitar.
+  if (!matchMedia("(pointer: coarse)").matches) return null;
 
   return (
     <section

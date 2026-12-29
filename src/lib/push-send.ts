@@ -19,7 +19,9 @@ export async function sendPush(ids: string[]): Promise<{ sent: number; failed: n
   if (!keys || !ids.length) return { sent: 0, failed: 0 };
   const { system } = provider;
   const deliveries = await system.getPushDeliveries(ids).catch((error: unknown) => {
-    throw new Error(`No se pudieron leer los avisos al celular: ${error instanceof Error ? error.message : error}`);
+    throw new Error(`No se pudieron leer los avisos al celular: ${error instanceof Error ? error.message : error}`, {
+      cause: error,
+    });
   });
 
   const vapidDetails = { subject: site.url, ...keys };

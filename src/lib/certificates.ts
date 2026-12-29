@@ -213,7 +213,7 @@ export function readCertificatePng(bytes: Uint8Array): { width: number; height: 
   if (bytes.length < 33 || bytes.length > MAX_CERTIFICATE_IMAGE_BYTES) return null;
   if (magic.some((byte, index) => bytes[index] !== byte)) return null;
   // * El primer bloque es IHDR: largo (4), tipo (4), ancho (4) y alto (4).
-  if (String.fromCharCode(...bytes.slice(12, 16)) !== "IHDR") return null;
+  if (new TextDecoder("latin1").decode(bytes.subarray(12, 16)) !== "IHDR") return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const width = view.getUint32(16);
   const height = view.getUint32(20);

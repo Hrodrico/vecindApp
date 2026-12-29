@@ -126,7 +126,7 @@ export function parseShifts(
 /** Primero los pendientes (esperan respuesta), luego los aprobados y al final los dados de baja. */
 const statusOrder: Record<ConciergeStatus, number> = { pending: 0, approved: 1, inactive: 2, rejected: 3 };
 export function sortConcierges(concierges: Concierge[]): Concierge[] {
-  return [...concierges].sort(
+  return concierges.toSorted(
     (a, b) => statusOrder[a.status] - statusOrder[b.status] || conciergeName(a).localeCompare(conciergeName(b), "es"),
   );
 }
@@ -174,7 +174,7 @@ export function shiftRanges(times: string[]): { start: string; end: string }[] {
  * primero que empieza desde las 06:00 (el de la mañana), como los nombra la gente: 08:00, 14:00, 20:00, 02:00.
  */
 export function morningFirst(times: string[]): string[] {
-  const sorted = [...times].sort();
+  const sorted = times.toSorted();
   const first = sorted.findIndex((time) => time >= "06:00");
   return first <= 0 ? sorted : [...sorted.slice(first), ...sorted.slice(0, first)];
 }

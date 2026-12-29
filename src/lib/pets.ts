@@ -87,7 +87,7 @@ export function censusSummary(pets: Pick<Pet, "species">[]): string {
   const counts = new Map<PetSpecies, number>();
   for (const pet of pets) counts.set(pet.species, (counts.get(pet.species) ?? 0) + 1);
   return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || petSpecies.indexOf(a[0]) - petSpecies.indexOf(b[0]))
+    .toSorted((a, b) => b[1] - a[1] || petSpecies.indexOf(a[0]) - petSpecies.indexOf(b[0]))
     .map(([species, count]) => `${count} ${speciesPlurals[species][count === 1 ? 0 : 1]}`)
     .join(" · ");
 }
@@ -100,7 +100,7 @@ export function sortPets<T extends Pick<Pet, "name" | "lostAt">>(
   pets: T[],
   unitLabel: (pet: T) => string = () => "",
 ): T[] {
-  return [...pets].sort((a, b) => {
+  return pets.toSorted((a, b) => {
     if (a.lostAt && b.lostAt) return b.lostAt.localeCompare(a.lostAt);
     if (a.lostAt || b.lostAt) return a.lostAt ? -1 : 1;
     return unitLabel(a).localeCompare(unitLabel(b), "es", { numeric: true }) || a.name.localeCompare(b.name, "es");
