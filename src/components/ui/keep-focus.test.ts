@@ -36,6 +36,19 @@ describe("keepFocus", () => {
     await waitFor(() => expect(button).toHaveFocus());
   });
 
+  it("si el foco pasa a otro botón y ese también desaparece, va a la sección", async () => {
+    const get = setup();
+    get("fila").insertAdjacentHTML("beforeend", `<button id="menu">Más opciones</button>`);
+    const restore = keepFocus();
+    restore();
+    get("menu").focus();
+    get("borrar").remove();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(get("menu")).toHaveFocus();
+    get("fila").remove();
+    await waitFor(() => expect(get("lista")).toHaveFocus());
+  });
+
   it("no lo mueve si ya está en otro lado", async () => {
     const get = setup();
     const restore = keepFocus();
