@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-import { idle, type ResultAction } from "@/components/ui/action-result";
+import type { ResultAction } from "@/components/ui/action-result";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { SettingsButton } from "@/components/ui/SettingsButton";
+import { useSettingsForm } from "@/components/ui/useSettingsForm";
 
 type Option = { value: string; label: string; example: string };
 
@@ -20,9 +21,9 @@ type Props = {
  * interruptor. Solo cambia los textos de la app.
  */
 export function BoothTermForm({ current, options, action }: Props) {
-  const [state, formAction, pending] = useActionState(action, idle);
+  const { state, form, button } = useSettingsForm(action);
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">¿Cómo llaman al personal de la caseta?</legend>
         <p className="mb-2 text-sm text-muted">
@@ -50,13 +51,7 @@ export function BoothTermForm({ current, options, action }: Props) {
         </div>
       </fieldset>
       <FormMessage state={state} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
-      >
-        {pending ? "Guardando…" : "Guardar nombre"}
-      </button>
+      <SettingsButton {...button}>Guardar nombre</SettingsButton>
     </form>
   );
 }

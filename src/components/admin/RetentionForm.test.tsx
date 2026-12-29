@@ -20,7 +20,8 @@ describe("RetentionForm", () => {
     expect(screen.getByLabelText("Auditoría")).toHaveValue("24");
     expect(screen.getByLabelText("Auditoría")).toHaveAccessibleDescription("Quién cambió qué.");
     expect(screen.getAllByRole("option", { name: "12 meses" })).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Guardar plazos" })).toBeEnabled();
+    // * Sin cambios no hay nada que guardar.
+    expect(screen.getByRole("button", { name: "Guardar plazos" })).toHaveAttribute("aria-disabled", "true");
   });
 });
 

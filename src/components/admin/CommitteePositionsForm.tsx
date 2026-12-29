@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-import { idle, type ResultAction } from "@/components/ui/action-result";
-import { buttonClass } from "@/components/ui/button-styles";
+import type { ResultAction } from "@/components/ui/action-result";
 import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { useNotifyResult } from "@/components/ui/useNotifyResult";
+import { SettingsButton } from "@/components/ui/SettingsButton";
+import { useSettingsForm } from "@/components/ui/useSettingsForm";
 
 type Member = { id: string; name: string; units: string; position?: string };
 
@@ -19,11 +18,10 @@ type Props = {
 
 /** Cargo de cada integrante del comité: así salen en el directorio de Comunidad, en ese orden. */
 export function CommitteePositionsForm({ members, options, action }: Props) {
-  const [state, formAction, pending] = useActionState(action, idle);
-  useNotifyResult(state);
+  const { state, form, button } = useSettingsForm(action);
 
   return (
-    <form action={formAction} className="space-y-4 rounded-2xl border border-border p-4">
+    <form {...form} className="space-y-4 rounded-2xl border border-border p-4">
       <div className="grid gap-4 sm:grid-cols-2">
         {members.map((member) => (
           <SelectField
@@ -44,9 +42,7 @@ export function CommitteePositionsForm({ members, options, action }: Props) {
         ))}
       </div>
       <FormMessage state={state} />
-      <button type="submit" disabled={pending} className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
-        {pending ? "Guardando…" : "Guardar cargos"}
-      </button>
+      <SettingsButton {...button}>Guardar cargos</SettingsButton>
     </form>
   );
 }
