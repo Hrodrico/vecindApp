@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { dayLabel, formatDuration, localDate, zonedToUtc } from "@/lib/datetime";
 import { availableSpots, bookingDays, durationOptions, startTimeOptions } from "@/lib/parking";
 import type { ParkingReservation } from "@/types/content";
@@ -13,8 +13,8 @@ import type { ActionResult } from "@/components/ui/action-result";
 import { Select } from "@/components/ui/Select";
 import { SpotPicker } from "./SpotPicker";
 
-/** Resultado de reservar (ver `ActionResult`). */
-export type ReservationFormState = ActionResult;
+/** Resultado de reservar (ver `ActionResult`); con éxito, la reserva creada. */
+export type ReservationFormState = ActionResult & { reservationId?: string };
 
 type Props = {
   spots: ParkingSpot[];
@@ -30,6 +30,20 @@ type Props = {
 
 const DEFAULT_DURATION = 120;
 
+/** Lleva la vista y el foco a una reserva de la lista. Devuelve false si todavía no está en pantalla. */
+function showReservation(id: string): boolean {
+  // * La que se ve: Next conserva oculta la página anterior, y el inicio también lista las reservas.
+  const item = [...document.querySelectorAll<HTMLElement>("[data-reservation]")].find(
+    (element) => element.dataset.reservation === id && (element.checkVisibility?.() ?? true),
+  );
+  if (!item) return false;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  item.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+  // * `focusVisible`: el contorno muestra cuál es la nueva, también al reservar con el dedo o el mouse.
+  item.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+  return true;
+}
+
 const fieldClass = "h-12 w-full rounded-xl border border-border bg-background px-3 text-base";
 
 /**
@@ -44,6 +58,14 @@ export function ReservationForm({ spots, rules, reservations, now: nowIso, local
 
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const terms = useRequiredField();
+  const shown = useRef<string>(undefined);
+
+  // * Reservado, la persona ve su reserva en la lista (más abajo) en vez de quedarse en el formulario lleno.
+  // * También cuando llegan los datos nuevos: la reserva puede aparecer un poco después que la respuesta.
+  useEffect(() => {
+    const id = state.status === "success" ? state.reservationId : undefined;
+    if (id && shown.current !== id && showReservation(id)) shown.current = id;
+  }, [state, reservations]);
   const [date, setDate] = useState(days[0] ?? today);
   const [startChoice, setStart] = useState<string>();
   const [duration, setDuration] = useState(Math.min(DEFAULT_DURATION, durations.at(-1) ?? DEFAULT_DURATION));

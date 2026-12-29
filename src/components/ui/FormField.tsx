@@ -205,7 +205,7 @@ export function TextareaField({
   onInvalid,
   onChange,
   ...textarea
-}: FieldProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id">) {
+}: FieldProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> & { ref?: Ref<HTMLTextAreaElement> }) {
   const required = useRequiredField(error);
   return (
     <div className={className}>

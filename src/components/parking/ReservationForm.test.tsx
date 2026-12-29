@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ParkingRules } from "@/types/content";
 import type { ParkingSpot } from "@/types/site";
 import { ReservationForm, type ReservationFormState } from "./ReservationForm";
+import { ReservationList } from "./ReservationList";
 import { notify } from "@/components/ui/notify";
 
 vi.mock("@/components/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
@@ -31,6 +32,26 @@ function renderForm(reservations: { spotId: string; startsAt: string; endsAt: st
 }
 
 describe("ReservationForm", () => {
+  it("al reservar lleva el foco a la reserva nueva de la lista", async () => {
+    const item = (id: string) => ({ id, spotLabel: `Reserva ${id}`, rangeLabel: "Hoy", ongoing: false });
+    render(
+      <>
+        <ReservationForm
+          spots={spots}
+          rules={rules}
+          reservations={[]}
+          now={now}
+          locale="es-CL"
+          timeZone="America/Santiago"
+          action={async () => ({ status: "success", message: "Reservado.", reservationId: "r2" })}
+        />
+        <ReservationList items={[item("r1"), item("r2")]} emptyText="Sin reservas" />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    await waitFor(() => expect(screen.getByText("Reserva r2").closest("li")).toHaveFocus());
+  });
+
   it("parte hoy, desde el bloque en curso y con 2 horas", () => {
     renderForm();
     expect(screen.getByLabelText("Día")).toHaveDisplayValue("Hoy");

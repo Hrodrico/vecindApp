@@ -119,6 +119,7 @@ export async function reserveParkingAction(
   const spot = site.parking.spots.find((s) => s.id === spotId);
   return {
     status: "success",
+    reservationId: result.reservation.id,
     message: `Reservado: ${spot?.label ?? spotId}, ${formatRange(startsAt, endsAt, now, site.locale, site.timeZone)}.`,
   };
 }
