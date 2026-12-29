@@ -1,4 +1,4 @@
-# * Respaldo mensual de la base de Supabase de una comunidad.
+# * Respaldo mensual de la base y las imágenes (Storage) de Supabase de una comunidad.
 # * Se copia en el repo privado de respaldos como .github/workflows/respaldo.yml (ver README.md junto a este archivo).
 # ! Nunca va en el repo de la app: aquí es solo la plantilla, sin secretos.
 name: Respaldo mensual
@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   respaldo:
-    name: Respaldar la base
+    name: Respaldar la base y las imágenes
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # * Cuántos respaldos se guardan: al crear uno nuevo se borran los más antiguos.
       KEEP: ${{ vars.BACKUPS_TO_KEEP || '3' }}
@@ -75,12 +75,13 @@ jobs:
           grep -q '^COPY "public"."people"' respaldo/data.sql || { echo "::error::El volcado no trae las personas: revisar la conexión"; exit 1; }
           ls -l respaldo
 
-      - name: Cifrar y publicar
+      - name: Cifrar y publicar la base
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
           name="respaldo-$(date -u +%Y-%m-%d-%H%M)"
+          echo "NAME=$name" >> "$GITHUB_ENV"
           tar -czf "$name.tar.gz" -C respaldo .
           # ! Solo el archivo cifrado sale del runner: los .sql y el .tar.gz se borran antes de publicar.
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
@@ -88,7 +89,57 @@ jobs:
           rm -rf respaldo "$name.tar.gz"
           sha=$(sha256sum "$name.tar.gz.gpg" | cut -d' ' -f1)
           gh release create "$name" "$name.tar.gz.gpg" --repo "$GITHUB_REPOSITORY" --title "$name" \
-            --notes "Respaldo de la base (roles, esquema, datos, políticas de Storage y tareas de pg_cron; sin las fotos de Storage), cifrado con GPG. SHA-256: \`$sha\`"
+            --notes "Respaldo de la base (roles, esquema, datos, políticas de Storage y tareas de pg_cron), cifrado con GPG. SHA-256: \`$sha\`"
+
+      # * Después de publicar la base: si las imágenes fallan, el respaldo de la base ya está a salvo, el workflow
+      # * queda en rojo (GitHub avisa por correo) y no se borran los respaldos antiguos.
+      - name: Descargar las imágenes
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL_S3: ${{ vars.SUPABASE_S3_ENDPOINT }}
+          AWS_DEFAULT_REGION: ${{ vars.SUPABASE_S3_REGION }}
+          # * Storage no usa las sumas de verificación nuevas de la CLI de AWS.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          for var in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_ENDPOINT_URL_S3 AWS_DEFAULT_REGION; do
+            [ -n "${!var}" ] || { echo "::error::Falta configurar el acceso a Storage ($var, ver el README): el respaldo quedó sin imágenes"; exit 1; }
+          done
+          aws configure set default.s3.addressing_style path
+          mkdir imagenes
+          # * La lista sale de la base: un bucket nuevo entra solo y se puede comprobar que no falte ningún archivo.
+          psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 > esperadas.txt <<'SQL'
+          select bucket_id || '/' || name from storage.objects where name not like '%.emptyFolderPlaceholder';
+          SQL
+          cut -d/ -f1 esperadas.txt | sort -u | while read -r bucket; do
+            aws s3 sync "s3://$bucket" "imagenes/$bucket" --only-show-errors
+          done
+          (cd imagenes && find . -type f | sed 's|^\./||') | LC_ALL=C sort > descargadas.txt
+          missing=$(LC_ALL=C sort esperadas.txt | LC_ALL=C comm -23 - descargadas.txt | wc -l)
+          [ "$missing" -eq 0 ] || { echo "::error::Faltan $missing archivos de Storage por descargar"; exit 1; }
+          echo "Archivos: $(wc -l < descargadas.txt), $(du -sh imagenes | cut -f1)"
+          rm esperadas.txt descargadas.txt
+
+      - name: Cifrar y publicar las imágenes
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          file="$NAME-imagenes.tar.gpg"
+          # * Sin comprimir: las fotos ya lo están. El .tar pasa directo a GPG, sin quedar en el disco.
+          tar -cf - -C imagenes . | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 --compress-algo none -o "$file" 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf imagenes
+          # * GitHub no acepta archivos de 2 GB o más en una Release (el plan gratis de Supabase guarda hasta 1 GB).
+          [ "$(stat -c %s "$file")" -lt 2147483648 ] || { echo "::error::Las imágenes pesan 2 GB o más: hay que dividirlas"; exit 1; }
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          gh release upload "$NAME" "$file" --repo "$GITHUB_REPOSITORY"
+          notes=$(gh release view "$NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+          gh release edit "$NAME" --repo "$GITHUB_REPOSITORY" \
+            --notes "$notes"$'\n\n'"Imágenes de Storage, cifradas con GPG. SHA-256: \`$sha\`"
 
       - name: Borrar los respaldos antiguos
         run: |
