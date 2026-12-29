@@ -114,72 +114,76 @@ export function WallComposer({
   }
 
   return (
-    <form key={formKey} onSubmit={submit} className="space-y-4">
-      {/* * Título y etiqueta en una fila en computador: la etiqueta es corta y opcional. */}
-      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-        <TextField
-          id="post-title"
-          name="title"
-          label="Título"
-          required
-          maxLength={maxTitle}
-          clearLabel="Borrar el título"
-        />
-        <div>
-          <label htmlFor="post-tag" className={labelClass}>
-            Etiqueta <span className="font-normal text-muted">(opcional)</span>
-          </label>
-          <Select id="post-tag" name="tagId" defaultValue="" className={`${fieldClass} h-12`}>
-            <option value="">Sin etiqueta</option>
-            {tags.map((tag) => (
-              <option key={tag.value} value={tag.value}>
-                {tag.label}
-              </option>
-            ))}
-          </Select>
+    <form onSubmit={submit} className="space-y-4">
+      {/* * Al publicar se vacían solo los campos: el mensaje sigue, y es el que cierra el panel. */}
+      <div key={formKey} className="space-y-4">
+        {/* * Título y etiqueta en una fila en computador: la etiqueta es corta y opcional. */}
+        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+          <TextField
+            id="post-title"
+            name="title"
+            label="Título"
+            required
+            maxLength={maxTitle}
+            clearLabel="Borrar el título"
+          />
+          <div>
+            <label htmlFor="post-tag" className={labelClass}>
+              Etiqueta <span className="font-normal text-muted">(opcional)</span>
+            </label>
+            <Select id="post-tag" name="tagId" defaultValue="" className={`${fieldClass} h-12`}>
+              <option value="">Sin etiqueta</option>
+              {tags.map((tag) => (
+                <option key={tag.value} value={tag.value}>
+                  {tag.label}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
-      </div>
-      <RichTextEditor
-        id="post-body"
-        name="body"
-        rows={4}
-        maxLength={maxBody}
-        label={
-          <>
-            Texto <span className="font-normal text-muted">(opcional)</span>
-          </>
-        }
-      />
-      <fieldset className="space-y-2">
-        <legend className={labelClass}>
-          Fotos{" "}
-          <span className="font-normal text-muted">
-            ({files.length} de {rules.maxPhotosPerPost}; se comprimen antes de subir)
-          </span>
-        </legend>
-        <PhotoPicker
-          files={files}
-          onChange={setFiles}
-          max={rules.maxPhotosPerPost}
-          onOverflow={() =>
-            setStatus({
-              status: "error",
-              message: `Puedes subir hasta ${rules.maxPhotosPerPost} fotos por publicación.`,
-            })
+        <RichTextEditor
+          id="post-body"
+          name="body"
+          rows={4}
+          maxLength={maxBody}
+          label={
+            <>
+              Texto <span className="font-normal text-muted">(opcional)</span>
+            </>
           }
-          disabled={working}
         />
-      </fieldset>
+        <fieldset className="space-y-2">
+          <legend className={labelClass}>
+            Fotos{" "}
+            <span className="font-normal text-muted">
+              ({files.length} de {rules.maxPhotosPerPost}; se comprimen antes de subir)
+            </span>
+          </legend>
+          <PhotoPicker
+            files={files}
+            onChange={setFiles}
+            max={rules.maxPhotosPerPost}
+            onOverflow={() =>
+              setStatus({
+                status: "error",
+                message: `Puedes subir hasta ${rules.maxPhotosPerPost} fotos por publicación.`,
+              })
+            }
+            disabled={working}
+          />
+        </fieldset>
 
-      <label className="flex min-h-11 w-fit cursor-pointer items-start gap-2 text-sm">
-        <input type="checkbox" name="silent" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
-        <span>
-          <span className="font-semibold">No avisar a todos</span>
-          <span className="block text-muted">
-            Al publicar, llega una notificación a todo el condominio. Márcala para algo menor, como fotos de un evento.
+        <label className="flex min-h-11 w-fit cursor-pointer items-start gap-2 text-sm">
+          <input type="checkbox" name="silent" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+          <span>
+            <span className="font-semibold">No avisar a todos</span>
+            <span className="block text-muted">
+              Al publicar, llega una notificación a todo el condominio. Márcala para algo menor, como fotos de un
+              evento.
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+      </div>
 
       <FormMessage state={status} reserveSpace />
 

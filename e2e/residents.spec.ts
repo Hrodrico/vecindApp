@@ -42,7 +42,7 @@ test.describe("vecinos", () => {
       await expect(homes.getByText("Arrendada").first()).toBeVisible();
       await page.getByLabel(/^Solo arrendadas/).uncheck();
       await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(withDash(plate));
-      await expect(homes.getByRole("heading", { level: 3 })).toHaveText([unit.label]);
+      await expect(homes.getByRole("heading", { level: 2 })).toHaveText([unit.label]);
       await page.getByRole("link", { name: `Editar ${unit.label}` }).click();
       await expect(page.getByRole("heading", { level: 1, name: unit.label })).toBeVisible();
 

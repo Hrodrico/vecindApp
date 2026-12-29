@@ -6,6 +6,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { RutField } from "@/components/ui/RutField";
 import { phoneInput } from "@/lib/contact";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { useSavedCount } from "@/components/ui/useSavedCount";
 import type { DirectoryAction, DirectoryField } from "./types";
 
 type Props = {
@@ -25,6 +26,7 @@ type Props = {
  */
 export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPrefix }: Props) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  const saved = useSavedCount(state);
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
   return (
@@ -32,74 +34,76 @@ export function DirectoryForm({ action, hidden = {}, fields, submitLabel, idPref
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      {fields.map((field) => {
-        const id = `${idPrefix}-${field.name}`;
-        const label = field.optional ? (
-          <>
-            {field.label} <span className="font-normal text-muted">(opcional)</span>
-          </>
-        ) : (
-          field.label
-        );
-        if (field.multiline) {
-          const error = errors[field.name];
-          return (
-            <div key={field.name}>
-              {/* * Lo escribe la administración: con formato, pero sin emojis, como los avisos. */}
-              <RichTextEditor
+      <div key={saved} className="space-y-4">
+        {fields.map((field) => {
+          const id = `${idPrefix}-${field.name}`;
+          const label = field.optional ? (
+            <>
+              {field.label} <span className="font-normal text-muted">(opcional)</span>
+            </>
+          ) : (
+            field.label
+          );
+          if (field.multiline) {
+            const error = errors[field.name];
+            return (
+              <div key={field.name}>
+                {/* * Lo escribe la administración: con formato, pero sin emojis, como los avisos. */}
+                <RichTextEditor
+                  id={id}
+                  name={field.name}
+                  label={label}
+                  rows={4}
+                  defaultValue={field.value}
+                  maxLength={field.maxLength}
+                  invalid={Boolean(error)}
+                  emojis={false}
+                />
+                {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+              </div>
+            );
+          }
+          if (field.rut) {
+            return (
+              <RutField
+                key={field.name}
                 id={id}
                 name={field.name}
+                autoComplete="off"
                 label={label}
-                rows={4}
+                hint={field.hint}
+                placeholder={field.placeholder}
                 defaultValue={field.value}
-                maxLength={field.maxLength}
-                invalid={Boolean(error)}
-                emojis={false}
+                error={errors[field.name]}
               />
-              {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-            </div>
-          );
-        }
-        if (field.rut) {
+            );
+          }
           return (
-            <RutField
+            <TextField
               key={field.name}
               id={id}
               name={field.name}
+              type={field.type ?? "text"}
+              inputMode={field.type === "tel" ? "tel" : field.type === "email" ? "email" : undefined}
               autoComplete="off"
               label={label}
               hint={field.hint}
               placeholder={field.placeholder}
               defaultValue={field.value}
+              maxLength={field.maxLength}
+              // * Un teléfono solo lleva números, espacios y un + al inicio (phoneInput).
+              onChange={
+                field.type === "tel"
+                  ? (e) => {
+                      e.currentTarget.value = phoneInput(e.currentTarget.value);
+                    }
+                  : undefined
+              }
               error={errors[field.name]}
             />
           );
-        }
-        return (
-          <TextField
-            key={field.name}
-            id={id}
-            name={field.name}
-            type={field.type ?? "text"}
-            inputMode={field.type === "tel" ? "tel" : field.type === "email" ? "email" : undefined}
-            autoComplete="off"
-            label={label}
-            hint={field.hint}
-            placeholder={field.placeholder}
-            defaultValue={field.value}
-            maxLength={field.maxLength}
-            // * Un teléfono solo lleva números, espacios y un + al inicio (phoneInput).
-            onChange={
-              field.type === "tel"
-                ? (e) => {
-                    e.currentTarget.value = phoneInput(e.currentTarget.value);
-                  }
-                : undefined
-            }
-            error={errors[field.name]}
-          />
-        );
-      })}
+        })}
+      </div>
       <FormMessage state={state} />
       <button
         type="submit"

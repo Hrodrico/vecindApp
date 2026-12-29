@@ -41,7 +41,8 @@ type Props = {
   currentUnitId?: string;
   /** Server Action que recibe `unitId`. */
   unitAction: (formData: FormData) => Promise<void>;
-  signOutAction: () => Promise<void>;
+  /** Ruta que cierra la sesión (recibe un POST). */
+  signOutHref: string;
   /** Mi Perfil: celular, patentes y preferencias. */
   profileHref: string;
   /** Guía de uso (/ayuda). */
@@ -81,7 +82,7 @@ export function AccountMenu({
   units,
   currentUnitId,
   unitAction,
-  signOutAction,
+  signOutHref,
   profileHref,
   helpHref,
   themeToggle = false,
@@ -213,7 +214,14 @@ export function AccountMenu({
         </Link>
         {themeToggle && <ThemeToggle />}
         {confirming ? (
-          <form action={signOutAction} onSubmit={close} className="space-y-2" role="group" aria-label="Cerrar sesión">
+          <form
+            method="post"
+            action={signOutHref}
+            onSubmit={close}
+            className="space-y-2"
+            role="group"
+            aria-label="Cerrar sesión"
+          >
             {/* * Como las demás confirmaciones: el aviso con la pregunta y el detalle, y los botones aparte. */}
             <Alert severity="warning">
               <p className="font-semibold">{signOutWarning?.title}</p>
@@ -235,7 +243,8 @@ export function AccountMenu({
           </form>
         ) : (
           <form
-            action={signOutAction}
+            method="post"
+            action={signOutHref}
             onSubmit={(event) => {
               // * Con consecuencias para otros (la caseta), primero se explica y se confirma.
               if (signOutWarning) {

@@ -83,6 +83,16 @@ async function EntryContent({ params }: Pick<PageProps<"/libro/[id]">, "params">
     timeZone: site.timeZone,
   });
   const answers = canAnswerLogbook(resident, entry);
+  const response = entry.response ? (
+    <div className="space-y-1">
+      <p className="max-w-prose whitespace-pre-line">{entry.response}</p>
+      {entry.respondedAt && entry.responderRole && (
+        <p className="text-xs text-muted">
+          {roleLabel(entry.responderRole, term)} · {moment(entry.respondedAt)}
+        </p>
+      )}
+    </div>
+  ) : null;
 
   const actions: MenuAction[] = correctable
     ? [
@@ -168,26 +178,18 @@ async function EntryContent({ params }: Pick<PageProps<"/libro/[id]">, "params">
           <h2 id="respuesta" className="font-semibold">
             Respuesta
           </h2>
-          {/* * Quien responde la corrige en el campo; el resto (y un reclamo cerrado) la lee aquí. */}
-          {entry.response && (!answers || entry.status === "closed") ? (
-            <div className="space-y-1">
-              <p className="max-w-prose whitespace-pre-line">{entry.response}</p>
-              {entry.respondedAt && entry.responderRole && (
-                <p className="text-xs text-muted">
-                  {roleLabel(entry.responderRole, term)} · {moment(entry.respondedAt)}
-                </p>
-              )}
-            </div>
-          ) : (
-            !answers && !entry.response && <p className="text-sm text-muted">Aún sin respuesta de la administración.</p>
-          )}
-          {answers && (
+          {/* * Quien responde la ve igual que el resto, con "Editar respuesta" y cerrar o reabrir el reclamo. */}
+          {answers ? (
             <LogbookAnswerForm
               action={answerLogbookAction}
               id={entry.id}
               closed={entry.status === "closed"}
               response={entry.response}
-            />
+            >
+              {response}
+            </LogbookAnswerForm>
+          ) : (
+            (response ?? <p className="text-sm text-muted">Aún sin respuesta de la administración.</p>)
           )}
         </section>
       )}

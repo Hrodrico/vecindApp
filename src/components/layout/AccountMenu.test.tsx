@@ -26,7 +26,7 @@ describe("AccountMenu", () => {
         units={units.slice(0, 1)}
         currentUnitId="a"
         unitAction={vi.fn()}
-        signOutAction={vi.fn()}
+        signOutHref="/salir"
       />,
     );
     expect(screen.getByLabelText("Cuenta de Vecina Demo, Casa 1")).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("AccountMenu", () => {
         subtitle="Casa 1"
         units={units.slice(0, 1)}
         unitAction={vi.fn()}
-        signOutAction={vi.fn()}
+        signOutHref="/salir"
       />,
     );
     expect(screen.queryByLabelText("Vivienda")).not.toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("AccountMenu", () => {
         units={units}
         currentUnitId="b"
         unitAction={vi.fn()}
-        signOutAction={vi.fn()}
+        signOutHref="/salir"
       />,
     );
     expect(screen.getByLabelText("Vivienda")).toHaveValue("b");
@@ -80,7 +80,7 @@ describe("AccountMenu", () => {
         subtitle="Casa 1"
         units={units.slice(0, 1)}
         unitAction={vi.fn()}
-        signOutAction={vi.fn()}
+        signOutHref="/salir"
       />,
     );
     const details = container.querySelector("details");
@@ -107,7 +107,7 @@ describe("AccountMenu en la caseta", () => {
     subtitle: "Conserjería",
     units: [],
     unitAction: vi.fn(),
-    signOutAction: vi.fn(),
+    signOutHref: "/salir",
     profileHref: "/perfil",
     helpHref: "/ayuda",
   };

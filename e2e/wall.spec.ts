@@ -184,6 +184,10 @@ test.describe("muro", () => {
     await actAs(page, { role: "events", unitId: unit.id });
     await page.goto("/muro/proximo-evento");
 
+    // * Plegado si ya hay un evento anunciado (otro proyecto del mismo test).
+    const disclosure = page.locator("details").filter({ hasText: "Anunciar un evento" });
+    await expect(disclosure).toBeVisible();
+    if ((await disclosure.getAttribute("open")) === null) await disclosure.locator("summary").click();
     await page.getByLabel("Evento", { exact: true }).fill(title);
     // * El evento parte hoy, el primer día que se puede elegir.
     await page.getByLabel("Fecha", { exact: true }).click();
@@ -193,6 +197,7 @@ test.describe("muro", () => {
     await page.getByLabel(/^Enlace/).fill("https://forms.example.com/navidad");
     await page.getByRole("button", { name: "Anunciar en el inicio" }).click();
     await expect(notification(page, "publicado en el inicio")).toBeVisible();
+    await expect(disclosure).not.toHaveAttribute("open");
 
     await actAs(page, { role: "resident", unitId: unit.id });
     await page.goto("/");

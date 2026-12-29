@@ -1,4 +1,4 @@
-import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
+import { addDays, localDate, parseDateValue, zonedToUtc } from "@/lib/datetime";
 
 /** Búsqueda de los historiales de la caseta (visitas y encomiendas), que viaja en la URL: ?desde, ?hasta y ?buscar. */
 export type HistorySearch = {
@@ -11,8 +11,6 @@ export type HistorySearch = {
   range: { from: Date; to: Date } | null;
 };
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Lee la búsqueda de la URL. Sin fechas (o con una que no sirve), los últimos `defaultDays` días. */
 export function parseHistorySearch(
   params: Record<string, string | string[] | undefined>,
@@ -23,8 +21,8 @@ export function parseHistorySearch(
     return typeof value === "string" ? value : "";
   };
   const today = localDate(now, timeZone);
-  const to = DATE.test(param("hasta")) ? param("hasta") : today;
-  const from = DATE.test(param("desde")) ? param("desde") : addDays(to, -(defaultDays - 1));
+  const to = parseDateValue(param("hasta")) ? param("hasta") : today;
+  const from = parseDateValue(param("desde")) ? param("desde") : addDays(to, -(defaultDays - 1));
   const start = zonedToUtc(from, "00:00", timeZone);
   const end = zonedToUtc(addDays(to, 1), "00:00", timeZone);
   return {

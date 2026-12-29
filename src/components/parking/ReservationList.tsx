@@ -29,7 +29,13 @@ export function ReservationList({ items, cancelAction, emptyText, emptyHint }: P
   return (
     <ul className="divide-y divide-border rounded-2xl border border-border bg-background">
       {items.map((item) => (
-        <li key={item.id} className="flex items-center justify-between gap-3 p-4">
+        // * `data-reservation` y tabindex -1: al reservar, el formulario trae aquí la vista y el foco.
+        <li
+          key={item.id}
+          data-reservation={item.id}
+          tabIndex={-1}
+          className="flex items-center justify-between gap-3 rounded-2xl p-4 focus-visible:outline-2 focus-visible:outline-primary"
+        >
           <div className="min-w-0">
             <p className="font-semibold">
               {item.spotLabel}

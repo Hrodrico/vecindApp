@@ -48,6 +48,8 @@ test.describe("app de vecinos", () => {
     await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
     const cancel = page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}, Mañana, ${startTime}`) });
     await expect(cancel).toBeVisible();
+    // * La vista y el foco van a la reserva nueva: se nota que quedó guardada.
+    await expect(page.getByRole("listitem").filter({ has: cancel })).toBeFocused();
 
     // * Privacidad: otro vecino no ve la grilla "Ahora" ni la casa o el nombre de quien reservó.
     const neighbor = demo.units[20 + demo.units.indexOf(unit)];

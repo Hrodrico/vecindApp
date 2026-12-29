@@ -74,7 +74,8 @@ export function WallPostCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="relative space-y-3 rounded-3xl border border-border bg-background p-4 sm:p-5"
+      // * `wrap-anywhere`: una palabra muy larga (título, texto o comentario) se corta y no se sale de la ficha.
+      className="relative space-y-3 rounded-3xl border border-border bg-background p-4 wrap-anywhere sm:p-5"
     >
       <header className="space-y-1 pr-10">
         <AuthorLine {...post.author} />

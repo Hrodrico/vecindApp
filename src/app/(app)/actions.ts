@@ -2,13 +2,10 @@
 
 import { cookies } from "next/headers";
 import { refresh, revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { site } from "@/lib/site";
 import {
   cancelParkingReservation,
   createVisitorOccupancy,
-  deletePushDevice,
-  endConciergeShift,
   getBoothTerm,
   getDowntime,
   extendVisitorStay,
@@ -49,9 +46,6 @@ import { formatPlate, normalizePlate } from "@/lib/plate";
 import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { isContractedToggle, togglePermission } from "@/lib/features";
 import { formatMoment, formatRange, localDate, localTime, zonedToUtc } from "@/lib/datetime";
-import { signOut } from "@/lib/auth";
-import { PUSH_DEVICE_COOKIE } from "@/lib/push";
-import { CONCIERGE_LAST_COOKIE, CONCIERGE_SHIFT_COOKIE } from "@/lib/concierges";
 import { can, isRole } from "@/lib/roles";
 import { canDismissNotice, DISMISSED_DOWNTIME_COOKIE, dismissedValue } from "@/lib/downtime";
 import { boothText, roleLabel } from "@/lib/booth-terms";
@@ -65,7 +59,6 @@ import {
   DEMO_UNIT_COOKIE,
   demoMode,
   getSession,
-  LOGIN_PATH,
   getVisibleModules,
 } from "@/lib/session";
 import type { ActionResult } from "@/components/ui/action-result";
@@ -119,6 +112,7 @@ export async function reserveParkingAction(
   const spot = site.parking.spots.find((s) => s.id === spotId);
   return {
     status: "success",
+    reservationId: result.reservation.id,
     message: `Reservado: ${spot?.label ?? spotId}, ${formatRange(startsAt, endsAt, now, site.locale, site.timeZone)}.`,
   };
 }
@@ -490,25 +484,4 @@ export async function setActiveUnitAction(formData: FormData): Promise<void> {
   (await cookies()).set(ACTIVE_UNIT_COOKIE, unitId, cookieOptions);
   // * Cambia también la navegación (con o sin vivienda), no solo la página actual.
   revalidatePath("/", "layout");
-}
-
-export async function signOutAction(): Promise<void> {
-  if (demoMode) return;
-  const { resident } = await getSession();
-  const jar = await cookies();
-  // * La caseta que cierra sesión entrega también el turno: si no, quedaría abierto a nombre de quien se fue.
-  if (resident.role === "concierge" && jar.has(CONCIERGE_SHIFT_COOKIE)) {
-    await endConciergeShift();
-    jar.delete(CONCIERGE_SHIFT_COOKIE);
-    jar.delete(CONCIERGE_LAST_COOKIE);
-  }
-  // * Este dispositivo deja de recibir sus avisos: lo puede usar otra persona. Si falla, igual se cierra la sesión.
-  const pushDevice = jar.get(PUSH_DEVICE_COOKIE)?.value;
-  if (pushDevice) {
-    await deletePushDevice(pushDevice).catch((error: unknown) => console.error(error));
-    jar.delete(PUSH_DEVICE_COOKIE);
-  }
-  await signOut();
-  jar.delete(ACTIVE_UNIT_COOKIE);
-  redirect(LOGIN_PATH);
 }

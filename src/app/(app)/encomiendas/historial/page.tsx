@@ -75,23 +75,32 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
   return (
     <>
       {/* * En el celular, las fechas lado a lado (caben) y el buscador y el botón a lo ancho. */}
-      <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 sm:p-6">
-        <TextField
-          id="parcel-history-search"
-          name="buscar"
-          type="search"
-          label="Qué buscas"
-          placeholder="Casa, nombre o empresa"
-          clearLabel="Borrar la búsqueda"
-          defaultValue={query}
-          className="col-span-2"
-        />
-        <DateField id="parcel-history-from" name="desde" label="Desde" max={today} today={today} defaultValue={from} />
-        <DateField id="parcel-history-to" name="hasta" label="Hasta" max={today} today={today} defaultValue={to} />
-        <button type="submit" className={`${buttonClass("primary")} col-span-2 sm:justify-self-start`}>
-          Buscar
-        </button>
-      </form>
+      <search>
+        <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 sm:p-6">
+          <TextField
+            id="parcel-history-search"
+            name="buscar"
+            type="search"
+            label="Qué buscas"
+            placeholder="Casa, nombre o empresa"
+            clearLabel="Borrar la búsqueda"
+            defaultValue={query}
+            className="col-span-2"
+          />
+          <DateField
+            id="parcel-history-from"
+            name="desde"
+            label="Desde"
+            max={today}
+            today={today}
+            defaultValue={from}
+          />
+          <DateField id="parcel-history-to" name="hasta" label="Hasta" max={today} today={today} defaultValue={to} />
+          <button type="submit" className={`${buttonClass("primary")} col-span-2 sm:justify-self-start`}>
+            Buscar
+          </button>
+        </form>
+      </search>
 
       <section aria-labelledby="resultados" className="space-y-3">
         <HistoryResultsHeading count={found.length} noun={["encomienda", "encomiendas"]} from={from} to={to} />

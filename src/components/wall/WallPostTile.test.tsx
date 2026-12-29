@@ -19,6 +19,11 @@ const item: WallPostTileItem = {
 const like = async () => {};
 
 describe("WallPostTile", () => {
+  it("la foto de la primera se pide con prioridad", () => {
+    render(<WallPostTile item={item} priority />);
+    expect(screen.getByAltText("Foto de Así quedó la conserjería")).toHaveAttribute("fetchpriority", "high");
+  });
+
   it("resume la publicación y enlaza a la completa", () => {
     render(<WallPostTile likeAction={like} item={item} />);
     expect(screen.getByRole("link", { name: "Así quedó la conserjería" })).toHaveAttribute("href", "/muro/p1");

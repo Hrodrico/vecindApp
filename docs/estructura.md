@@ -43,6 +43,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `privacidad/`: Aviso de privacidad (Ley 21.719), público y sin sesión; cartel/: el cartel imprimible de la caseta con un QR al aviso.
   - `en-mantencion/`: Página que ve todo el resto mientras la app está en mantención (getSession() los trae aquí); no lee la sesión. El super administrador entra por ingresar/mantencion/ (con la clave de su enlace).
   - `huella/[id]/`: Página pública que abre el QR de la caseta en el celular del conserje: registra su huella o abre su turno (actions.ts).
+  - `salir/`: Cierra la sesión (POST del menú de la cuenta) y borra lo guardado en el navegador (ver [seguridad.md](seguridad.md)).
   - `api/cron/fotos/`: Vercel Cron mensual: borra las fotos vencidas de mantención (protegido con CRON_SECRET).
 - `src/proxy.ts`: Renueva la sesión en cada petición (no protege rutas: eso lo hace getSession()).
   - `manifest.ts`, `icon.tsx`, `apple-icon.tsx`: PWA instalable (ícono generado con los colores del tema).
@@ -87,7 +88,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - notify + Toaster (notificaciones, Sonner)
     - KeepScreen y KeptScreen (la pantalla de un formulario sigue a la vista hasta que el destino está listo, en vez de su esqueleto; ej: del ingreso, del aviso de privacidad o del turno al inicio)
     - ActionForm (acción de un botón)
-    - useNotifyResult/useResultAction
+    - useNotifyResult/useResultAction, `useSettingsForm` + `SettingsButton` (ajustes: el botón se enciende solo si hay cambios), `useSavedCount` (vacía los campos al guardar) y `keepFocus()` (el foco no se pierde si desaparece lo que se tocó); ver Formularios y notificaciones en [plataforma.md](plataforma.md)
     - FormField
     - useValidatedFields (validación por campo con zod)
     - ClearableInput (todo campo de una línea lleva una X para borrarlo; `TextField` la usa por defecto, los textarea no) y RutField (todo campo de RUT: se formatea mientras se escribe con `rutInput()`, "12.345.678-5"; con `foreign`, pasaporte sin formato)

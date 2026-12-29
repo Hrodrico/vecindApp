@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { REQUIRED_MESSAGE } from "@/lib/form-schemas";
 import { completeTime, TIME_PATTERN, timeInput } from "@/lib/datetime";
 import { buttonClass } from "./button-styles";
+import { isFirstInvalid } from "./first-invalid";
 import { controlClass, describedBy, FieldText, labelClass } from "./FormField";
 import { ClockIcon } from "./icons";
 import { PickerPopover } from "./PickerPopover";
@@ -109,7 +110,7 @@ export function TimeField({
             event.preventDefault();
             const field = event.currentTarget;
             setNative(field.validity.valueMissing ? REQUIRED_MESSAGE : TIME_FORMAT_MESSAGE);
-            if (field.form?.querySelector(":invalid") === field) field.focus();
+            if (isFirstInvalid(field)) field.focus();
           }}
           className={`${controlClass(shown)} pr-12 font-mono`}
         />

@@ -22,6 +22,7 @@ import { Container } from "@/components/layout/Container";
 import { CertificateSettingsForm } from "@/components/requests/CertificateSettingsForm";
 import { Alert } from "@/components/ui/Alert";
 import { BackLink } from "@/components/ui/BackLink";
+import { ClosingDetails } from "@/components/ui/CloseOnSuccess";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
 import { CERTIFICATE_HREF } from "../../solicitudes/view";
@@ -138,7 +139,7 @@ function ToggleWhere() {
 
 /**
  * * Tarjeta que se contrae con el chevron: completa, parte cerrada y dice qué tiene; con algo pendiente, abierta.
- * * Al guardar lo que faltaba, se cierra sola (la página se vuelve a armar ya completa).
+ * * Al guardar se cierra sola y el resumen dice lo que quedó.
  */
 function SettingsCard({
   id,
@@ -155,7 +156,7 @@ function SettingsCard({
 }) {
   return (
     <section aria-labelledby={id}>
-      <details open={open} className="group/card rounded-3xl bg-surface">
+      <ClosingDetails open={open} className="group/card rounded-3xl bg-surface">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
           <span>
             <h2 id={id} className="text-lg font-semibold">
@@ -169,7 +170,7 @@ function SettingsCard({
           />
         </summary>
         <div className="space-y-4 px-4 pb-6 sm:px-6">{children}</div>
-      </details>
+      </ClosingDetails>
     </section>
   );
 }

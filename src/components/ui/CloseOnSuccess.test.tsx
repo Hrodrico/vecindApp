@@ -26,6 +26,20 @@ describe("cerrar al guardar", () => {
     expect(screen.getByRole("button", { name: "Opciones" })).toHaveFocus();
   });
 
+  it("si la página ya lo cerró con los datos nuevos, el foco igual vuelve a su botón", () => {
+    const view = (open: boolean, state: State) => (
+      <ClosingDetails open={open}>
+        <summary>Datos</summary>
+        <button type="button">Guardar</button>
+        <FormMessage state={state} />
+      </ClosingDetails>
+    );
+    const { rerender } = render(view(true, { status: "idle" }));
+    screen.getByRole("button", { name: "Guardar" }).focus();
+    rerender(view(false, { status: "success", message: "Guardado." }));
+    expect(screen.getByText("Datos")).toHaveFocus();
+  });
+
   it("ClosingDetails se cierra con el éxito de adentro o, con closeOn, con uno de afuera si envió su formulario", () => {
     const view = (inside: State, outside: State) => (
       <>

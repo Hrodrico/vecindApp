@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { REQUIRED_MESSAGE } from "@/lib/form-schemas";
+import { isFirstInvalid } from "./first-invalid";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -20,7 +21,7 @@ export function useRequiredField(error?: string) {
       const field = event.currentTarget;
       setNative(field.validity.valueMissing ? REQUIRED_MESSAGE : field.validationMessage);
       // * Sin el globo, el navegador tampoco lleva el foco: va al primer campo con error.
-      if (field.form?.querySelector(":invalid") === field) field.focus();
+      if (isFirstInvalid(field)) field.focus();
     },
     clear() {
       setNative(undefined);

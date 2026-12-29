@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { evenShiftTimes, shiftRanges } from "@/lib/concierges";
 import { isTime } from "@/lib/datetime";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
-import { idle, type ResultAction } from "@/components/ui/action-result";
+import type { ResultAction } from "@/components/ui/action-result";
 import { SelectField } from "@/components/ui/FormField";
 import { TimeField } from "@/components/ui/TimeField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { SettingsButton } from "@/components/ui/SettingsButton";
+import { useSettingsForm } from "@/components/ui/useSettingsForm";
 
 type Props = {
   pinLength: number;
@@ -37,7 +39,7 @@ export function ConciergeSettingsForm({
   action,
   term = DEFAULT_BOOTH_TERM,
 }: Props) {
-  const [state, formAction, pending] = useActionState(action, idle);
+  const { state, form, button } = useSettingsForm(action);
   const [count, setCount] = useState(shiftTimes.length || 2);
   const [first, setFirst] = useState(shiftTimes[0] ?? DEFAULT_START);
   // * Todos los turnos duran lo mismo: las horas salen de la primera (igual que en el servidor).
@@ -45,7 +47,7 @@ export function ConciergeSettingsForm({
   const ranges = isTime(first) ? shiftRanges(evenShiftTimes(first, count)) : [];
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form {...form} className="space-y-6">
       <fieldset>
         <legend className="mb-2 text-sm font-semibold">¿Cuántos turnos hay al día?</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -113,13 +115,7 @@ export function ConciergeSettingsForm({
       </SelectField>
 
       <FormMessage state={state} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
-      >
-        {pending ? "Guardando…" : "Guardar configuración"}
-      </button>
+      <SettingsButton {...button}>Guardar configuración</SettingsButton>
     </form>
   );
 }

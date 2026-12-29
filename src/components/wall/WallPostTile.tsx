@@ -27,6 +27,8 @@ type Props = {
   /** Server Action del me gusta: se da desde la tarjeta, sin abrir la publicación. */
   /** Sin ella (cuenta bloqueada), el me gusta solo muestra el número. */
   likeAction?: (formData: FormData) => Promise<void>;
+  /** La primera de la lista: su foto es lo primero que se ve y se pide antes que las demás. */
+  priority?: boolean;
 };
 
 /**
@@ -34,7 +36,7 @@ type Props = {
  * parte tiene alto fijo (etiqueta, título de 2 líneas, extracto de 3) aunque venga vacía; en celular, lo que trae. Al tocarla se abre completa,
  * salvo el corazón, que da el me gusta ahí mismo.
  */
-export function WallPostTile({ item, likeAction }: Props) {
+export function WallPostTile({ item, likeAction, priority }: Props) {
   return (
     // * Sube con sombra y un brillo del color de acento sigue al mouse.
     <SpotlightCard
@@ -46,6 +48,7 @@ export function WallPostTile({ item, likeAction }: Props) {
         image={item.cover}
         // * Sin foto, la portada no repite el título ni la etiqueta (van justo abajo): solo el ícono del muro.
         fallback={<WallIcon className="h-10 w-10" />}
+        priority={priority}
         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
         className="aspect-video shrink-0 transition group-hover:opacity-90"
       />
@@ -63,7 +66,7 @@ export function WallPostTile({ item, likeAction }: Props) {
             </span>
           )}
         </p>
-        <h2 className="line-clamp-2 text-base leading-6 font-semibold group-hover:underline sm:min-h-12">
+        <h2 className="line-clamp-2 text-base leading-6 font-semibold wrap-anywhere group-hover:underline sm:min-h-12">
           {/* * El enlace cubre toda la tarjeta (::after), pero su nombre accesible es solo el título. */}
           <Link href={item.href} className="after:absolute after:inset-0 focus-visible:outline-none">
             {item.title}

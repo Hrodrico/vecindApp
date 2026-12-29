@@ -48,7 +48,7 @@ import {
   endLabel,
   noticeDismissed,
 } from "@/lib/downtime";
-import { dismissDowntimeNoticeAction, setActiveUnitAction, setDemoProfileAction, signOutAction } from "./actions";
+import { dismissDowntimeNoticeAction, setActiveUnitAction, setDemoProfileAction } from "./actions";
 import { markAllNotificationsReadAction, openNotificationAction } from "./notificaciones/actions";
 import { finishShiftAction } from "./turno/actions";
 import { notificationContext, notificationItems } from "./notificaciones/view";
@@ -306,7 +306,7 @@ async function Account() {
       units={units.map(({ id, label }) => ({ value: id, label }))}
       currentUnitId={unit?.id}
       unitAction={setActiveUnitAction}
-      signOutAction={signOutAction}
+      signOutHref="/salir"
       finishShiftAction={shift?.name ? finishShiftAction : undefined}
       shift={shift}
       signOutWarning={

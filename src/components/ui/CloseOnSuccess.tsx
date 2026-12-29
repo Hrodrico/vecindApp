@@ -21,18 +21,23 @@ export function CloseOnSuccess({ onClose, children }: { onClose: () => void; chi
   return <CloseContext value={onClose}>{children}</CloseContext>;
 }
 
+/** Cómo cerrar el contenedor del formulario, si está dentro de uno. */
+export function useClose() {
+  return useContext(CloseContext);
+}
+
 /**
  * * Cierra el contenedor del formulario cuando la acción responde con éxito (una vez por resultado). El resultado que
  * * ya estaba al montarse no cuenta: un panel que se abre después de guardar otro no se cierra solo.
  */
-export function useCloseOnSuccess(state: { status: string }, enabled = true) {
-  const close = useContext(CloseContext);
+export function useCloseOnSuccess(state: { status: string }) {
+  const close = useClose();
   const handled = useRef<object | null>(state);
   useEffect(() => {
-    if (!enabled || !close || state.status !== "success" || handled.current === state) return;
+    if (!close || state.status !== "success" || handled.current === state) return;
     handled.current = state;
     close();
-  }, [enabled, close, state]);
+  }, [close, state]);
 }
 
 /** Cierra el contenedor cuando `state` responde con éxito, para un resultado que se muestra fuera de él. */
@@ -47,6 +52,18 @@ function CloseWhen({ state, onClose }: { state: { status: string }; onClose: () 
 function CloseWhenInner({ state }: { state: { status: string } }) {
   useCloseOnSuccess(state);
   return null;
+}
+
+/**
+ * * Cierra un `<details>` y devuelve el foco a su botón. También si ya lo cerró la página con los datos nuevos (ej: partía
+ * * abierto por estar la lista vacía): el foco quedó adentro y se perdería.
+ */
+export function closeDetails(element: HTMLDetailsElement | null) {
+  if (!element) return;
+  const active = document.activeElement;
+  if (!element.open && active !== document.body && !element.contains(active)) return;
+  element.open = false;
+  element.querySelector("summary")?.focus();
 }
 
 type DetailsProps = DetailsHTMLAttributes<HTMLDetailsElement> & {
@@ -64,12 +81,7 @@ type DetailsProps = DetailsHTMLAttributes<HTMLDetailsElement> & {
 export function ClosingDetails({ closeOn, children, onSubmit, ...details }: DetailsProps) {
   const ref = useRef<HTMLDetailsElement>(null);
   const submitted = useRef(false);
-  const close = useCallback(() => {
-    const element = ref.current;
-    if (!element?.open) return;
-    element.open = false;
-    element.querySelector("summary")?.focus();
-  }, []);
+  const close = useCallback(() => closeDetails(ref.current), []);
   const closeIfSubmitted = useCallback(() => {
     if (!submitted.current) return;
     submitted.current = false;

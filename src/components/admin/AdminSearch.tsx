@@ -64,7 +64,7 @@ export function AdminSearch({ entries, children }: Props) {
 
   return (
     <div className="space-y-6">
-      <div role="search">
+      <search>
         <SearchField
           id="buscar-administracion"
           label="Buscar una opción"
@@ -72,7 +72,7 @@ export function AdminSearch({ entries, children }: Props) {
           value={query}
           onChange={setQuery}
         />
-      </div>
+      </search>
       <p aria-live="polite" className="sr-only">
         {searching && (found.length === 1 ? "1 opción" : `${found.length} opciones`)}
       </p>

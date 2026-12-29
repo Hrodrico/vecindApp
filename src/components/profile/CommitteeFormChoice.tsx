@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-import { idle, type ResultAction } from "@/components/ui/action-result";
-import { buttonClass } from "@/components/ui/button-styles";
+import type { ResultAction } from "@/components/ui/action-result";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { useNotifyResult } from "@/components/ui/useNotifyResult";
+import { SettingsButton } from "@/components/ui/SettingsButton";
+import { useSettingsForm } from "@/components/ui/useSettingsForm";
 
 type Option = { value: string; label: string };
 
@@ -22,11 +21,10 @@ type Props = {
  * persona: la app no lo adivina por el nombre. Es elegir un nombre, por eso opciones y un botón para guardar.
  */
 export function CommitteeFormChoice({ current, options, action }: Props) {
-  const [state, formAction, pending] = useActionState(action, idle);
-  useNotifyResult(state);
+  const { state, form, button } = useSettingsForm(action);
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form {...form} className="space-y-3">
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">Cómo se escribe tu cargo</legend>
         <p className="mb-2 text-sm text-muted">El cargo lo elige la administración.</p>
@@ -49,9 +47,9 @@ export function CommitteeFormChoice({ current, options, action }: Props) {
         </div>
       </fieldset>
       <FormMessage state={state} />
-      <button type="submit" disabled={pending} className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}>
-        {pending ? "Guardando…" : "Guardar"}
-      </button>
+      <SettingsButton {...button} variant="secondary">
+        Guardar
+      </SettingsButton>
     </form>
   );
 }

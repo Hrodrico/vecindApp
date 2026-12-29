@@ -36,7 +36,8 @@ Errores que la revisión de diseño por módulo (PR #73 a #84) encontró varias 
 12. **Lo diario primero:** el acceso más usado arriba (Visitas primero para la caseta; "Dentro del condominio (N)" bajo el título), los ocasionales en `PageTools` y lo que no exige atención discreto.
 13. **Estados según el caso:** un texto de avance o un vacío cambia según el estado ("Aún sin novedades" solo si está abierta); `EmptyState size="compact"` dentro de tarjetas y con el ícono de lo que falta.
 14. **Al cambiar un texto visible**, buscar ese texto en `e2e/`, en los tests junto al componente y en la guía de uso (`lib/guide.ts`, que cita los botones; si la pantalla cambia, `npm run guide:screenshots`), y reemplazar solo ese botón o campo: un reemplazo global cambió otro botón con el mismo nombre. Si el texto visible se acorta, el nombre accesible se mantiene (`sr-only` o `aria-label`) para que los tests y el lector de pantalla lo sigan encontrando.
-15. **Verificar con capturas** en celular y computador (también en pantalla ancha, 1900 px) y en modo oscuro, desde cada perfil que usa la pantalla, antes de abrir el PR.
+15. **Al guardar se nota que quedó guardado:** el formulario se cierra, vuelve a la lista o, si es un ajuste, el botón se apaga (ver "Guardar siempre se nota" en [plataforma.md](plataforma.md)).
+16. **Verificar con capturas** en celular y computador (también en pantalla ancha, 1900 px) y en modo oscuro, desde cada perfil que usa la pantalla, antes de abrir el PR.
 
 ## Convenciones de código
 

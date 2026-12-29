@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { keepFocus } from "./keep-focus";
 
 const listeners = new Set<() => void>();
 
@@ -28,12 +29,15 @@ export function useDismissed(where: keyof typeof storages, key: string, unknown:
   };
   const dismissed = useSyncExternalStore(subscribe, read, () => unknown);
   const dismiss = () => {
+    // * El aviso se va con su botón: el foco queda en la sección donde estaba.
+    const restoreFocus = keepFocus();
     try {
       storages[where]().setItem(key, "1");
     } catch {
       return;
     }
     listeners.forEach((listener) => listener());
+    restoreFocus();
   };
   return { dismissed, dismiss };
 }

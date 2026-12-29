@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-import { idle, type ResultAction } from "@/components/ui/action-result";
-import { buttonClass } from "@/components/ui/button-styles";
+import type { ResultAction } from "@/components/ui/action-result";
 import { TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { useNotifyResult } from "@/components/ui/useNotifyResult";
+import { SettingsButton } from "@/components/ui/SettingsButton";
+import { useSettingsForm } from "@/components/ui/useSettingsForm";
 
 type Props = {
   controllerName: string | null;
@@ -19,11 +18,10 @@ type Props = {
 
 /** Responsable de los datos y el correo para ejercer los derechos, que publica el aviso de privacidad. */
 export function PrivacyContactForm({ controllerName, contactEmail, defaultController, maxName, action }: Props) {
-  const [state, formAction, pending] = useActionState(action, idle);
-  useNotifyResult(state);
+  const { state, form, button } = useSettingsForm(action);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <TextField
         id="privacy-controller"
         name="controllerName"
@@ -45,9 +43,7 @@ export function PrivacyContactForm({ controllerName, contactEmail, defaultContro
         hint="Donde los vecinos y las visitas piden ver, corregir o borrar sus datos. Se publica en el aviso."
       />
       <FormMessage state={state} />
-      <button type="submit" disabled={pending} className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
-        {pending ? "Guardando…" : "Guardar"}
-      </button>
+      <SettingsButton {...button}>Guardar</SettingsButton>
     </form>
   );
 }

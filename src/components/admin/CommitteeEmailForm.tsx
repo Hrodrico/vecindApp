@@ -1,10 +1,10 @@
 "use client";
 
-import { idle, type ResultAction } from "@/components/ui/action-result";
+import type { ResultAction } from "@/components/ui/action-result";
 import { TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { useNotifyResult } from "@/components/ui/useNotifyResult";
-import { useActionState } from "react";
+import { SettingsButton } from "@/components/ui/SettingsButton";
+import { useSettingsForm } from "@/components/ui/useSettingsForm";
 
 type Props = {
   /** Correo guardado; vacío si aún no se carga. */
@@ -21,11 +21,10 @@ type Props = {
  * super administrador.
  */
 export function CommitteeEmailForm({ email, copyEnabled, action }: Props) {
-  const [state, formAction, pending] = useActionState(action, idle);
-  useNotifyResult(state);
+  const { state, form, button } = useSettingsForm(action);
 
   return (
-    <form action={formAction} className="space-y-3 rounded-2xl bg-surface p-4">
+    <form {...form} className="space-y-3 rounded-2xl bg-surface p-4">
       <TextField
         id="committee-email"
         name="email"
@@ -43,13 +42,7 @@ export function CommitteeEmailForm({ email, copyEnabled, action }: Props) {
         </p>
       )}
       <FormMessage state={state} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 w-full rounded-full bg-primary px-6 font-semibold text-primary-foreground transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none disabled:opacity-50 motion-reduce:transform-none sm:w-auto"
-      >
-        {pending ? "Guardando…" : "Guardar correo"}
-      </button>
+      <SettingsButton {...button}>Guardar correo</SettingsButton>
     </form>
   );
 }

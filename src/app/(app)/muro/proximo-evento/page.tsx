@@ -14,6 +14,7 @@ import { UpcomingEventForm } from "@/components/wall/UpcomingEventForm";
 import { createUpcomingEventAction, deleteUpcomingEventAction } from "../actions";
 import { upcomingEventItem } from "../view";
 import { SkeletonForm, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = {
@@ -54,12 +55,9 @@ async function UpcomingEventContent() {
           deleteAction={deleteUpcomingEventAction}
         />
       ))}
-      <section aria-labelledby="anunciar" className="space-y-3 rounded-3xl bg-surface p-4 sm:p-6">
-        <h2 id="anunciar" className="text-lg font-semibold">
-          Anunciar un evento
-        </h2>
+      <AddDisclosure id="anunciar" label="Anunciar un evento" defaultOpen={upcoming.length === 0}>
         <UpcomingEventForm minDate={localDate(now, site.timeZone)} action={createUpcomingEventAction} />
-      </section>
+      </AddDisclosure>
     </>
   );
 }

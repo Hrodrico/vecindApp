@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, type ReactNode } from "react";
-import { CloseOnSuccess } from "@/components/ui/CloseOnSuccess";
+import { closeDetails, CloseOnSuccess } from "@/components/ui/CloseOnSuccess";
 import { ChevronDownIcon, PlusIcon } from "@/components/ui/icons";
 
 type Props = {
@@ -22,12 +22,7 @@ type Props = {
  */
 export function AddDisclosure({ id, label, defaultOpen = false, children }: Props) {
   const ref = useRef<HTMLDetailsElement>(null);
-  const close = useCallback(() => {
-    const details = ref.current;
-    if (!details?.open) return;
-    details.open = false;
-    details.querySelector("summary")?.focus();
-  }, []);
+  const close = useCallback(() => closeDetails(ref.current), []);
 
   return (
     <section aria-labelledby={id}>

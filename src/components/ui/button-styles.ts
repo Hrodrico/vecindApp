@@ -23,6 +23,14 @@ const variants = {
 // * `sm`: accesos de página y botones junto a otros (texto chico); `md`: los de un formulario.
 const sizes = { sm: "px-4 text-sm", md: "px-6" } as const;
 
+const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-semibold";
+
 export function buttonClass(variant: keyof typeof variants, size: keyof typeof sizes = "md"): string {
-  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-semibold ${sizes[size]} ${variants[variant]} ${motion}`;
+  return `${base} ${sizes[size]} ${variants[variant]} ${motion}`;
+}
+
+/** El mismo botón apagado con `aria-disabled`, sin efectos al pasar el mouse (ver `SettingsButton`). */
+export function offButtonClass(variant: "primary" | "secondary"): string {
+  const look = variant === "primary" ? "bg-primary text-primary-foreground" : "border border-muted/70";
+  return `${base} ${sizes.md} ${look} cursor-not-allowed opacity-50 transition duration-200`;
 }

@@ -161,9 +161,13 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
             />
           ) : (
             <ul aria-label="Publicaciones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {wallPostTileItems(posts, tags, now).map((item) => (
+              {wallPostTileItems(posts, tags, now).map((item, index) => (
                 <li key={item.id}>
-                  <WallPostTile item={item} likeAction={resident.blocked ? undefined : setWallLikeAction} />
+                  <WallPostTile
+                    item={item}
+                    priority={index === 0}
+                    likeAction={resident.blocked ? undefined : setWallLikeAction}
+                  />
                 </li>
               ))}
             </ul>
