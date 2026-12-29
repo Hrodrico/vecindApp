@@ -91,7 +91,7 @@ export function NeighborDirectory({ items }: Props) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* * Toda la tarjeta lleva a la vivienda: el enlace del título la cubre (como las filas de Administración). */}
-                    <h3 className="text-lg font-semibold">
+                    <h2 className="text-lg font-semibold">
                       <Link
                         href={item.href}
                         aria-label={`Editar ${item.label}`}
@@ -99,7 +99,7 @@ export function NeighborDirectory({ items }: Props) {
                       >
                         {item.label}
                       </Link>
-                    </h3>
+                    </h2>
                     {item.rented && (
                       <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
                         Arrendada

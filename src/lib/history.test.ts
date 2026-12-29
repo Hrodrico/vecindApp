@@ -22,6 +22,11 @@ describe("parseHistorySearch", () => {
     expect(search).toMatchObject({ from: "2026-12-22", to: "2026-12-28" });
   });
 
+  it("ignora una fecha que no existe", () => {
+    const search = parseHistorySearch({ desde: "2026-02-31", hasta: "2026-12-10" }, options);
+    expect(search).toMatchObject({ from: "2026-12-04", to: "2026-12-10" });
+  });
+
   it("sin período si las fechas están al revés", () => {
     expect(parseHistorySearch({ desde: "2026-12-10", hasta: "2026-12-01" }, options).range).toBeNull();
   });

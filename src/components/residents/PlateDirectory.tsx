@@ -54,9 +54,9 @@ export function PlateDirectory({ items, addAction, deleteAction }: Props) {
                 className="space-y-3 rounded-2xl border border-border bg-background p-4"
               >
                 <div>
-                  <h3 id={`patentes-${item.id}`} className="text-lg font-semibold">
+                  <h2 id={`patentes-${item.id}`} className="text-lg font-semibold">
                     {item.label}
-                  </h3>
+                  </h2>
                   <p className="text-sm text-muted">{item.names.length ? item.names.join(" · ") : "Sin residentes"}</p>
                 </div>
                 <VehicleList

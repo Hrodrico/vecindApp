@@ -30,7 +30,7 @@ describe("NeighborDirectory", () => {
     const list = screen.getByRole("list", { name: "Viviendas" });
     expect(
       within(list)
-        .getAllByRole("heading", { level: 3 })
+        .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
     ).toEqual(["Casa 7", "Casa 8"]);
     expect(within(list).getByText("Arrendada")).toBeInTheDocument();

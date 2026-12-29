@@ -76,43 +76,45 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
   return (
     <>
       {/* * En el celular, las fechas lado a lado (caben) y el buscador y el botón a lo ancho. */}
-      <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end sm:p-6">
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="history-search" className="mb-1 block text-sm font-semibold">
-            Qué buscas
-          </label>
-          <ClearableInput
-            id="history-search"
-            clearLabel="Borrar la búsqueda"
-            name="buscar"
-            type="search"
-            defaultValue={query}
-            placeholder="Patente, nombre, RUT o vivienda"
-            className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
+      <search>
+        <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end sm:p-6">
+          <div className="col-span-2 sm:col-span-1">
+            <label htmlFor="history-search" className="mb-1 block text-sm font-semibold">
+              Qué buscas
+            </label>
+            <ClearableInput
+              id="history-search"
+              clearLabel="Borrar la búsqueda"
+              name="buscar"
+              type="search"
+              defaultValue={query}
+              placeholder="Patente, nombre, RUT o vivienda"
+              className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
+            />
+          </div>
+          <DateField
+            id="history-from"
+            className="sm:w-56"
+            name="desde"
+            label="Desde"
+            defaultValue={from}
+            max={today}
+            today={today}
           />
-        </div>
-        <DateField
-          id="history-from"
-          className="sm:w-56"
-          name="desde"
-          label="Desde"
-          defaultValue={from}
-          max={today}
-          today={today}
-        />
-        <DateField
-          id="history-to"
-          className="sm:w-56"
-          name="hasta"
-          label="Hasta"
-          defaultValue={to}
-          max={today}
-          today={today}
-        />
-        <button type="submit" className={`${buttonClass("primary")} col-span-2 sm:col-span-1`}>
-          Buscar
-        </button>
-      </form>
+          <DateField
+            id="history-to"
+            className="sm:w-56"
+            name="hasta"
+            label="Hasta"
+            defaultValue={to}
+            max={today}
+            today={today}
+          />
+          <button type="submit" className={`${buttonClass("primary")} col-span-2 sm:col-span-1`}>
+            Buscar
+          </button>
+        </form>
+      </search>
 
       <section aria-labelledby="resultados" className="space-y-3">
         <HistoryResultsHeading count={found.length} noun={["visita", "visitas"]} from={from} to={to} />
