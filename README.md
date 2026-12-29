@@ -128,7 +128,7 @@ Las fotos se borran vaciando los buckets `wall`, `maintenance`, `parcels`, `anno
 
 ## Respaldos
 
-El plan gratis de Supabase no ofrece respaldos descargables: un workflow de GitHub Actions respalda la base el día 1 de cada mes y guarda los últimos 3, cifrados con GPG y adjuntos a una Release. Corre en un **repo privado aparte, uno por comunidad**, porque tienen los datos personales. La plantilla y la restauración están en `supabase/scripts/respaldos/` (`README.md`). No guarda las fotos de Storage ni lo que se configura en el panel de Supabase. Un dato borrado por su plazo de conservación sigue hasta 3 meses en los respaldos.
+El plan gratis de Supabase no ofrece respaldos descargables: un workflow de GitHub Actions respalda la base y las imágenes de Storage el día 1 de cada mes y guarda los últimos 3, cifrados con GPG y adjuntos a una Release. Corre en un **repo privado aparte, uno por comunidad**, porque tienen los datos personales. La plantilla y la restauración están en `supabase/scripts/respaldos/` (`README.md`). No guarda lo que se configura en el panel de Supabase. Un dato borrado por su plazo de conservación sigue hasta 3 meses en los respaldos.
 
 ## Avisos al celular
 
