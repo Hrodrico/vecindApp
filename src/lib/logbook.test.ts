@@ -9,7 +9,6 @@ import {
   logbookDayRange,
   logbookTime,
   logbookTimeHint,
-  openComplaints,
   parseLogbookAnswer,
   parseLogbookCorrection,
   parseLogbookDay,
@@ -199,7 +198,7 @@ describe("quién corrige y responde", () => {
 });
 
 describe("filtros", () => {
-  it("por tipo y los reclamos abiertos", () => {
+  it("por tipo", () => {
     const items = [
       entry({ id: "a" }),
       entry({ id: "b", kind: "complaint", status: "open", occurredAt: "2026-12-15T12:30:00.000Z" }),
@@ -209,6 +208,5 @@ describe("filtros", () => {
     expect(parseLogbookFilter("reclamos")).toBe("complaint");
     expect(parseLogbookFilter("x")).toBe("all");
     expect(filterLogbook(items, "novelty").map((item) => item.id)).toEqual(["a"]);
-    expect(openComplaints(items).map((item) => item.id)).toEqual(["d", "b"]);
   });
 });

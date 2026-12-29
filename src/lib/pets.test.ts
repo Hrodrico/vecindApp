@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   censusSummary,
   chipInput,
-  matchesPet,
+  matchesPetSearch,
   nextPetPhotoSlot,
   parseLostNote,
   parsePet,
   petAccess,
   petAge,
+  petSearchText,
   petSummary,
   sortPets,
   type PetFormFields,
 } from "./pets";
+import { searchWords } from "@/lib/search";
 
 const now = new Date("2026-12-10T12:00:00Z");
 const fields: PetFormFields = {
@@ -161,9 +163,9 @@ describe("búsqueda en el censo", () => {
       active: true,
       createdAt: "",
     };
-    expect(matchesPet(pet, "Casa 4", "toby movil")).toBe(true);
-    expect(matchesPet(pet, "Casa 4", "Perro casa 4")).toBe(true);
-    expect(matchesPet(pet, "Casa 4", "gato")).toBe(false);
+    expect(matchesPetSearch(petSearchText(pet, "Casa 4"), searchWords("toby movil"))).toBe(true);
+    expect(matchesPetSearch(petSearchText(pet, "Casa 4"), searchWords("Perro casa 4"))).toBe(true);
+    expect(matchesPetSearch(petSearchText(pet, "Casa 4"), searchWords("gato"))).toBe(false);
   });
 
   it("no busca por el chip y un número busca esa casa exacta", () => {
@@ -177,9 +179,9 @@ describe("búsqueda en el censo", () => {
       active: true,
       createdAt: "",
     };
-    expect(matchesPet(pet, "Casa 4", "4")).toBe(true);
-    expect(matchesPet(pet, "Casa 4", "14")).toBe(false);
-    expect(matchesPet(pet, "Casa 14", "4")).toBe(false);
-    expect(matchesPet(pet, "Casa 4", "900000000000014")).toBe(false);
+    expect(matchesPetSearch(petSearchText(pet, "Casa 4"), searchWords("4"))).toBe(true);
+    expect(matchesPetSearch(petSearchText(pet, "Casa 4"), searchWords("14"))).toBe(false);
+    expect(matchesPetSearch(petSearchText(pet, "Casa 14"), searchWords("4"))).toBe(false);
+    expect(matchesPetSearch(petSearchText(pet, "Casa 4"), searchWords("900000000000014"))).toBe(false);
   });
 });

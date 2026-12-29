@@ -4,9 +4,9 @@ import { useRef, useState, type ReactNode } from "react";
 import { formatDateValue } from "@/lib/datetime";
 import { buttonClass } from "./button-styles";
 import { Calendar, deviceToday } from "./Calendar";
-import { controlClass, describedBy, FieldText, labelClass } from "./FormField";
-import { CalendarIcon } from "./icons";
+import { FieldText, labelClass } from "./FormField";
 import { PickerPopover } from "./PickerPopover";
+import { PickerTrigger } from "./PickerTrigger";
 import { useRequiredField } from "./useRequiredField";
 
 type Props = {
@@ -89,50 +89,29 @@ export function DateField({
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
-      <div className="relative">
-        <button
-          ref={trigger}
-          id={id}
-          type="button"
-          disabled={disabled}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-describedby={[`${id}-value`, describedBy(id, field.error, hint)].filter(Boolean).join(" ")}
-          data-value={current}
-          data-focus-for={name}
-          onClick={() => (open ? dismiss(false) : setOpen(true))}
-          className={`${controlClass(field.error)} @container flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60`}
-        >
-          <span id={`${id}-value`} className={`truncate ${text ? "" : "text-muted"}`}>
-            {text ? (
-              <>
-                <span className="hidden @[11.5rem]:inline">{weekday} </span>
-                {date.join(" ")}
-              </>
-            ) : (
-              placeholder
-            )}
-          </span>
-          <CalendarIcon className="h-5 w-5 shrink-0 text-muted" />
-        </button>
-        {name && (
-          // * Lleva el día en el formulario y, si es obligatorio, lo valida el navegador (con el error de la app).
-          <input
-            tabIndex={-1}
-            aria-hidden
-            name={name}
-            value={current}
-            required={required}
-            disabled={disabled}
-            onChange={() => {}}
-            onInvalid={(event) => {
-              field.onInvalid(event);
-              trigger.current?.focus();
-            }}
-            className="sr-only"
-          />
-        )}
-      </div>
+      <PickerTrigger
+        id={id}
+        name={name}
+        value={current}
+        text={
+          text && (
+            <>
+              <span className="hidden @[11.5rem]:inline">{weekday} </span>
+              {date.join(" ")}
+            </>
+          )
+        }
+        placeholder={placeholder}
+        error={field.error}
+        hint={hint}
+        required={required}
+        disabled={disabled}
+        open={open}
+        buttonRef={trigger}
+        onToggle={() => (open ? dismiss(false) : setOpen(true))}
+        onInvalid={field.onInvalid}
+        className="@container"
+      />
       <PickerPopover open={open} onClose={dismiss} anchorRef={trigger} rootRef={root} label="Elegir el día">
         <Calendar value={current} onSelect={choose} min={min} max={max} today={todayValue} autoFocus />
         <div className="mt-2 flex justify-between gap-2 border-t border-border pt-3">

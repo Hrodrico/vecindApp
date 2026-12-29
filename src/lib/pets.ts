@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { REQUIRED_MESSAGE, requiredText } from "@/lib/form-schemas";
-import { matchesExactNumbers, normalizeSearch, searchWords } from "@/lib/search";
+import { matchesExactNumbers, normalizeSearch } from "@/lib/search";
 import type { Pet, PetInput, PetPhoto, PetSex, PetSize, PetSpecies, UnitRelation } from "@/types/content";
 import { can, type Actor } from "@/lib/roles";
 import { isUnitHolder } from "@/lib/residents";
@@ -87,7 +87,7 @@ export function censusSummary(pets: Pick<Pet, "species">[]): string {
   const counts = new Map<PetSpecies, number>();
   for (const pet of pets) counts.set(pet.species, (counts.get(pet.species) ?? 0) + 1);
   return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || petSpecies.indexOf(a[0]) - petSpecies.indexOf(b[0]))
+    .toSorted((a, b) => b[1] - a[1] || petSpecies.indexOf(a[0]) - petSpecies.indexOf(b[0]))
     .map(([species, count]) => `${count} ${speciesPlurals[species][count === 1 ? 0 : 1]}`)
     .join(" · ");
 }
@@ -100,7 +100,7 @@ export function sortPets<T extends Pick<Pet, "name" | "lostAt">>(
   pets: T[],
   unitLabel: (pet: T) => string = () => "",
 ): T[] {
-  return [...pets].sort((a, b) => {
+  return pets.toSorted((a, b) => {
     if (a.lostAt && b.lostAt) return b.lostAt.localeCompare(a.lostAt);
     if (a.lostAt || b.lostAt) return a.lostAt ? -1 : 1;
     return unitLabel(a).localeCompare(unitLabel(b), "es", { numeric: true }) || a.name.localeCompare(b.name, "es");
@@ -118,10 +118,6 @@ export function petSearchText(pet: Pet, unitLabel: string): string {
 /** ¿Calza con lo buscado? Un número busca esa casa exacta: "casa 4" no trae la 14 ni la 40. */
 export function matchesPetSearch(text: string, words: string[]): boolean {
   return matchesExactNumbers(text, words);
-}
-
-export function matchesPet(pet: Pet, unitLabel: string, query: string): boolean {
-  return matchesPetSearch(petSearchText(pet, unitLabel), searchWords(query));
 }
 
 export type PetFormFields = {

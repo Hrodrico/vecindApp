@@ -9,21 +9,9 @@ import { formatRut } from "@/lib/rut";
 import { visitorKindLabels, visitorParkingLabels } from "@/lib/visitors";
 import { isPermitSchedule, permitScheduleLabels } from "@/lib/work-permits";
 import { excerpt } from "@/lib/wall";
-import type {
-  AuditAction,
-  AuditEntry,
-  ConciergeStatus,
-  FrequentVisitorRelation,
-  FrequentVisitorStatus,
-  ParcelCloseReason,
-  ParcelInstruction,
-  ParcelStatus,
-  UnitRelation,
-  VisitorKind,
-  VisitorParking,
-} from "@/types/content";
-import { announcementKindLabels, isAnnouncementKind } from "@/lib/announcements";
-import { isLogbookKind, isLogbookStatus, logbookKindLabels, logbookStatusLabels } from "@/lib/logbook";
+import type { AuditAction, AuditEntry, ParcelInstruction } from "@/types/content";
+import { announcementKindLabels } from "@/lib/announcements";
+import { logbookKindLabels, logbookStatusLabels } from "@/lib/logbook";
 import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
 
 /**
@@ -201,71 +189,101 @@ function planChanges(entry: AuditEntry): { on: string[]; off: string[] } {
 
 const verbs: Record<AuditAction, string> = { INSERT: "agregó", UPDATE: "editó", DELETE: "borró" };
 
-/** Verbo del cambio; algunos cambios tienen uno más claro que "editó" (ej: cancelar una reserva). */
-function verbFor(entry: AuditEntry): string {
-  const before = entry.oldData ?? {};
-  const after = entry.newData ?? {};
-  if (entry.action === "UPDATE") {
-    if (entry.table === "parking_reservations" && !before.cancelled_at && after.cancelled_at) return "canceló";
-    if (entry.table === "parking_work_permits" && !before.closed_at && after.closed_at)
-      return after.close_reason ? "anuló" : "terminó";
-    if (entry.table === "parking_work_permits" && before.ends_on !== after.ends_on) return "extendió";
-    if (entry.table === "people" && before.active === true && after.active === false) return "dio de baja";
-    if (entry.table === "people" && before.active === false && after.active === true) return "reactivó";
-    // * Solo con el mismo perfil: quien deja el comité deja de ser responsable, y eso ya es un cambio de perfil.
-    if (
-      entry.table === "people" &&
-      before.role === after.role &&
-      Boolean(before.committee_responsible) !== Boolean(after.committee_responsible)
-    )
+/** Verbo según lo que cambió; sin él, el de la acción. */
+type VerbRule = (before: Data, after: Data, entry: AuditEntry) => string | undefined;
+
+/** Pasó de vacío a tener valor, ej: `cancelled_at` al cancelar. */
+const wasSet = (field: string, before: Data, after: Data) => !before[field] && Boolean(after[field]);
+const changed = (field: string, before: Data, after: Data) => before[field] !== after[field];
+
+/** Los cambios con un verbo más claro que "agregó", "editó" o "borró", por tabla y acción (ej: cancelar una reserva). */
+const verbRules: Record<string, Partial<Record<AuditAction, VerbRule>>> = {
+  parking_reservations: {
+    UPDATE: (before, after) => (wasSet("cancelled_at", before, after) ? "canceló" : undefined),
+  },
+  parking_work_permits: {
+    UPDATE: (before, after) => {
+      if (wasSet("closed_at", before, after)) return after.close_reason ? "anuló" : "terminó";
+      return changed("ends_on", before, after) ? "extendió" : undefined;
+    },
+  },
+  people: {
+    UPDATE: (before, after) => {
+      if (before.active === true && after.active === false) return "dio de baja";
+      if (before.active === false && after.active === true) return "reactivó";
+      // * Solo con el mismo perfil: quien deja el comité deja de ser responsable, y eso ya es un cambio de perfil.
+      if (changed("role", before, after)) return undefined;
+      if (Boolean(before.committee_responsible) === Boolean(after.committee_responsible)) return undefined;
       return after.committee_responsible ? "nombró responsable del comité a" : "quitó como responsable del comité a";
-    if (entry.table === "visitor_entries" && !before.exited_at && after.exited_at) return "registró la salida de";
-    if (entry.table === "visitor_passes" && !before.cancelled_at && after.cancelled_at) return "anuló";
-    if (entry.table === "visitor_passes" && !before.used_at && after.used_at) return "usó";
-    if (entry.table === "frequent_visitors" && before.status !== after.status) {
-      if (after.status === "approved") return "aprobó";
-      if (after.status === "rejected") return "rechazó";
-      if (after.status === "removed") return "dio de baja";
-    }
-    if (entry.table === "parcels" && before.status !== after.status)
-      return after.status === "delivered" ? "entregó" : "cerró sin entregar";
-    if (entry.table === "parcels" && !before.not_mine_at && after.not_mine_at) return 'marcó "No es mío" en';
-    if (
-      entry.table === "parcels" &&
-      (before.unit_id !== after.unit_id || before.recipient_name !== after.recipient_name)
-    )
-      return "corrigió";
-    if (entry.table === "frequent_visitor_plates" && !before.approved && after.approved) return "aprobó";
-    if (entry.table === "concierges" && before.status !== after.status) {
-      if (before.status === "pending" && after.status === "approved") return "aprobó";
-      if (after.status === "approved") return "reactivó";
-      if (after.status === "rejected") return "rechazó";
-      if (after.status === "inactive") return "dio de baja";
-    }
-  }
-  if (entry.table === "logbook_entries" && entry.action === "UPDATE") {
-    if (before.status !== after.status) return after.status === "closed" ? "cerró un reclamo" : "reabrió un reclamo";
-    if (before.response !== after.response) return "respondió un reclamo";
-    return "corrigió";
-  }
-  if (entry.table === "logbook_entries" && entry.action === "INSERT") return "anotó";
-  if (entry.table === "announcements" && entry.action === "UPDATE") {
-    if (!before.published_at && after.published_at) return "publicó";
-    if (!before.resolved_at && after.resolved_at) return "cerró";
-    if (before.resolved_at && !after.resolved_at) return "volvió a mostrar";
-  }
-  if (entry.table === "parcels" && entry.action === "INSERT" && after.close_reason === "refused") return "no recibió";
-  if ((entry.table === "visitor_entries" || entry.table === "parcels") && entry.action === "INSERT") return "registró";
-  if (entry.table === "secure_login") return "restableció";
-  if (entry.table === "blocked_people") return entry.action === "DELETE" ? "desbloqueó" : "bloqueó";
-  // * Antes que encender y apagar: cambiar el plan también mueve el interruptor.
-  const plan = planChanges(entry);
-  if (plan.on.length > 0 && plan.off.length === 0) return "contrató";
-  if (plan.off.length > 0 && plan.on.length === 0) return "quitó del plan";
-  const toggles = toggleChanges(entry);
-  if (toggles.on.length > 0 && toggles.off.length === 0) return "encendió";
-  if (toggles.off.length > 0 && toggles.on.length === 0) return "apagó";
-  return verbs[entry.action];
+    },
+  },
+  visitor_entries: {
+    INSERT: () => "registró",
+    UPDATE: (before, after) => (wasSet("exited_at", before, after) ? "registró la salida de" : undefined),
+  },
+  visitor_passes: {
+    UPDATE: (before, after) => {
+      if (wasSet("cancelled_at", before, after)) return "anuló";
+      return wasSet("used_at", before, after) ? "usó" : undefined;
+    },
+  },
+  frequent_visitors: {
+    UPDATE: (before, after) =>
+      changed("status", before, after)
+        ? { approved: "aprobó", rejected: "rechazó", removed: "dio de baja" }[text(after.status)]
+        : undefined,
+  },
+  frequent_visitor_plates: {
+    UPDATE: (before, after) => (wasSet("approved", before, after) ? "aprobó" : undefined),
+  },
+  parcels: {
+    INSERT: (_, after) => (after.close_reason === "refused" ? "no recibió" : "registró"),
+    UPDATE: (before, after) => {
+      if (changed("status", before, after)) return after.status === "delivered" ? "entregó" : "cerró sin entregar";
+      if (wasSet("not_mine_at", before, after)) return 'marcó "No es mío" en';
+      return changed("unit_id", before, after) || changed("recipient_name", before, after) ? "corrigió" : undefined;
+    },
+  },
+  concierges: {
+    UPDATE: (before, after) => {
+      if (!changed("status", before, after)) return undefined;
+      const approved = before.status === "pending" ? "aprobó" : "reactivó";
+      return { approved, rejected: "rechazó", inactive: "dio de baja" }[text(after.status)];
+    },
+  },
+  logbook_entries: {
+    INSERT: () => "anotó",
+    UPDATE: (before, after) => {
+      if (changed("status", before, after))
+        return after.status === "closed" ? "cerró un reclamo" : "reabrió un reclamo";
+      return changed("response", before, after) ? "respondió un reclamo" : "corrigió";
+    },
+  },
+  announcements: {
+    UPDATE: (before, after) => {
+      if (wasSet("published_at", before, after)) return "publicó";
+      if (wasSet("resolved_at", before, after)) return "cerró";
+      return wasSet("resolved_at", after, before) ? "volvió a mostrar" : undefined;
+    },
+  },
+  secure_login: { INSERT: () => "restableció", UPDATE: () => "restableció", DELETE: () => "restableció" },
+  blocked_people: { INSERT: () => "bloqueó", UPDATE: () => "bloqueó", DELETE: () => "desbloqueó" },
+  community_settings: {
+    UPDATE: (_before, _after, entry) => {
+      // * Antes que encender y apagar: cambiar el plan también mueve el interruptor.
+      const plan = planChanges(entry);
+      if (plan.on.length > 0 && plan.off.length === 0) return "contrató";
+      if (plan.off.length > 0 && plan.on.length === 0) return "quitó del plan";
+      const toggles = toggleChanges(entry);
+      if (toggles.on.length > 0 && toggles.off.length === 0) return "encendió";
+      return toggles.off.length > 0 && toggles.on.length === 0 ? "apagó" : undefined;
+    },
+  },
+};
+
+function verbFor(entry: AuditEntry): string {
+  const rule = verbRules[entry.table]?.[entry.action];
+  return rule?.(entry.oldData ?? {}, entry.newData ?? {}, entry) ?? verbs[entry.action];
 }
 
 /** Verbos que ya dicen qué es: después va directo el nombre. */
@@ -503,8 +521,55 @@ function moment(iso: string, context: AuditContext): string {
   return Number.isNaN(date.getTime()) ? iso : formatMoment(date, context.now, context.locale, context.timeZone);
 }
 
+/** Cómo se lee un valor; `undefined` si no lo reconoce (se intenta con la siguiente regla o queda tal cual). */
+type ValueRule = (raw: string, context: AuditContext) => string | undefined;
+
+const labelOf =
+  (labels: Record<string, string>): ValueRule =>
+  (raw) =>
+    raw in labels ? labels[raw] : undefined;
+const roleName: ValueRule = (raw) => (isRole(raw) ? roleLabels[raw] : undefined);
+const personName: ValueRule = (raw, context) => context.people.get(raw);
+const announcementKind = labelOf(announcementKindLabels);
+
+/** Por campo o, si en una tabla significa otra cosa, por "tabla.campo" (que va primero). */
+const valueRules: Record<string, ValueRule> = {
+  role: roleName,
+  author_role: roleName,
+  responder_role: roleName,
+  booth_term: (raw) => (isBoothTerm(raw) ? boothTermLabels[raw].label : undefined),
+  relation: labelOf({ ...frequentRelationLabels, ...relationLabels }),
+  status: labelOf(frequentStatusLabels),
+  "concierges.status": labelOf(conciergeStatusLabels),
+  "parcels.status": labelOf(parcelStatusLabels),
+  "logbook_entries.status": labelOf(logbookStatusLabels),
+  close_reason: labelOf(closeReasonLabels),
+  instruction: (raw) => (raw in instructionLabels ? instructionLabels[raw as ParcelInstruction].label : undefined),
+  kind: labelOf(visitorKindLabels),
+  "announcements.kind": announcementKind,
+  "announcement_templates.kind": announcementKind,
+  "logbook_entries.kind": labelOf(logbookKindLabels),
+  parking: labelOf(visitorParkingLabels),
+  schedule: (raw) => (isPermitSchedule(raw) ? permitScheduleLabels[raw].label : undefined),
+  plate: formatPlate,
+  rut: formatRut,
+  authorized_rut: formatRut,
+  unit_id: (raw, context) => context.units.get(raw),
+  spot_id: (raw, context) => context.spots.get(raw),
+  person_id: personName,
+  author_id: personName,
+  responder_id: personName,
+  cancelled_by: personName,
+  requested_by: personName,
+  authorized_by: personName,
+  reviewed_by: personName,
+  removed_by: personName,
+  recipient_id: personName,
+  delivered_to_id: personName,
+};
+
 /** Un valor legible: nombres en vez de ids, fechas locales, Sí/No y "—" si está vacío. */
-function formatValue(field: string, value: unknown, context: AuditContext, table?: string): string {
+function formatValue(field: string, value: unknown, context: AuditContext, table: string): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Sí" : "No";
   if (Array.isArray(value)) {
@@ -518,47 +583,8 @@ function formatValue(field: string, value: unknown, context: AuditContext, table
   if (typeof value === "object") return JSON.stringify(value);
   const raw = String(value);
   if (field.endsWith("concierge_id")) return context.concierges?.get(raw) ?? "Un conserje ya eliminado";
-  if ((field === "role" || field === "author_role" || field === "responder_role") && isRole(raw))
-    return roleLabels[raw];
-  if (field === "booth_term" && isBoothTerm(raw)) return boothTermLabels[raw].label;
-  if (field === "relation" && raw in relationLabels) return relationLabels[raw as UnitRelation];
-  if (field === "relation" && raw in frequentRelationLabels)
-    return frequentRelationLabels[raw as FrequentVisitorRelation];
-  if (table === "concierges" && field === "status" && raw in conciergeStatusLabels)
-    return conciergeStatusLabels[raw as ConciergeStatus];
-  if (table === "parcels" && field === "status" && raw in parcelStatusLabels)
-    return parcelStatusLabels[raw as ParcelStatus];
-  if (field === "close_reason" && raw in closeReasonLabels) return closeReasonLabels[raw as ParcelCloseReason];
-  if (field === "instruction" && raw in instructionLabels) return instructionLabels[raw as ParcelInstruction].label;
-  if (field === "status" && raw in frequentStatusLabels) return frequentStatusLabels[raw as FrequentVisitorStatus];
-  if ((table === "announcements" || table === "announcement_templates") && field === "kind" && isAnnouncementKind(raw))
-    return announcementKindLabels[raw];
-  if (table === "logbook_entries" && field === "kind" && isLogbookKind(raw)) return logbookKindLabels[raw];
-  if (table === "logbook_entries" && field === "status" && isLogbookStatus(raw)) return logbookStatusLabels[raw];
-  if (field === "kind" && raw in visitorKindLabels) return visitorKindLabels[raw as VisitorKind];
-  if (field === "parking" && raw in visitorParkingLabels) return visitorParkingLabels[raw as VisitorParking];
-  if (field === "schedule" && isPermitSchedule(raw)) return permitScheduleLabels[raw].label;
-  if (field === "plate") return formatPlate(raw);
-  if (field === "rut" || field === "authorized_rut") return formatRut(raw);
-  if (field === "unit_id") return context.units.get(raw) ?? raw;
-  if (field === "spot_id") return context.spots.get(raw) ?? raw;
-  if (
-    [
-      "person_id",
-      "author_id",
-      "responder_id",
-      "cancelled_by",
-      "requested_by",
-      "authorized_by",
-      "reviewed_by",
-      "removed_by",
-      "recipient_id",
-      "delivered_to_id",
-    ].includes(field)
-  )
-    return context.people.get(raw) ?? raw;
   if (field.endsWith("_at")) return moment(raw, context);
-  return raw;
+  return valueRules[`${table}.${field}`]?.(raw, context) ?? valueRules[field]?.(raw, context) ?? raw;
 }
 
 export type AuditChange = { field: string; before?: string; after?: string };

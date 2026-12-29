@@ -68,12 +68,6 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
-/** Redondea un instante hacia abajo al bloque de `minutes` minutos. */
-export function floorToSlot(date: Date, minutes: number): Date {
-  const size = minutes * 60_000;
-  return new Date(Math.floor(date.getTime() / size) * size);
-}
-
 /** Etiqueta de un día relativa a hoy: "Hoy", "Mañana" o "mié 3 dic". */
 export function dayLabel(date: string, today: string, locale: string): string {
   if (date === today) return "Hoy";

@@ -10,7 +10,7 @@ export type PhotoType = "image/webp" | "image/jpeg";
 export type PhotoInfo = { type: PhotoType; width: number; height: number };
 
 const ascii = (bytes: Uint8Array, start: number, length: number) =>
-  String.fromCharCode(...bytes.subarray(start, start + length));
+  new TextDecoder("latin1").decode(bytes.subarray(start, start + length));
 
 /**
  * Tipo y dimensiones reales de una imagen, leídos de su contenido (no del nombre ni del tipo que

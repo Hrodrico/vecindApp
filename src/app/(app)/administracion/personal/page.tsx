@@ -12,7 +12,7 @@ import { Container } from "@/components/layout/Container";
 import { PersonForm } from "@/components/residents/PersonForm";
 import { SignInList } from "@/components/staff/SignInList";
 import { StaffCard } from "@/components/staff/StaffCard";
-import { ActionForm } from "@/components/ui/ActionForm";
+import { InactivePeople } from "@/components/admin/InactivePeople";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import { resetSecureLoginAction } from "../secure-login-actions";
 import { saveStaffAction, setStaffActiveAction } from "./actions";
@@ -20,7 +20,6 @@ import { committeeItems, staffItem, staffRoleOptions } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
 import { boothText } from "@/lib/booth-terms";
 import { BoothText } from "../../booth-text";
-import { buttonClass } from "@/components/ui/button-styles";
 
 export const metadata: Metadata = {
   title: "Equipo",
@@ -113,35 +112,7 @@ async function StaffContent() {
         )}
       </section>
 
-      {inactive.length > 0 && (
-        <section aria-labelledby="personal-de-baja" className="space-y-3">
-          <h2 id="personal-de-baja" className="text-lg font-semibold">
-            Dados de baja
-          </h2>
-          <p className="text-sm text-muted">No pueden ingresar. Se conserva su historial; si vuelven, reactívalos.</p>
-          <ul className="divide-y divide-border rounded-2xl border border-border">
-            {inactive.map((person) => (
-              <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <p className="font-semibold">{person.name}</p>
-                  <p className="text-sm break-all text-muted">{person.email ?? "Sin correo"}</p>
-                </div>
-                <ActionForm action={setStaffActiveAction}>
-                  <input type="hidden" name="personId" value={person.id} />
-                  <input type="hidden" name="active" value="true" />
-                  <button
-                    type="submit"
-                    aria-label={`Reactivar a ${person.name}`}
-                    className={buttonClass("secondary", "sm")}
-                  >
-                    Reactivar
-                  </button>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <InactivePeople headingId="personal-de-baja" people={inactive} action={setStaffActiveAction} />
     </div>
   );
 }

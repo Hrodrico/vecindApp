@@ -1,9 +1,10 @@
 "use client";
 
 import { idle, type ResultAction } from "@/components/ui/action-result";
-import { SelectField, TextField } from "@/components/ui/FormField";
+import { TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useResultAction } from "@/components/ui/useNotifyResult";
+import { CategoryPriorityFields } from "./CategoryPriorityFields";
 import type { Option } from "./types";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 
@@ -37,17 +38,7 @@ export function MaintenanceEditForm({ requestId, categories, current, action }: 
         }
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField id={id("category")} name="category" label="Categoría" defaultValue={current.category}>
-          {categories.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField id={id("priority")} name="priority" label="Prioridad" defaultValue={current.priority}>
-          <option value="normal">Normal</option>
-          <option value="urgent">Urgente</option>
-        </SelectField>
+        <CategoryPriorityFields id={id} categories={categories} current={current} />
       </div>
       <FormMessage state={state} />
       <button

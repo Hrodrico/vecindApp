@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { nameInput } from "@/lib/form-schemas";
 import {
   parseFrequentVisitor,
   type FrequentVisitorField,
@@ -9,8 +8,9 @@ import {
   type FrequentVisitorFormFields,
 } from "@/lib/frequent-visitors";
 import { ComboboxField } from "@/components/ui/ComboboxField";
-import { SelectField, TextField } from "@/components/ui/FormField";
+import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { NameFields } from "@/components/ui/NameFields";
 import { PlateField } from "@/components/ui/PlateField";
 import { RutField } from "@/components/ui/RutField";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -102,28 +102,7 @@ export function FrequentVisitorForm({
           emptyMessage="Ninguna vivienda con ese número"
         />
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          id={id("firstName")}
-          name="firstName"
-          label="Nombre"
-          autoComplete="off"
-          value={values.firstName}
-          error={errors.firstName}
-          onChange={(e) => change("firstName", nameInput(e.target.value))}
-          onBlur={() => validate("firstName")}
-        />
-        <TextField
-          id={id("lastName")}
-          name="lastName"
-          label="Apellido"
-          autoComplete="off"
-          value={values.lastName}
-          error={errors.lastName}
-          onChange={(e) => change("lastName", nameInput(e.target.value))}
-          onBlur={() => validate("lastName")}
-        />
-      </div>
+      <NameFields id={id} values={values} errors={errors} onChange={change} onBlur={(field) => validate(field)} />
       <div>
         <RutField
           id={id("rut")}
