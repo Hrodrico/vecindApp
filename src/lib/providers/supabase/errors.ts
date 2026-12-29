@@ -1,6 +1,6 @@
 import { duplicateMessages, type ChangeResult } from "@/lib/store/types";
 
-/** Errores de la base → mensaje para la persona. Los comparten el almacén (store.ts) y las tareas del sistema. */
+/** Errores de la base → mensaje para la persona. Los comparten el almacén (store/) y las tareas del sistema. */
 
 export type DbError = { code?: string; message: string };
 
