@@ -2,9 +2,8 @@
 
 import { useActionState } from "react";
 import { parseConcierge, pinError, type ConciergeField } from "@/lib/concierges";
-import { nameInput } from "@/lib/form-schemas";
-import { TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { NameFields } from "@/components/ui/NameFields";
 import { RutField } from "@/components/ui/RutField";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import type { ConciergeAction } from "./types";
@@ -71,28 +70,7 @@ export function ConciergeForm({
         onBlur={() => validate("rut")}
         className="max-w-xs"
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          id={id("firstName")}
-          name="firstName"
-          label="Nombre"
-          autoComplete="off"
-          value={values.firstName}
-          error={errors.firstName}
-          onChange={(e) => change("firstName", nameInput(e.target.value))}
-          onBlur={() => validate("firstName")}
-        />
-        <TextField
-          id={id("lastName")}
-          name="lastName"
-          label="Apellido"
-          autoComplete="off"
-          value={values.lastName}
-          error={errors.lastName}
-          onChange={(e) => change("lastName", nameInput(e.target.value))}
-          onBlur={() => validate("lastName")}
-        />
-      </div>
+      <NameFields id={id} values={values} errors={errors} onChange={change} onBlur={(field) => validate(field)} />
       {pinLength && (
         <div className="space-y-4">
           <PinField

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getBoothTerm, getConciergeNames, getEnabledFeatures, getParcels, getPeople, getUnits } from "@/lib/data";
-import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
+import { historyHref, parseHistorySearch } from "@/lib/history";
 import { PAGE_SIZE, pageCount, pageSlice, parsePage } from "@/lib/pagination";
 import { can } from "@/lib/roles";
 import { matchesSearch, searchWords } from "@/lib/search";
@@ -13,10 +13,11 @@ import { ParcelList } from "@/components/parcels/ParcelList";
 import { BackLink } from "@/components/ui/BackLink";
 import { buttonClass } from "@/components/ui/button-styles";
 import { DateField } from "@/components/ui/DateField";
+import { HistoryResultsHeading, HistorySkeleton } from "@/components/ui/HistoryResults";
 import { TextField } from "@/components/ui/FormField";
 import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingNavigation } from "@/components/ui/PendingNavigation";
-import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { closeParcelAction, correctParcelAction, deliverParcelAction, noteParcelAction } from "../actions";
 import { PARCELS_HREF, parcelItem, parcelPeople, parcelViewer } from "../view";
 
@@ -26,8 +27,6 @@ export const metadata: Metadata = {
 
 /** Días que muestra si no se eligen fechas: una consulta por un paquete suele ser del último mes. */
 const DEFAULT_DAYS = 30;
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Todas las encomiendas recibidas, con búsqueda, para la conserjería y la administración. */
 export default function ParcelHistoryPage({ searchParams }: PageProps<"/encomiendas/historial">) {
@@ -56,19 +55,10 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
   ]);
   if (!modules.parcels || !can(session.resident, "parcels:manage")) notFound();
 
-  const today = localDate(now, site.timeZone);
-  const param = (name: string) => (typeof params[name] === "string" ? (params[name] as string) : "");
-  const to = DATE.test(param("hasta")) ? param("hasta") : today;
-  const from = DATE.test(param("desde")) ? param("desde") : addDays(to, -(DEFAULT_DAYS - 1));
-  const query = param("buscar").trim().slice(0, 80);
-
-  // * Días completos en la zona del condominio.
-  const fromDate = zonedToUtc(from, "00:00", site.timeZone);
-  const toDate = zonedToUtc(addDays(to, 1), "00:00", site.timeZone);
+  const search = parseHistorySearch(params, { now, timeZone: site.timeZone, defaultDays: DEFAULT_DAYS });
+  const { from, to, today, query, range } = search;
   const [parcels, units, people, term, conciergeNames] = await Promise.all([
-    fromDate && toDate && fromDate < toDate
-      ? getParcels({ viewer: parcelViewer(session), from: fromDate, to: toDate })
-      : [],
+    range ? getParcels({ viewer: parcelViewer(session), ...range }) : [],
     getUnits(),
     getPeople(),
     getBoothTerm(),
@@ -80,12 +70,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
     .filter((item) => matchesSearch(item.searchText, words));
   const pages = pageCount(found.length, PAGE_SIZE.list);
   const page = parsePage(params.pagina, pages);
-  const hrefFor = (n: number) => {
-    const search = new URLSearchParams({ desde: from, hasta: to });
-    if (query) search.set("buscar", query);
-    if (n > 1) search.set("pagina", String(n));
-    return `${PARCELS_HREF}/historial?${search}`;
-  };
+  const hrefFor = (n: number) => historyHref(`${PARCELS_HREF}/historial`, search, n);
 
   return (
     <>
@@ -109,12 +94,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
       </form>
 
       <section aria-labelledby="resultados" className="space-y-3">
-        <h2 id="resultados" className="text-lg font-semibold">
-          {found.length === 1 ? "1 encomienda" : `${found.length} encomiendas`}{" "}
-          <span className="font-normal text-muted">
-            del {from.split("-").reverse().join("/")} al {to.split("-").reverse().join("/")}
-          </span>
-        </h2>
+        <HistoryResultsHeading count={found.length} noun={["encomienda", "encomiendas"]} from={from} to={to} />
         {/* * Al cambiar de página, la lista muestra su esqueleto mientras carga. */}
         <PendingNavigation>
           <PendingContent fallback={<SkeletonList rows={4} />}>
@@ -137,18 +117,5 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
         </PendingNavigation>
       </section>
     </>
-  );
-}
-
-function HistorySkeleton() {
-  return (
-    <SkeletonPage>
-      <SkeletonSection card>
-        <SkeletonForm fields={2} />
-      </SkeletonSection>
-      <SkeletonSection>
-        <SkeletonList rows={4} />
-      </SkeletonSection>
-    </SkeletonPage>
   );
 }

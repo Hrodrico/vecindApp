@@ -10,9 +10,8 @@ import { NeighborDirectory } from "@/components/residents/NeighborDirectory";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import { setPersonActiveAction } from "./actions";
 import { neighborUnitItems } from "./view";
-import { ActionForm } from "@/components/ui/ActionForm";
+import { InactivePeople } from "@/components/admin/InactivePeople";
 import { BackLink } from "@/components/ui/BackLink";
-import { buttonClass } from "@/components/ui/button-styles";
 
 export const metadata: Metadata = {
   title: "Vecinos",
@@ -70,35 +69,7 @@ async function NeighborsContent() {
         </section>
       )}
 
-      {inactive.length > 0 && (
-        <section aria-labelledby="dados-de-baja" className="space-y-3">
-          <h2 id="dados-de-baja" className="text-lg font-semibold">
-            Dados de baja
-          </h2>
-          <p className="text-sm text-muted">No pueden ingresar. Se conserva su historial; si vuelven, reactívalos.</p>
-          <ul className="divide-y divide-border rounded-2xl border border-border">
-            {inactive.map((person) => (
-              <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <p className="font-semibold">{person.name}</p>
-                  <p className="text-sm break-all text-muted">{person.email ?? "Sin correo"}</p>
-                </div>
-                <ActionForm action={setPersonActiveAction}>
-                  <input type="hidden" name="personId" value={person.id} />
-                  <input type="hidden" name="active" value="true" />
-                  <button
-                    type="submit"
-                    aria-label={`Reactivar a ${person.name}`}
-                    className={buttonClass("secondary", "sm")}
-                  >
-                    Reactivar
-                  </button>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <InactivePeople headingId="dados-de-baja" people={inactive} action={setPersonActiveAction} />
     </div>
   );
 }

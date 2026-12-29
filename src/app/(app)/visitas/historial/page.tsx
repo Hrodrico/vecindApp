@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getConciergeNames, getEnabledFeatures, getUnits, getVisitorEntries } from "@/lib/data";
-import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
+import { historyHref, parseHistorySearch } from "@/lib/history";
 import { PAGE_SIZE, pageCount, pageSlice, parsePage } from "@/lib/pagination";
 import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
@@ -12,11 +12,12 @@ import { matchesVisitorQuery } from "@/lib/visitors";
 import { Container } from "@/components/layout/Container";
 import { VisitorEntryList } from "@/components/visitors/VisitorEntryList";
 import { visitorEntryItems } from "../view";
-import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { ClearableInput } from "@/components/ui/ClearableInput";
 import { BackLink } from "@/components/ui/BackLink";
 import { buttonClass } from "@/components/ui/button-styles";
 import { DateField } from "@/components/ui/DateField";
+import { HistoryResultsHeading, HistorySkeleton } from "@/components/ui/HistoryResults";
 import { Pagination } from "@/components/ui/Pagination";
 import { PendingContent, PendingNavigation } from "@/components/ui/PendingNavigation";
 
@@ -28,8 +29,6 @@ export const metadata: Metadata = {
 const DEFAULT_DAYS = 7;
 /** Tope de ingresos por consulta: con más, se pide acotar las fechas o la búsqueda. */
 const MAX_RESULTS = 500;
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Historial de visitas con búsqueda, para conserjería y administración. */
 export default function VisitorHistoryPage({ searchParams }: PageProps<"/visitas/historial">) {
@@ -61,19 +60,10 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
   ]);
   if (!modules.visitors || !can(resident, "visitors:manage")) notFound();
 
-  const today = localDate(now, site.timeZone);
-  const param = (name: string) => (typeof params[name] === "string" ? (params[name] as string) : "");
-  const to = DATE.test(param("hasta")) ? param("hasta") : today;
-  const from = DATE.test(param("desde")) ? param("desde") : addDays(to, -(DEFAULT_DAYS - 1));
-  const query = param("buscar").trim().slice(0, 80);
-
-  // * Días completos en la zona del condominio: desde las 00:00 de "desde" hasta las 00:00 del día siguiente a "hasta".
-  const fromDate = zonedToUtc(from, "00:00", site.timeZone);
-  const toDate = zonedToUtc(addDays(to, 1), "00:00", site.timeZone);
+  const search = parseHistorySearch(params, { now, timeZone: site.timeZone, defaultDays: DEFAULT_DAYS });
+  const { from, to, today, query, range } = search;
   const [entries, units, conciergeNames] = await Promise.all([
-    fromDate && toDate && fromDate < toDate
-      ? getVisitorEntries({ from: fromDate, to: toDate, limit: MAX_RESULTS })
-      : [],
+    range ? getVisitorEntries({ ...range, limit: MAX_RESULTS }) : [],
     getUnits(),
     features.conciergeShift ? getConciergeNames() : undefined,
   ]);
@@ -81,12 +71,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
   const found = query ? entries.filter((entry) => matchesVisitorQuery(entry, unitLabel(entry.unitId), query)) : entries;
   const pages = pageCount(found.length, PAGE_SIZE.list);
   const page = parsePage(params.pagina, pages);
-  const hrefFor = (n: number) => {
-    const search = new URLSearchParams({ desde: from, hasta: to });
-    if (query) search.set("buscar", query);
-    if (n > 1) search.set("pagina", String(n));
-    return `${moduleHrefs.visitors}/historial?${search}`;
-  };
+  const hrefFor = (n: number) => historyHref(`${moduleHrefs.visitors}/historial`, search, n);
 
   return (
     <>
@@ -130,12 +115,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
       </form>
 
       <section aria-labelledby="resultados" className="space-y-3">
-        <h2 id="resultados" className="text-lg font-semibold">
-          {found.length === 1 ? "1 visita" : `${found.length} visitas`}{" "}
-          <span className="font-normal text-muted">
-            del {from.split("-").reverse().join("/")} al {to.split("-").reverse().join("/")}
-          </span>
-        </h2>
+        <HistoryResultsHeading count={found.length} noun={["visita", "visitas"]} from={from} to={to} />
         {entries.length === MAX_RESULTS && (
           <p role="status" className="text-sm text-muted">
             Se muestran las {MAX_RESULTS} más recientes del período: acota las fechas para ver las anteriores.
@@ -157,18 +137,5 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
         </PendingNavigation>
       </section>
     </>
-  );
-}
-
-function HistorySkeleton() {
-  return (
-    <SkeletonPage>
-      <SkeletonSection card>
-        <SkeletonForm fields={2} />
-      </SkeletonSection>
-      <SkeletonSection>
-        <SkeletonList rows={4} />
-      </SkeletonSection>
-    </SkeletonPage>
   );
 }

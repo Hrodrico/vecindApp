@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { CategoryPriorityFields } from "./CategoryPriorityFields";
 import type { Option } from "./types";
 
 type Props = {
@@ -26,17 +27,7 @@ export function MaintenanceDetailsForm({ requestId, categories, units, current, 
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="id" value={requestId} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField id={id("category")} name="category" label="Categoría" defaultValue={current.category}>
-          {categories.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField id={id("priority")} name="priority" label="Prioridad" defaultValue={current.priority}>
-          <option value="normal">Normal</option>
-          <option value="urgent">Urgente</option>
-        </SelectField>
+        <CategoryPriorityFields id={id} categories={categories} current={current} />
         <SelectField
           id={id("scope")}
           name="scope"
