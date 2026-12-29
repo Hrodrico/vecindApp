@@ -25,7 +25,7 @@ import {
   cancelParkingReservation,
   getEnabledModules,
   getParkingReservations,
-  reserveParkingSpot,
+  reserveParkingSpots,
   resetStoreForTests,
   getContractedToggles,
   isCommitteeResponsible,
@@ -106,9 +106,9 @@ const [unitA, unitB] = activeSite.demo.units;
 const now = new Date("2026-12-01T15:10:00Z");
 
 function reserve(unitId: string, startsAt: string, endsAt: string) {
-  return reserveParkingSpot(
+  return reserveParkingSpots(
     {
-      spotId: spot.id,
+      spotIds: [spot.id],
       unitId,
       residentId: "r",
       startsAt: new Date(startsAt),
@@ -121,7 +121,7 @@ function reserve(unitId: string, startsAt: string, endsAt: string) {
 
 beforeEach(() => resetStoreForTests());
 
-describe("reserveParkingSpot", () => {
+describe("reserveParkingSpots", () => {
   it("guarda una reserva válida y la devuelve en las vigentes", async () => {
     const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
     expect(result.ok).toBe(true);
@@ -134,6 +134,21 @@ describe("reserveParkingSpot", () => {
     const result = await reserve(unitB.id, "2026-12-01T16:00:00Z", "2026-12-01T18:00:00Z");
     expect(result).toMatchObject({ ok: false, error: { code: "spot-taken" } });
     expect(await getParkingReservations({ from: now })).toHaveLength(1);
+  });
+
+  it("guarda varias en el mismo horario, o ninguna si una choca", async () => {
+    const request = {
+      residentId: "r",
+      startsAt: new Date("2026-12-01T16:00:00Z"),
+      endsAt: new Date("2026-12-01T17:00:00Z"),
+      acceptsAccessibleTerms: true,
+    };
+    const [first, second, third] = spots.map(({ id }) => id);
+    const both = await reserveParkingSpots({ ...request, unitId: unitA.id, spotIds: [first, second] }, now);
+    expect(both).toMatchObject({ ok: true, reservations: [{ spotId: first }, { spotId: second }] });
+    const clash = await reserveParkingSpots({ ...request, unitId: unitB.id, spotIds: [third, second] }, now);
+    expect(clash).toMatchObject({ ok: false, error: { code: "spot-taken" } });
+    expect(await getParkingReservations({ from: now })).toHaveLength(2);
   });
 });
 
@@ -149,21 +164,21 @@ describe("cancelParkingReservation", () => {
   it("anula una reserva futura de la propia vivienda", async () => {
     const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
     if (!result.ok) throw new Error("la reserva debía ser válida");
-    expect(await cancelParkingReservation(result.reservation.id, unitA.id, now)).toBe(true);
+    expect(await cancelParkingReservation(result.reservations[0].id, unitA.id, now)).toBe(true);
     expect(await getParkingReservations({ from: now })).toHaveLength(0);
   });
 
   it("libera desde ahora una reserva en curso", async () => {
     const result = await reserve(unitA.id, "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z");
     if (!result.ok) throw new Error("la reserva debía ser válida");
-    await cancelParkingReservation(result.reservation.id, unitA.id, now);
-    expect(result.reservation.endsAt).toBe(now.toISOString());
+    await cancelParkingReservation(result.reservations[0].id, unitA.id, now);
+    expect(result.reservations[0].endsAt).toBe(now.toISOString());
   });
 
   it("no permite cancelar reservas de otra vivienda", async () => {
     const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
     if (!result.ok) throw new Error("la reserva debía ser válida");
-    expect(await cancelParkingReservation(result.reservation.id, unitB.id, now)).toBe(false);
+    expect(await cancelParkingReservation(result.reservations[0].id, unitB.id, now)).toBe(false);
     expect(await getParkingReservations({ from: now })).toHaveLength(1);
   });
 });
@@ -301,8 +316,8 @@ describe("staffCancelParkingReservation", () => {
   it("cancela la reserva futura de cualquier vivienda y devuelve cómo era", async () => {
     const result = await reserve(unitA.id, "2026-12-01T16:00:00Z", "2026-12-01T17:00:00Z");
     if (!result.ok) throw new Error("la reserva debía ser válida");
-    const before = await staffCancelParkingReservation(result.reservation.id, now);
-    expect(before).toMatchObject({ unitId: unitA.id, startsAt: result.reservation.startsAt });
+    const before = await staffCancelParkingReservation(result.reservations[0].id, now);
+    expect(before).toMatchObject({ unitId: unitA.id, startsAt: result.reservations[0].startsAt });
     expect(before?.cancelledAt).toBeUndefined();
     expect(await getParkingReservations({ from: now })).toHaveLength(0);
   });
@@ -310,9 +325,9 @@ describe("staffCancelParkingReservation", () => {
   it("libera desde ahora una en curso y no repite una ya cancelada", async () => {
     const result = await reserve(unitA.id, "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z");
     if (!result.ok) throw new Error("la reserva debía ser válida");
-    expect(await staffCancelParkingReservation(result.reservation.id, now)).not.toBeNull();
-    expect(result.reservation.endsAt).toBe(now.toISOString());
-    expect(await staffCancelParkingReservation(result.reservation.id, now)).toBeNull();
+    expect(await staffCancelParkingReservation(result.reservations[0].id, now)).not.toBeNull();
+    expect(result.reservations[0].endsAt).toBe(now.toISOString());
+    expect(await staffCancelParkingReservation(result.reservations[0].id, now)).toBeNull();
   });
 });
 
@@ -323,14 +338,20 @@ describe("visitas", () => {
     const result = await reserve(unitA.id, "2026-12-01T15:00:00Z", "2026-12-01T17:00:00Z");
     if (!result.ok) throw new Error("la reserva debía ser válida");
     const entry = await registerVisitorEntry(
-      { ...visitor, plate: "ABCD12", parking: "visitor_spot", spotId: spot.id, reservationId: result.reservation.id },
+      {
+        ...visitor,
+        plate: "ABCD12",
+        parking: "visitor_spot",
+        spotId: spot.id,
+        reservationId: result.reservations[0].id,
+      },
       now,
     );
     expect(await getVisitorEntries({ open: true })).toHaveLength(1);
 
     const later = new Date("2026-12-01T16:00:00Z");
     expect(await registerVisitorExit(entry.id, later)).toEqual({ released: true });
-    expect(result.reservation.endsAt).toBe(later.toISOString());
+    expect(result.reservations[0].endsAt).toBe(later.toISOString());
     expect(await getVisitorEntries({ open: true })).toHaveLength(0);
     expect(await registerVisitorExit(entry.id, later)).toBeNull();
   });

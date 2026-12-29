@@ -1,4 +1,4 @@
-import { validateReservation, type ReservationError } from "@/lib/parking";
+import { availableSpots, validateReservations, type ReservationError } from "@/lib/parking";
 import { permitMessages } from "@/lib/work-permits";
 import { createSupabaseClient } from "../server";
 import { changeError, fail } from "../errors";
@@ -94,10 +94,10 @@ export const parkingStore: ParkingStore = {
     };
   },
 
-  async reserveParkingSpot(request, now) {
+  async reserveParkingSpots(request, now) {
     /**
      * * Las reglas se validan antes con lo que este vecino puede ver (sus reservas y los horarios ocupados), para
-     * * dar el mensaje exacto. La base las vuelve a aplicar en reserve_parking_spot(): por la API no se saltan.
+     * * dar el mensaje exacto. La base las vuelve a aplicar en reserve_parking_spots(): por la API no se saltan.
      */
     const [own, busy, rules] = await Promise.all([
       parkingStore.getParkingReservations({ from: now, unitId: request.unitId }),
@@ -105,7 +105,7 @@ export const parkingStore: ParkingStore = {
       parkingStore.getParkingRules(),
     ]);
     const others = busy.map((slot) => ({ ...slot, id: "", unitId: "", residentId: "", createdAt: "" }));
-    const error = validateReservation(request, {
+    const error = validateReservations(request, {
       now,
       spots: config.parking.spots,
       rules,
@@ -114,23 +114,26 @@ export const parkingStore: ParkingStore = {
     if (error) return { ok: false, error };
 
     const supabase = await createSupabaseClient();
-    const { data, error: insertError } = await supabase.rpc("reserve_parking_spot", {
+    const { data, error: insertError } = await supabase.rpc("reserve_parking_spots", {
       p_unit_id: request.unitId,
-      p_spot_id: request.spotId,
+      p_spot_ids: request.spotIds,
       p_starts_at: request.startsAt.toISOString(),
       p_ends_at: request.endsAt.toISOString(),
       p_accepts_accessible: request.acceptsAccessibleTerms ?? false,
     });
 
     if (insertError) {
-      // ! 23P01: otro vecino tomó el mismo horario entre la validación y el insert (restricción de exclusión).
+      // ! 23P01: otro vecino tomó el mismo horario entre la validación y el insert (restricción de exclusión). La base
+      // ! no guardó ninguna; se vuelven a leer los horarios para decir cuál fue.
       if (insertError.code === "23P01") {
-        const spot = config.parking.spots.find((s) => s.id === request.spotId);
+        const wanted = config.parking.spots.filter((s) => request.spotIds.includes(s.id));
+        const free = availableSpots(wanted, await parkingStore.getBusySlots(now), request.startsAt, request.endsAt);
+        const spot = wanted.find((s) => !free.includes(s));
         return {
           ok: false,
           error: {
             code: "spot-taken",
-            message: `${spot?.label ?? "El estacionamiento"} ya está reservado en ese horario.`,
+            message: `${spot?.label ?? "Uno de los estacionamientos"} ya está reservado en ese horario.`,
           },
         };
       }
@@ -139,7 +142,7 @@ export const parkingStore: ParkingStore = {
       if (insertError.code === "23514") return { ok: false, error: { code: "rejected", message: insertError.message } };
       fail("guardar la reserva", insertError);
     }
-    return { ok: true, reservation: toReservation(data) };
+    return { ok: true, reservations: data.map(toReservation) };
   },
 
   // * La base de datos verifica que la reserva sea de una vivienda de quien cancela y usa su propio "ahora".
