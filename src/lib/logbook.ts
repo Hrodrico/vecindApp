@@ -251,10 +251,3 @@ export function groupByShift(entries: LogbookEntry[], shiftTimes: string[], time
     .map((shift) => ({ ...shift, entries: shift.entries.toSorted((a, b) => a.occurredAt.localeCompare(b.occurredAt)) }))
     .toSorted((a, b) => b.startsAt.localeCompare(a.startsAt));
 }
-
-/** Los reclamos abiertos, del más antiguo al más nuevo: esperan respuesta. */
-export function openComplaints(entries: LogbookEntry[]): LogbookEntry[] {
-  return entries
-    .filter((entry) => entry.kind === "complaint" && entry.status === "open")
-    .toSorted((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-}

@@ -141,7 +141,7 @@ Solo si la comunidad define `themeDark`. `themeInitScript` aplica `.dark` antes 
 
 ## Imágenes
 
-`scripts/generate-image-placeholders.mjs` genera `src/generated/image-placeholders.json` desde `public/images` (si existe) y `withPlaceholder()` lo aplica. `ImageGallery` muestra las fotos del muro; `Media` e `ImageCarousel` siguen disponibles.
+`ImageGallery` muestra las fotos del muro y `Media` es la base de toda imagen con `next/image`.
 
 ## Modo mantención
 

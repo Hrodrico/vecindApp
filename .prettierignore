@@ -1,6 +1,5 @@
 # * Generados: se reescriben con su comando (formatearlos haría fallar format:check al regenerarlos).
 src/types/database.ts
-src/generated/
 supabase/seed.sql
 next-env.d.ts
 package-lock.json

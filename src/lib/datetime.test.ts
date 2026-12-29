@@ -8,7 +8,6 @@ import {
   parseDateValue,
   timeInput,
   dayLabel,
-  floorToSlot,
   formatDuration,
   formatMoment,
   formatRange,
@@ -51,12 +50,6 @@ describe("localDate", () => {
 describe("addDays", () => {
   it("cruza fin de mes y de año", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
-  });
-});
-
-describe("floorToSlot", () => {
-  it("redondea hacia abajo al bloque", () => {
-    expect(floorToSlot(new Date("2026-12-01T15:47:00Z"), 30).toISOString()).toBe("2026-12-01T15:30:00.000Z");
   });
 });
 
