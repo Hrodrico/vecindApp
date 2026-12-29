@@ -51,8 +51,19 @@ const projects: Record<`${Group}:${string}`, string[]> = {
   "modulo:mascotas": [lib("pets"), sites("pets-import"), dir("components/pets")],
   "modulo:avisos": [lib("announcements"), dir("components/announcements")],
   "modulo:libro": [lib("logbook"), dir("components/logbook")],
-  "modulo:indicadores": [lib("indicators"), dir("components/indicators"), "src/app/(app)/indicadores/view.test.ts"],
-  "modulo:conserjeria": [lib("concierges"), lib("concierge-passkeys"), lib("booth-terms"), dir("components/concierge")],
+  "modulo:indicadores": [
+    lib("indicators"),
+    lib("assembly-pdf"),
+    dir("components/indicators"),
+    "src/app/(app)/indicadores/view.test.ts",
+  ],
+  "modulo:conserjeria": [
+    lib("concierges"),
+    lib("concierge-passkeys"),
+    lib("booth-terms"),
+    dir("components/concierge"),
+    "src/app/(app)/turno/next.test.ts",
+  ],
   "modulo:notificaciones": [
     lib("app-notifications"),
     lib("notifications"),
@@ -82,6 +93,8 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("roles"),
     lib("auth"),
     lib("webauthn"),
+    lib("session"),
+    dir("app/salir"),
     dir("components/auth"),
     dir("components/security"),
     dir("components/profile"),
@@ -103,6 +116,9 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("rich-text"),
     lib("site-name"),
     lib("guide"),
+    lib("guide-pdf"),
+    lib("brand"),
+    lib("product"),
   ],
   "transversal:datos": [
     lib("data"),
@@ -113,6 +129,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("rut"),
     lib("plate"),
     lib("form-schemas"),
+    lib("history"),
   ],
   "transversal:comunidad-config": [sites("sites"), sites("seed"), sites("cleanup-sql")],
 };
