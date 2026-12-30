@@ -24,6 +24,8 @@ export function changeError(what: string, error: DbError): ChangeResult {
       message: error.message.includes("row-level security") ? `No tienes permiso para ${what}.` : error.message,
     };
   }
+  // * 22023: una regla de la función (ej: el máximo diario). La base la explica en español.
+  if (error.code === "22023") return { ok: false, message: error.message };
   // * P0002: la función no encontró el registro (otra persona lo borró); 22P02: un id que no es uuid.
   if (error.code === "P0002" || error.code === "22P02")
     return { ok: false, message: "Ya no existe. Recarga la página." };
