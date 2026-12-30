@@ -222,7 +222,9 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "Abre {parking} y lee “Antes de reservar”: son las normas del condominio." },
       { text: "Elige el día, la hora de inicio y la duración. Solo aparecen los horarios disponibles." },
-      { text: "Toca los estacionamientos que necesites, uno por visita, y luego “Reservar”. Otro toque lo desmarca." },
+      {
+        text: "Toca los estacionamientos que necesites, uno por visita, y luego “Reservar”. Otro toque lo desmarca. Los azules son para personas con discapacidad.",
+      },
       { text: "Para anularla, toca “Cancelar” en tu reserva. Si ya empezó, “Liberar” la deja libre desde ahora." },
     ],
     options: [
