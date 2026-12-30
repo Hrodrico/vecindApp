@@ -2,6 +2,7 @@ import { announcementKindLabels, resolvedLabel } from "@/lib/announcements";
 import { statusLabels } from "@/lib/maintenance";
 import { closeReasonLabels, packagesLabel } from "@/lib/parcels";
 import { petNoticeText } from "@/lib/pet-notices";
+import { petReminderText, petReportReviewText, petReportTitle } from "@/lib/pet-reports";
 import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
 import { reasonLine } from "@/lib/downtime";
@@ -31,6 +32,7 @@ export type NotificationContext = {
     maintenance: (requestId: string) => string;
     wallPost: (postId: string) => string;
     pet: (petId: string) => string;
+    pets: string;
     parcel: (parcelId: string) => string;
     announcement: (announcementId: string) => string;
     logbook: (entryId: string) => string;
@@ -248,6 +250,19 @@ export function notificationView(notification: NotificationData, context: Notifi
         href: hrefs.pet(notification.petId),
       };
     }
+    case "pet-report":
+      return {
+        title: `Un residente avisó: ${petReportTitle({
+          kind: notification.reportKind,
+          species: notification.species,
+        }).toLowerCase()}`,
+        body: join(notification.place),
+        href: hrefs.pets,
+      };
+    case "pet-report-reviewed":
+      return { title: "Gracias por avisar", body: join(petReportReviewText[notification.outcome]), href: null };
+    case "pet-reminder":
+      return { ...petReminderText(notification.species), href: null };
     case "pet-notice-reply":
       return {
         title:
@@ -461,6 +476,9 @@ const kindRegistry: Record<NotificationData["kind"], true> = {
   "pet-found": true,
   "pet-notice": true,
   "pet-notice-reply": true,
+  "pet-report": true,
+  "pet-report-reviewed": true,
+  "pet-reminder": true,
   "parcel-arrived": true,
   "parcel-reminder": true,
   "parcel-picked-up": true,

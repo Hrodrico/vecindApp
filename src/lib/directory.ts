@@ -21,6 +21,7 @@ import type {
 /** Clave del grupo del comité: su correo recibe la copia de las solicitudes. */
 export const COMMITTEE_GROUP_KEY = "committee";
 const ADMINISTRATION_GROUP_KEY = "administration";
+const BOOTH_GROUP_KEY = "concierge";
 
 /**
  * Qué puede editar cada perfil: la administración y el super administrador todo (`full`); el comité, si
@@ -44,6 +45,12 @@ export function committeeEmail(directory: CommunityDirectory): string | null {
 export function administrationEmail(directory: CommunityDirectory): string | null {
   const group = directory.groups.find((item) => item.key === ADMINISTRATION_GROUP_KEY);
   return group?.email ?? group?.contacts.find((contact) => contact.email)?.email ?? null;
+}
+
+/** Teléfono de la caseta: el del grupo o el de su primer contacto que tenga uno. */
+export function boothPhone(directory: CommunityDirectory): string | null {
+  const group = directory.groups.find((item) => item.key === BOOTH_GROUP_KEY);
+  return group?.phone ?? group?.contacts.find((contact) => contact.phone)?.phone ?? null;
 }
 
 const optionalText = (max: number) =>

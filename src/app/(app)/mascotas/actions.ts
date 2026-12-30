@@ -8,18 +8,23 @@ import {
   addPetPhoto,
   answerPetNotice,
   closePetNotice,
+  closePetReport,
   createPet,
   deletePetPhoto,
   getOwnPhone,
+  getBoothTerm,
   getPet,
   getPetNotices,
   getUnits,
   markPetFound,
   reportLostPet,
+  reportPet,
   sendPetNotice,
+  sendPetReminder,
   setPetActive,
   updatePet,
 } from "@/lib/data";
+import { boothText } from "@/lib/booth-terms";
 import { setFlash } from "@/lib/flash";
 import { petHref } from "@/lib/navigation";
 import {
@@ -32,6 +37,7 @@ import {
   type PetFormFields,
 } from "@/lib/pets";
 import { isPetNoticeAnswer, parsePetNotice, petNoticeAnswers } from "@/lib/pet-notices";
+import { parsePetReport, petReminderSpecies } from "@/lib/pet-reports";
 import { readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules, type Session } from "@/lib/session";
@@ -203,12 +209,15 @@ export async function sendPetNoticeAction(_prev: ActionResult, formData: FormDat
   const found = await petFor(session, field(formData, "petId"));
   if (!found || !found.pet.active) return missing;
   const parsed = parsePetNotice(
-    { reason: field(formData, "reason"), note: field(formData, "note") },
+    { reason: field(formData, "reason"), note: field(formData, "note"), seen: formData.has("seen") },
     found.pet.species,
   );
   if (!parsed.ok) return { status: "error", message: parsed.message };
   const result = await sendPetNotice(found.pet.id, parsed.input, session.resident.id);
   if (!result.ok) return { status: "error", message: result.message };
+  // * Era la del aviso de un vecino: se cierra y a él le llega "Ya se avisó a su casa". Si otro ya lo cerró, da igual.
+  const reportId = field(formData, "reportId");
+  if (reportId && reportId !== "none") await closePetReport(reportId, "notified", session.resident.id);
   changed(found.pet.id);
   return { status: "success", message: `Avisamos a la casa de ${found.pet.name}` };
 }
@@ -251,6 +260,54 @@ export async function closePetNoticeAction(_prev: ActionResult, formData: FormDa
   if (!result.ok) return { status: "error", message: result.message };
   changed(found.pet.id);
   return { status: "success", message: "Aviso cerrado" };
+}
+
+/** "Vi una mascota suelta": un residente le avisa a la caseta. Nadie ve quién fue. */
+export async function reportPetAction(formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  if (!session.unit) return forbidden;
+  const parsed = parsePetReport({
+    kind: field(formData, "kind"),
+    species: field(formData, "species"),
+    place: field(formData, "place"),
+  });
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+  const upload = formData.has("photo")
+    ? await readPhotoUpload(formData.get("photo"), formData.get("thumb"), site.pets)
+    : undefined;
+  if (upload && !upload.ok) return { status: "error", message: upload.message };
+  const result = await reportPet(parsed.input, upload?.photo, session.resident.id);
+  const term = await getBoothTerm();
+  if (!result.ok) return { status: "error", message: boothText(result.message, term) };
+  changed();
+  return { status: "success", message: boothText("La conserjería ya recibió tu aviso", term) };
+}
+
+/** El personal cierra el aviso de un vecino porque ya no estaba (si va al libro, lo cierra la novedad). */
+export async function closePetReportAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  if (!can(session.resident, "pets:report-any")) return forbidden;
+  const result = await closePetReport(field(formData, "id"), "gone", session.resident.id);
+  if (!result.ok) return { status: "error", message: result.message };
+  changed();
+  return { status: "success", message: "Aviso cerrado" };
+}
+
+/** Recordatorio general a las casas con perros o gatos (solo la administración). */
+export async function sendPetReminderAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  if (!can(session.resident, "pets:manage-any")) return forbidden;
+  const species = petReminderSpecies.find((option) => option.value === field(formData, "species"))?.value;
+  if (!species) return { status: "error", message: "Elige a quiénes." };
+  const result = await sendPetReminder(species, session.resident.id);
+  if (!result.ok) return { status: "error", message: result.message };
+  return {
+    status: "success",
+    message: result.units === 1 ? "Recordatorio enviado a 1 casa" : `Recordatorio enviado a ${result.units} casas`,
+  };
 }
 
 /** Dar de baja (murió o se fue): sale del censo y se borra pasado su plazo de conservación. */

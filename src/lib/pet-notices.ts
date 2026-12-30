@@ -40,7 +40,7 @@ export const petNoticeReasons: Record<PetNoticeReason, ReasonText> = {
   },
   waste: {
     label: "Dejó fecas",
-    title: (name) => `${name} dejó fecas en un espacio común`,
+    title: (name) => `Vieron a ${name} dejar fecas`,
     body: "¿Puedes ir a limpiar, por favor?",
     closeLabel: "Ya limpié",
     onWay: false,
@@ -107,11 +107,14 @@ export function petNoticeMessage(personName: string, notice: Parameters<typeof p
 export type PetNoticeInput = { reason: PetNoticeReason; note?: string };
 
 export function parsePetNotice(
-  fields: { reason: string; note: string },
+  fields: { reason: string; note: string; seen?: boolean },
   species: PetSpecies,
 ): { ok: true; input: PetNoticeInput } | { ok: false; message: string } {
   const reason = petNoticeReasonsFor(species).find((option) => option === fields.reason);
   if (!reason) return { ok: false, message: "Elige qué pasó." };
+  // * Una sospecha no se le avisa a ninguna casa: con los gatos casi nunca se sabe de quién son las fecas.
+  if (reason === "waste" && !fields.seen)
+    return { ok: false, message: "Avisa a la casa solo si alguien vio a la mascota o hay cámara." };
   const note = fields.note.trim();
   if (note.length > MAX_PET_NOTICE_NOTE)
     return { ok: false, message: `Como máximo ${MAX_PET_NOTICE_NOTE} caracteres.` };

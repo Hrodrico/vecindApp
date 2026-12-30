@@ -21,6 +21,7 @@ const context: NotificationContext = {
     maintenance: (id) => `/solicitudes/mantencion/${id}`,
     wallPost: (id) => `/muro/${id}`,
     pet: (id) => `/mascotas/${id}`,
+    pets: "/mascotas",
     announcement: (id) => `/avisos/${id}`,
     logbook: (id) => `/libro/${id}`,
     parcel: (id) => `/encomiendas#encomienda-${id}`,

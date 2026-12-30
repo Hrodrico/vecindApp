@@ -190,6 +190,8 @@ export const demoPets = (): Store["pets"] => ({
   photos: new Map(),
   muted: [],
   notices: [],
+  reports: [],
+  reminders: [],
 });
 
 /** Avisos de demo.ts, publicados por el perfil que indican. Con `daysAgo`, la fecha es relativa a hoy. */

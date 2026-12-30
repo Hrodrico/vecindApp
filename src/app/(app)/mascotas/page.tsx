@@ -3,7 +3,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBoothTerm, getLostPets, getPeople, getPetNotices, getPets, getUnits } from "@/lib/data";
+import {
+  getBoothPhone,
+  getBoothTerm,
+  getLostPets,
+  getPeople,
+  getPetNotices,
+  getPetReports,
+  getPets,
+  getRecentPetReports,
+  getUnits,
+} from "@/lib/data";
+import { boothText } from "@/lib/booth-terms";
+import { telHref } from "@/lib/contact";
+import { PET_NOTICE_DISCRETION } from "@/lib/pet-notices";
 import { censusSummary, sortPets } from "@/lib/pets";
 import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
@@ -12,21 +25,33 @@ import type { Unit } from "@/types/content";
 import { Container } from "@/components/layout/Container";
 import { LostPetNotice } from "@/components/pets/LostPetNotice";
 import { PetCard } from "@/components/pets/PetCard";
-import { PetCensus } from "@/components/pets/PetCensus";
+import { PetCensus, type Kind } from "@/components/pets/PetCensus";
 import { PetForm } from "@/components/pets/PetForm";
 import { PetNoticeCard } from "@/components/pets/PetNoticeCard";
+import { PetReminderForm } from "@/components/pets/PetReminderForm";
+import { PetReportCard } from "@/components/pets/PetReportCard";
+import { PetReportForm } from "@/components/pets/PetReportForm";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PawIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { answerPetNoticeAction, closePetNoticeAction, createPetAction, uploadPetPhotoAction } from "./actions";
+import {
+  answerPetNoticeAction,
+  closePetNoticeAction,
+  closePetReportAction,
+  createPetAction,
+  reportPetAction,
+  sendPetReminderAction,
+  uploadPetPhotoAction,
+} from "./actions";
 import {
   PETS_HREF,
   lostPetItem,
   petCardItem,
   petCensusItem,
   petNoticeItem,
+  petReportItem,
   petViewer,
   registrableUnits,
   unitLabelOf,
@@ -40,7 +65,7 @@ export const metadata: Metadata = {
  * Mascotas: cada vivienda ve y registra las suyas; la conserjería, el comité y la administración ven el censo
  * completo; y todo el condominio, las perdidas.
  */
-export default function PetsPage() {
+export default function PetsPage({ searchParams }: PageProps<"/mascotas">) {
   if (!site.modules.pets) notFound();
   return (
     <Container width="3xl" className="space-y-6 py-6 lg:py-10">
@@ -49,14 +74,14 @@ export default function PetsPage() {
         <p className="mt-1 text-muted">Censo de las mascotas del condominio, para reconocerlas y encontrarlas.</p>
       </header>
       <Suspense fallback={<PetsSkeleton />}>
-        <PetsContent />
+        <PetsContent searchParams={searchParams} />
       </Suspense>
     </Container>
   );
 }
 
-async function PetsContent() {
-  const [session, modules] = await Promise.all([getSession(), getVisibleModules()]);
+async function PetsContent({ searchParams }: Pick<PageProps<"/mascotas">, "searchParams">) {
+  const [session, modules, query] = await Promise.all([getSession(), getVisibleModules(), searchParams]);
   if (!modules.pets)
     return (
       <Alert severity="info" role="status">
@@ -80,9 +105,29 @@ async function PetsContent() {
           ))}
         </section>
       )}
+      {session.unit && <ReportPet open={query.avisar === "1"} />}
       {session.unit && <UnitPets session={session} unit={session.unit} units={units} now={now} />}
-      {viewAll && <Census session={session} units={units} now={now} />}
+      {viewAll && <Census session={session} units={units} now={now} kind={kindFrom(query.tipo)} />}
     </>
+  );
+}
+
+const kindFrom = (value: string | string[] | undefined): Kind =>
+  value === "dog" || value === "cat" || value === "rest" ? value : "all";
+
+/** "Vi una mascota suelta": cualquier residente le avisa a la caseta, sin ver el censo ni que se sepa quién fue. */
+async function ReportPet({ open }: { open: boolean }) {
+  const [recent, term, phone] = await Promise.all([getRecentPetReports(), getBoothTerm(), getBoothPhone()]);
+  return (
+    <AddDisclosure id="avisar-mascota" label="Vi una mascota suelta" defaultOpen={open}>
+      <PetReportForm
+        action={reportPetAction}
+        recent={recent}
+        boothLabel={boothText("la conserjería", term)}
+        boothTelHref={phone ? telHref(phone) : undefined}
+        rules={formRules}
+      />
+    </AddDisclosure>
   );
 }
 
@@ -130,13 +175,17 @@ async function UnitPets({ session, unit, units, now }: { session: Session; unit:
 }
 
 /** Censo de todo el condominio, con buscador; la administración también registra por cualquier vivienda. */
-async function Census({ session, units, now }: { session: Session; units: Unit[]; now: Date }) {
-  const [all, notices, term, modules] = await Promise.all([
+type CensusProps = { session: Session; units: Unit[]; now: Date; kind: Kind };
+
+async function Census({ session, units, now, kind }: CensusProps) {
+  const [all, notices, term, modules, reports] = await Promise.all([
     getPets({}),
     getPetNotices({ open: true }),
     getBoothTerm(),
     getVisibleModules(),
+    can(session.resident, "pets:report-any") ? getPetReports() : [],
   ]);
+  const logbookHref = modules.logbook && can(session.resident, "logbook:write") ? moduleHrefs.logbook : undefined;
   const noticed = new Set(notices.map((notice) => notice.petId));
   const pets = sortPets(
     all,
@@ -154,6 +203,25 @@ async function Census({ session, units, now }: { session: Session; units: Unit[]
   const summary = censusSummary(pets);
   return (
     <>
+      {reports.length > 0 && (
+        <section aria-labelledby="avisos-vecinos" className="space-y-3">
+          <h2 id="avisos-vecinos" className="text-lg font-semibold">
+            Avisos de residentes <span className="font-normal text-muted">({reports.length})</span>
+          </h2>
+          <p className="text-sm text-muted">
+            Búscala en el censo y, si hay seguridad de cuál es, avisa a su casa desde la ficha.{" "}
+            {boothText(PET_NOTICE_DISCRETION, term)}
+          </p>
+          {reports.map((report) => (
+            <PetReportCard
+              key={report.id}
+              report={petReportItem(report, now)}
+              logbookHref={logbookHref}
+              closeAction={closePetReportAction}
+            />
+          ))}
+        </section>
+      )}
       {openNotices.length > 0 && (
         <section aria-labelledby="avisos-casa" className="space-y-3">
           <h2 id="avisos-casa" className="text-lg font-semibold">
@@ -175,14 +243,23 @@ async function Census({ session, units, now }: { session: Session; units: Unit[]
           Censo del condominio
         </h2>
         {summary && <p className="text-sm text-muted">{summary}</p>}
-        <PetCensus items={pets.map((pet) => petCensusItem(pet, units, now, noticed.has(pet.id)))} />
-        {modules.logbook && can(session.resident, "logbook:write") && (
+        <PetCensus
+          key={kind}
+          initialKind={kind}
+          items={pets.map((pet) => petCensusItem(pet, units, now, noticed.has(pet.id)))}
+        />
+        {logbookHref && (
           <p className="text-sm">
             ¿No está en el censo o no hay seguridad de cuál es?{" "}
-            <Link href={moduleHrefs.logbook} className="font-semibold text-primary underline">
+            <Link href={logbookHref} className="font-semibold text-primary underline">
               Anótalo en el libro de novedades
             </Link>
           </p>
+        )}
+        {manageAny && (
+          <AddDisclosure id="recordatorio-mascotas" label="Recordatorio general por fecas">
+            <PetReminderForm action={sendPetReminderAction} />
+          </AddDisclosure>
         )}
         {manageAny && !session.unit && (
           <AddDisclosure id="agregar-mascota" label="Agregar mascota">

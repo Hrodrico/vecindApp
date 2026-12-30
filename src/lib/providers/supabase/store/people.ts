@@ -22,7 +22,10 @@ function personRow(input: PersonInput) {
 export const peopleStore: PeopleStore = {
   async getUnits() {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase.from("units").select("id, label, exterior").eq("community_id", communityId);
+    const { data, error } = await supabase
+      .from("units")
+      .select("id, label, exterior, rented")
+      .eq("community_id", communityId);
     if (error) fail("leer las viviendas", error);
     return data.toSorted(byLabel);
   },
@@ -30,7 +33,7 @@ export const peopleStore: PeopleStore = {
   async getUnit(id) {
     const supabase = await createSupabaseClient();
     // * Un id que no es uuid (cookie vieja o manipulada) da error: se trata como "no existe".
-    const { data } = await supabase.from("units").select("id, label, exterior").eq("id", id).maybeSingle();
+    const { data } = await supabase.from("units").select("id, label, exterior, rented").eq("id", id).maybeSingle();
     return data ?? undefined;
   },
 
@@ -40,6 +43,12 @@ export const peopleStore: PeopleStore = {
     const { data, error } = await supabase.from("units").update({ exterior }).eq("id", unitId).select("id");
     if (error) return changeError("cambiar la ubicación de la vivienda", error);
     return data.length ? { ok: true } : notAllowed;
+  },
+
+  async setUnitRented(unitId, rented) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_unit_rented", { p_unit_id: unitId, p_rented: rented });
+    return error ? changeError("cambiar el arriendo de la vivienda", error) : { ok: true };
   },
 
   async getResidents() {
@@ -221,15 +230,26 @@ export const peopleStore: PeopleStore = {
     return data.length ? { ok: true } : notAllowed;
   },
 
+  async retirePerson(personId, unitId, { vehicleIds, petIds }) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("retire_person", {
+      p_person_id: personId,
+      p_unit_id: unitId,
+      p_vehicle_ids: vehicleIds,
+      p_pet_ids: petIds,
+    });
+    return error ? changeError("dar de baja a la persona", error) : { ok: true };
+  },
+
   async movePerson(personId, move) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("move_person", {
       p_person_id: personId,
       p_from_unit: move.fromUnitId,
       p_to_unit: move.toUnitId,
-      p_vehicle_ids: move.vehicleIds,
       p_relation: move.relation,
-      p_frequent_visitor_ids: move.frequentVisitorIds,
+      p_vehicle_ids: move.vehicleIds,
+      p_pet_ids: move.petIds,
     });
     return error ? frequentError("cambiar de vivienda", error) : { ok: true };
   },

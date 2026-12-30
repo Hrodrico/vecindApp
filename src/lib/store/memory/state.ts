@@ -111,6 +111,8 @@ store.units ??= demoUnits();
 
 store.pets ??= demoPets();
 store.pets.notices ??= [];
+store.pets.reports ??= [];
+store.pets.reminders ??= [];
 
 store.parcels ??= demoParcels();
 
@@ -144,6 +146,7 @@ export function resetMemoryStore() {
   store.enabledToggles = [];
   store.directory = undefined;
   store.people = demoPeople();
+  store.units = demoUnits();
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();
   store.parcels = demoParcels();

@@ -1,5 +1,5 @@
-import { canBeBlocked } from "@/lib/residents";
-import type { FrequentVisitor, Person, PersonInput } from "@/types/content";
+import { canBeBlocked, livesInUnit } from "@/lib/residents";
+import type { Person, PersonInput, UnitRelation } from "@/types/content";
 import { frequentCount, isActiveFrequent } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
 import { duplicateMessages, type ChangeResult, type PeopleStore } from "@/lib/store/types";
@@ -9,6 +9,36 @@ import { closeWorkPermitsOf } from "./parking";
 import { store } from "./state";
 import { findPerson, demoActor, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
 import { dropCommitteeNotice } from "./directory";
+import { petsStore } from "./pets";
+
+const isRented = (unitId: string) =>
+  store.units.some((u) => u.id === unitId && u.rented) ||
+  store.people.some((p) => p.active && p.memberships.some((m) => m.unitId === unitId && m.relation === "tenant"));
+
+/** Como clear_owner_household() y la marca: sale lo del dueño, salvo que ya estuviera arrendada. */
+async function rentUnit(unitId: string) {
+  const unit = store.units.find((u) => u.id === unitId);
+  if (!unit) return;
+  if (!isRented(unitId)) {
+    store.vehicles = store.vehicles.filter((v) => v.unitId !== unitId);
+    for (const pet of store.pets.pets.filter((p) => p.active && p.unitId === unitId))
+      await petsStore.setPetActive(pet.id, false);
+    for (const person of store.people.filter((p) => p.memberships.some((m) => m.unitId === unitId))) {
+      removeFrequentVisitorsOf(person.id, unitId);
+      cancelVisitorPassesOf(person.id, unitId);
+    }
+  }
+  unit.rented = true;
+}
+
+/** Como el trigger unit_members_tenant_arrived: la casa que deja un arrendatario sigue arrendada. */
+function keepRented(personId: string, unitId?: string) {
+  for (const m of findPerson(personId).memberships)
+    if (m.relation === "tenant" && (unitId === undefined || m.unitId === unitId)) {
+      const unit = store.units.find((u) => u.id === m.unitId);
+      if (unit) unit.rented = true;
+    }
+}
 
 /** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
 function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null {
@@ -61,6 +91,27 @@ export const peopleStore: PeopleStore = {
     return { ok: true };
   },
 
+  async setUnitRented(unitId, rented) {
+    if (rented) {
+      if (isRented(unitId)) return { ok: true };
+      await rentUnit(unitId);
+      // * Como en la base: la familia del dueño también se va.
+      for (const person of store.people.filter((p) =>
+        p.memberships.some((m) => m.unitId === unitId && m.relation === "other"),
+      )) {
+        if (person.memberships.length > 1) await this.removeMembership(person.id, unitId);
+        else if (person.id !== (await demoActor())?.id) await this.setPersonActive(person.id, false);
+      }
+    } else {
+      const tenant = (m: { unitId: string; relation: string }) => m.unitId === unitId && m.relation === "tenant";
+      if (store.people.some((p) => p.active && p.memberships.some(tenant)))
+        return { ok: false, message: "En la casa vive un arrendatario." };
+      const unit = store.units.find((u) => u.id === unitId);
+      if (unit) unit.rented = false;
+    }
+    return { ok: true };
+  },
+
   async getResidents() {
     return demo.residents;
   },
@@ -87,6 +138,7 @@ export const peopleStore: PeopleStore = {
   async createPerson(input, membership) {
     const duplicate = duplicateOf(input);
     if (duplicate) return duplicate;
+    if (membership?.relation === "tenant") await rentUnit(membership.unitId);
     const id = crypto.randomUUID();
     store.people.push({ ...input, id, active: true, memberships: membership ? [membership] : [] });
     return { ok: true, id };
@@ -152,6 +204,7 @@ export const peopleStore: PeopleStore = {
   async setPersonActive(personId, active) {
     const person = findPerson(personId);
     if (person.active && !active) {
+      keepRented(personId);
       removeFrequentVisitorsOf(personId);
       cancelVisitorPassesOf(personId);
       closeWorkPermitsOf(personId);
@@ -181,12 +234,15 @@ export const peopleStore: PeopleStore = {
 
   async setMembership(personId, membership) {
     const person = findPerson(personId);
+    if (membership.relation === "tenant" && !person.memberships.some((m) => m.unitId === membership.unitId))
+      await rentUnit(membership.unitId);
     person.memberships = [...person.memberships.filter((m) => m.unitId !== membership.unitId), membership];
     return { ok: true };
   },
 
   async removeMembership(personId, unitId) {
     const person = findPerson(personId);
+    keepRented(personId, unitId);
     person.memberships = person.memberships.filter((m) => m.unitId !== unitId);
     removeFrequentVisitorsOf(personId, unitId);
     cancelVisitorPassesOf(personId, unitId);
@@ -194,39 +250,71 @@ export const peopleStore: PeopleStore = {
     return { ok: true };
   },
 
+  // * Como retire_person().
+  async retirePerson(personId, unitId, { vehicleIds, petIds }) {
+    if (!findPerson(personId).memberships.some((m) => m.unitId === unitId))
+      return { ok: false, message: "La persona no está en esa vivienda." };
+    store.vehicles = store.vehicles.filter((v) => v.unitId !== unitId || !vehicleIds.includes(v.id));
+    for (const pet of store.pets.pets.filter((p) => p.active && p.unitId === unitId && petIds.includes(p.id)))
+      await petsStore.setPetActive(pet.id, false);
+    return this.setPersonActive(personId, false);
+  },
+
   async movePerson(personId, move) {
     const person = findPerson(personId);
     if (person.memberships.some((m) => m.unitId === move.toUnitId))
       return { ok: false, message: duplicateMessages.membership };
-    // * Como move_person(): se lleva las visitas frecuentes elegidas (sin nuevo visto bueno) si caben en la nueva.
-    const moving = store.frequentVisitors.filter(
-      (v) =>
-        move.frequentVisitorIds.includes(v.id) &&
-        v.unitId === move.fromUnitId &&
-        v.requestedBy === personId &&
-        isActiveFrequent(v),
+    // * Como move_belongings(): lo suyo va con la persona y lo de la casa, con el titular que se muda.
+    const { fromUnitId: from, toUnitId: to } = move;
+    const relation = person.memberships.find((m) => m.unitId === from)?.relation;
+    if (!relation) return { ok: false, message: "La persona no está en esa vivienda." };
+    const staying = store.people.filter(
+      (p) => p.id !== personId && p.active && p.memberships.some((m) => m.unitId === from),
     );
-    if (
-      moving.length &&
-      frequentCount(store.frequentVisitors, move.toUnitId) + moving.length > store.frequentVisitorLimit
-    )
+    const rented = isRented(from);
+    const holder = (r: UnitRelation) => r !== "other" && livesInUnit(r, rented);
+    // * Con el último titular va lo que no es de nadie en particular.
+    const household =
+      holder(relation) && !staying.some((p) => p.memberships.some((m) => m.unitId === from && holder(m.relation)));
+    const goes = (ownerId: string | undefined) =>
+      ownerId === personId || (household && !staying.some((p) => p.id === ownerId));
+
+    const document = (v: { rut?: string; foreignId?: string }) => v.rut ?? v.foreignId;
+    const already = store.frequentVisitors.filter((v) => v.unitId === to && isActiveFrequent(v)).map(document);
+    const frequent = store.frequentVisitors.filter(
+      (v) => v.unitId === from && isActiveFrequent(v) && goes(v.requestedBy) && !already.includes(document(v)),
+    );
+    if (frequent.length && frequentCount(store.frequentVisitors, to) + frequent.length > store.frequentVisitorLimit)
       return frequentLimitReached();
-    const document = (v: FrequentVisitor) => v.rut ?? v.foreignId;
-    const already = store.frequentVisitors
-      .filter((v) => v.unitId === move.toUnitId && isActiveFrequent(v))
-      .map(document);
-    if (moving.some((v) => already.includes(document(v))))
-      return { ok: false, message: duplicateMessages.frequentVisitor };
-    for (const visitor of moving) visitor.unitId = move.toUnitId;
-    removeFrequentVisitorsOf(personId, move.fromUnitId);
-    cancelVisitorPassesOf(personId, move.fromUnitId);
-    closeWorkPermitsOf(personId, move.fromUnitId);
-    person.memberships = person.memberships.map((m) =>
-      m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
+    const now = new Date();
+    const reservations = store.reservations.filter(
+      (r) => r.unitId === from && new Date(r.startsAt) > now && !r.cancelledAt && !r.permitId && goes(r.residentId),
     );
-    for (const vehicle of store.vehicles) {
-      if (move.vehicleIds.includes(vehicle.id) && vehicle.unitId === move.fromUnitId) vehicle.unitId = move.toUnitId;
-    }
+    const pending = store.visitorPasses.filter((pass) => !pass.usedAt && !pass.cancelledAt);
+    const passes = pending.filter(
+      (pass) =>
+        pass.unitId === from &&
+        pass.authorizedBy === personId &&
+        !pending.some((o) => o.unitId === to && o.visitOn === pass.visitOn && document(o) === document(pass)),
+    );
+    const parcels = store.parcels.parcels.filter(
+      (p) => p.unitId === from && p.status === "pending" && (p.recipientId === personId || (household && p.forHolders)),
+    );
+    const expected = store.parcels.expected.filter((p) => p.unitId === from && p.personId === personId);
+    const ofHouse = [
+      ...store.vehicles.filter((v) => v.unitId === from && move.vehicleIds.includes(v.id)),
+      ...store.pets.pets.filter((pet) => pet.active && pet.unitId === from && move.petIds.includes(pet.id)),
+    ];
+    keepRented(personId, from);
+    if ((move.relation ?? relation) === "tenant") await rentUnit(to);
+    for (const item of [...frequent, ...reservations, ...passes, ...parcels, ...expected, ...ofHouse]) item.unitId = to;
+
+    removeFrequentVisitorsOf(personId, from);
+    cancelVisitorPassesOf(personId, from);
+    closeWorkPermitsOf(personId, from);
+    person.memberships = person.memberships.map((m) =>
+      m.unitId === from ? { unitId: to, relation: move.relation ?? m.relation } : m,
+    );
     return { ok: true };
   },
 

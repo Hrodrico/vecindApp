@@ -63,8 +63,9 @@ select results_eq(
   $$values ('00000000-0000-0000-0000-0000000000b1'::uuid), ('00000000-0000-0000-0000-0000000000b2'::uuid)$$,
   'le llega solo a la casa, también a quien silenció las perdidas'
 );
+-- * Sin el id del aviso: es al azar y a veces contiene "b4".
 select ok(
-  (select bool_and(data::text not like '%b4%' and data::text not ilike '%conserjer%') from public.notifications where kind = 'pet-notice'),
+  (select bool_and((data - 'noticeId')::text not like '%b4%' and data::text not ilike '%conserjer%') from public.notifications where kind = 'pet-notice'),
   'y la notificación no dice quién avisó'
 );
 select ok(public.is_push_kind('pet-notice') and public.is_push_kind('pet-notice-reply'), 'llegan al celular');

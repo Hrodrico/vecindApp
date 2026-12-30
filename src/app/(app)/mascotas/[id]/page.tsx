@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBoothTerm, getPeople, getPet, getPetNotices, getUnits } from "@/lib/data";
+import { getBoothTerm, getPeople, getPet, getPetNotices, getPetReports, getUnits } from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { moduleHrefs } from "@/lib/navigation";
+import { petReportSpeciesOf } from "@/lib/pet-reports";
 import { petNoticeOutcomeLabels, petNoticeReasons } from "@/lib/pet-notices";
 import { boothText } from "@/lib/booth-terms";
 import { can } from "@/lib/roles";
@@ -38,6 +39,7 @@ import {
   petEditHref,
   petImages,
   petNoticeItem,
+  petReportItem,
   petViewer,
   unitLabelOf,
 } from "../view";
@@ -79,9 +81,10 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
 
   const { resident } = session;
   const sendsNotices = can(resident, "pets:report-any");
-  const [notices, term] = await Promise.all([
+  const [notices, term, reports] = await Promise.all([
     livesThere || sendsNotices ? getPetNotices({ petId: pet.id }) : [],
     getBoothTerm(),
+    sendsNotices && !livesThere ? getPetReports() : [],
   ]);
   const notice = notices.find((item) => !item.closedAt);
   // * Los anteriores, solo la administración: para hablar con el dueño con fechas, sin marcar a nadie en la caseta.
@@ -102,6 +105,10 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
           name={pet.name}
           species={pet.species}
           replaces={Boolean(notice)}
+          reports={reports
+            .filter((report) => report.species === petReportSpeciesOf(pet.species))
+            .map((report) => petReportItem(report, now))
+            .map(({ id: value, title, place, since }) => ({ value, label: `${title}, ${since}. ${place}` }))}
           term={term}
           logbookHref={modules.logbook && can(resident, "logbook:write") ? moduleHrefs.logbook : undefined}
           action={sendPetNoticeAction}

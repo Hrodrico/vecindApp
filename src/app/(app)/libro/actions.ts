@@ -6,6 +6,7 @@ import {
   addLogbookEntry,
   addLogbookPhoto,
   answerLogbookComplaint,
+  closePetReport,
   correctLogbookEntry,
   deleteLogbookPhrase,
   getConciergeSettings,
@@ -25,6 +26,7 @@ import {
   parseLogbookPhrase,
   type LogbookFields,
 } from "@/lib/logbook";
+import { moduleHrefs } from "@/lib/navigation";
 import { readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
 import { getSession, getVisibleModules, type Session } from "@/lib/session";
@@ -71,10 +73,24 @@ const isUnitOf = async () => {
   return (id: string) => units.some((unit) => unit.id === id);
 };
 
+/**
+ * Cierra los avisos de vecinos que quedaron en la novedad ("La conserjería lo dejó anotado"). Si otro ya cerró uno, da
+ * igual: la novedad ya está anotada.
+ */
+async function closeReports(session: Session, ids: string[]) {
+  if (!ids.length || !can(session.resident, "pets:report-any")) return;
+  for (const id of ids) await closePetReport(id, "logbook", session.resident.id);
+  revalidatePath(moduleHrefs.pets, "layout");
+}
+
+const isReportIds = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length <= 20 && value.every((id) => typeof id === "string" && /^[\w-]{1,64}$/.test(id));
+
 /** Anota en el libro. Las fotos se suben después, de a una, con `uploadLogbookPhotoAction`. */
 export async function addLogbookEntryAction(
   fields: LogbookFields,
   photoCount: number,
+  reportIds: string[] = [],
 ): Promise<LogbookFormState & { id?: string }> {
   const session = await logbookSession();
   if (!session) return off;
@@ -86,6 +102,7 @@ export async function addLogbookEntryAction(
   if (!parsed.ok) return { status: "error", message: review, fieldErrors: parsed.errors };
   const added = await addLogbookEntry(parsed.input, session.resident);
   if (!added.ok) return { status: "error", message: added.message };
+  if (isReportIds(reportIds)) await closeReports(session, reportIds);
   changed();
   return {
     status: "success",

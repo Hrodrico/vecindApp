@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { keepValues } from "@/components/ui/keep-values";
+import { BelongingsField, type Household } from "./BelongingsField";
 import type { Option, ResidentAction, ResidentFormState } from "./types";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
@@ -13,20 +16,14 @@ type Props = {
   unitOptions: Option[];
   relationOptions: Option[];
   currentRelation: string;
-  /** Patentes de la vivienda actual: se elige cuáles se lleva. */
-  plates: Option[];
-  /**
-   * Visitas frecuentes que pidió para la vivienda actual: se elige cuáles se lleva (marcadas de partida,
-   * sin un nuevo visto bueno); las demás se dan de baja.
-   */
-  frequentVisitors?: Option[];
-  /** Recibe `personId`, `fromUnitId`, `toUnitId`, `relation`, un `vehicleId` por patente y un `frequentVisitorId` por visita. */
+  household: Household;
+  /** Recibe `personId`, `fromUnitId`, `toUnitId`, `relation` y lo de `BelongingsField`. */
   action: ResidentAction;
 };
 
 /**
  * Mudanza dentro del condominio (ej: de la Casa 77 a la 14): la persona conserva su cuenta, su correo
- * y su historial. Las patentes son de la vivienda, por eso se elige cuáles se lleva.
+ * y su historial, y se lleva todo lo vigente. Solo se elige qué se lleva si alguien más se queda en la casa.
  */
 export function MovePersonForm({
   personId,
@@ -35,21 +32,39 @@ export function MovePersonForm({
   unitOptions,
   relationOptions,
   currentRelation,
-  plates,
-  frequentVisitors = [],
+  household,
   action,
 }: Props) {
   // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
   const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
+  // * Controlados, con `keepValues`: si la mudanza falla, la relación no vuelve sola a la anterior.
+  const [toUnitId, setToUnitId] = useState("");
+  const [relation, setRelation] = useState(currentRelation);
+  const takesAll =
+    household.leaving.preset === "all" &&
+    !household.leaving.choose &&
+    household.vehicles.length + household.pets.length > 0;
   const id = `move-${personId}-${fromUnitId}`;
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} onReset={keepValues} className="space-y-4">
       <input type="hidden" name="personId" value={personId} />
       <input type="hidden" name="fromUnitId" value={fromUnitId} />
-      <p>{personName} conserva su cuenta y su historial; deja esta vivienda y pasa a la nueva.</p>
+      <div className="space-y-2">
+        <p>{personName} conserva su cuenta y su historial; deja esta vivienda y pasa a la nueva.</p>
+        <p className="text-sm text-muted">
+          {`Se lleva ${takesAll ? "los vehículos y las mascotas de la casa, y " : ""}sus visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar.`}
+        </p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField id={`${id}-to`} name="toUnitId" label="Nueva vivienda" defaultValue="" required>
+        <SelectField
+          id={`${id}-to`}
+          name="toUnitId"
+          label="Nueva vivienda"
+          value={toUnitId}
+          onChange={(event) => setToUnitId(event.target.value)}
+          required
+        >
           <option value="" disabled>
             Elige la vivienda
           </option>
@@ -63,7 +78,8 @@ export function MovePersonForm({
           id={`${id}-relation`}
           name="relation"
           label="Relación con la nueva vivienda"
-          defaultValue={currentRelation}
+          value={relation}
+          onChange={(event) => setRelation(event.target.value)}
         >
           {relationOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -72,37 +88,7 @@ export function MovePersonForm({
           ))}
         </SelectField>
       </div>
-      {plates.length > 0 && (
-        <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold">Patentes que se lleva</legend>
-          {plates.map((plate) => (
-            <label key={plate.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
-              <input type="checkbox" name="vehicleId" value={plate.value} className="h-5 w-5 accent-primary" />
-              <span className="font-mono font-semibold">{plate.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {frequentVisitors.length > 0 && (
-        <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold">Visitas frecuentes que se lleva</legend>
-          <p className="text-sm text-muted">
-            Pasan a la nueva vivienda sin volver a aprobarlas, si caben en su límite. Las que desmarques se dan de baja.
-          </p>
-          {frequentVisitors.map((visitor) => (
-            <label key={visitor.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                name="frequentVisitorId"
-                value={visitor.value}
-                defaultChecked
-                className="h-5 w-5 accent-primary"
-              />
-              <span>{visitor.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+      <BelongingsField household={household} personName={personName} fallback="all" />
       <FormMessage state={state} />
       <button
         type="submit"

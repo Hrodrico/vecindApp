@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
 import {
   logbookKindLabels,
   logbookKinds,
@@ -12,7 +12,7 @@ import {
   type LogbookField,
   type LogbookFields,
 } from "@/lib/logbook";
-import { takeLogbookDraft } from "@/lib/logbook-draft";
+import { takeLogbookDraft, type LogbookDraft } from "@/lib/logbook-draft";
 import { appendPhoto, compressPhoto } from "@/lib/image-compress";
 import type { LogbookKind } from "@/types/content";
 import type { LogbookRules } from "@/types/site";
@@ -29,7 +29,12 @@ import type { ActionResult } from "@/components/ui/action-result";
 import type { LogbookFormState } from "./types";
 
 type Props = {
-  addAction: (fields: LogbookFields, photoCount: number) => Promise<LogbookFormState & { id?: string }>;
+  /** `reportIds`: los avisos de vecinos que quedan en esta novedad, para cerrarlos. */
+  addAction: (
+    fields: LogbookFields,
+    photoCount: number,
+    reportIds: string[],
+  ) => Promise<LogbookFormState & { id?: string }>;
   /** Recibe `id`, `sortOrder`, `photo` y `thumb`. */
   uploadAction: (formData: FormData) => Promise<ActionResult>;
   phrases: { text: string; notes: string }[];
@@ -42,6 +47,14 @@ type Props = {
 type Status = { status: "idle" } | { status: "working" | "error"; message: string };
 
 const empty: LogbookFields = { kind: "novelty", time: "", activity: "", notes: "", unitId: "" };
+/** Una foto de la app como archivo, para adjuntarla de nuevo. */
+async function photoFile(src: string) {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Foto: ${response.status}`);
+  const blob = await response.blob();
+  return new File([blob], "aviso", { type: blob.type });
+}
+
 const idleState = { status: "idle" } as const;
 
 /**
@@ -62,13 +75,28 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState<Status>({ status: "idle" });
   const working = status.status === "working";
+  const [reportIds, setReportIds] = useState<string[]>([]);
   const complaint = values.kind === "complaint";
+
+  const receiveDraft = useEffectEvent((draft: LogbookDraft) => {
+    const { reportId } = draft;
+    // * El mismo aviso traído dos veces (volvió atrás y tocó de nuevo) no se repite.
+    if (reportId && reportIds.includes(reportId)) return;
+    if (reportId) setReportIds([...reportIds, reportId]);
+    setValues((current) => ({ ...current, notes: [current.notes, draft.text].filter(Boolean).join("\n") }));
+    if (draft.photo)
+      photoFile(draft.photo).then(
+        (file) => setFiles((current) => [...current, file].slice(0, rules.maxPhotos)),
+        () => notify.error("No se pudo traer la foto del aviso."),
+      );
+  });
 
   // * En un efecto: corre también al volver a esta página, que Next.js guarda oculta. No borra lo que ya había.
   useEffect(() => {
     const draft = takeLogbookDraft();
-    if (draft) setValues((current) => ({ ...current, notes: [current.notes, draft].filter(Boolean).join("\n") }));
-  }, [setValues]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo existe en el navegador y se lee una vez
+    if (draft) receiveDraft(draft);
+  }, []);
 
   function chooseKind(kind: LogbookKind) {
     setValues({ ...values, kind, unitId: kind === "complaint" ? values.unitId : "" });
@@ -92,7 +120,7 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
         photos.push(await compressPhoto(file, rules));
       }
       setStatus({ status: "working", message: "Anotando…" });
-      const added = await addAction(values, photos.length);
+      const added = await addAction(values, photos.length, reportIds);
       if (added.status !== "success" || !added.id) {
         if (added.status === "error" && added.fieldErrors) setErrors(added.fieldErrors);
         setStatus({ status: "error", message: added.status === "error" ? added.message : "No se pudo anotar." });
@@ -111,6 +139,7 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
       notify.success(added.message);
       setValues({ ...empty, kind: values.kind });
       setFiles([]);
+      setReportIds([]);
       setStatus({ status: "idle" });
     } catch (error) {
       setStatus({
@@ -242,6 +271,23 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
         onOverflow={() => notify.error(`Puedes subir hasta ${rules.maxPhotos} fotos.`)}
       />
 
+      {reportIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p>
+            {reportIds.length === 1
+              ? "Al anotarlo se cierra el aviso del residente."
+              : `Al anotarlo se cierran los ${reportIds.length} avisos de residentes.`}
+          </p>
+          <button
+            type="button"
+            disabled={working}
+            onClick={() => setReportIds([])}
+            className={buttonClass("secondary", "sm")}
+          >
+            No cerrar
+          </button>
+        </div>
+      )}
       <FormMessage state={status} />
       <button type="submit" disabled={working} className={`${buttonClass("primary")} w-full sm:w-auto`}>
         {working ? "Anotando…" : complaint ? "Anotar reclamo" : "Anotar novedad"}

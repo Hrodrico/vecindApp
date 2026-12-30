@@ -9,6 +9,7 @@ import type { ReservationError, ReservationsRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { PetNoticeInput } from "@/lib/pet-notices";
+import type { PetReminderSpecies, PetReportInput } from "@/lib/pet-reports";
 import type {
   PrivacyContact,
   PrivacyReadSummary,
@@ -35,6 +36,8 @@ import type {
   PetInput,
   PetNotice,
   PetNoticeAnswer,
+  PetReport,
+  PetReportOutcome,
   AuditAction,
   AuditEntry,
   BusySlot,
@@ -171,14 +174,10 @@ export type MaintenanceQuery = {
   perPage: number;
 };
 
-export type PersonMove = {
-  fromUnitId: string;
-  toUnitId: string;
-  vehicleIds: string[];
-  relation?: UnitRelation;
-  /** Visitas frecuentes que pidió y se lleva; las demás de la vivienda anterior se dan de baja. */
-  frequentVisitorIds: string[];
-};
+/** Vehículos y mascotas de la casa que salen con alguien (ver `householdLeaving()`). */
+export type Belongings = { vehicleIds: string[]; petIds: string[] };
+
+export type PersonMove = Belongings & { fromUnitId: string; toUnitId: string; relation?: UnitRelation };
 
 /** Visitas frecuentes de una vivienda (o de todas, para el personal), en los estados pedidos. */
 export type FrequentVisitorQuery = { unitId?: string; statuses: FrequentVisitorStatus[] };
@@ -200,6 +199,11 @@ export type PeopleStore = {
   getUnit(id: string): Promise<Unit | undefined>;
   /** Marca una vivienda como exterior (da a la calle) o interior: solo la administración. */
   setUnitExterior(unitId: string, exterior: boolean): Promise<ChangeResult>;
+  /**
+   * Marca la vivienda como arrendada (salen los vehículos, las mascotas y las visitas del dueño) o deja de estarlo, si
+   * no vive un arrendatario. La llegada del primer arrendatario también la marca.
+   */
+  setUnitRented(unitId: string, rented: boolean): Promise<ChangeResult>;
   getResidents(): Promise<Resident[]>;
   // * Mantención de vecinos (administración y super administrador; con Supabase, RLS y el trigger guard_people_changes).
   /** Todas las personas del condominio (activas y dadas de baja) con sus viviendas. */
@@ -239,7 +243,9 @@ export type PeopleStore = {
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */
   setMembership(personId: string, membership: Membership): Promise<ChangeResult>;
   removeMembership(personId: string, unitId: string): Promise<ChangeResult>;
-  /** Mudanza: mueve a la persona y las patentes elegidas a otra vivienda (y, si se indica, cambia su relación). */
+  /** Se fue del condominio: lo da de baja, y salen de esa vivienda los vehículos y las mascotas indicados. */
+  retirePerson(personId: string, unitId: string, belongings: Belongings): Promise<ChangeResult>;
+  /** Mudanza: lleva a la persona y todo lo vigente a otra vivienda (ver `move_belongings()`) y, si se indica, cambia su relación. */
   movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
   addVehicle(unitId: string, plate: string): Promise<ChangeResult>;
   getAdministrationEmails(): Promise<string[]>;
@@ -703,6 +709,21 @@ export type PetsStore = {
   answerPetNotice(id: string, answer: PetNoticeAnswer, person: { id: string; name: string }): Promise<ChangeResult>;
   /** Lo cierra el personal (ej: la entregó). */
   closePetNotice(id: string): Promise<ChangeResult>;
+  /** Avisos de los vecinos que esperan revisión, del más nuevo al más antiguo. Solo para el personal (RLS). */
+  getPetReports(): Promise<PetReport[]>;
+  /** Lo que ya se avisó en la última hora, sin el lugar. */
+  getRecentPetReports(): Promise<Pick<PetReport, "kind" | "species">[]>;
+  /** Avisa a la caseta. `reporterId`: solo en el modo demo (en la base lo sabe la sesión y nadie lo lee). */
+  reportPet(input: PetReportInput, photo: UploadedPhoto | undefined, reporterId: string): Promise<ChangeResult>;
+  /** Lo cierra el personal; a quien avisó le llega qué se hizo. */
+  closePetReport(id: string, outcome: Exclude<PetReportOutcome, "expired">, actorId: string): Promise<ChangeResult>;
+  /** Solo para el personal, también si el aviso ya se cerró (el libro de novedades la adjunta). */
+  getPetReportPhoto(id: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Recordatorio general a las casas con esa mascota: uno por semana. */
+  sendPetReminder(
+    species: PetReminderSpecies,
+    actorId: string,
+  ): Promise<{ ok: true; units: number } | { ok: false; message: string }>;
   /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
   getPetNotifications(personId: string): Promise<boolean>;
   setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;

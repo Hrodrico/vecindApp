@@ -129,7 +129,7 @@ export function frequentSearchText(visitor: FrequentVisitor, unitLabel: string):
   );
 }
 
-/** Las que una persona se puede llevar al mudarse: las que pidió para esa vivienda y siguen vigentes. */
+/** Las que una persona pidió para esa vivienda y siguen vigentes: se dan de baja si se va y se trasladan si se muda. */
 export function movableFrequentVisitors(visitors: FrequentVisitor[], personId: string, unitId: string) {
   return visitors.filter(
     (visitor) => visitor.unitId === unitId && visitor.requestedBy === personId && isActiveFrequent(visitor),

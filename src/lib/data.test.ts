@@ -54,6 +54,7 @@ import {
   publishWallPost,
   setWallLike,
   createPerson,
+  createPet,
   updatePerson,
   getPeople,
   movePerson,
@@ -96,6 +97,10 @@ import {
   removeFrequentVisitorPlate,
   setFrequentVisitorLimit,
   removeMembership,
+  retirePerson,
+  setUnitRented,
+  getUnits,
+  getPets,
   setPersonActive,
 } from "./data";
 
@@ -575,26 +580,72 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     expect(await addVehicle(unitB.id, "ZZZZ99")).toMatchObject({ ok: false });
   });
 
-  it("la mudanza lleva a la persona y solo las patentes elegidas", async () => {
-    const created = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+  /** Una patente y dos gatos en la casa A; `where()` dice en qué casa están (undefined: ya no están). */
+  async function household() {
     await addVehicle(unitA.id, "ZZZZ98");
-    await addVehicle(unitA.id, "ZZZZ97");
-    const take = (await getVehicles()).find((v) => v.plate === "ZZZZ98");
-    expect(
-      await movePerson(created.id ?? "", {
-        fromUnitId: unitA.id,
-        toUnitId: unitB.id,
-        vehicleIds: [take?.id ?? ""],
-        relation: "owner",
-        frequentVisitorIds: [],
-      }),
-    ).toEqual({ ok: true });
-    expect((await getPeople()).find((p) => p.id === created.id)?.memberships).toEqual([
+    const vehicleIds = (await getVehicles()).filter((v) => v.plate === "ZZZZ98").map((v) => v.id);
+    const petIds: string[] = [];
+    for (const name of ["Michi", "Luna"]) {
+      const pet = await createPet(unitA.id, { species: "cat", name });
+      if (pet.ok && pet.id) petIds.push(pet.id);
+    }
+    const where = async () => {
+      const [vehicles, pets] = [await getVehicles(), await getPets({})];
+      return [
+        ...vehicleIds.map((id) => vehicles.find((v) => v.id === id)?.unitId),
+        ...petIds.map((id) => pets.find((p) => p.id === id)?.unitId),
+      ];
+    };
+    return { vehicleIds, petIds, where };
+  }
+  const rented = async (id: string) => (await getUnits()).find((u) => u.id === id)?.rented;
+
+  it("la mudanza lleva a la persona y los vehículos y mascotas indicados; su casa anterior sigue arrendada", async () => {
+    const tenant = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+    const { vehicleIds, petIds, where } = await household();
+    const move = { fromUnitId: unitA.id, toUnitId: unitB.id, relation: "owner" as const };
+    expect(await movePerson(tenant.id ?? "", { ...move, vehicleIds, petIds: petIds.slice(0, 1) })).toEqual({
+      ok: true,
+    });
+    expect(await where()).toEqual([unitB.id, unitB.id, unitA.id]);
+    expect((await getPeople()).find((p) => p.id === tenant.id)?.memberships).toEqual([
       { unitId: unitB.id, relation: "owner" },
     ]);
-    const plates = await getVehicles();
-    expect(plates.find((v) => v.plate === "ZZZZ98")?.unitId).toBe(unitB.id);
-    expect(plates.find((v) => v.plate === "ZZZZ97")?.unitId).toBe(unitA.id);
+    expect(await rented(unitA.id)).toBe(true);
+    expect(await rented(unitB.id)).toBeFalsy();
+  });
+
+  it("al irse del condominio salen solo los indicados", async () => {
+    const tenant = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+    const { vehicleIds, petIds, where } = await household();
+    const some = { vehicleIds, petIds: petIds.slice(1) };
+    expect(await retirePerson(tenant.id ?? "", unitA.id, some)).toEqual({ ok: true });
+    expect(await where()).toEqual([undefined, unitA.id, undefined]);
+    expect((await getPeople()).find((p) => p.id === tenant.id)?.active).toBe(false);
+    expect(await rented(unitA.id)).toBe(true);
+  });
+
+  it("al arrendarla sale lo del dueño y su familia, y él sigue registrado; lo que registra el arrendatario se queda", async () => {
+    const owner = await createPerson(base, { unitId: unitA.id, relation: "owner" });
+    const son = await createPerson({ ...base, name: "Hijo" }, { unitId: unitA.id, relation: "other" });
+    const { where } = await household();
+    expect(await setUnitRented(unitA.id, true)).toEqual({ ok: true });
+    expect(await where()).toEqual([undefined, undefined, undefined]);
+    const active = async (id?: string) => (await getPeople()).find((p) => p.id === id)?.active;
+    expect([await active(owner.id), await active(son.id)]).toEqual([true, false]);
+
+    await addVehicle(unitA.id, "ZZZZ97");
+    await createPerson({ ...base, name: "Arrendataria" }, { unitId: unitA.id, relation: "tenant" });
+    expect(await getVehicles({ unitId: unitA.id })).toHaveLength(1);
+    expect(await setUnitRented(unitA.id, false)).toMatchObject({ ok: false });
+  });
+
+  it("la llegada del primer arrendatario también saca lo del dueño", async () => {
+    await createPerson(base, { unitId: unitA.id, relation: "owner" });
+    const { where } = await household();
+    await createPerson({ ...base, name: "Arrendataria" }, { unitId: unitA.id, relation: "tenant" });
+    expect(await where()).toEqual([undefined, undefined, undefined]);
+    expect(await rented(unitA.id)).toBe(true);
   });
 });
 
@@ -825,7 +876,7 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
     expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
   });
 
-  it("en una mudanza se lleva las elegidas, sin nuevo visto bueno y si caben; el resto se da de baja", async () => {
+  it("en una mudanza se las lleva todas, sin nuevo visto bueno y si caben; la que ya está allá se da de baja", async () => {
     const tenant = await createPerson(
       { name: "Arrendatario", role: "resident" },
       { unitId: unitA.id, relation: "tenant" },
@@ -834,10 +885,15 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
     const take = await requestFrequentVisitor({ ...ana, unitId: unitA.id }, by);
     await reviewFrequentVisitor(take.id ?? "", true, undefined, admin);
     await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, by);
-    const move = { fromUnitId: unitA.id, toUnitId: unitB.id, vehicleIds: [], frequentVisitorIds: [take.id ?? ""] };
+    const move = {
+      fromUnitId: unitA.id,
+      toUnitId: unitB.id,
+      vehicleIds: [],
+      petIds: [],
+    };
 
     await setFrequentVisitorLimit(1);
-    await requestFrequentVisitor({ ...ana, rut: "22222222-2", unitId: unitB.id }, admin);
+    await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitB.id }, admin);
     expect(await movePerson(tenant.id ?? "", move)).toMatchObject({
       ok: false,
       message: expect.stringContaining("máximo"),
@@ -847,9 +903,9 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
     expect(await movePerson(tenant.id ?? "", move)).toEqual({ ok: true });
     expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
     const moved = await getFrequentVisitors({ unitId: unitB.id, statuses: [...active] });
-    expect(moved.map((v) => [v.rut, v.status])).toEqual([
+    expect(moved.map((v) => [v.rut, v.status]).toSorted()).toEqual([
+      ["11111111-1", "approved"],
       ["12345678-5", "approved"],
-      ["22222222-2", "approved"],
     ]);
   });
 });

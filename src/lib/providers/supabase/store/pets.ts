@@ -3,12 +3,23 @@ import { downloadPhoto, photoFiles, removePhotoFiles, storePhoto } from "@/lib/p
 import { supabaseFiles } from "../files";
 import { createSupabaseClient } from "../server";
 import { changeError, fail } from "../errors";
-import type { Pet, PetNoticeOutcome, PetNoticeReason, PetSex, PetSize, PetSpecies } from "@/types/content";
+import type {
+  Pet,
+  PetNoticeOutcome,
+  PetNoticeReason,
+  PetReportKind,
+  PetReportSpecies,
+  PetSex,
+  PetSize,
+  PetSpecies,
+} from "@/types/content";
 import type { Database } from "@/types/database";
 import type { PetsStore } from "@/lib/store/types";
 import { communityId, notAllowed } from "./shared";
 
 const PETS_BUCKET = "pets";
+/** Carpeta de las fotos de los avisos de los vecinos: solo las ve el personal (políticas de Storage). */
+const REPORTS_FOLDER = "avisos";
 
 const PET_COLUMNS =
   "id, unit_id, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, last_vaccine_on, active, lost_at, lost_note, lost_contact_name, lost_contact_phone, created_at, pet_photos(id, width, height, sort_order)";
@@ -212,6 +223,96 @@ export const petsStore: PetsStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("close_pet_notice", { p_id: id });
     return error ? changeError("cerrar el aviso", error) : { ok: true };
+  },
+
+  async getPetReports() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("pet_reports")
+      // ! Sin `created_by`: la base no lo entrega (ni la caseta sabe quién avisó).
+      .select("id, kind, species, place, photo_path, created_at")
+      .eq("community_id", communityId)
+      .is("closed_at", null)
+      .order("created_at", { ascending: false });
+    if (error) fail("leer los avisos de los vecinos", error);
+    return data.map((row) => ({
+      id: row.id,
+      kind: row.kind as PetReportKind,
+      species: row.species as PetReportSpecies,
+      place: row.place,
+      hasPhoto: Boolean(row.photo_path),
+      createdAt: row.created_at,
+    }));
+  },
+
+  async getRecentPetReports() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("recent_pet_reports");
+    if (error) fail("leer los avisos recientes", error);
+    return data.map((row) => ({ kind: row.kind as PetReportKind, species: row.species as PetReportSpecies }));
+  },
+
+  async reportPet({ kind, species, place }, photo) {
+    const supabase = await createSupabaseClient();
+    const fields = { p_kind: kind, p_species: species, p_place: place };
+    if (!photo) {
+      const { error } = await supabase.rpc("report_pet", fields);
+      return error ? changeError("avisar a la conserjería", error) : { ok: true };
+    }
+    let rejected: Parameters<typeof changeError>[1] | null = null;
+    try {
+      await storePhoto(
+        supabaseFiles(supabase),
+        PETS_BUCKET,
+        REPORTS_FOLDER,
+        { ...photo, sortOrder: 0 },
+        async ({ path, thumbPath }) => {
+          const { error } = await supabase.rpc("report_pet", {
+            ...fields,
+            p_photo_path: path,
+            p_photo_thumb_path: thumbPath ?? undefined,
+          });
+          rejected = error;
+          return { error };
+        },
+      );
+      return { ok: true };
+    } catch (error) {
+      // * Lo que rechazó la base (ej: el máximo diario) se dice tal cual; lo demás es la foto.
+      if (rejected) return changeError("avisar a la conserjería", rejected);
+      return { ok: false, message: error instanceof Error ? error.message : "No se pudo subir la foto." };
+    }
+  },
+
+  async closePetReport(id, outcome) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("close_pet_report", { p_id: id, p_outcome: outcome });
+    return error ? changeError("cerrar el aviso", error) : { ok: true };
+  },
+
+  async getPetReportPhoto(id, thumb) {
+    const supabase = await createSupabaseClient();
+    const { data } = await supabase
+      .from("pet_reports")
+      .select("photo_path, photo_thumb_path")
+      .eq("id", id)
+      .maybeSingle();
+    return data?.photo_path
+      ? downloadPhoto(
+          supabaseFiles(supabase),
+          PETS_BUCKET,
+          { storage_path: data.photo_path, thumb_path: data.photo_thumb_path },
+          thumb,
+        )
+      : null;
+  },
+
+  async sendPetReminder(species) {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("send_pet_reminder", { p_species: species });
+    if (!error) return { ok: true, units: data };
+    const failed = changeError("enviar el recordatorio", error);
+    return failed.ok ? { ok: false, message: "No se pudo enviar el recordatorio." } : failed;
   },
 
   async getPetNotifications() {

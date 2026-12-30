@@ -5,26 +5,37 @@ import {
   addVehicle,
   createPerson,
   deleteVehicle,
-  getFrequentVisitors,
   getPeople,
   getUnits,
   getVehicles,
+  getPets,
   movePerson,
   removeMembership,
+  retirePerson,
   setMembership,
   setPersonActive,
   setPersonBlocked,
   setUnitExterior,
+  setUnitRented,
   updatePerson,
   type ChangeResult,
 } from "@/lib/data";
 import { plateSchema } from "@/lib/form-schemas";
-import { movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
-import { canAssignRole, canBlock, isValidMove, parsePerson, parseRelation } from "@/lib/residents";
+import {
+  canAssignRole,
+  canBlock,
+  householdLeaving,
+  householdText,
+  isValidMove,
+  parsePerson,
+  parseRelation,
+  neighborUnits,
+  pickBelongings,
+} from "@/lib/residents";
 import { can, isStaff, requiresUnit } from "@/lib/roles";
 import { getSession } from "@/lib/session";
-import type { Person, Resident } from "@/types/content";
+import type { Person, Resident, UnitRelation } from "@/types/content";
 import type { ResidentFormState } from "@/components/residents/types";
 import { NEIGHBORS_HREF } from "./view";
 
@@ -118,17 +129,13 @@ export async function assignUnitAction(_prev: ResidentFormState, formData: FormD
   return done(await setMembership(person.id, { unitId: unit.id, relation }), `${person.name} quedó en ${unit.label}.`);
 }
 
-/** Mudanza dentro del condominio, con las patentes elegidas. */
+/** Mudanza dentro del condominio, con todo lo vigente (ver `move_belongings()` y `householdLeaving()`). */
 export async function movePersonAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
   if (!actor) return forbidden;
   const person = await editablePerson(actor, field(formData, "personId"));
   if (!person) return notFound;
-  const [units, vehicles, frequent] = await Promise.all([
-    getUnits(),
-    getVehicles(),
-    getFrequentVisitors({ statuses: ["pending", "approved"] }),
-  ]);
+  const units = await getUnits();
   const from = field(formData, "fromUnitId");
   const to = units.find((u) => u.id === field(formData, "toUnitId"));
   const relation = parseRelation(field(formData, "relation"));
@@ -144,15 +151,11 @@ export async function movePersonAction(_prev: ResidentFormState, formData: FormD
   ) {
     return { status: "error", message: "Elige otra vivienda donde la persona aún no esté." };
   }
-  const requested = formData.getAll("vehicleId").map(String);
-  const vehicleIds = vehicles.filter((v) => v.unitId === from && requested.includes(v.id)).map((v) => v.id);
-  // * Visitas frecuentes que pidió para esa vivienda y se lleva; las demás se dan de baja.
-  const requestedFrequent = formData.getAll("frequentVisitorId").map(String);
-  const frequentVisitorIds = movableFrequentVisitors(frequent, person.id, from)
-    .filter((v) => requestedFrequent.includes(v.id))
-    .map((v) => v.id);
+  const current = person.memberships.find((m) => m.unitId === from)?.relation ?? relation;
+  const belongings = await belongingsOf(person, from, current, formData);
+  if (!belongings) return missingChoice;
   return done(
-    await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, vehicleIds, relation, frequentVisitorIds }),
+    await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, relation, ...belongings }),
     `${person.name} se cambió a ${to.label}.`,
   );
 }
@@ -170,6 +173,36 @@ export async function removeFromUnitAction(_prev: ResidentFormState, formData: F
   );
 }
 
+/** Los vehículos y las mascotas que se van con esa persona, según lo elegido; null si falta elegir. */
+async function belongingsOf(person: Person, unitId: string, relation: UnitRelation, formData: FormData) {
+  const [units, people, vehicles, pets] = await Promise.all([
+    getUnits(),
+    getPeople(),
+    getVehicles({ unitId }),
+    getPets({ unitId }),
+  ]);
+  const [neighbor] = neighborUnits(
+    units.filter((u) => u.id === unitId),
+    people,
+    vehicles,
+  );
+  const staying = neighbor.people.filter((p) => p.id !== person.id).map((p) => p.relation);
+  return pickBelongings(
+    householdLeaving(relation, staying, neighbor.rented),
+    { vehicleIds: vehicles.map((v) => v.id), petIds: pets.map((p) => p.id) },
+    {
+      household: field(formData, "household"),
+      vehicleIds: formData.getAll("vehicleId").map(String),
+      petIds: formData.getAll("petId").map(String),
+    },
+  );
+}
+
+const missingChoice: ResidentFormState = {
+  status: "error",
+  message: "Indica qué vehículos y mascotas de la casa se van.",
+};
+
 /** Da de baja (`active=false`) o reactiva a una persona. Nadie se da de baja a sí mismo. */
 export async function setPersonActiveAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
@@ -178,6 +211,18 @@ export async function setPersonActiveAction(_prev: ResidentFormState, formData: 
   if (!person) return notFound;
   const active = field(formData, "active") === "true";
   if (!active && person.id === actor.id) return { status: "error", message: "No puedes darte de baja a ti mismo." };
+  // * Desde la ficha de su vivienda: los vehículos y las mascotas pueden salir con él.
+  const unitId = field(formData, "unitId");
+  const membership = person.memberships.find((m) => m.unitId === unitId);
+  if (!active && membership) {
+    const belongings = await belongingsOf(person, unitId, membership.relation, formData);
+    if (!belongings) return missingChoice;
+    const things = householdText(belongings.vehicleIds.length, belongings.petIds.length);
+    return done(
+      await retirePerson(person.id, unitId, belongings),
+      `${person.name} quedó dado de baja.${things ? ` También salieron ${things}.` : ""}`,
+    );
+  }
   return done(
     await setPersonActive(person.id, active),
     active ? `${person.name} está activo de nuevo.` : `${person.name} quedó dado de baja.`,
@@ -207,6 +252,19 @@ export async function setUnitExteriorAction(_prev: ResidentFormState, formData: 
   return done(
     await setUnitExterior(unit.id, exterior),
     `${unit.label} marcada como ${exterior ? "exterior" : "interior"}.`,
+  );
+}
+
+/** Marca la vivienda como arrendada (sale lo del dueño, que sigue registrado) o deja de estarlo. */
+export async function setUnitRentedAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
+  const actor = await manager();
+  if (!actor) return forbidden;
+  const unit = (await getUnits()).find((u) => u.id === field(formData, "unitId"));
+  if (!unit) return { status: "error", message: "La vivienda no existe." };
+  const rented = field(formData, "rented") === "true";
+  return done(
+    await setUnitRented(unit.id, rented),
+    rented ? `${unit.label} quedó como arrendada.` : `${unit.label} ya no está arrendada.`,
   );
 }
 

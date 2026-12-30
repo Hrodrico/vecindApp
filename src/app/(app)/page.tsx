@@ -29,6 +29,7 @@ import { CONCIERGE_SHIFT_HREF, FREQUENT_REVIEW_HREF, moduleHrefs, PARKING_OCCUPA
 import { localDate } from "@/lib/datetime";
 import { parcelInstructions } from "@/lib/parcels";
 import { parkingChanges, reservedLaterToday, spotStatus } from "@/lib/parking";
+import { boothText } from "@/lib/booth-terms";
 import { can } from "@/lib/roles";
 import { passAwaited } from "@/lib/visitor-passes";
 import { roleLabel } from "@/lib/booth-terms";
@@ -43,6 +44,7 @@ import {
   ChevronRightIcon,
   MegaphoneIcon,
   PackageIcon,
+  PawIcon,
   ParkingIcon,
   WrenchIcon,
 } from "@/components/ui/icons";
@@ -56,7 +58,7 @@ import { PetNoticeCard } from "@/components/pets/PetNoticeCard";
 import { DISMISSED_LOST_PETS_COOKIE } from "@/lib/pets";
 import { announcementItem, announcementViewer } from "./avisos/view";
 import { answerPetNoticeAction, dismissLostPetAction } from "./mascotas/actions";
-import { lostPetItem, petNoticeItem } from "./mascotas/view";
+import { lostPetItem, PET_REPORT_HREF, petNoticeItem } from "./mascotas/view";
 import { parcelViewer, pendingSummary } from "./encomiendas/view";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
@@ -244,6 +246,18 @@ async function HomeContent() {
     />
   );
 
+  // * Quien ve una mascota suelta no siempre sabe que se avisa en Mascotas.
+  const petReportCard = modules.pets && unit && (
+    <AccessCard
+      key="pet-report"
+      href={PET_REPORT_HREF}
+      icon={<PawIcon />}
+      title="Vi una mascota suelta"
+      detail={boothText("Avísale a la conserjería, sin tu nombre", term)}
+      tone="default"
+    />
+  );
+
   const announcementsCard = booth && modules.announcements && (
     <AccessCard
       key="announcements"
@@ -327,7 +341,9 @@ async function HomeContent() {
        * * queda sola en su fila (la última, si son impares; ej: el vecino solo ve Estacionamientos) usa ambas.
        */}
       <div className="grid gap-4 lg:grid-cols-2">
-        {booth ? [visitorsCard, parcelsCard, announcementsCard, parkingCard] : [parkingCard, visitorsCard, parcelsCard]}
+        {booth
+          ? [visitorsCard, parcelsCard, announcementsCard, parkingCard]
+          : [parkingCard, visitorsCard, parcelsCard, petReportCard]}
 
         {(maintenance.urgent > 0 || maintenance.overdue > 0) && (
           <AccessCard

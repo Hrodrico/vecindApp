@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { activeSite } from "@/sites";
 import { committeeContacts } from "@/lib/committee";
-import { administrationEmail, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
+import { administrationEmail, boothPhone, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
 import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from "@/lib/features";
 import type { ReservationsRequest } from "@/lib/parking";
 import type {
@@ -74,6 +74,7 @@ import type {
   MaintenanceViewer,
   NewPhoto,
   NewWallPhoto,
+  Belongings,
   PersonMove,
   ReserveResult,
   VisitorEntryQuery,
@@ -120,6 +121,11 @@ export function getUnit(id: string): Promise<Unit | undefined> {
 
 export function setUnitExterior(unitId: string, exterior: boolean): Promise<ChangeResult> {
   return store.setUnitExterior(unitId, exterior);
+}
+
+/** Marca la vivienda como arrendada (sale lo del dueño) o deja de estarlo, si no vive un arrendatario. */
+export function setUnitRented(unitId: string, rented: boolean): Promise<ChangeResult> {
+  return store.setUnitRented(unitId, rented);
 }
 
 /** Residentes y personal del condominio. Con Supabase, solo el personal los ve todos. */
@@ -188,6 +194,11 @@ export function setMembership(personId: string, membership: Membership): Promise
 
 export function removeMembership(personId: string, unitId: string): Promise<ChangeResult> {
   return store.removeMembership(personId, unitId);
+}
+
+/** Se fue del condominio: lo da de baja, y salen de esa vivienda los vehículos y las mascotas indicados. */
+export function retirePerson(personId: string, unitId: string, belongings: Belongings): Promise<ChangeResult> {
+  return store.retirePerson(personId, unitId, belongings);
 }
 
 export function movePerson(personId: string, move: PersonMove): Promise<ChangeResult> {
@@ -753,6 +764,11 @@ export async function getAdministrationContactEmail(): Promise<string | null> {
   return administrationEmail(await store.getCommunityDirectory());
 }
 
+/** Teléfono de la caseta en el directorio, el que ya ven los vecinos en Comunidad. */
+export async function getBoothPhone(): Promise<string | null> {
+  return boothPhone(await store.getCommunityDirectory());
+}
+
 export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {
   return store.setCommitteeEmail(email);
 }
@@ -988,6 +1004,15 @@ export const sendPetNotice: DataStore["sendPetNotice"] = (petId, input, senderId
 export const answerPetNotice: DataStore["answerPetNotice"] = (id, answer, person) =>
   store.answerPetNotice(id, answer, person);
 export const closePetNotice: DataStore["closePetNotice"] = (id) => store.closePetNotice(id);
+export const getPetReports: DataStore["getPetReports"] = () => store.getPetReports();
+export const getRecentPetReports: DataStore["getRecentPetReports"] = () => store.getRecentPetReports();
+export const reportPet: DataStore["reportPet"] = (input, photo, reporterId) =>
+  store.reportPet(input, photo, reporterId);
+export const closePetReport: DataStore["closePetReport"] = (id, outcome, actorId) =>
+  store.closePetReport(id, outcome, actorId);
+export const getPetReportPhoto: DataStore["getPetReportPhoto"] = (id, thumb) => store.getPetReportPhoto(id, thumb);
+export const sendPetReminder: DataStore["sendPetReminder"] = (species, actorId) =>
+  store.sendPetReminder(species, actorId);
 export const getPetNotifications: DataStore["getPetNotifications"] = (personId) => store.getPetNotifications(personId);
 export const setPetNotifications: DataStore["setPetNotifications"] = (personId, enabled) =>
   store.setPetNotifications(personId, enabled);

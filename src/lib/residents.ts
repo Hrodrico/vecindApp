@@ -105,7 +105,7 @@ export function neighborUnits(units: Unit[], people: Person[], vehicles: Vehicle
       vehicles: vehicles
         .filter((vehicle) => vehicle.unitId === unit.id)
         .toSorted((a, b) => a.plate.localeCompare(b.plate)),
-      rented: members.some((person) => person.relation === "tenant"),
+      rented: Boolean(unit.rented) || members.some((person) => person.relation === "tenant"),
     };
   });
 }
@@ -149,6 +149,55 @@ const holderRelations: readonly UnitRelation[] = ["owner", "owner_spouse", "tena
 
 export function isUnitHolder(relation: UnitRelation | undefined): boolean {
   return relation !== undefined && holderRelations.includes(relation);
+}
+
+/** ¿Vive ahí? El dueño (y su cónyuge) de una casa arrendada, no: sigue registrado solo como propietario. */
+export function livesInUnit(relation: UnitRelation, rented: boolean): boolean {
+  return !rented || (relation !== "owner" && relation !== "owner_spouse");
+}
+
+/**
+ * Cuando alguien deja la casa (se muda o se va del condominio), qué pasa con los vehículos y las mascotas, que son de
+ * la casa. `preset`: lo que corresponde; sin valor, no se sabe (queda otro titular: puede ser su pareja o quien llega).
+ * `choose`: alguien se queda, así que se puede elegir (ej: una separación).
+ */
+export type HouseholdLeaving = { preset?: "all" | "none"; choose: boolean };
+
+export function householdLeaving(relation: UnitRelation, staying: UnitRelation[], rented: boolean): HouseholdLeaving {
+  if (!livesInUnit(relation, rented)) return { preset: "none", choose: false };
+  const living = staying.filter((r) => livesInUnit(r, rented));
+  if (!living.length) return { preset: "all", choose: false };
+  if (!isUnitHolder(relation)) return { preset: "none", choose: true };
+  return living.some(isUnitHolder) ? { choose: true } : { preset: "all", choose: true };
+}
+
+/** Los ids que se van según lo elegido ("all", "none" o "some" con sus casillas); null si falta elegir. */
+export function pickBelongings(
+  { preset, choose }: HouseholdLeaving,
+  house: { vehicleIds: string[]; petIds: string[] },
+  answer: { household: string; vehicleIds: string[]; petIds: string[] },
+): { vehicleIds: string[]; petIds: string[] } | null {
+  const none = { vehicleIds: [], petIds: [] };
+  if (!house.vehicleIds.length && !house.petIds.length) return none;
+  const picked = choose ? answer.household : preset;
+  if (picked === "all") return house;
+  if (picked === "none") return none;
+  if (picked !== "some") return null;
+  const some = {
+    vehicleIds: house.vehicleIds.filter((id) => answer.vehicleIds.includes(id)),
+    petIds: house.petIds.filter((id) => answer.petIds.includes(id)),
+  };
+  return some.vehicleIds.length || some.petIds.length ? some : null;
+}
+
+/** "1 vehículo y 2 mascotas"; vacío si la casa no tiene. */
+export function householdText(vehicles: number, pets: number): string {
+  return [
+    vehicles > 0 && (vehicles === 1 ? "1 vehículo" : `${vehicles} vehículos`),
+    pets > 0 && (pets === 1 ? "1 mascota" : `${pets} mascotas`),
+  ]
+    .filter(Boolean)
+    .join(" y ");
 }
 
 /** Qué ingreso seguro tiene una persona, para el aviso de restablecerlo: "app de códigos y 2 passkeys". */

@@ -16,9 +16,11 @@ import { PetCard, type PetCardItem } from "./PetCard";
 type Props = {
   /** Cada mascota con su texto buscable (nombre, tipo, raza, color y vivienda) y si su casa da a la calle. */
   items: (PetCardItem & { searchText: string; exterior: boolean; species: PetSpecies })[];
+  /** Con qué tipo parte filtrado (ej: al buscar la del aviso de un vecino). */
+  initialKind?: Kind;
 };
 
-type Kind = "all" | "dog" | "cat" | "rest";
+export type Kind = "all" | "dog" | "cat" | "rest";
 
 const kinds: { key: Kind; label: string }[] = [
   { key: "all", label: "Todas" },
@@ -42,10 +44,10 @@ const locations: { key: Location; label: string }[] = [
  * o vivienda, o elige el tipo y compara las fotos (ej: gatos parecidos). Las perdidas van primero. Si el condominio marcó casas exteriores (dan a la calle), se filtran
  * por casas: las de las interiores andan dentro del condominio.
  */
-export function PetCensus({ items }: Props) {
+export function PetCensus({ items, initialKind = "all" }: Props) {
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState<Location>("all");
-  const [kind, setKind] = useState<Kind>("all");
+  const [kind, setKind] = useState<Kind>(initialKind);
   const words = searchWords(query);
   // * Sin casas de los dos tipos, el filtro no separa nada: no se muestra.
   const hasBoth = items.some((item) => item.exterior) && items.some((item) => !item.exterior);

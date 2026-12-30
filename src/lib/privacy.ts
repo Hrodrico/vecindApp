@@ -11,7 +11,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. La casilla al entrar es una
  * ! declaración de haberlo leído y entendido, no una aceptación.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-30";
+export const PRIVACY_NOTICE_VERSION = "2026-12-31";
 
 /** Casilla "Declaro haber leído y entendido…" que habilita "Entendido"; la Server Action la vuelve a exigir. */
 export const PRIVACY_ACKNOWLEDGE_FIELD = "acknowledged";
@@ -157,14 +157,16 @@ export const privacyPurposes: PrivacyPurpose[] = [
       "Chip",
       "Celular de quien reporta una perdida",
       "Avisos a tu casa por tu mascota y quién respondió",
+      "Lo que avisas de una mascota suelta: lugar y foto",
     ],
     purpose:
       "Saber qué mascotas viven en el condominio, ayudar a encontrar las que se pierden y avisarte si la tuya anda suelta o pasó algo con ella.",
-    who: "Tu vivienda, la conserjería, el comité y la administración. Una mascota perdida la ve todo el condominio hasta que aparece. Un aviso a tu casa no lo ven los demás vecinos; los anteriores, solo la administración.",
+    who: "Tu vivienda, la conserjería, el comité y la administración. Una mascota perdida la ve todo el condominio hasta que aparece. Un aviso a tu casa no lo ven los demás vecinos; los anteriores, solo la administración. Si avisas de una mascota suelta, ni la conserjería ni la otra casa ven tu nombre: queda solo en la auditoría, que lee el super administrador por si alguien avisa en falso.",
     durations: [
       { text: "Mientras viva en el condominio." },
       { retention: "pets", text: (months) => `Dada de baja: ${months}.` },
       { retention: "pets", text: (months) => `Avisos a tu casa: ${months} desde que se cierran.` },
+      { text: "Lo que avisas de una mascota suelta: cerca de un mes, y la foto hasta la limpieza mensual siguiente." },
     ],
   },
   {

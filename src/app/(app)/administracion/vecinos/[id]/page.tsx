@@ -1,12 +1,31 @@
+import { RentalStatus } from "@/components/residents/RentalStatus";
 import { ExteriorChip } from "@/components/residents/ExteriorChip";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getBlockedPeople, getFrequentVisitors, getPeople, getSecureLogins, getUnits, getVehicles } from "@/lib/data";
+import {
+  getBlockedPeople,
+  getFrequentVisitors,
+  getPeople,
+  getPets,
+  getSecureLogins,
+  getUnits,
+  getVehicles,
+} from "@/lib/data";
 import { frequentVisitorName, movableFrequentVisitors } from "@/lib/frequent-visitors";
+import { petSpeciesLabel } from "@/lib/pets";
 import { formatPlate } from "@/lib/plate";
-import { canBlock, canResetSecureLogin, neighborUnits, peopleWithoutUnit, secureLoginText } from "@/lib/residents";
+import {
+  canBlock,
+  canResetSecureLogin,
+  householdLeaving,
+  householdText,
+  livesInUnit,
+  neighborUnits,
+  peopleWithoutUnit,
+  secureLoginText,
+} from "@/lib/residents";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -25,6 +44,7 @@ import {
   setPersonActiveAction,
   setPersonBlockedAction,
   setUnitExteriorAction,
+  setUnitRentedAction,
 } from "../actions";
 import { resetSecureLoginAction } from "../../secure-login-actions";
 import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonItem } from "../view";
@@ -74,7 +94,11 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
   const plates = neighbor.vehicles.map((vehicle) => ({ value: vehicle.id, label: formatPlate(vehicle.plate) }));
   const withoutUnit = peopleWithoutUnit(people).map((person) => ({ value: person.id, label: person.name }));
   // * Aunque la sección esté apagada: quitar o mudar a alguien igual da de baja las que pidió.
-  const frequent = await getFrequentVisitors({ unitId: unit.id, statuses: ["pending", "approved"] });
+  const [frequent, pets] = await Promise.all([
+    getFrequentVisitors({ unitId: unit.id, statuses: ["pending", "approved"] }),
+    getPets({ unitId: unit.id }),
+  ]);
+  const householdLabel = householdText(plates.length, pets.length);
 
   return (
     <div className="space-y-8">
@@ -94,6 +118,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         </h2>
         {neighbor.people.length ? (
           neighbor.people.map((person) => {
+            const staying = neighbor.people.filter((p) => p.id !== person.id).map((p) => p.relation);
             const memberships = people.find((p) => p.id === person.id)?.memberships.map((m) => m.unitId) ?? [];
             return (
               <UnitPersonCard
@@ -102,13 +127,21 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                   ...unitPersonItem(person, resident),
                   secureLogin: secureLogins[person.id] && secureLoginText(secureLogins[person.id]),
                   blocked: blocked.includes(person.id),
+                  livesElsewhere: !livesInUnit(person.relation, neighbor.rented),
                 }}
                 unitId={unit.id}
                 unitLabel={unit.label}
                 roleOptions={roleOptions(resident, person.role)}
                 relationOptions={relationOptions}
                 moveOptions={moveOptions(units, memberships)}
-                plates={plates}
+                household={{
+                  vehicles: plates,
+                  pets: pets.map((pet) => ({
+                    value: pet.id,
+                    label: `${pet.name} (${petSpeciesLabel(pet).toLowerCase()})`,
+                  })),
+                  leaving: householdLeaving(person.relation, staying, neighbor.rented),
+                }}
                 frequentVisitors={movableFrequentVisitors(frequent, person.id, unit.id).map((visitor) => ({
                   value: visitor.id,
                   label: frequentVisitorName(visitor),
@@ -128,6 +161,12 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
       </section>
 
       <AddDisclosure id="agregar-persona" label="Agregar persona" defaultOpen={neighbor.people.length === 0}>
+        {householdLabel && !neighbor.rented && (
+          <p className="text-sm text-muted">
+            Esta casa tiene {householdLabel}. Al agregar a un arrendatario pasa a ser arrendada y salen, porque son del
+            dueño.
+          </p>
+        )}
         <PersonForm
           action={savePersonAction}
           extra={{ intent: "create", unitId: unit.id }}
@@ -170,6 +209,21 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
           plates={plates}
           addAction={addVehicleAction}
           deleteAction={deleteVehicleAction}
+        />
+      </section>
+
+      <section aria-labelledby="arriendo" className="space-y-3">
+        <h2 id="arriendo" className="text-lg font-semibold">
+          Arriendo
+        </h2>
+        <RentalStatus
+          unitId={unit.id}
+          unitLabel={unit.label}
+          rented={neighbor.rented}
+          hasTenant={neighbor.people.some((person) => person.relation === "tenant")}
+          things={householdLabel}
+          family={neighbor.people.filter((person) => person.relation === "other").map((person) => person.name)}
+          action={setUnitRentedAction}
         />
       </section>
 

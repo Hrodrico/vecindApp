@@ -3,6 +3,7 @@ import { formatMoment } from "@/lib/datetime";
 import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
 import { closeReasonLabels, instructionLabels, parcelStatusLabels } from "@/lib/parcels";
 import { petNoticeOutcomeLabels, petNoticeReasons } from "@/lib/pet-notices";
+import { petReportKinds, petReportOutcomeLabels, petReportSpecies } from "@/lib/pet-reports";
 import { formatPlate } from "@/lib/plate";
 import { relationLabels } from "@/lib/residents";
 import { isRole, roleLabels } from "@/lib/roles";
@@ -56,7 +57,11 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
     label: "Muro",
     tables: ["wall_posts", "wall_photos", "wall_comments", "wall_tags", "upcoming_events"],
   },
-  pets: { slug: "mascotas", label: "Mascotas", tables: ["pets", "pet_photos", "pet_notices"] },
+  pets: {
+    slug: "mascotas",
+    label: "Mascotas",
+    tables: ["pets", "pet_photos", "pet_notices", "pet_reports", "pet_reminders"],
+  },
   parcels: { slug: "encomiendas", label: "Encomiendas", tables: ["parcels", "expected_parcels"] },
   announcements: {
     slug: "avisos",
@@ -140,6 +145,8 @@ const nouns: Record<string, string> = {
   pets: "la mascota",
   pet_photos: "una foto de mascota",
   pet_notices: "un aviso a la casa de una mascota",
+  pet_reports: "un aviso de una mascota suelta",
+  pet_reminders: "un recordatorio general de mascotas",
   parcels: "la encomienda de",
   expected_parcels: "el anuncio de una encomienda de",
   announcements: "el aviso",
@@ -275,6 +282,11 @@ const verbRules: Record<string, Partial<Record<AuditAction, VerbRule>>> = {
       return wasSet("on_way_at", before, after) ? "respondió" : undefined;
     },
   },
+  pet_reports: {
+    INSERT: () => "envió",
+    UPDATE: (before, after) => (wasSet("closed_at", before, after) ? "cerró" : undefined),
+  },
+  pet_reminders: { INSERT: () => "envió" },
   secure_login: { INSERT: () => "restableció", UPDATE: () => "restableció", DELETE: () => "restableció" },
   blocked_people: { INSERT: () => "bloqueó", UPDATE: () => "bloqueó", DELETE: () => "desbloqueó" },
   community_settings: {
@@ -442,6 +454,7 @@ const fieldLabels: Record<string, string> = {
   link_url: "Enlace",
   location: "Lugar",
   exterior: "Casa exterior (da a la calle)",
+  rented: "Arrendada",
   status: "Estado",
   approved: "Aprobada",
   review_note: "Nota de la administración",
@@ -562,6 +575,9 @@ const valueRules: Record<string, ValueRule> = {
   "announcements.kind": announcementKind,
   "pet_notices.reason": (raw) => petNoticeReasons[raw as PetNoticeReason]?.label,
   outcome: labelOf(petNoticeOutcomeLabels),
+  "pet_reports.outcome": labelOf(petReportOutcomeLabels),
+  "pet_reports.kind": (raw) => petReportKinds.find((option) => option.value === raw)?.label,
+  "pet_reports.species": (raw) => petReportSpecies.find((option) => option.value === raw)?.label,
   "announcement_templates.kind": announcementKind,
   "logbook_entries.kind": labelOf(logbookKindLabels),
   parking: labelOf(visitorParkingLabels),

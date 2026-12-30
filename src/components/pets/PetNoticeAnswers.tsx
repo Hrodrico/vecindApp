@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { buttonClass } from "@/components/ui/button-styles";
+import { useConfirmStep } from "@/components/ui/useConfirmStep";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
 /** `confirm`: lo que se pregunta antes de enviar esa respuesta. */
@@ -23,16 +22,8 @@ type Props = {
  */
 export function PetNoticeAnswers({ noticeId, answers, action }: Props) {
   const [, formAction, pending] = useResultAction(action, idle, { errors: true });
-  const [asking, setAsking] = useState(false);
-  const question = useRef<HTMLParagraphElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const { asking, ask, questionRef, openerRef } = useConfirmStep();
   const toConfirm = asking ? answers.find((answer) => answer.confirm) : undefined;
-
-  // * El botón tocado desaparece: el foco pasa a la pregunta y, al volver, al botón que la abrió.
-  function ask(open: boolean) {
-    flushSync(() => setAsking(open));
-    (open ? question : opener).current?.focus();
-  }
 
   return (
     <form action={formAction} aria-busy={pending || undefined} className="pt-1">
@@ -40,7 +31,7 @@ export function PetNoticeAnswers({ noticeId, answers, action }: Props) {
       <fieldset disabled={pending} className="flex flex-wrap gap-2">
         {toConfirm?.confirm ? (
           <>
-            <p ref={question} tabIndex={-1} className="w-full text-sm font-semibold">
+            <p ref={questionRef} tabIndex={-1} className="w-full text-sm font-semibold">
               {toConfirm.confirm.question}
             </p>
             <button type="submit" name="answer" value={toConfirm.value} className={buttonClass("primary", "sm")}>
@@ -54,7 +45,7 @@ export function PetNoticeAnswers({ noticeId, answers, action }: Props) {
           answers.map((answer, index) => (
             <button
               key={answer.value}
-              ref={answer.confirm ? opener : undefined}
+              ref={answer.confirm ? openerRef : undefined}
               type="submit"
               name="answer"
               value={answer.value}

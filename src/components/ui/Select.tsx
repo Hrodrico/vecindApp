@@ -17,17 +17,17 @@ type Props = SelectHTMLAttributes<HTMLSelectElement> & {
  */
 export function Select({ className = "", wrapperClassName = "block w-full", children, onBlur, ...select }: Props) {
   const ref = useRef<HTMLSelectElement>(null);
-  const { defaultValue } = select;
+  const marked = select.value ?? select.defaultValue;
   /**
    * ! React 19 reinicia el formulario al terminar su acción y el navegador vuelve a la opción marcada en el
    * ! HTML, que React no marca: la lista volvía a la primera ("Sin cargo") aunque lo guardado fuera otro.
    * ! Se marca la que trae la página en cada render: tras un reinicio, el select sigue esa marca aunque llegue
-   * ! después, y mientras la persona elige, no la toca.
+   * ! después, y mientras la persona elige, no la toca. Con `value`, lo elegido sobrevive a un error al guardar.
    */
   useLayoutEffect(() => {
     const element = ref.current;
-    if (!element || defaultValue === undefined) return;
-    const values = (Array.isArray(defaultValue) ? defaultValue : [defaultValue]).map(String);
+    if (!element || marked === undefined) return;
+    const values = (Array.isArray(marked) ? marked : [marked]).map(String);
     for (const option of element.options) option.defaultSelected = values.includes(option.value);
   });
   return (

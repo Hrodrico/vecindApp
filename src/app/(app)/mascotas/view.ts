@@ -21,7 +21,9 @@ import {
   petNoticeText,
 } from "@/lib/pet-notices";
 import { householdName, isUnitHolder } from "@/lib/residents";
-import type { ImageAsset, Person, Pet, PetNotice, Unit } from "@/types/content";
+import { petReportTitle } from "@/lib/pet-reports";
+import type { ImageAsset, Person, Pet, PetNotice, PetReport, Unit } from "@/types/content";
+import type { PetReportItem } from "@/components/pets/PetReportCard";
 import type { PetNoticeItem } from "@/components/pets/PetNoticeCard";
 import type { PetCardItem } from "@/components/pets/PetCard";
 import type { LostPetItem } from "@/components/pets/LostPetNotice";
@@ -212,6 +214,25 @@ export function petNoticeItem(notice: PetNotice, pet: Pet, context: NoticeContex
       closeLabel: notice.reason === "held" ? "Entregada" : "Cerrar aviso",
       reminder: boothText(PET_NOTICE_DISCRETION, term),
     },
+  };
+}
+
+/** El censo filtrado por un tipo, y el formulario de aviso ya abierto (desde el inicio). */
+export const censusHref = (kind: string) => `${PETS_HREF}?tipo=${kind}#censo`;
+export const PET_REPORT_HREF = `${PETS_HREF}?avisar=1#avisar-mascota`;
+
+/** Aviso de un vecino → tarjeta para el personal. */
+export function petReportItem(report: PetReport, now: Date): PetReportItem {
+  const src = `${PETS_HREF}/fotos/aviso/${report.id}`;
+  return {
+    id: report.id,
+    title: petReportTitle(report),
+    place: report.place,
+    since: formatMoment(new Date(report.createdAt), now, site.locale, site.timeZone),
+    photo: report.hasPhoto
+      ? { src, thumbSrc: `${src}/miniatura`, alt: "Foto del aviso", unoptimized: true }
+      : undefined,
+    censusHref: censusHref(report.species === "other" ? "rest" : report.species),
   };
 }
 
