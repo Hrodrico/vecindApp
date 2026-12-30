@@ -1,7 +1,7 @@
 -- * Tests del dueño de una casa arrendada (pgTAP): ve lo de toda la comunidad, nada de la casa, y no cambia nada; al
 -- * volver a vivir ahí lo recupera. Quien además vive en otra casa, y el comité, siguen como siempre.
 begin;
-select plan(52);
+select plan(57);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -210,6 +210,23 @@ set local session_replication_role = replica;
 update public.unit_members set created_at = now() - interval '1 year' where person_id = '00000000-0000-0000-0000-0000000000b1';
 insert into public.visitor_entries (community_id, unit_id, kind, first_name, last_name, rut, parking, entered_at) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'visit', 'Visita', 'Del Arrendatario', '33333333-3', 'none', now() - interval '2 days');
+insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at, created_at) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', '1', now() - interval '2 days', now() - interval '47 hours', now() - interval '3 days');
+insert into public.visitor_passes (community_id, unit_id, authorized_by, visit_on, first_name, last_name, rut, created_at) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', current_date - 2, 'Eva', 'Díaz', '22222222-2', now() - interval '3 days');
+insert into public.frequent_visitors (community_id, unit_id, first_name, last_name, rut, status, requested_by, created_at) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'Luis', 'Soto', '11111111-1', 'approved', '00000000-0000-0000-0000-0000000000b3', now() - interval '3 days');
+insert into public.parcels (community_id, unit_id, recipient_id, recipient_name, for_holders, courier, created_at) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', null, 'Otro Nombre', true, 'chilexpress', now() - interval '3 days');
+insert into public.maintenance_requests (community_id, title, category, scope, unit_id, reporter_id, created_at) values
+  ('test-condo', 'Del arrendatario', 'agua', 'unit', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', now() - interval '3 days');
+insert into public.pets (community_id, unit_id, name, species, active, created_at) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'Gato del arrendatario', 'cat', false, now() - interval '3 days');
+-- * Un hijo de la dueña, de baja desde que la arrendaron.
+insert into public.people (id, community_id, full_name, email, role, active) values
+  ('00000000-0000-0000-0000-0000000000b7', 'test-condo', 'Hijo Demo', 'ao-hijo@demo.invalid', 'resident', false);
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b7', 'other');
 set local session_replication_role = origin;
 set local role authenticated;
 select pg_temp.act_as('5');
@@ -237,6 +254,26 @@ select is(
   (select coalesce(sum(value), 0)::int from public.indicator_mine('00000000-0000-0000-0000-0000000000a1') where metric = 'unit.visits'), 0,
   'ni las cuentan sus indicadores'
 );
+select results_eq(
+  $$select (select count(*)::int from public.visitor_passes), (select count(*)::int from public.frequent_visitors),
+      (select count(*)::int from public.parcels)$$,
+  $$values (0, 0, 0)$$, 'ni sus visitas autorizadas, frecuentes o encomiendas'
+);
+select results_eq(
+  $$select distinct person_id from public.parking_reservations$$, $$values ('00000000-0000-0000-0000-0000000000b1'::uuid)$$,
+  'de las reservas, solo las de ella'
+);
+select is_empty(
+  $$select title from public.maintenance_requests where title = 'Del arrendatario'
+    union all select name from public.pets where not active and name = 'Gato del arrendatario'$$,
+  'ni sus solicitudes ni sus mascotas dadas de baja'
+);
+select pg_temp.act_as('5');
+select isnt(
+  (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), null,
+  'su familia, si se reactiva, tampoco: cuenta desde la misma fecha'
+);
+select is((select count(*)::int from public.visitor_passes), 1, 'la administración ve todo');
 
 select * from finish();
 rollback;

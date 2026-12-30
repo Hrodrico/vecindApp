@@ -17,7 +17,7 @@ revoke execute on function public.lives_in_unit from public, anon, authenticated
 
 -- * Cuando el dueño vuelve, lo de quien arrendó (visitas, certificados) no pasa a ser suyo: cuenta desde que volvió.
 alter table public.unit_members add column living_since timestamptz;
-comment on column public.unit_members.living_since is 'Cuándo volvió a vivir ahí el dueño, al dejar de arrendarse; nula si nunca la arrendó.';
+comment on column public.unit_members.living_since is 'Cuándo volvió a vivir ahí el dueño o su familia, al dejar de arrendarse; nula si nunca la arrendó.';
 
 create or replace function public.is_unit_member(p_unit_id uuid) returns boolean
 language sql stable security definer
@@ -606,8 +606,79 @@ begin
   end if;
   update public.units set rented = p_rented where id = p_unit_id;
   if not p_rented then
-    update public.unit_members set living_since = now()
-    where unit_id = p_unit_id and relation in ('owner', 'owner_spouse');
+    -- * También la familia que se dio de baja al arrendarla, por si se reactiva. Quien siguió viviendo ahí, no.
+    -- ! Nunca a un arrendatario de baja: actualizar su vínculo vuelve a marcar la casa como arrendada (on_tenant_arrived).
+    update public.unit_members m set living_since = now()
+    where m.unit_id = p_unit_id
+      and (
+        m.relation in ('owner', 'owner_spouse')
+        or (m.relation = 'other' and not exists (select 1 from public.people p where p.id = m.person_id and p.active))
+      );
   end if;
 end;
 $$;
+
+/**
+ * * Lo que quien arrendó dejó en la casa (reservas, visitas, encomiendas, solicitudes) tampoco lo ve el dueño que volvió.
+ * * Políticas restrictivas: se suman a las que ya hay, sin repetirlas, y solo limitan a quien tiene living_since.
+ * ! Un mapa vivienda → fecha, que se calcula una vez por consulta con `(select …)` y no por cada fila.
+ */
+create function public.current_unit_returns() returns jsonb
+language sql stable security definer
+set search_path = ''
+as $$
+  select case when public.has_any_role('{concierge,admin,superadmin}') then '{}'::jsonb else (
+    select coalesce(jsonb_object_agg(m.unit_id, m.living_since), '{}')
+    from public.unit_members m
+    where m.person_id = public.current_person_id() and m.living_since is not null
+  ) end;
+$$;
+revoke execute on function public.current_unit_returns from public, anon;
+grant execute on function public.current_unit_returns to authenticated;
+
+create policy "quien vuelve no ve lo de quien arrendó" on public.parking_reservations
+  as restrictive for select to authenticated
+  using (
+    created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
+    or person_id = (select public.current_person_id())
+  );
+create policy "quien vuelve no ve lo de quien arrendó" on public.parking_work_permits
+  as restrictive for select to authenticated
+  using (
+    created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
+    or requested_by = (select public.current_person_id())
+  );
+create policy "quien vuelve no ve lo de quien arrendó" on public.visitor_passes
+  as restrictive for select to authenticated
+  using (
+    created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
+    or authorized_by = (select public.current_person_id())
+  );
+create policy "quien vuelve no ve lo de quien arrendó" on public.frequent_visitors
+  as restrictive for select to authenticated
+  using (
+    created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
+    or requested_by = (select public.current_person_id())
+  );
+create policy "quien vuelve no ve lo de quien arrendó" on public.parcels
+  as restrictive for select to authenticated
+  using (
+    created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
+    or recipient_id = (select public.current_person_id())
+  );
+create policy "quien vuelve no ve lo de quien arrendó" on public.maintenance_requests
+  as restrictive for select to authenticated
+  using (
+    created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
+    or reporter_id = (select public.current_person_id())
+    or unit_id is null
+    or (select public.can_manage_maintenance())
+  );
+-- * Las mascotas del dueño se reactivan al volver: solo se ocultan las que siguen de baja.
+create policy "quien vuelve no ve lo de quien arrendó" on public.pets
+  as restrictive for select to authenticated
+  using (
+    active
+    or created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
+    or (select public.can_view_pets())
+  );
