@@ -74,6 +74,7 @@ import type {
   MaintenanceViewer,
   NewPhoto,
   NewWallPhoto,
+  Belongings,
   PersonMove,
   ReserveResult,
   VisitorEntryQuery,
@@ -120,6 +121,11 @@ export function getUnit(id: string): Promise<Unit | undefined> {
 
 export function setUnitExterior(unitId: string, exterior: boolean): Promise<ChangeResult> {
   return store.setUnitExterior(unitId, exterior);
+}
+
+/** Marca la vivienda como arrendada (sale lo del dueño) o deja de estarlo, si no vive un arrendatario. */
+export function setUnitRented(unitId: string, rented: boolean): Promise<ChangeResult> {
+  return store.setUnitRented(unitId, rented);
 }
 
 /** Residentes y personal del condominio. Con Supabase, solo el personal los ve todos. */
@@ -190,9 +196,9 @@ export function removeMembership(personId: string, unitId: string): Promise<Chan
   return store.removeMembership(personId, unitId);
 }
 
-/** Se fue del condominio: lo da de baja y, con `household`, salen los vehículos y las mascotas de esa vivienda. */
-export function retirePerson(personId: string, unitId: string, household: boolean): Promise<ChangeResult> {
-  return store.retirePerson(personId, unitId, household);
+/** Se fue del condominio: lo da de baja, y salen de esa vivienda los vehículos y las mascotas indicados. */
+export function retirePerson(personId: string, unitId: string, belongings: Belongings): Promise<ChangeResult> {
+  return store.retirePerson(personId, unitId, belongings);
 }
 
 export function movePerson(personId: string, move: PersonMove): Promise<ChangeResult> {

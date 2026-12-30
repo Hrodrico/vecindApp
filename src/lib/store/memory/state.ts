@@ -146,6 +146,7 @@ export function resetMemoryStore() {
   store.enabledToggles = [];
   store.directory = undefined;
   store.people = demoPeople();
+  store.units = demoUnits();
   store.vehicles = demoVehicles();
   store.maintenance = emptyMaintenance();
   store.parcels = demoParcels();

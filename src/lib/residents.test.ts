@@ -21,9 +21,9 @@ import {
   parseOwnPhone,
   parsePerson,
   peopleWithoutUnit,
-  householdDeparture,
+  householdLeaving,
   householdText,
-  movesHousehold,
+  pickBelongings,
 } from "./residents";
 
 const units = [
@@ -297,33 +297,49 @@ describe("ingreso seguro", () => {
   });
 });
 
-describe("movesHousehold", () => {
-  it("lo de la casa se va con un titular, salvo el dueño si el arrendatario se queda", () => {
-    expect(movesHousehold("tenant", ["owner"])).toBe(true);
-    expect(movesHousehold("owner", ["owner_spouse", "other"])).toBe(true);
-    expect(movesHousehold("owner", ["tenant"])).toBe(false);
-    expect(movesHousehold("other", [])).toBe(false);
+describe("householdLeaving", () => {
+  it("se va todo con quien deja la casa vacía; el dueño de una arrendada no cuenta, porque no vive ahí", () => {
+    expect(householdLeaving("owner", [], false)).toEqual({ preset: "all", choose: false });
+    expect(householdLeaving("tenant", ["owner", "owner_spouse"], true)).toEqual({ preset: "all", choose: false });
+    expect(householdLeaving("owner", ["tenant"], true)).toEqual({ preset: "none", choose: false });
+    expect(householdLeaving("owner", [], true)).toEqual({ preset: "none", choose: false });
+  });
+
+  it("si alguien se queda se puede elegir; con otro titular no se supone nada", () => {
+    expect(householdLeaving("tenant", ["other"], true)).toEqual({ preset: "all", choose: true });
+    expect(householdLeaving("other", ["tenant"], true)).toEqual({ preset: "none", choose: true });
+    expect(householdLeaving("tenant", ["tenant", "owner"], true)).toEqual({ choose: true });
+    expect(householdLeaving("owner", ["owner_spouse"], false)).toEqual({ choose: true });
   });
 });
 
-describe("householdDeparture", () => {
-  it("salen con el arrendatario, con el dueño que vivía ahí o con la última persona", () => {
-    expect(householdDeparture("tenant", ["owner", "other"])).toBe("leaves");
-    expect(householdDeparture("owner", ["other"])).toBe("leaves");
-    expect(householdDeparture("other", [])).toBe("leaves");
+describe("pickBelongings", () => {
+  const house = { vehicleIds: ["v1"], petIds: ["m1", "m2"] };
+  const none = { vehicleIds: [], petIds: [] };
+  const answer = (household: string, vehicleIds: string[] = [], petIds: string[] = []) => ({
+    household,
+    vehicleIds,
+    petIds,
   });
 
-  it("se quedan si se va un familiar, o el dueño de una casa que sigue arrendada", () => {
-    expect(householdDeparture("other", ["tenant"])).toBe("stays");
-    expect(householdDeparture("owner", ["tenant"])).toBe("stays");
+  it("sin nada que elegir manda la regla, aunque el formulario diga otra cosa", () => {
+    expect(pickBelongings({ preset: "all", choose: false }, house, answer("none"))).toEqual(house);
+    expect(pickBelongings({ preset: "none", choose: false }, house, answer("all"))).toEqual(none);
+    expect(pickBelongings({ choose: true }, none, answer(""))).toEqual(none);
   });
 
-  it("con otro titular no se sabe si es su pareja o quien llega: se pregunta", () => {
-    expect(householdDeparture("tenant", ["tenant", "owner"])).toBe("ask");
-    expect(householdDeparture("owner", ["owner_spouse"])).toBe("ask");
-    expect(householdDeparture("owner", ["owner"])).toBe("ask");
+  it("con alguien que se queda, se va lo elegido y solo si es de la casa", () => {
+    expect(pickBelongings({ choose: true }, house, answer("all"))).toEqual(house);
+    expect(pickBelongings({ choose: true }, house, answer("some", ["ajeno"], ["m2"]))).toEqual({
+      vehicleIds: [],
+      petIds: ["m2"],
+    });
+    expect(pickBelongings({ choose: true }, house, answer("some"))).toBeNull();
+    expect(pickBelongings({ choose: true }, house, answer(""))).toBeNull();
   });
+});
 
+describe("householdText", () => {
   it("cuenta lo que hay en la casa", () => {
     expect(householdText(1, 2)).toBe("1 vehículo y 2 mascotas");
     expect(householdText(0, 1)).toBe("1 mascota");

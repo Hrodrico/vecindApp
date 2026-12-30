@@ -26,8 +26,11 @@ const props = {
     { value: "tenant", label: "Arrendatario" },
   ],
   moveOptions: [{ value: "u14", label: "Casa 14" }],
-  takesHousehold: true,
-  household: { text: "1 vehículo y 2 mascotas", departure: "leaves" as const },
+  household: {
+    vehicles: [{ value: "v1", label: "BBCC-12" }],
+    pets: [{ value: "m1", label: "Michi (gato)" }],
+    leaving: { preset: "all" as const, choose: false },
+  },
   saveAction: ok,
   moveAction: ok,
   removeAction: ok,
@@ -45,31 +48,35 @@ describe("UnitPersonCard", () => {
     }
   });
 
-  it("al cambiar de vivienda dice qué se lleva, sin elegirlo uno por uno", () => {
-    const { rerender } = render(<UnitPersonCard {...props} />);
+  it("si nadie se queda, se va todo y no se pregunta", () => {
+    render(<UnitPersonCard {...props} />);
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Cambiar de vivienda" }));
     expect(screen.getByText(/Se lleva los vehículos y las mascotas de la casa/)).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-
-    rerender(<UnitPersonCard {...props} takesHousehold={false} />);
-    expect(screen.getByText(/Los vehículos y las mascotas se quedan en esta vivienda/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
-  it("al dar de baja dice qué más sale de la casa y, si queda otro titular, lo pregunta", () => {
+  it("al dar de baja dice qué más sale; si otro titular se queda, hay que elegir y se puede llevar solo algunos", () => {
     const { rerender } = render(<UnitPersonCard {...props} />);
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Dar de baja" }));
-    expect(screen.getByText(/También salen de la casa 1 vehículo y 2 mascotas\./)).toBeInTheDocument();
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByText(/También salen de la casa 1 vehículo y 1 mascota\./)).toBeInTheDocument();
 
-    const text = props.household.text;
-    rerender(<UnitPersonCard {...props} household={{ text, departure: "ask" }} />);
-    expect(screen.getByRole("radio", { name: "Sí, se van" })).toBeRequired();
+    rerender(<UnitPersonCard {...props} household={{ ...props.household, leaving: { choose: true } }} />);
     expect(screen.queryByText(/También salen/)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Todo: 1 vehículo y 1 mascota" })).toBeRequired();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Solo algunos" }));
+    expect(screen.getByRole("checkbox", { name: "BBCC-12" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Michi (gato)" })).not.toBeChecked();
 
-    rerender(<UnitPersonCard {...props} household={{ text: "", departure: "ask" }} />);
+    rerender(<UnitPersonCard {...props} household={{ vehicles: [], pets: [], leaving: { choose: true } }} />);
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+
+  it("el dueño de una casa arrendada aparece como que no vive ahí", () => {
+    render(<UnitPersonCard {...props} person={{ ...person, relationLabel: "Propietario", livesElsewhere: true }} />);
+    expect(screen.getByText(/Propietario · no vive aquí/)).toBeInTheDocument();
   });
 
   it("bloquear solo aparece con la acción (super administrador) y una bloqueada se marca y se desbloquea", () => {

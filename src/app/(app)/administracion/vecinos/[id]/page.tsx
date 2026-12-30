@@ -1,9 +1,9 @@
+import { RentalStatus } from "@/components/residents/RentalStatus";
 import { ExteriorChip } from "@/components/residents/ExteriorChip";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Fragment, Suspense } from "react";
+import { Suspense } from "react";
 import {
   getBlockedPeople,
   getFrequentVisitors,
@@ -14,13 +14,14 @@ import {
   getVehicles,
 } from "@/lib/data";
 import { frequentVisitorName, movableFrequentVisitors } from "@/lib/frequent-visitors";
+import { petSpeciesLabel } from "@/lib/pets";
 import { formatPlate } from "@/lib/plate";
 import {
   canBlock,
   canResetSecureLogin,
-  householdDeparture,
+  householdLeaving,
   householdText,
-  movesHousehold,
+  livesInUnit,
   neighborUnits,
   peopleWithoutUnit,
   secureLoginText,
@@ -43,6 +44,7 @@ import {
   setPersonActiveAction,
   setPersonBlockedAction,
   setUnitExteriorAction,
+  setUnitRentedAction,
 } from "../actions";
 import { resetSecureLoginAction } from "../../secure-login-actions";
 import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonItem } from "../view";
@@ -125,14 +127,21 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                   ...unitPersonItem(person, resident),
                   secureLogin: secureLogins[person.id] && secureLoginText(secureLogins[person.id]),
                   blocked: blocked.includes(person.id),
+                  livesElsewhere: !livesInUnit(person.relation, neighbor.rented),
                 }}
                 unitId={unit.id}
                 unitLabel={unit.label}
                 roleOptions={roleOptions(resident, person.role)}
                 relationOptions={relationOptions}
                 moveOptions={moveOptions(units, memberships)}
-                takesHousehold={movesHousehold(person.relation, staying)}
-                household={{ text: householdLabel, departure: householdDeparture(person.relation, staying) }}
+                household={{
+                  vehicles: plates,
+                  pets: pets.map((pet) => ({
+                    value: pet.id,
+                    label: `${pet.name} (${petSpeciesLabel(pet).toLowerCase()})`,
+                  })),
+                  leaving: householdLeaving(person.relation, staying, neighbor.rented),
+                }}
                 frequentVisitors={movableFrequentVisitors(frequent, person.id, unit.id).map((visitor) => ({
                   value: visitor.id,
                   label: frequentVisitorName(visitor),
@@ -154,22 +163,8 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
       <AddDisclosure id="agregar-persona" label="Agregar persona" defaultOpen={neighbor.people.length === 0}>
         {householdLabel && !neighbor.rented && (
           <p className="text-sm text-muted">
-            Esta casa tiene {householdLabel}. Si eran de quien se fue, quítalos: las patentes, más abajo
-            {pets.length > 0 && (
-              <>
-                , y las mascotas, en su ficha (
-                {pets.map((pet, i) => (
-                  <Fragment key={pet.id}>
-                    {i > 0 && ", "}
-                    <Link href={`/mascotas/${pet.id}`} className="font-semibold text-primary underline">
-                      {pet.name}
-                    </Link>
-                  </Fragment>
-                ))}
-                )
-              </>
-            )}
-            .
+            Esta casa tiene {householdLabel}. Al agregar a un arrendatario pasa a ser arrendada y salen, porque son del
+            dueño.
           </p>
         )}
         <PersonForm
@@ -214,6 +209,21 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
           plates={plates}
           addAction={addVehicleAction}
           deleteAction={deleteVehicleAction}
+        />
+      </section>
+
+      <section aria-labelledby="arriendo" className="space-y-3">
+        <h2 id="arriendo" className="text-lg font-semibold">
+          Arriendo
+        </h2>
+        <RentalStatus
+          unitId={unit.id}
+          unitLabel={unit.label}
+          rented={neighbor.rented}
+          hasTenant={neighbor.people.some((person) => person.relation === "tenant")}
+          things={householdLabel}
+          family={neighbor.people.filter((person) => person.relation === "other").map((person) => person.name)}
+          action={setUnitRentedAction}
         />
       </section>
 

@@ -1,9 +1,10 @@
 "use client";
 
-import type { PersonFormFields, HouseholdDeparture } from "@/lib/residents";
+import { householdText, type PersonFormFields } from "@/lib/residents";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { BlockedChip } from "./BlockedChip";
 import { resetLoginOption } from "./ResetLoginOption";
+import { BelongingsField, type Household } from "./BelongingsField";
 import { ConfirmForm } from "./ConfirmForm";
 import { MovePersonForm } from "./MovePersonForm";
 import { PersonForm } from "./PersonForm";
@@ -14,6 +15,8 @@ export type UnitPersonItem = {
   name: string;
   relation: string;
   relationLabel: string;
+  /** Dueño (o su cónyuge) de una casa arrendada. */
+  livesElsewhere?: boolean;
   /** Solo si no es vecino, ej: "Comité". */
   roleLabel?: string;
   /** Ej: "ana@correo.cl · 9 1234 5678"; sin correo, el aviso de que no puede ingresar. */
@@ -38,10 +41,8 @@ type Props = {
   relationOptions: Option[];
   /** Viviendas a las que se puede mudar. */
   moveOptions: Option[];
-  /** Si se muda, los vehículos y las mascotas de la casa se van con esta persona. */
-  takesHousehold: boolean;
-  /** Vehículos y mascotas de la casa ("1 vehículo y 2 mascotas"; vacío si no hay) y qué pasa con ellos si se va. */
-  household: { text: string; departure: HouseholdDeparture };
+  /** Vehículos y mascotas de la casa, y qué pasa con ellos si esta persona se va. */
+  household: Household;
   /** Visitas frecuentes que esta persona pidió para la vivienda (`value`: id): se dan de baja si se va. */
   frequentVisitors?: Option[];
   saveAction: ResidentAction;
@@ -64,7 +65,6 @@ export function UnitPersonCard({
   roleOptions,
   relationOptions,
   moveOptions,
-  takesHousehold,
   household,
   frequentVisitors = [],
   saveAction,
@@ -104,7 +104,7 @@ export function UnitPersonCard({
           unitOptions={moveOptions}
           relationOptions={relationOptions}
           currentRelation={person.relation}
-          takesHousehold={takesHousehold}
+          household={household}
           action={moveAction}
         />
       ),
@@ -114,8 +114,11 @@ export function UnitPersonCard({
   const frequentNote = frequentVisitors.length
     ? ` Sus ${frequentVisitors.length === 1 ? "visita frecuente se da" : `${frequentVisitors.length} visitas frecuentes se dan`} de baja; si se cambia a otra vivienda del condominio, usa "Cambiar de vivienda" para llevárselas.`
     : "";
+  const things = householdText(household.vehicles.length, household.pets.length);
   const leavingNote =
-    household.text && household.departure === "leaves" ? ` También salen de la casa ${household.text}.` : "";
+    things && household.leaving.preset === "all" && !household.leaving.choose
+      ? ` También salen de la casa ${things}.`
+      : "";
   if (!person.isSelf) {
     actions.push(
       {
@@ -144,26 +147,7 @@ export function UnitPersonCard({
             text={`${person.name} deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve.${leavingNote}${frequentNote}`}
             button="Sí, dar de baja"
           >
-            {household.text && household.departure === "ask" && (
-              <fieldset>
-                <legend className="text-sm font-semibold">La casa tiene {household.text}. ¿Salen también?</legend>
-                {[
-                  { value: "leaves", label: "Sí, se van" },
-                  { value: "stays", label: "No, son de quienes siguen en la casa" },
-                ].map((option) => (
-                  <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      name="household"
-                      value={option.value}
-                      required
-                      className="h-5 w-5 shrink-0 accent-primary"
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
+            <BelongingsField household={household} personName={person.name} />
           </ConfirmForm>
         ),
       },
@@ -199,7 +183,10 @@ export function UnitPersonCard({
       <div className="space-y-1 pr-12">
         <p className="font-semibold">{person.name}</p>
         <p className="text-sm">
-          <span className="text-muted">{person.relationLabel}</span>
+          <span className="text-muted">
+            {person.relationLabel}
+            {person.livesElsewhere && " · no vive aquí"}
+          </span>
           {/* * Un espacio y no un margen: si el chip baja de línea, queda alineado al borde. */}{" "}
           {person.roleLabel && (
             <span className="inline-block rounded-full bg-surface px-2 py-0.5 text-xs font-semibold whitespace-nowrap">

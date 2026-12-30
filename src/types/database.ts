@@ -1417,14 +1417,14 @@ isOneToOne: false
                   ]
                 },"units": {
                   Row: {
-                    "code": string,"community_id": string,"created_at": string,"created_by": string | null,"exterior": boolean,"id": string,"label": string,"ownership_share": number | null,"updated_at": string,"updated_by": string | null
+                    "code": string,"community_id": string,"created_at": string,"created_by": string | null,"exterior": boolean,"rented": boolean,"id": string,"label": string,"ownership_share": number | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"id"?: string,"label": string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "code": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"rented"?: boolean,"id"?: string,"label": string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "code"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"id"?: string,"label"?: string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "code"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"rented"?: boolean,"id"?: string,"label"?: string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2153,10 +2153,10 @@ isOneToOne: false
 { Args: { "p_id": string,"p_offset": number }; Returns: undefined
                            },
 "move_person":
-{ Args: { "p_from_unit": string,"p_person_id": string,"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string }; Returns: undefined
+{ Args: { "p_from_unit": string,"p_person_id": string,"p_pet_ids"?: (string)[],"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
                            },
 "move_belongings":
-{ Args: { "p_from_unit": string,"p_person_id": string,"p_to_unit": string }; Returns: undefined
+{ Args: { "p_from_unit": string,"p_person_id": string,"p_pet_ids": (string)[],"p_to_unit": string,"p_vehicle_ids": (string)[] }; Returns: undefined
                            },
 "next_shift_change":
 { Args: { "p_community": string }; Returns: string
@@ -2430,8 +2430,11 @@ isOneToOne: false
 "remind_parcels":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"set_unit_rented":
+{ Args: { "p_rented": boolean,"p_unit_id": string }; Returns: undefined
+                           },
 "retire_person":
-{ Args: { "p_household"?: boolean,"p_person_id": string,"p_unit_id": string }; Returns: undefined
+{ Args: { "p_person_id": string,"p_pet_ids"?: (string)[],"p_unit_id": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
                            },
 "remove_concierge_passkey":
 { Args: { "p_id": string }; Returns: undefined

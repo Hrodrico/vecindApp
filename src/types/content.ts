@@ -26,6 +26,8 @@ export type Unit = {
   label: string;
   /** Da a la calle (casa exterior); sin marcar, es interior y da al pasaje del condominio. */
   exterior?: boolean;
+  /** Marcada como arrendada, aunque esté vacía entre un arrendatario y otro: el dueño no vive ahí. */
+  rented?: boolean;
 };
 
 /**

@@ -105,7 +105,7 @@ export function neighborUnits(units: Unit[], people: Person[], vehicles: Vehicle
       vehicles: vehicles
         .filter((vehicle) => vehicle.unitId === unit.id)
         .toSorted((a, b) => a.plate.localeCompare(b.plate)),
-      rented: members.some((person) => person.relation === "tenant"),
+      rented: Boolean(unit.rented) || members.some((person) => person.relation === "tenant"),
     };
   });
 }
@@ -151,28 +151,43 @@ export function isUnitHolder(relation: UnitRelation | undefined): boolean {
   return relation !== undefined && holderRelations.includes(relation);
 }
 
-/**
- * ¿Lo de la casa (vehículos, mascotas) se va con quien se muda? Con un titular, sí; el dueño de una casa arrendada no
- * se lleva lo del arrendatario que sigue ahí. `staying`: relación de quienes se quedan. La base repite la regla en
- * move_belongings().
- */
-export function movesHousehold(relation: UnitRelation, staying: UnitRelation[]): boolean {
-  return relation === "tenant" || (isUnitHolder(relation) && !staying.includes("tenant"));
+/** ¿Vive ahí? El dueño (y su cónyuge) de una casa arrendada, no: sigue registrado solo como propietario. */
+export function livesInUnit(relation: UnitRelation, rented: boolean): boolean {
+  return !rented || (relation !== "owner" && relation !== "owner_spouse");
 }
 
 /**
- * Al dar de baja a alguien, qué pasa con los vehículos y las mascotas de la casa:
- * - `leaves`: salen también (era el arrendatario, el dueño que vivía ahí o la última persona).
- * - `stays`: siguen siendo de quienes se quedan.
- * - `ask`: queda otro titular y no se sabe si es su pareja o quien llega: lo dice la administración.
+ * Cuando alguien deja la casa (se muda o se va del condominio), qué pasa con los vehículos y las mascotas, que son de
+ * la casa. `preset`: lo que corresponde; sin valor, no se sabe (queda otro titular: puede ser su pareja o quien llega).
+ * `choose`: alguien se queda, así que se puede elegir (ej: una separación).
  */
-export type HouseholdDeparture = "leaves" | "stays" | "ask";
+export type HouseholdLeaving = { preset?: "all" | "none"; choose: boolean };
 
-export function householdDeparture(relation: UnitRelation, staying: UnitRelation[]): HouseholdDeparture {
-  if (!staying.length) return "leaves";
-  if (relation === "tenant") return staying.includes("tenant") ? "ask" : "leaves";
-  if (!isUnitHolder(relation) || staying.includes("tenant")) return "stays";
-  return staying.some(isUnitHolder) ? "ask" : "leaves";
+export function householdLeaving(relation: UnitRelation, staying: UnitRelation[], rented: boolean): HouseholdLeaving {
+  if (!livesInUnit(relation, rented)) return { preset: "none", choose: false };
+  const living = staying.filter((r) => livesInUnit(r, rented));
+  if (!living.length) return { preset: "all", choose: false };
+  if (!isUnitHolder(relation)) return { preset: "none", choose: true };
+  return living.some(isUnitHolder) ? { choose: true } : { preset: "all", choose: true };
+}
+
+/** Los ids que se van según lo elegido ("all", "none" o "some" con sus casillas); null si falta elegir. */
+export function pickBelongings(
+  { preset, choose }: HouseholdLeaving,
+  house: { vehicleIds: string[]; petIds: string[] },
+  answer: { household: string; vehicleIds: string[]; petIds: string[] },
+): { vehicleIds: string[]; petIds: string[] } | null {
+  const none = { vehicleIds: [], petIds: [] };
+  if (!house.vehicleIds.length && !house.petIds.length) return none;
+  const picked = choose ? answer.household : preset;
+  if (picked === "all") return house;
+  if (picked === "none") return none;
+  if (picked !== "some") return null;
+  const some = {
+    vehicleIds: house.vehicleIds.filter((id) => answer.vehicleIds.includes(id)),
+    petIds: house.petIds.filter((id) => answer.petIds.includes(id)),
+  };
+  return some.vehicleIds.length || some.petIds.length ? some : null;
 }
 
 /** "1 vehículo y 2 mascotas"; vacío si la casa no tiene. */

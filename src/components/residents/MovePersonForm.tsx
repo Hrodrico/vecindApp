@@ -2,6 +2,7 @@
 
 import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { BelongingsField, type Household } from "./BelongingsField";
 import type { Option, ResidentAction, ResidentFormState } from "./types";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
@@ -13,15 +14,14 @@ type Props = {
   unitOptions: Option[];
   relationOptions: Option[];
   currentRelation: string;
-  /** Lo de la casa (vehículos y mascotas) se va con esta persona. */
-  takesHousehold: boolean;
-  /** Recibe `personId`, `fromUnitId`, `toUnitId` y `relation`. */
+  household: Household;
+  /** Recibe `personId`, `fromUnitId`, `toUnitId`, `relation` y lo de `BelongingsField`. */
   action: ResidentAction;
 };
 
 /**
  * Mudanza dentro del condominio (ej: de la Casa 77 a la 14): la persona conserva su cuenta, su correo
- * y su historial, y todo lo vigente va incluido. No se elige qué: lo que ya no corresponda se da de baja después.
+ * y su historial, y se lleva todo lo vigente. Solo se elige qué se lleva si alguien más se queda en la casa.
  */
 export function MovePersonForm({
   personId,
@@ -30,11 +30,15 @@ export function MovePersonForm({
   unitOptions,
   relationOptions,
   currentRelation,
-  takesHousehold,
+  household,
   action,
 }: Props) {
   // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
   const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
+  const takesAll =
+    household.leaving.preset === "all" &&
+    !household.leaving.choose &&
+    household.vehicles.length + household.pets.length > 0;
   const id = `move-${personId}-${fromUnitId}`;
 
   return (
@@ -44,9 +48,7 @@ export function MovePersonForm({
       <div className="space-y-2">
         <p>{personName} conserva su cuenta y su historial; deja esta vivienda y pasa a la nueva.</p>
         <p className="text-sm text-muted">
-          {takesHousehold
-            ? "Se lleva los vehículos y las mascotas de la casa, y sus visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar."
-            : "Se lleva sus visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar. Los vehículos y las mascotas se quedan en esta vivienda."}
+          {`Se lleva ${takesAll ? "los vehículos y las mascotas de la casa, y " : ""}sus visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar.`}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -73,6 +75,7 @@ export function MovePersonForm({
           ))}
         </SelectField>
       </div>
+      <BelongingsField household={household} personName={personName} fallback="all" />
       <FormMessage state={state} />
       <button
         type="submit"

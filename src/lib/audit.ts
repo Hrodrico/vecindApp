@@ -454,6 +454,7 @@ const fieldLabels: Record<string, string> = {
   link_url: "Enlace",
   location: "Lugar",
   exterior: "Casa exterior (da a la calle)",
+  rented: "Arrendada",
   status: "Estado",
   approved: "Aprobada",
   review_note: "Nota de la administración",

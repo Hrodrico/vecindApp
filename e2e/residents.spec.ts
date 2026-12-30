@@ -90,6 +90,12 @@ test.describe("vecinos", () => {
       await newcomerCard.getByRole("button", { name: "Sí, dar de baja" }).click();
       await expect(page.getByRole("article", { name: newcomer })).toHaveCount(0);
       await expect(page.getByText("Sin patentes registradas.")).toBeVisible();
+      // * Vacía, sigue arrendada hasta que la administración diga lo contrario.
+      const rental = page.getByRole("region", { name: "Arriendo" });
+      await expect(rental).toContainText("sin arrendatario por ahora");
+      await rental.getByRole("button", { name: "Ya no se arrienda" }).click();
+      await rental.getByRole("button", { name: "Sí, ya no se arrienda" }).click();
+      await expect(rental).toContainText("Sin arrendar");
 
       await page.getByRole("link", { name: "Volver a Vecinos" }).click();
       await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(target.label);

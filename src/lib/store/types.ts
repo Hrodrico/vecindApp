@@ -174,7 +174,10 @@ export type MaintenanceQuery = {
   perPage: number;
 };
 
-export type PersonMove = { fromUnitId: string; toUnitId: string; relation?: UnitRelation };
+/** Vehículos y mascotas de la casa que salen con alguien (ver `householdLeaving()`). */
+export type Belongings = { vehicleIds: string[]; petIds: string[] };
+
+export type PersonMove = Belongings & { fromUnitId: string; toUnitId: string; relation?: UnitRelation };
 
 /** Visitas frecuentes de una vivienda (o de todas, para el personal), en los estados pedidos. */
 export type FrequentVisitorQuery = { unitId?: string; statuses: FrequentVisitorStatus[] };
@@ -196,6 +199,11 @@ export type PeopleStore = {
   getUnit(id: string): Promise<Unit | undefined>;
   /** Marca una vivienda como exterior (da a la calle) o interior: solo la administración. */
   setUnitExterior(unitId: string, exterior: boolean): Promise<ChangeResult>;
+  /**
+   * Marca la vivienda como arrendada (salen los vehículos, las mascotas y las visitas del dueño) o deja de estarlo, si
+   * no vive un arrendatario. La llegada del primer arrendatario también la marca.
+   */
+  setUnitRented(unitId: string, rented: boolean): Promise<ChangeResult>;
   getResidents(): Promise<Resident[]>;
   // * Mantención de vecinos (administración y super administrador; con Supabase, RLS y el trigger guard_people_changes).
   /** Todas las personas del condominio (activas y dadas de baja) con sus viviendas. */
@@ -235,8 +243,8 @@ export type PeopleStore = {
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */
   setMembership(personId: string, membership: Membership): Promise<ChangeResult>;
   removeMembership(personId: string, unitId: string): Promise<ChangeResult>;
-  /** Se fue del condominio: lo da de baja y, con `household`, salen los vehículos y las mascotas de esa vivienda. */
-  retirePerson(personId: string, unitId: string, household: boolean): Promise<ChangeResult>;
+  /** Se fue del condominio: lo da de baja, y salen de esa vivienda los vehículos y las mascotas indicados. */
+  retirePerson(personId: string, unitId: string, belongings: Belongings): Promise<ChangeResult>;
   /** Mudanza: lleva a la persona y todo lo vigente a otra vivienda (ver `move_belongings()`) y, si se indica, cambia su relación. */
   movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
   addVehicle(unitId: string, plate: string): Promise<ChangeResult>;

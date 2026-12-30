@@ -1,6 +1,6 @@
 -- * Tests de la mantención de vecinos (pgTAP): perfiles protegidos, baja, cambio de correo y mudanza.
 begin;
-select plan(24);
+select plan(32);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -88,7 +88,8 @@ select is(
 -- * Mudanza de la Casa 77 a la 14, pasando de arrendataria a propietaria: se lleva todo lo vigente.
 select lives_ok(
   $$select public.move_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1',
-    '00000000-0000-0000-0000-0000000000a2', 'owner')$$,
+    '00000000-0000-0000-0000-0000000000a2', 'owner',
+    array['00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d2']::uuid[], array['00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2']::uuid[])$$,
   'administración muda a una vecina'
 );
 select is(
@@ -152,16 +153,18 @@ select throws_ok(
 );
 select throws_ok(
   $$select public.move_belongings('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2',
-    '00000000-0000-0000-0000-0000000000a1')$$,
+    '00000000-0000-0000-0000-0000000000a1', '{}', '{}')$$,
   '42501', null, 'ni lo suyo'
 );
 
 -- * Se van del condominio. La vecina b1 vive en la Casa 14 (propietaria) con sus vehículos y mascotas.
 select throws_ok(
-  $$select public.retire_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2', true)$$,
+  $$select public.retire_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2', array['00000000-0000-0000-0000-0000000000d1']::uuid[])$$,
   '42501', null, 'una vecina no da de baja a nadie'
 );
 reset role;
+-- * Sin sesión, como la carga inicial: solo pone la marca de arrendada.
+select set_config('request.jwt.claims', '', true);
 insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b9', 'test-condo', 'Arrendataria Demo', 'arrendataria@demo.invalid', 'resident');
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
@@ -169,12 +172,12 @@ insert into public.unit_members (community_id, unit_id, person_id, relation) val
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated"}', true);
 select throws_ok(
-  $$select public.retire_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2', true)$$,
+  $$select public.retire_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2', array['00000000-0000-0000-0000-0000000000d1']::uuid[])$$,
   '22023', null, 'con el dueño no sale lo del arrendatario que sigue en la casa'
 );
 select lives_ok(
-  $$select public.retire_person('00000000-0000-0000-0000-0000000000b9', '00000000-0000-0000-0000-0000000000a2', true)$$,
-  'la administración da de baja a la arrendataria con lo de la casa'
+  $$select public.retire_person('00000000-0000-0000-0000-0000000000b9', '00000000-0000-0000-0000-0000000000a2', array['00000000-0000-0000-0000-0000000000d1']::uuid[], array['00000000-0000-0000-0000-0000000000e1']::uuid[])$$,
+  'la administración da de baja a la arrendataria con lo que se lleva'
 );
 select is(
   (select array[
@@ -182,12 +185,59 @@ select is(
     (select count(*) from public.pets where unit_id = '00000000-0000-0000-0000-0000000000a2' and active),
     (select count(*) from public.pets where unit_id = '00000000-0000-0000-0000-0000000000a2' and not active)
   ]::int[]),
-  array[0, 0, 2],
-  'la casa queda sin vehículos y sus mascotas, dadas de baja'
+  array[1, 1, 1],
+  'salen solo el vehículo y la mascota indicados'
 );
 select is(
   (select active from public.people where id = '00000000-0000-0000-0000-0000000000b9'), false,
   'y la persona, dada de baja'
+);
+
+-- * Casa arrendada: la marca sigue con la casa vacía y se quita solo si no vive un arrendatario.
+select is(
+  (select array_agg(rented order by code) from public.units where community_id = 'test-condo'),
+  array[true, false, true],
+  'las casas que dejó un arrendatario siguen arrendadas'
+);
+select lives_ok($$select public.set_unit_rented('00000000-0000-0000-0000-0000000000a2', false)$$, 'la administración quita la marca');
+insert into public.people (id, community_id, full_name, email, role) values
+  ('00000000-0000-0000-0000-0000000000bb', 'test-condo', 'Familiar Demo', 'familiar@demo.invalid', 'resident');
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000bb', 'other');
+select public.set_unit_rented('00000000-0000-0000-0000-0000000000a2', true);
+select is(
+  (select active from public.people where id = '00000000-0000-0000-0000-0000000000bb'), false,
+  'y a su familia la da de baja'
+);
+select is(
+  (select count(*) from public.vehicles where unit_id = '00000000-0000-0000-0000-0000000000a2')::int
+    + (select count(*) from public.pets where unit_id = '00000000-0000-0000-0000-0000000000a2' and active)::int,
+  0,
+  'al arrendarla salen los vehículos y las mascotas del dueño'
+);
+select ok(
+  exists (select 1 from public.unit_members where unit_id = '00000000-0000-0000-0000-0000000000a2' and person_id = '00000000-0000-0000-0000-0000000000b1'),
+  'pero el dueño sigue registrado'
+);
+insert into public.vehicles (community_id, unit_id, plate) values ('test-condo', '00000000-0000-0000-0000-0000000000a3', 'CCDD34');
+insert into public.people (id, community_id, full_name, email, role) values
+  ('00000000-0000-0000-0000-0000000000ba', 'test-condo', 'Nuevo Demo', 'nuevo@demo.invalid', 'resident');
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000ba', 'tenant');
+select is(
+  (select array[(select count(*) from public.vehicles where unit_id = u.id)::text, u.rented::text]
+   from public.units u where u.id = '00000000-0000-0000-0000-0000000000a3'),
+  array['0', 'true'],
+  'la llegada del primer arrendatario marca la casa y saca lo del dueño'
+);
+select throws_ok(
+  $$select public.set_unit_rented('00000000-0000-0000-0000-0000000000a3', false)$$,
+  '22023', null, 'con un arrendatario viviendo ahí, la marca no se quita'
+);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
+select throws_ok(
+  $$select public.set_unit_rented('00000000-0000-0000-0000-0000000000a3', true)$$,
+  '42501', null, 'una vecina no marca casas'
 );
 
 -- * Como super administrador: asigna perfiles de personal.

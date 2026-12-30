@@ -60,6 +60,10 @@ export const adminGuideSections: GuideSection[] = [
         text: "Para quien se fue del condominio. Ya no puede entrar, y la app te dice si también salen los vehículos y las mascotas de la casa. Si vuelve, la reactivas en “Dados de baja”.",
       },
       { name: "Patente nueva", text: "Agrega un vehículo a la vivienda." },
+      {
+        name: "Arriendo",
+        text: "Marca la casa como arrendada apenas el dueño la deja, aunque aún no llegue nadie. El dueño sigue registrado, pero salen su familia, sus vehículos y sus mascotas. Si vuelve a vivir ahí, toca “Ya no se arrienda”.",
+      },
       { name: "Ubicación", text: "Marca si la casa da al pasaje del condominio (interior) o a la calle (exterior)." },
       {
         name: "Restablecer ingreso seguro",
@@ -446,7 +450,7 @@ export const adminGuideFaqs: GuideFaq[] = [
     topic: "Vecinos",
     question: "Una familia se fue y llegó otra",
     answer:
-      "En la vivienda, da de baja a quienes se fueron apenas se vayan, aunque la casa quede vacía: con el arrendatario, o el dueño que vivía ahí, salen también los vehículos y las mascotas. Cuando llegue alguien, toca “Agregar persona”. Los nuevos no ven las visitas de los anteriores.",
+      "En la vivienda, da de baja a quienes se fueron apenas se vayan, aunque la casa quede vacía: con ellos salen los vehículos y las mascotas. Si solo se va uno (por ejemplo, en una separación), eliges qué se lleva. Cuando llegue alguien, toca “Agregar persona”. Los nuevos no ven las visitas de los anteriores.",
     href: "/administracion/vecinos",
     linkText: "Ir a Vecinos",
   },
@@ -456,7 +460,7 @@ export const adminGuideFaqs: GuideFaq[] = [
     topic: "Vecinos",
     question: "Una familia se cambió a otra casa del condominio",
     answer:
-      "En la vivienda, toca los tres puntos (⋮) junto a cada persona y “Cambiar de vivienda”. Todo lo vigente se va con la familia: vehículos, mascotas, visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar. Hazlo antes de agregar a quienes llegan. Si algo ya no corresponde, dalo de baja después.",
+      "En la vivienda, toca los tres puntos (⋮) junto a cada persona y “Cambiar de vivienda”. Todo lo vigente se va con la familia: vehículos, mascotas, visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar. Si alguien se queda en la casa, eliges qué vehículos y mascotas se van. Hazlo antes de agregar a quienes llegan. Si algo ya no corresponde, dalo de baja después.",
     href: "/administracion/vecinos",
     linkText: "Ir a Vecinos",
   },
