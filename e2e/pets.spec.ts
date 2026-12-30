@@ -168,6 +168,8 @@ test.describe("censo de mascotas", () => {
       await page.goto("/mascotas?avisar=1");
       const form = page.getByRole("form", { name: "Avisar de una mascota" });
       for (const where of [place, `${place} norte`]) {
+        // * Con el título a la vista ya llegó el formulario: antes, este toque cerraba el que venía abierto.
+        await expect(page.getByRole("heading", { name: "Vi una mascota suelta" })).toBeVisible();
         if (!(await form.isVisible())) await page.getByRole("heading", { name: "Vi una mascota suelta" }).click();
         await form.getByLabel("¿Qué mascota es?").selectOption("cat");
         await form.getByLabel("¿Dónde?").fill(where);
@@ -269,7 +271,7 @@ test.describe("censo de mascotas", () => {
       await actAs(page, { role: "admin" });
       await page.goto("/mascotas");
       await page.getByRole("heading", { name: "Agregar mascota" }).click();
-      await page.getByRole("combobox", { name: "Vivienda" }).selectOption(unit.id);
+      await page.getByRole("combobox", { name: "Vivienda" }).selectOption({ label: unit.label });
       await page.getByRole("textbox", { name: "Nombre" }).fill(name);
       await page.getByRole("combobox", { name: "Tipo" }).selectOption("cat");
       await page.getByLabel(/^Agregar fotos?$/).setInputFiles(photo);
