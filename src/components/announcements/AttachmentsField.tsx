@@ -1,9 +1,11 @@
+import { useRef } from "react";
 import { documentSize } from "@/lib/announcements";
 import type { AnnouncementKind } from "@/types/content";
 import type { AnnouncementRules } from "@/types/site";
 import { Alert } from "@/components/ui/Alert";
 import { FieldError } from "@/components/ui/FormField";
 import { CloseIcon, FileTextIcon } from "@/components/ui/icons";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 
 type Props = {
@@ -34,8 +36,9 @@ export function AttachmentsField({
   rules,
   disabled,
 }: Props) {
+  const fieldRef = useRef<HTMLFieldSetElement>(null);
   return (
-    <fieldset className="space-y-2">
+    <fieldset ref={fieldRef} className="space-y-2">
       <legend className="mb-1 text-sm font-semibold">
         {kind === "notice" ? "Imágenes o PDF" : "Fotos"}{" "}
         <span className="font-normal text-muted">
@@ -68,7 +71,10 @@ export function AttachmentsField({
           <span className="shrink-0 text-muted">{documentSize(pdf.size)}</span>
           <button
             type="button"
-            onClick={onRemovePdf}
+            onClick={() => {
+              moveFocusIfLost(() => fieldRef.current?.querySelector<HTMLElement>('input[type="file"]'));
+              onRemovePdf();
+            }}
             disabled={disabled}
             aria-label="Quitar el PDF"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-foreground"

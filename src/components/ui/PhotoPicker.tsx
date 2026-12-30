@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, type ChangeEvent } from "react";
 import { WallIcon } from "@/components/ui/icons";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
 
 type Props = {
   files: File[];
@@ -29,6 +30,7 @@ export function PhotoPicker({
   label = "Agregar fotos",
   onPdf,
 }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
   // * Vistas previas locales; se liberan al cambiar la selección.
   const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
   useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
@@ -55,7 +57,10 @@ export function PhotoPicker({
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => onChange(files.filter((_, i) => i !== index))}
+                onClick={() => {
+                  moveFocusIfLost(() => inputRef.current);
+                  onChange(files.filter((_, i) => i !== index));
+                }}
                 aria-label={`Quitar la foto ${index + 1}`}
                 className="absolute top-1 right-1 flex h-8 w-8 items-center justify-center rounded-full bg-background/85 text-sm font-bold"
               >
@@ -71,6 +76,7 @@ export function PhotoPicker({
           <WallIcon className="h-5 w-5 shrink-0 text-primary" />
           {label}
           <input
+            ref={inputRef}
             type="file"
             accept={onPdf ? "image/*,application/pdf" : "image/*"}
             multiple

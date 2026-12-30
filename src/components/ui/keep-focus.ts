@@ -5,6 +5,19 @@ const CONTAINERS = "section, article, [role=region], main";
 const focusLost = () => !document.activeElement || document.activeElement === document.body;
 const visible = (element: Element) => element.checkVisibility?.() ?? true;
 
+/**
+ * * Como `keepFocus`, cuando se sabe dónde debe seguir la persona (ej: quitó un archivo, vuelve al botón de agregar).
+ *
+ * Se llama antes del cambio. Solo mueve el foco si estaba en un control y se perdió al desaparecer: si la persona ya
+ * iba a otro campo, lo deja ahí.
+ */
+export function moveFocusIfLost(target: () => HTMLElement | null | undefined): void {
+  if (focusLost()) return;
+  requestAnimationFrame(() => {
+    if (focusLost()) target()?.focus();
+  });
+}
+
 /** Las secciones donde está un elemento, de la más cercana a la más amplia. */
 function containersOf(element: HTMLElement) {
   const containers: HTMLElement[] = [];

@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { ComboboxField } from "@/components/ui/ComboboxField";
 import { DateField } from "@/components/ui/DateField";
 import { ChevronDownIcon, CloseIcon } from "@/components/ui/icons";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
 
 export type Audience = "all" | "units";
 
@@ -37,6 +39,20 @@ export function AudienceFields({
   untilError,
   today,
 }: Props) {
+  const fieldsRef = useRef<HTMLDivElement>(null);
+
+  /** Al quitar una vivienda, el foco pasa a la que ocupa su lugar; sin ninguna, a la opción elegida. */
+  function removeUnit(id: string) {
+    const index = unitIds.indexOf(id);
+    moveFocusIfLost(() => {
+      const buttons = fieldsRef.current?.querySelectorAll<HTMLElement>("[data-remove-unit]");
+      return buttons?.length
+        ? buttons[Math.min(index, buttons.length - 1)]
+        : fieldsRef.current?.querySelector<HTMLElement>('[name="audience"]:checked');
+    });
+    onUnitIdsChange(unitIds.filter((unitId) => unitId !== id));
+  }
+
   const audienceText =
     audience === "all"
       ? "Para todo el condominio"
@@ -68,7 +84,7 @@ export function AudienceFields({
           className="h-5 w-5 shrink-0 transition-transform duration-200 group-open/options:rotate-180 motion-reduce:transition-none"
         />
       </summary>
-      <div className="space-y-4 px-4 pb-4">
+      <div ref={fieldsRef} className="space-y-4 px-4 pb-4">
         <fieldset>
           <legend className="mb-1 text-sm font-semibold">¿A quién le llega?</legend>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -107,6 +123,8 @@ export function AudienceFields({
               value=""
               onValueChange={(value) => {
                 if (!value) return;
+                // * El campo se vuelve a crear vacío: el foco sigue en él.
+                moveFocusIfLost(() => document.getElementById("announcement-unit"));
                 onUnitIdsChange([...unitIds, value]);
               }}
               error={unitError}
@@ -127,7 +145,8 @@ export function AudienceFields({
                       {label}
                       <button
                         type="button"
-                        onClick={() => onUnitIdsChange(unitIds.filter((unitId) => unitId !== id))}
+                        data-remove-unit=""
+                        onClick={() => removeUnit(id)}
                         aria-label={`Quitar ${label}`}
                         className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-surface hover:text-foreground"
                       >

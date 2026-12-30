@@ -21,6 +21,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { CheckCircleIcon } from "@/components/ui/icons";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
 import { notify } from "@/components/ui/notify";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -312,14 +313,16 @@ export function ParcelForm({
             ) : (
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  // * El botón desaparece: el foco va a la empresa, que es lo que sigue.
+                  moveFocusIfLost(() => document.getElementById("parcel-courier"));
                   update({
                     recipient: hint.personId,
                     courier: hint.courier,
                     courierOther: hint.courierOther ?? "",
                     letter: hint.letter ? "on" : "",
-                  })
-                }
+                  });
+                }}
                 className={`${buttonClass("secondary", "sm")} mt-2`}
               >
                 Es esta

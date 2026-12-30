@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { VisitorPassForm, type VisitorPassFormState } from "./VisitorPassForm";
 
@@ -9,6 +10,14 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("VisitorPassForm", () => {
+  it("al agregar la última patente, el foco va a su campo", async () => {
+    render(<VisitorPassForm action={vi.fn()} unitId="u1" days={days} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Empresa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Otra patente" }));
+    await userEvent.click(screen.getByRole("button", { name: "Otra patente" }));
+    await waitFor(() => expect(screen.getByLabelText("Patente 3")).toHaveFocus());
+  });
+
   it("una empresa no puede pedir que no la llamen y lleva hasta 3 patentes", async () => {
     const action = vi.fn(async (): Promise<VisitorPassFormState> => ({
       status: "success",

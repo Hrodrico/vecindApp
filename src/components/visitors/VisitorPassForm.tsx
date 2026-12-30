@@ -17,6 +17,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { PlusIcon } from "@/components/ui/icons";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
 import { PlateField } from "@/components/ui/PlateField";
 import { RutField } from "@/components/ui/RutField";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
@@ -239,7 +240,11 @@ export function VisitorPassForm({ action, unitId, days, hidePhone = false, term 
             {isCompany && plateCount < MAX_PASS_PLATES && (
               <button
                 type="button"
-                onClick={() => setPlateCount(plateCount + 1)}
+                onClick={() => {
+                  // * Con la última, el botón desaparece: el foco va al campo que apareció.
+                  moveFocusIfLost(() => document.getElementById(`pass-${plateFields[plateCount]}`));
+                  setPlateCount(plateCount + 1);
+                }}
                 className={buttonClass("secondary", "sm")}
               >
                 <PlusIcon aria-hidden className="h-4 w-4 shrink-0" />

@@ -8,6 +8,7 @@ import { formatRut, normalizeForeignId, normalizeRut } from "@/lib/rut";
 import { matchesSearch, normalizeSearch, searchWords } from "@/lib/search";
 import { findVisitorPass, passMismatch, passPlates } from "@/lib/visitor-passes";
 import { parseVisitorEntry, type FieldErrors, type VisitorField, type VisitorFormFields } from "@/lib/visitors";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
 import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import type { ExpectedPass } from "./PassNotice";
 import type { KnownVisitor, PassQuery, VisitorEntryFormProps } from "./visitor-entry-types";
@@ -323,6 +324,8 @@ export function useVisitorEntry({
     setUnitVisitors({ unitId, items });
   };
   const applyKnown = (item: KnownVisitor) => {
+    // * La lista desaparece al elegir: el foco va al RUT, que es lo que hay que confirmar.
+    moveFocusIfLost(() => document.getElementById("visitor-rut"));
     setValues((current) => ({
       ...current,
       kind: item.kind,
