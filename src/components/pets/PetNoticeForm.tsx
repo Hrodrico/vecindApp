@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { boothText, type BoothTerm } from "@/lib/booth-terms";
+import { saveLogbookDraft } from "@/lib/logbook-draft";
+import {
+  MAX_PET_NOTICE_NOTE,
+  PET_NOTICE_DISCRETION,
+  petNoticeReasons,
+  petNoticeReasonsFor,
+  petNoticeText,
+} from "@/lib/pet-notices";
+import type { PetNoticeReason, PetSpecies } from "@/types/content";
+import { idle, type ResultAction } from "@/components/ui/action-result";
+import { Alert } from "@/components/ui/Alert";
+import { buttonClass } from "@/components/ui/button-styles";
+import { SelectField, TextareaField } from "@/components/ui/FormField";
+import { FormMessage } from "@/components/ui/FormMessage";
+import { useResultAction } from "@/components/ui/useNotifyResult";
+
+type Props = {
+  petId: string;
+  name: string;
+  species: PetSpecies;
+  /** Ya hay un aviso abierto: el nuevo lo reemplaza. */
+  replaces: boolean;
+  term: BoothTerm;
+  /** Dónde anotarlo si no hay seguridad de cuál es; sin él, no se ofrece el enlace. */
+  logbookHref?: string;
+  /** Recibe `petId`, `reason` y `note`. */
+  action: ResultAction;
+};
+
+/** Avisar a la casa de una mascota: qué pasó, una nota y, antes de enviar, lo que leerá la casa. */
+export function PetNoticeForm({ petId, name, species, replaces, term, logbookHref, action }: Props) {
+  const [state, formAction, pending] = useResultAction(action, idle);
+  const [reason, setReason] = useState<PetNoticeReason | "">("");
+  const [note, setNote] = useState("");
+  const message = reason && petNoticeText({ reason, name, note });
+
+  return (
+    <form action={formAction} className="space-y-3">
+      <input type="hidden" name="petId" value={petId} />
+      <Alert severity="warning">
+        <span className="font-semibold">¿Hay seguridad de que es {name}?</span> Compárala con sus fotos. Si no, no
+        avises a la casa{logbookHref ? " y " : "."}
+        {logbookHref && (
+          // * La nota ya escrita pasa al detalle del libro.
+          <Link href={logbookHref} onClick={() => saveLogbookDraft(note)} className="font-semibold underline">
+            anótalo en el libro de novedades
+          </Link>
+        )}
+        {logbookHref && "."}
+      </Alert>
+      <SelectField
+        id={`notice-reason-${petId}`}
+        name="reason"
+        label="¿Qué pasó?"
+        required
+        value={reason}
+        onChange={(event) => setReason(event.target.value as PetNoticeReason | "")}
+      >
+        <option value="">Elige una opción</option>
+        {petNoticeReasonsFor(species).map((option) => (
+          <option key={option} value={option}>
+            {boothText(petNoticeReasons[option].label, term)}
+          </option>
+        ))}
+      </SelectField>
+      <TextareaField
+        id={`notice-note-${petId}`}
+        name="note"
+        rows={2}
+        maxLength={MAX_PET_NOTICE_NOTE}
+        required={reason === "other"}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        label={
+          reason === "other" ? (
+            "Cuéntale a la casa"
+          ) : (
+            <>
+              ¿Dónde? <span className="font-normal text-muted">(opcional)</span>
+            </>
+          )
+        }
+        placeholder={reason === "other" ? "Ej: Rompió una bolsa de basura." : "Ej: En la plaza."}
+        hint="No escribas la casa, la patente ni el nombre de quien avisó o fue afectado."
+      />
+      {message && (
+        <div className="rounded-xl border border-border p-3 text-sm">
+          <p className="font-semibold">La casa leerá:</p>
+          <p className="break-words">
+            {boothText(message.title, term)}
+            {message.body && `. ${boothText(message.body, term)}`}
+          </p>
+        </div>
+      )}
+      {(reason === "trespass" || reason === "other") && (
+        <p className="text-sm">¿Hubo daños o heridos? Anótalo también como reclamo en el libro de novedades.</p>
+      )}
+      <Alert severity="info">{boothText(PET_NOTICE_DISCRETION, term)}</Alert>
+      <FormMessage state={state} />
+      <button type="submit" disabled={pending} className={`${buttonClass("primary")} w-full sm:w-auto`}>
+        {replaces ? "Reemplazar el aviso" : "Avisar a la casa"}
+      </button>
+    </form>
+  );
+}

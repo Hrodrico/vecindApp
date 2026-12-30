@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getLostPets, getPets, getUnits } from "@/lib/data";
+import { getBoothTerm, getLostPets, getPeople, getPetNotices, getPets, getUnits } from "@/lib/data";
 import { censusSummary, sortPets } from "@/lib/pets";
+import { moduleHrefs } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules, type Session } from "@/lib/session";
 import type { Unit } from "@/types/content";
@@ -12,13 +14,23 @@ import { LostPetNotice } from "@/components/pets/LostPetNotice";
 import { PetCard } from "@/components/pets/PetCard";
 import { PetCensus } from "@/components/pets/PetCensus";
 import { PetForm } from "@/components/pets/PetForm";
+import { PetNoticeCard } from "@/components/pets/PetNoticeCard";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PawIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { createPetAction, uploadPetPhotoAction } from "./actions";
-import { PETS_HREF, lostPetItem, petCardItem, petCensusItem, petViewer, registrableUnits, unitLabelOf } from "./view";
+import { answerPetNoticeAction, closePetNoticeAction, createPetAction, uploadPetPhotoAction } from "./actions";
+import {
+  PETS_HREF,
+  lostPetItem,
+  petCardItem,
+  petCensusItem,
+  petNoticeItem,
+  petViewer,
+  registrableUnits,
+  unitLabelOf,
+} from "./view";
 
 export const metadata: Metadata = {
   title: site.labels.pets,
@@ -119,29 +131,73 @@ async function UnitPets({ session, unit, units, now }: { session: Session; unit:
 
 /** Censo de todo el condominio, con buscador; la administración también registra por cualquier vivienda. */
 async function Census({ session, units, now }: { session: Session; units: Unit[]; now: Date }) {
-  const pets = sortPets(await getPets({}), (pet) => unitLabelOf(units, pet.unitId));
+  const [all, notices, term, modules] = await Promise.all([
+    getPets({}),
+    getPetNotices({ open: true }),
+    getBoothTerm(),
+    getVisibleModules(),
+  ]);
+  const noticed = new Set(notices.map((notice) => notice.petId));
+  const pets = sortPets(
+    all,
+    (pet) => unitLabelOf(units, pet.unitId),
+    (pet) => noticed.has(pet.id),
+  );
+  const people = notices.length && can(session.resident, "pets:contact") ? await getPeople() : [];
+  const openNotices = notices.flatMap((notice) => {
+    const pet = all.find((item) => item.id === notice.petId);
+    if (!pet) return [];
+    const livesThere = session.units.some((unit) => unit.id === pet.unitId);
+    return [petNoticeItem(notice, pet, { units, now, term, livesThere, staff: { people } })];
+  });
   const manageAny = can(session.resident, "pets:manage-any");
   const summary = censusSummary(pets);
   return (
-    <section aria-labelledby="censo" className="space-y-3">
-      <h2 id="censo" className="text-lg font-semibold">
-        Censo del condominio
-      </h2>
-      {summary && <p className="text-sm text-muted">{summary}</p>}
-      <PetCensus items={pets.map((pet) => petCensusItem(pet, units, now))} />
-      {manageAny && !session.unit && (
-        <AddDisclosure id="agregar-mascota" label="Agregar mascota">
-          <PetForm
-            units={units.map((u) => ({ value: u.id, label: u.label }))}
-            rules={formRules}
-            saveAction={createPetAction}
-            uploadAction={uploadPetPhotoAction}
-            detailBase={PETS_HREF}
-            now={now}
-          />
-        </AddDisclosure>
+    <>
+      {openNotices.length > 0 && (
+        <section aria-labelledby="avisos-casa" className="space-y-3">
+          <h2 id="avisos-casa" className="text-lg font-semibold">
+            Avisos a la casa <span className="font-normal text-muted">({openNotices.length})</span>
+          </h2>
+          {openNotices.map((notice) => (
+            <PetNoticeCard
+              key={notice.id}
+              notice={notice}
+              answerAction={answerPetNoticeAction}
+              closeAction={closePetNoticeAction}
+              headingLevel={3}
+            />
+          ))}
+        </section>
       )}
-    </section>
+      <section aria-labelledby="censo" className="space-y-3">
+        <h2 id="censo" className="text-lg font-semibold">
+          Censo del condominio
+        </h2>
+        {summary && <p className="text-sm text-muted">{summary}</p>}
+        <PetCensus items={pets.map((pet) => petCensusItem(pet, units, now, noticed.has(pet.id)))} />
+        {modules.logbook && can(session.resident, "logbook:write") && (
+          <p className="text-sm">
+            ¿No está en el censo o no hay seguridad de cuál es?{" "}
+            <Link href={moduleHrefs.logbook} className="font-semibold text-primary underline">
+              Anótalo en el libro de novedades
+            </Link>
+          </p>
+        )}
+        {manageAny && !session.unit && (
+          <AddDisclosure id="agregar-mascota" label="Agregar mascota">
+            <PetForm
+              units={units.map((u) => ({ value: u.id, label: u.label }))}
+              rules={formRules}
+              saveAction={createPetAction}
+              uploadAction={uploadPetPhotoAction}
+              detailBase={PETS_HREF}
+              now={now}
+            />
+          </AddDisclosure>
+        )}
+      </section>
+    </>
   );
 }
 

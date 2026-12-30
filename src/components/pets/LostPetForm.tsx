@@ -11,6 +11,8 @@ type Props = {
   name: string;
   /** Al actualizar un aviso que ya existe. */
   note?: string;
+  /** Con un aviso abierto a su casa, dónde la vieron: parte escrito y se puede cambiar. */
+  suggestedNote?: string;
   /** Si quien la reporta vive ahí: el aviso lleva su casa y su celular. */
   sharesContact: boolean;
   /** Recibe `petId` y `note`. */
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** Reportar una mascota perdida (o corregir el aviso): una nota opcional y el aviso a todo el condominio. */
-export function LostPetForm({ petId, name, note, sharesContact, action }: Props) {
+export function LostPetForm({ petId, name, note, suggestedNote, sharesContact, action }: Props) {
   // * Con el éxito, el menú cambia ("Marcar encontrada") y este panel se cierra: se notifica al responder.
   const [state, formAction, pending] = useResultAction(action, idle);
   return (
@@ -35,7 +37,7 @@ export function LostPetForm({ petId, name, note, sharesContact, action }: Props)
         name="note"
         rows={3}
         maxLength={300}
-        defaultValue={note}
+        defaultValue={note ?? suggestedNote}
         label={
           <>
             ¿Dónde y cuándo? <span className="font-normal text-muted">(opcional)</span>

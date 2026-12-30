@@ -23,6 +23,8 @@ export type PetCardItem = {
   /** Fotos completas, la principal primero: tocar la miniatura las agranda sin abrir la ficha. */
   photos?: ImageAsset[];
   lost: boolean;
+  /** Con un aviso abierto a su casa (solo lo ve el personal en el censo). */
+  notice?: boolean;
 };
 
 type Props = { pet: PetCardItem };
@@ -82,6 +84,11 @@ export function PetCard({ pet }: Props) {
           {pet.lost && (
             <span className="shrink-0 rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-danger-foreground">
               Perdida
+            </span>
+          )}
+          {pet.notice && !pet.lost && (
+            <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+              Con aviso
             </span>
           )}
         </span>

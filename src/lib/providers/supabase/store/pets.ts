@@ -3,7 +3,7 @@ import { downloadPhoto, photoFiles, removePhotoFiles, storePhoto } from "@/lib/p
 import { supabaseFiles } from "../files";
 import { createSupabaseClient } from "../server";
 import { changeError, fail } from "../errors";
-import type { Pet, PetSex, PetSize, PetSpecies } from "@/types/content";
+import type { Pet, PetNoticeOutcome, PetNoticeReason, PetSex, PetSize, PetSpecies } from "@/types/content";
 import type { Database } from "@/types/database";
 import type { PetsStore } from "@/lib/store/types";
 import { communityId, notAllowed } from "./shared";
@@ -171,6 +171,47 @@ export const petsStore: PetsStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("mark_pet_found", { p_id: id });
     return error ? changeError("marcar la mascota encontrada", error) : { ok: true };
+  },
+
+  async getPetNotices({ petId, open }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("pet_notices")
+      // ! Sin `created_by`: la base no lo entrega (nadie sabe quién avisó).
+      .select("id, pet_id, reason, note, created_at, on_way_name, closed_at, outcome")
+      .eq("community_id", communityId);
+    if (petId) query = query.eq("pet_id", petId);
+    if (open) query = query.is("closed_at", null);
+    const { data, error } = await query.order("created_at", { ascending: false });
+    if (error) fail("leer los avisos de mascotas", error);
+    return data.map((row) => ({
+      id: row.id,
+      petId: row.pet_id,
+      reason: row.reason as PetNoticeReason,
+      note: row.note ?? undefined,
+      createdAt: row.created_at,
+      onWayName: row.on_way_name ?? undefined,
+      closedAt: row.closed_at ?? undefined,
+      outcome: (row.outcome as PetNoticeOutcome | null) ?? undefined,
+    }));
+  },
+
+  async sendPetNotice(petId, { reason, note }) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("send_pet_notice", { p_pet_id: petId, p_reason: reason, p_note: note ?? "" });
+    return error ? changeError("avisar a la casa", error) : { ok: true };
+  },
+
+  async answerPetNotice(id, answer) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("answer_pet_notice", { p_id: id, p_answer: answer });
+    return error ? changeError("responder el aviso", error) : { ok: true };
+  },
+
+  async closePetNotice(id) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("close_pet_notice", { p_id: id });
+    return error ? changeError("cerrar el aviso", error) : { ok: true };
   },
 
   async getPetNotifications() {

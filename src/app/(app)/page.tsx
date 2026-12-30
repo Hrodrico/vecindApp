@@ -14,6 +14,8 @@ import {
   getIndicatorFavorites,
   getParkingReservations,
   getLostPets,
+  getPetNotices,
+  getPets,
   getParcels,
   getUnits,
   getUpcomingEvents,
@@ -50,10 +52,11 @@ import { KeptScreen } from "@/components/ui/KeepScreen";
 import { RefreshAt } from "@/components/ui/RefreshAt";
 import { UpcomingEventCard } from "@/components/wall/UpcomingEventCard";
 import { LostPetNotice } from "@/components/pets/LostPetNotice";
+import { PetNoticeCard } from "@/components/pets/PetNoticeCard";
 import { DISMISSED_LOST_PETS_COOKIE } from "@/lib/pets";
 import { announcementItem, announcementViewer } from "./avisos/view";
-import { dismissLostPetAction } from "./mascotas/actions";
-import { lostPetItem } from "./mascotas/view";
+import { answerPetNoticeAction, dismissLostPetAction } from "./mascotas/actions";
+import { lostPetItem, petNoticeItem } from "./mascotas/view";
 import { parcelViewer, pendingSummary } from "./encomiendas/view";
 import { DISMISSED_EVENTS_COOKIE, visibleUpcomingEvents } from "@/lib/wall";
 import { dismissUpcomingEventAction } from "./muro/actions";
@@ -176,6 +179,15 @@ async function HomeContent() {
     ? (await getLostPets()).filter((pet) => !hiddenLost.includes(pet.id) && pet.unitId !== unit?.id)
     : [];
   const lostUnits = lostPets.length ? await getUnits() : [];
+  // * Avisos a la casa por su mascota: van primero, porque esperan una respuesta.
+  const openNotices = modules.pets && session.units.length ? await getPetNotices({ open: true }) : [];
+  const ownPets = openNotices.length
+    ? (await Promise.all(session.units.map(({ id }) => getPets({ unitId: id })))).flat()
+    : [];
+  const petNotices = openNotices.flatMap((notice) => {
+    const pet = ownPets.find((item) => item.id === notice.petId);
+    return pet ? [petNoticeItem(notice, pet, { units: session.units, now, term, livesThere: true })] : [];
+  });
   const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
   /**
    * * La cuenta de la caseta es compartida: no se le dice "Hola, Conserjería". Saluda al conserje de turno, si lo hay,
@@ -250,6 +262,10 @@ async function HomeContent() {
         {eyebrow && <p className="text-sm font-semibold text-accent-text">{eyebrow}</p>}
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{greeting}</h1>
       </header>
+
+      {petNotices.map((notice) => (
+        <PetNoticeCard key={notice.id} notice={notice} answerAction={answerPetNoticeAction} />
+      ))}
 
       {/* * Que no crea que la app falla: sabe por qué no ve los botones de comentar o gestionar. */}
       {resident.blocked && (

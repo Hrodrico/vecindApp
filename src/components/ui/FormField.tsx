@@ -195,7 +195,10 @@ export function SelectField({
   );
 }
 
-/** Texto de varias líneas con etiqueta, ayuda y error (borde rojo); sin la X. */
+/**
+ * Texto de varias líneas con etiqueta, ayuda y error (borde rojo); sin la X. Crece con lo que se escribe, desde `rows`
+ * hasta 12 líneas; en un navegador sin `field-sizing` queda del alto de `rows`.
+ */
 export function TextareaField({
   id,
   label,
@@ -204,6 +207,8 @@ export function TextareaField({
   className,
   onInvalid,
   onChange,
+  rows = 2,
+  style,
   ...textarea
 }: FieldProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> & { ref?: Ref<HTMLTextAreaElement> }) {
   const required = useRequiredField(error);
@@ -214,9 +219,12 @@ export function TextareaField({
       </label>
       <textarea
         id={id}
+        rows={rows}
         aria-invalid={required.error ? true : undefined}
         aria-describedby={describedBy(id, required.error, hint)}
-        className={`${controlClass(required.error)} h-auto py-3`}
+        className={`${controlClass(required.error)} field-sizing-content h-auto py-3 supports-[field-sizing:content]:max-h-[12lh]`}
+        // * `field-sizing` no toma en cuenta `rows`: el alto mínimo son esas líneas, más el relleno y el borde.
+        style={{ minHeight: `calc(${rows}lh + 1.5rem + 2px)`, ...style }}
         onInvalid={(event) => {
           required.onInvalid(event);
           onInvalid?.(event);

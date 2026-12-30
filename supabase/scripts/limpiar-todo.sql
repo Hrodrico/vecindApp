@@ -65,6 +65,7 @@ truncate table
   public.certificate_settings,
   public.wall_tags,
   public.pet_photos,
+  public.pet_notices,
   public.pets,
   public.frequent_visitor_plates,
   public.frequent_visitors,

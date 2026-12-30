@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   logbookKindLabels,
   logbookKinds,
@@ -12,6 +12,7 @@ import {
   type LogbookField,
   type LogbookFields,
 } from "@/lib/logbook";
+import { takeLogbookDraft } from "@/lib/logbook-draft";
 import { appendPhoto, compressPhoto } from "@/lib/image-compress";
 import type { LogbookKind } from "@/types/content";
 import type { LogbookRules } from "@/types/site";
@@ -62,6 +63,12 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
   const [status, setStatus] = useState<Status>({ status: "idle" });
   const working = status.status === "working";
   const complaint = values.kind === "complaint";
+
+  // * En un efecto: corre también al volver a esta página, que Next.js guarda oculta. No borra lo que ya había.
+  useEffect(() => {
+    const draft = takeLogbookDraft();
+    if (draft) setValues((current) => ({ ...current, notes: [current.notes, draft].filter(Boolean).join("\n") }));
+  }, [setValues]);
 
   function chooseKind(kind: LogbookKind) {
     setValues({ ...values, kind, unitId: kind === "complaint" ? values.unitId : "" });

@@ -4,7 +4,7 @@
 -- * Borra: reservas y su historial mensual, permisos por obra, visitas y sus autorizaciones, muro (publicaciones, fotos, me gusta, comentarios),
 -- * próximo evento, solicitudes de mantención (con sus fotos, historial, preguntas, costos y apoyos),
 -- * encomiendas y sus anuncios, avisos (con quién los leyó), el libro de novedades (con sus fotos y correcciones),
--- * notificaciones, turnos de conserjería (con los QR de la huella) y la auditoría.
+-- * avisos a la casa de una mascota, notificaciones, turnos de conserjería (con los QR de la huella) y la auditoría.
 -- * Conserva (tablas base): comunidad y su configuración, viviendas, personas y sus cuentas, patentes,
 -- * estacionamientos, directorio, etiquetas del muro, visitas frecuentes (el libro de conserjería) y los
 -- * conserjes de la caseta con su PIN y su huella, el censo de mascotas, los avisos rápidos y las frases del libro de novedades.
@@ -55,6 +55,7 @@ truncate table
   public.announcement_units,
   public.announcements,
   public.residence_certificates,
+  public.pet_notices,
   public.notifications,
   public.concierge_passkey_requests,
   public.concierge_shifts,

@@ -409,6 +409,10 @@ export const guideSections: GuideSection[] = [
       { name: "Reportar perdida", text: "Avisa a todos con su foto y tu celular, para que te llamen." },
       { name: "Marcar como encontrada", text: "Avisa que apareció y quita el aviso." },
       { name: "Dar de baja", text: "Cuando murió o ya no vive contigo." },
+      {
+        name: "Aviso de la conserjería",
+        text: "Si tu mascota anda suelta, te llega solo a ti y a tu casa. Responde “Voy en camino” o “No es la mía”.",
+      },
     ],
     tip: "Las registran el propietario, su cónyuge o el arrendatario. Los demás vecinos solo ven las que están perdidas.",
     href: "/mascotas",
@@ -634,6 +638,30 @@ export const guideSections: GuideSection[] = [
       { name: "Comunicado", text: "Un mensaje oficial, con imágenes o un PDF." },
     ],
     href: "/avisos",
+  },
+  {
+    id: "caseta-mascotas",
+    audience: "booth",
+    level: "basic",
+    module: "pets",
+    title: "Avisa a la casa de una mascota",
+    intro: "Para una mascota suelta, sin correa o que dejó fecas. El aviso le llega solo a su casa.",
+    steps: [
+      { text: "En {pets}, busca la mascota o elige Perros o Gatos, y compara las fotos." },
+      { text: "Ábrela, toca los tres puntos (⋮) y “Avisar a la casa”. Elige qué pasó y dónde." },
+      { text: "Si nadie responde, llama o escribe por WhatsApp desde el mismo aviso." },
+      { text: "Si no aparece, toca “Reportar perdida”: ahí le avisas a todo el condominio." },
+    ],
+    options: [
+      { name: "Voy en camino", text: "La casa ya respondió: no hace falta llamar." },
+      { name: "Entregada", text: "Si la tenías en la conserjería, tócalo cuando la vengan a buscar." },
+      {
+        name: "No es la mía",
+        text: "La casa dice que no es su mascota. El aviso se cierra: no discutas, revisa las fotos.",
+      },
+    ],
+    tip: "Nunca digas que avisó un vecino ni des pistas. Si no sabes de quién es, no avises a ninguna casa: anótalo en el libro de novedades.",
+    href: "/mascotas",
   },
   {
     id: "caseta-libro",

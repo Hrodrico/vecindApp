@@ -1,5 +1,6 @@
 import { shortName } from "@/lib/wall";
 import type { PetsStore } from "@/lib/store/types";
+import type { PetNoticeOutcome } from "@/types/content";
 import { storedPhoto, photoVersion, notifyPeople, unitLabelOf } from "./helpers";
 import { store } from "./state";
 
@@ -12,6 +13,17 @@ function resolveLostPetNotices(petId: string, resolved: "found" | "inactive") {
       notification.resolved = resolved;
     }
   }
+}
+
+const PET_GONE = { ok: false, message: "La mascota no existe o fue dada de baja." } as const;
+
+/** Cierra el aviso abierto a la casa y lo dice en la campana (como los triggers de pet_notices). */
+function closeNotice(petId: string, outcome: PetNoticeOutcome) {
+  const notice = store.pets.notices.find((item) => item.petId === petId && !item.closedAt);
+  if (!notice) return;
+  Object.assign(notice, { closedAt: new Date().toISOString(), outcome });
+  for (const notification of store.notifications)
+    if (notification.kind === "pet-notice" && notification.noticeId === notice.id) notification.resolved = true;
 }
 
 /** Censo de mascotas. */
@@ -87,6 +99,7 @@ export const petsStore: PetsStore = {
     const pet = store.pets.pets.find((p) => p.id === id);
     if (!pet) return { ok: false, message: "La mascota ya no existe." };
     pet.active = active;
+    if (!active) closeNotice(pet.id, "inactive");
     if (!active && pet.lostAt) {
       Object.assign(pet, lostCleared);
       resolveLostPetNotices(pet.id, "inactive");
@@ -105,6 +118,7 @@ export const petsStore: PetsStore = {
       lostContactName: reporter.livesThere ? shortName(reporter.name) : undefined,
       lostContactPhone: reporter.livesThere ? reporter.phone : undefined,
     });
+    if (!wasLost) closeNotice(pet.id, "lost");
     if (!wasLost)
       notifyPeople(
         store.people.filter((p) => p.active && !store.pets.muted.includes(p.id)).map((p) => p.id),
@@ -126,6 +140,58 @@ export const petsStore: PetsStore = {
       { kind: "pet-found", petId: pet.id, name: pet.name, species: pet.species, unitLabel: unitLabelOf(pet.unitId) },
       finderId,
     );
+    return { ok: true };
+  },
+
+  async getPetNotices({ petId, open }) {
+    return store.pets.notices
+      .filter((notice) => (!petId || notice.petId === petId) && (!open || !notice.closedAt))
+      .map((notice) => {
+        const { senderId, ...item } = notice;
+        void senderId;
+        return item;
+      })
+      .toReversed();
+  },
+
+  // * Como send_pet_notice(): a todos los de la casa, también a quien silenció las perdidas.
+  async sendPetNotice(petId, { reason, note }, senderId) {
+    const pet = store.pets.pets.find((p) => p.id === petId);
+    if (!pet || !pet.active) return PET_GONE;
+    closeNotice(petId, "replaced");
+    const id = crypto.randomUUID();
+    store.pets.notices.push({ id, petId, reason, note, createdAt: new Date().toISOString(), senderId });
+    notifyPeople(
+      store.people
+        .filter((person) => person.active && person.memberships.some(({ unitId }) => unitId === pet.unitId))
+        .map((person) => person.id),
+      { kind: "pet-notice", noticeId: id, petId, name: pet.name, reason, note: note ?? null },
+      senderId,
+    );
+    return { ok: true };
+  },
+
+  // * Como answer_pet_notice().
+  async answerPetNotice(id, answer, person) {
+    const notice = store.pets.notices.find((item) => item.id === id);
+    const pet = store.pets.pets.find((p) => p.id === notice?.petId);
+    if (!notice || !pet) return { ok: false, message: "El aviso no existe." };
+    if (notice.closedAt) return { ok: false, message: "Este aviso ya se cerró." };
+    if (answer === "on-way" && notice.onWayName) return { ok: true };
+    const by = shortName(person.name);
+    if (answer === "on-way") notice.onWayName = by;
+    else closeNotice(pet.id, answer);
+    notifyPeople(
+      [notice.senderId],
+      { kind: "pet-notice-reply", petId: pet.id, name: pet.name, answer, by, unitLabel: unitLabelOf(pet.unitId) },
+      person.id,
+    );
+    return { ok: true };
+  },
+
+  async closePetNotice(id) {
+    const notice = store.pets.notices.find((item) => item.id === id && !item.closedAt);
+    if (notice) closeNotice(notice.petId, "closed");
     return { ok: true };
   },
 

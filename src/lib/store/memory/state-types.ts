@@ -13,6 +13,7 @@ import type {
   Parcel,
   Announcement,
   Pet,
+  PetNotice,
   Person,
   UpcomingEvent,
   Vehicle,
@@ -129,6 +130,8 @@ export type Store = {
     pets: Pet[];
     photos: Map<string, StoredPhoto & { petId: string }>;
     muted: string[];
+    /** Avisos a la casa; `senderId`, quien lo envió (nunca sale de aquí, como `created_by` en la base). */
+    notices: (PetNotice & { senderId: string })[];
   };
   /** Encomiendas, la foto de cada una (por el id de la encomienda) y las que alguien espera. */
   parcels: {

@@ -8,6 +8,7 @@ import type { ParcelSettings, ParcelViewer } from "@/lib/parcels";
 import type { ReservationError, ReservationsRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
+import type { PetNoticeInput } from "@/lib/pet-notices";
 import type {
   PrivacyContact,
   PrivacyReadSummary,
@@ -32,6 +33,8 @@ import type {
   MaintenanceStatusChange,
   Pet,
   PetInput,
+  PetNotice,
+  PetNoticeAnswer,
   AuditAction,
   AuditEntry,
   BusySlot,
@@ -689,6 +692,17 @@ export type PetsStore = {
   ): Promise<ChangeResult>;
   /** `finderId`: quien la marca, que no recibe el aviso (en la base lo sabe la sesión). */
   markPetFound(id: string, finderId?: string): Promise<ChangeResult>;
+  /**
+   * Avisos a la casa de una mascota, del más nuevo al más antiguo. Con Supabase, RLS: la casa y el personal ven los
+   * abiertos y la administración, también los cerrados; en el modo demo filtran las páginas.
+   */
+  getPetNotices(query: { petId?: string; open?: boolean }): Promise<PetNotice[]>;
+  /** Avisa a todos los que viven en la casa y reemplaza al aviso abierto. `senderId`: solo en el modo demo. */
+  sendPetNotice(petId: string, input: PetNoticeInput, senderId: string): Promise<ChangeResult>;
+  /** Responde alguien de la casa. Le llega a quien envió el aviso. `person`: solo en el modo demo. */
+  answerPetNotice(id: string, answer: PetNoticeAnswer, person: { id: string; name: string }): Promise<ChangeResult>;
+  /** Lo cierra el personal (ej: la entregó). */
+  closePetNotice(id: string): Promise<ChangeResult>;
   /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
   getPetNotifications(personId: string): Promise<boolean>;
   setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;

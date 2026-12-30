@@ -96,4 +96,57 @@ test.describe("censo de mascotas", () => {
       await expect(page.getByText("Perdida", { exact: true }).filter({ visible: true })).toHaveCount(0);
     },
   );
+
+  test(
+    "la conserjería avisa a la casa de una mascota suelta, la casa responde y otro vecino no se entera",
+    { tag: CRITICAL },
+    async ({ page }, testInfo) => {
+      const mobile = testInfo.project.name === "mobile";
+      const pet = (demo.pets ?? []).filter((item) => item.species === "cat")[mobile ? 0 : 1];
+      const neighbor = demo.units[mobile ? 46 : 44];
+      const title = `Vieron a ${pet.name} fuera de casa`;
+
+      await actAs(page, { role: "concierge" });
+      await page.goto("/mascotas");
+      const kinds = page.getByRole("group", { name: "Filtrar por tipo" });
+      await expect(async () => {
+        await kinds.getByRole("button", { name: "Gatos" }).click();
+        await expect(page.getByText(/^\d+ de \d+$/)).toBeVisible({ timeout: 1000 });
+      }).toPass();
+      await page.getByRole("link", { name: new RegExp(`^${pet.name}`) }).click();
+      await page.getByRole("button", { name: `Opciones de ${pet.name}` }).click();
+      await page.getByRole("button", { name: "Avisar a la casa" }).click();
+      await page.getByLabel("¿Qué pasó?").selectOption("loose");
+      await page.getByLabel(/¿Dónde\?/).fill("En la plaza");
+      await expect(page.getByText("La casa leerá:")).toBeVisible();
+      await page
+        .getByRole("button", { name: /^(Avisar a la casa|Reemplazar el aviso)$/ })
+        .last()
+        .click();
+      await expect(notification(page, `Avisamos a la casa de ${pet.name}`)).toBeVisible();
+
+      // * Otro vecino no lo ve: diría que la casa está sola.
+      await actAs(page, { unitId: neighbor.id });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByText(title)).toHaveCount(0);
+
+      // * La casa responde desde su inicio.
+      await actAs(page, { unitId: pet.unitId });
+      await page.goto("/");
+      const notice = page.getByRole("article", { name: title });
+      await expect(notice).toContainText("En la plaza");
+      // * Sin la hora: es una pista de quién avisó.
+      await expect(notice).not.toContainText(/\d{2}:\d{2}/);
+      await notice.getByRole("button", { name: "Voy en camino" }).click();
+      await expect(notification(page, "Avisamos que vas en camino")).toBeVisible();
+      await expect(notice).toContainText("va en camino");
+      // * "No es la mía" cierra el aviso: se pregunta antes y se puede volver.
+      await notice.getByRole("button", { name: "No es la mía" }).click();
+      await notice.getByRole("button", { name: "Volver" }).click();
+      await notice.getByRole("button", { name: "Ya está en casa" }).click();
+      await expect(notification(page, "Gracias por responder")).toBeVisible();
+      await expect(notice).toBeHidden();
+    },
+  );
 });

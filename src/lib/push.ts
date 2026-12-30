@@ -50,6 +50,8 @@ const texts: Record<PushKind, (notice: { letter: boolean; named: boolean }) => P
   }),
   "pet-lost": () => ({ title: "Se perdió una mascota", body: "Ábrelo para ver su foto y a quién avisar" }),
   "pet-found": () => ({ title: "Apareció la mascota perdida", body: OPEN }),
+  "pet-notice": () => ({ title: "Aviso sobre tu mascota", body: OPEN }),
+  "pet-notice-reply": () => ({ title: "Respondieron por una mascota", body: OPEN }),
   "frequent-arrived": () => ({ title: "Llegó una visita frecuente", body: "Ábrelo para ver quién es" }),
   "pass-arrived": () => ({ title: "Llegó una visita que autorizaste", body: "Ábrelo para ver quién es" }),
   "announcement-alert": () => ({ title: "Aviso del condominio", body: OPEN }),

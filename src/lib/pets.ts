@@ -93,16 +93,19 @@ export function censusSummary(pets: Pick<Pet, "species">[]): string {
 }
 
 /**
- * Perdidas primero (la más reciente arriba), luego por vivienda en orden numérico ("Casa 4" antes que "Casa 14")
+ * Perdidas primero (la más reciente arriba), luego las que tienen un aviso abierto a su casa y el resto por vivienda en orden numérico ("Casa 4" antes que "Casa 14")
  * y dentro de cada una por nombre.
  */
 export function sortPets<T extends Pick<Pet, "name" | "lostAt">>(
   pets: T[],
   unitLabel: (pet: T) => string = () => "",
+  /** Con un aviso abierto a su casa: van después de las perdidas. */
+  hasNotice: (pet: T) => boolean = () => false,
 ): T[] {
   return pets.toSorted((a, b) => {
     if (a.lostAt && b.lostAt) return b.lostAt.localeCompare(a.lostAt);
     if (a.lostAt || b.lostAt) return a.lostAt ? -1 : 1;
+    if (hasNotice(a) !== hasNotice(b)) return hasNotice(a) ? -1 : 1;
     return unitLabel(a).localeCompare(unitLabel(b), "es", { numeric: true }) || a.name.localeCompare(b.name, "es");
   });
 }

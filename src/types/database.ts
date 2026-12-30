@@ -1193,6 +1193,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pet_notices": {
+                  Row: {
+                    "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"note": string | null,"on_way_at": string | null,"on_way_name": string | null,"outcome": string | null,"pet_id": string,"reason": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"on_way_at"?: string | null,"on_way_name"?: string | null,"outcome"?: string | null,"pet_id": string,"reason": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"on_way_at"?: string | null,"on_way_name"?: string | null,"outcome"?: string | null,"pet_id"?: string,"reason"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_notices_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_notices_pet_id_fkey"
+      columns: ["pet_id"]
+isOneToOne: false
+      referencedRelation: "pets"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pet_photos": {
                   Row: {
                     "community_id": string,"created_at": string,"created_by": string | null,"height": number,"id": string,"pet_id": string,"sort_order": number,"storage_path": string,"thumb_path": string | null,"updated_at": string,"updated_by": string | null,"width": number
@@ -1664,6 +1690,9 @@ isOneToOne: false
 "answer_logbook_complaint":
 { Args: { "p_close": boolean,"p_id": string,"p_response": string }; Returns: undefined
                            },
+"answer_pet_notice":
+{ Args: { "p_answer": string,"p_id": string }; Returns: undefined
+                           },
 "assert_can_manage_concierges":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1763,6 +1792,9 @@ isOneToOne: false
                            },
 "close_parcel":
 { Args: { "p_id": string,"p_note"?: string,"p_reason": string }; Returns: undefined
+                           },
+"close_pet_notice":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "close_work_permit":
 { Args: { "p_id": string,"p_reason"?: string }; Returns: undefined
@@ -1947,6 +1979,9 @@ isOneToOne: false
                            },
 "end_downtime":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"expire_pet_notices":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "expired_maintenance_photos":
 { Args: { "p_limit"?: number }; Returns: {
@@ -2284,6 +2319,9 @@ isOneToOne: false
 "purge_old_parking_reservations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"purge_old_pet_notices":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "purge_old_pets":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2439,6 +2477,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "passkeys": number,"totp": number
             }[]
+                           },
+"send_pet_notice":
+{ Args: { "p_note"?: string,"p_pet_id": string,"p_reason": string }; Returns: string
                            },
 "session_verified":
 { Args: Record<PropertyKey, never>; Returns: boolean

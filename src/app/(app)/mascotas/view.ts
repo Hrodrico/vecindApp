@@ -11,7 +11,18 @@ import {
   type PetViewer,
 } from "@/lib/pets";
 import type { Session } from "@/lib/session";
-import type { ImageAsset, Pet, Unit } from "@/types/content";
+import { DEFAULT_BOOTH_TERM, boothText, type BoothTerm } from "@/lib/booth-terms";
+import { telHref, whatsappHref } from "@/lib/contact";
+import {
+  PET_NOTICE_DISCRETION,
+  petNoticeAnswerLabel,
+  petNoticeAnswers,
+  petNoticeMessage,
+  petNoticeText,
+} from "@/lib/pet-notices";
+import { householdName, isUnitHolder } from "@/lib/residents";
+import type { ImageAsset, Person, Pet, PetNotice, Unit } from "@/types/content";
+import type { PetNoticeItem } from "@/components/pets/PetNoticeCard";
 import type { PetCardItem } from "@/components/pets/PetCard";
 import type { LostPetItem } from "@/components/pets/LostPetNotice";
 import { formatMoment } from "@/lib/datetime";
@@ -144,9 +155,71 @@ export function lostPetItem(pet: Pet, units: Unit[], now: Date): LostPetItem {
   };
 }
 
+type NoticeContext = {
+  units: Unit[];
+  now: Date;
+  term?: BoothTerm;
+  /** Quien mira vive en la casa: puede responder, y ve la tarjeta de la casa aunque además sea del personal. */
+  livesThere: boolean;
+  /** Quien mira es del personal: ve la casa y cómo cerrarlo; con `people`, también a quién llamar. */
+  staff?: { people: Person[] };
+  /** En la misma ficha, el título no enlaza. */
+  linked?: boolean;
+};
+
+/** Aviso a la casa → tarjeta. Se llama a los titulares: el resto de la casa puede ser menor de edad. */
+export function petNoticeItem(notice: PetNotice, pet: Pet, context: NoticeContext): PetNoticeItem {
+  const { units, now, term = DEFAULT_BOOTH_TERM, livesThere, linked = true } = context;
+  // ! El comité también vive ahí: de su propia mascota no ve la hora ni el recordatorio al personal.
+  const staff = livesThere ? undefined : context.staff;
+  const text = { reason: notice.reason, name: pet.name, note: notice.note };
+  const { title, body } = petNoticeText(text);
+  const cover = pet.photos[0];
+  const since = formatMoment(new Date(notice.createdAt), now, site.locale, site.timeZone);
+  return {
+    id: notice.id,
+    href: linked ? petHref(pet.id) : undefined,
+    title: boothText(title, term),
+    body: boothText(body, term),
+    // ! La casa ve solo el día ("Hoy"): la hora exacta es una pista de quién avisó.
+    since: staff ? since : since.split(",")[0],
+    photo: cover ? { src: petThumbSrc(cover.id), alt: `Foto de ${pet.name}` } : undefined,
+    onWay: notice.onWayName && `${notice.onWayName} va en camino`,
+    answers: livesThere
+      ? petNoticeAnswers(notice).map((value) => ({
+          value,
+          label: petNoticeAnswerLabel(value, notice.reason),
+          confirm:
+            value === "not-ours"
+              ? { question: `¿No es ${pet.name}? Se cierra el aviso.`, button: "Sí, no es la mía" }
+              : undefined,
+        }))
+      : undefined,
+    staff: staff && {
+      unitLabel: unitLabelOf(units, pet.unitId),
+      contacts: staff.people
+        .filter(
+          (person) =>
+            person.active &&
+            person.memberships.some(({ unitId, relation }) => unitId === pet.unitId && isUnitHolder(relation)),
+        )
+        .map((person) => ({
+          name: householdName(person, staff.people),
+          telHref: person.phone && telHref(person.phone),
+          whatsappHref:
+            person.phone && whatsappHref(person.phone, boothText(petNoticeMessage(person.name, text), term)),
+        })),
+      closeLabel: notice.reason === "held" ? "Entregada" : "Cerrar aviso",
+      reminder: boothText(PET_NOTICE_DISCRETION, term),
+    },
+  };
+}
+
 /** Texto en el que busca el censo. */
-export const petCensusItem = (pet: Pet, units: Unit[], now: Date) => ({
+export const petCensusItem = (pet: Pet, units: Unit[], now: Date, notice = false) => ({
   ...petCardItem(pet, units, now, true),
+  notice,
+  species: pet.species,
   searchText: petSearchText(pet, unitLabelOf(units, pet.unitId)),
   exterior: units.some((unit) => unit.id === pet.unitId && unit.exterior),
 });
