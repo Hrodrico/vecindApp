@@ -121,37 +121,54 @@ reset role;
 update public.pets set active = false where id = pg_temp.pet('Luna');
 select is((select outcome from public.pet_removals where pet_id = pg_temp.pet('Luna')), 'inactive', 'si sale por otro camino, la solicitud se cierra');
 
--- * Una familia nueva con la mascota aún en la casa, y una mudanza.
+-- * Una mudanza de la familia, y otra que llega con la mascota aún en la casa.
 insert into public.people (id, community_id, full_name, email, role) values
-  ('00000000-0000-0000-0000-0000000000b6', 'test-condo', 'Nueva Demo', 'pm-nueva@demo.invalid', 'resident');
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c6', 'pm-nueva@demo.invalid');
+  ('00000000-0000-0000-0000-0000000000b6', 'test-condo', 'Pareja Demo', 'pm-pareja@demo.invalid', 'resident'),
+  ('00000000-0000-0000-0000-0000000000b7', 'test-condo', 'Nueva Demo', 'pm-nueva@demo.invalid', 'resident');
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000c6', 'pm-pareja@demo.invalid'),
+  ('00000000-0000-0000-0000-0000000000c7', 'pm-nueva@demo.invalid');
+insert into public.units (id, community_id, code, label) values
+  ('00000000-0000-0000-0000-0000000000a3', 'test-condo', 'casa-3', 'Casa 3'),
+  ('00000000-0000-0000-0000-0000000000a4', 'test-condo', 'casa-4', 'Casa 4');
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b6', 'owner_spouse');
 insert into public.pets (id, community_id, unit_id, name, species) values
   ('00000000-0000-0000-0000-0000000000d9', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'Nube', 'cat');
 update public.pets set managed = true where id = '00000000-0000-0000-0000-0000000000d9';
+create function pg_temp.visible() returns bigint language sql as $$
+  select count(*) from public.pet_removals where pet_id = '00000000-0000-0000-0000-0000000000d9';
+$$;
 set local role authenticated;
 select pg_temp.act_as('c1');
 select lives_ok($$select public.request_pet_removal('00000000-0000-0000-0000-0000000000d9', 'rehomed')$$, 'la dueña pide otra baja');
-reset role;
-insert into public.unit_members (community_id, unit_id, person_id, relation) values
-  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b6', 'owner_spouse');
-update public.unit_members set living_since = now() + interval '1 hour' where person_id = '00000000-0000-0000-0000-0000000000b6';
-set local role authenticated;
 select pg_temp.act_as('c6');
-select is((select count(*) from public.pets where id = '00000000-0000-0000-0000-0000000000d9'), 1::bigint, 'quien llegó después ve la mascota que sigue ahí');
-select is((select count(*) from public.pet_removals), 0::bigint, 'pero no lo que pidió la familia anterior');
-select pg_temp.act_as('c1');
-select is((select count(*) from public.pet_removals where pet_id = '00000000-0000-0000-0000-0000000000d9'), 1::bigint, 'quien la pidió sí');
+select is(pg_temp.visible(), 1::bigint, 'su cónyuge la ve');
 reset role;
-update public.unit_members set living_since = now() where person_id = '00000000-0000-0000-0000-0000000000b3';
-alter table public.pet_removals disable trigger pet_removals_audit_fields;
-update public.pet_removals set created_at = now() - interval '1 day' where pet_id = '00000000-0000-0000-0000-0000000000d9';
-update public.pets set unit_id = '00000000-0000-0000-0000-0000000000a2' where id = '00000000-0000-0000-0000-0000000000d9';
+update public.unit_members set unit_id = '00000000-0000-0000-0000-0000000000a3'
+where person_id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b6');
+update public.pets set unit_id = '00000000-0000-0000-0000-0000000000a3' where id = '00000000-0000-0000-0000-0000000000d9';
 set local role authenticated;
-select pg_temp.act_as('c3');
-select is((select count(*) from public.pet_removals where pet_id = '00000000-0000-0000-0000-0000000000d9'), 1::bigint, 'en una mudanza, la solicitud va con la mascota');
+select is(pg_temp.visible(), 1::bigint, 'y también después de mudarse');
+reset role;
+delete from public.unit_members where unit_id = '00000000-0000-0000-0000-0000000000a3';
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000b7', 'owner');
+set local role authenticated;
+select pg_temp.act_as('c7');
+select is(
+  (select count(*) from public.pets where id = '00000000-0000-0000-0000-0000000000d9') * 10 + pg_temp.visible(),
+  10::bigint, 'quien llega después ve la mascota que quedó, no la solicitud'
+);
+reset role;
+update public.unit_members set unit_id = '00000000-0000-0000-0000-0000000000a4' where person_id = '00000000-0000-0000-0000-0000000000b7';
+update public.pets set unit_id = '00000000-0000-0000-0000-0000000000a4' where id = '00000000-0000-0000-0000-0000000000d9';
+set local role authenticated;
+select is(pg_temp.visible(), 0::bigint, 'ni si se muda con ella');
 reset role;
 
 -- * Limpieza.
+alter table public.pet_removals disable trigger pet_removals_audit_fields;
 update public.pet_removals set closed_at = now() - interval '13 months' where outcome = 'rejected' and community_id = 'test-condo';
 select lives_ok($$select public.purge_old_pet_notices()$$, 'la limpieza corre');
 select is((select count(*) from public.pet_removals where community_id = 'test-condo'), 3::bigint, 'y borra las que pasaron el plazo');

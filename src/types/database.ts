@@ -1261,14 +1261,14 @@ isOneToOne: false
                   ]
                 },"pet_removals": {
                   Row: {
-                    "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"moved_at": string | null,"note": string | null,"outcome": string | null,"pet_id": string,"reason": string,"reply": string | null,"requested_by": string,"updated_at": string,"updated_by": string | null
+                    "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"note": string | null,"outcome": string | null,"pet_id": string,"reason": string,"reply": string | null,"requested_by": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"moved_at"?: string | null,"note"?: string | null,"outcome"?: string | null,"pet_id": string,"reason": string,"reply"?: string | null,"requested_by": string,"updated_at"?: string,"updated_by"?: string | null
+                    "closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"outcome"?: string | null,"pet_id": string,"reason": string,"reply"?: string | null,"requested_by": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"moved_at"?: string | null,"note"?: string | null,"outcome"?: string | null,"pet_id"?: string,"reason"?: string,"reply"?: string | null,"requested_by"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"outcome"?: string | null,"pet_id"?: string,"reason"?: string,"reply"?: string | null,"requested_by"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2585,6 +2585,9 @@ isOneToOne: false
                            },
 "request_pet_removal":
 { Args: { "p_note"?: string,"p_pet_id": string,"p_reason": string }; Returns: undefined
+                           },
+"is_own_pet_removal":
+{ Args: { "p_pet_id": string,"p_requester": string }; Returns: boolean
                            },
 "set_pet_managed":
 { Args: { "p_managed": boolean,"p_pet_id": string }; Returns: undefined
