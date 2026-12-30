@@ -194,7 +194,9 @@ export const adminGuideSections: GuideSection[] = [
     title: "Revisa los estacionamientos de visitas",
     image: { alt: "La ocupación de los estacionamientos" },
     steps: [
-      { text: "En {parking} ves cada estacionamiento: verde libre, amarillo se ocupa pronto y rojo ocupado." },
+      {
+        text: "En {parking} ves cada estacionamiento: verde libre, amarillo se ocupa pronto y rojo ocupado. Los de personas con discapacidad, libres, van en azul.",
+      },
       { text: "En los ocupados dice qué vivienda lo usa y hasta qué hora." },
       { text: "Más abajo están las reservas de hoy y las próximas." },
     ],

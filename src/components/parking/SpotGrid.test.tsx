@@ -30,6 +30,17 @@ describe("SpotGrid", () => {
     expect(screen.getByText(/libres? ·/)).toHaveTextContent("0 libres · 1 se ocupa pronto · 0 ocupados");
   });
 
+  it("el libre para personas con discapacidad va en azul; ocupado, sigue el semáforo", () => {
+    render(
+      <SpotGrid items={[items[0], { ...items[0], id: "2", state: "occupied" }, { ...items[1], state: "free" }]} />,
+    );
+    const [accessible, taken, free] = screen.getAllByRole("listitem");
+    expect(accessible).toHaveClass("bg-accessible/8");
+    expect(within(accessible).getByText("Libre")).toBeInTheDocument();
+    expect(taken).toHaveClass("bg-danger/8");
+    expect(free).toHaveClass("bg-success/8");
+  });
+
   it("resume cuántos están libres y ocupados", () => {
     render(<SpotGrid items={items} />);
     expect(screen.getByText(/libre ·/)).toHaveTextContent("1 libre · 1 ocupado");

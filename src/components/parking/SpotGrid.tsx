@@ -32,9 +32,19 @@ const states = {
   occupied: { text: "Ocupado", card: "border-danger/40 bg-danger/8", badge: "bg-danger text-danger-foreground" },
 } as const satisfies Record<SpotGridState, { text: string; card: string; badge: string }>;
 
+/** Libre y para personas con discapacidad: azul, como se pintan en Chile. Por ocuparse u ocupado, sigue el semáforo. */
+const freeAccessible = {
+  ...states.free,
+  card: "border-accessible/40 bg-accessible/8",
+  badge: "bg-accessible text-accessible-foreground",
+};
+
+const lookOf = ({ state, accessible }: SpotGridItem) =>
+  state === "free" && accessible ? freeAccessible : states[state];
+
 /**
  * Estado actual de cada estacionamiento, en su orden físico y en tarjetas del mismo tamaño, como un semáforo:
- * verde libre, amarillo libre con una reserva que empieza dentro de una hora y rojo ocupado (con la vivienda y
+ * verde libre (azul el de personas con discapacidad), amarillo libre con una reserva que empieza dentro de una hora y rojo ocupado (con la vivienda y
  * hasta qué hora).
  */
 export function SpotGrid({ items }: Props) {
@@ -56,26 +66,30 @@ export function SpotGrid({ items }: Props) {
         )}
         <strong className="font-semibold text-foreground">{occupied}</strong> {occupied === 1 ? "ocupado" : "ocupados"}
       </p>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
         {items.map((item) => (
           <li
             key={item.id}
             data-state={item.state}
             // * Alto fijo: la grilla representa los lugares físicos y debe leerse en filas parejas.
-            className={`flex h-30 min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border p-2.5 sm:h-34 sm:p-3 ${states[item.state].card}`}
+            className={`flex h-30 min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border p-2.5 sm:h-34 sm:p-3 ${lookOf(item).card}`}
           >
             <span className="flex items-center justify-between gap-2">
               <span
                 aria-hidden
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-bold sm:h-9 sm:w-9 ${states[item.state].badge}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-bold sm:h-9 sm:w-9 ${lookOf(item).badge}`}
               >
                 {item.shortLabel}
               </span>
-              {item.accessible && <AccessibleIcon className="h-4 w-4 shrink-0 text-accent-text" />}
+              {item.accessible && (
+                <AccessibleIcon
+                  className={`h-4 w-4 shrink-0 ${item.state === "free" ? "text-accessible" : "text-accent-text"}`}
+                />
+              )}
             </span>
             <span className="text-sm leading-[1.25rem]">
               <span className="sr-only">{item.label}: </span>
-              <span className="font-semibold">{states[item.state].text}</span>
+              <span className="font-semibold">{lookOf(item).text}</span>
               {item.accessible && <span className="sr-only"> (para personas con discapacidad)</span>}
             </span>
             {item.detail && item.detail.length > 0 && (

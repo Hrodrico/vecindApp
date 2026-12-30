@@ -23,6 +23,8 @@
   --brand-danger-foreground: #ffffff;
   --brand-success: #15803d;
   --brand-success-foreground: #ffffff;
+  --brand-accessible: #1d5fbf;
+  --brand-accessible-foreground: #ffffff;
   --brand-warning: #f2b01e;
   --brand-warning-foreground: #111111;
 }
@@ -46,6 +48,8 @@
   --palette-danger-foreground: var(--brand-danger-foreground);
   --palette-success: var(--brand-success);
   --palette-success-foreground: var(--brand-success-foreground);
+  --palette-accessible: var(--brand-accessible);
+  --palette-accessible-foreground: var(--brand-accessible-foreground);
   --palette-warning: var(--brand-warning);
   --palette-warning-foreground: var(--brand-warning-foreground);
   --palette-chart-1: var(--brand-chart-1);
@@ -71,6 +75,8 @@
     --palette-danger-foreground: var(--brand-dark-danger-foreground, var(--brand-danger-foreground));
     --palette-success: var(--brand-dark-success, var(--brand-success));
     --palette-success-foreground: var(--brand-dark-success-foreground, var(--brand-success-foreground));
+    --palette-accessible: var(--brand-dark-accessible, var(--brand-accessible));
+    --palette-accessible-foreground: var(--brand-dark-accessible-foreground, var(--brand-accessible-foreground));
     --palette-warning: var(--brand-dark-warning, var(--brand-warning));
     --palette-warning-foreground: var(--brand-dark-warning-foreground, var(--brand-warning-foreground));
     --palette-chart-1: var(--brand-dark-chart-1, var(--brand-chart-1));
@@ -116,6 +122,8 @@
   --color-danger-foreground: var(--palette-danger-foreground);
   --color-success: var(--palette-success);
   --color-success-foreground: var(--palette-success-foreground);
+  --color-accessible: var(--palette-accessible);
+  --color-accessible-foreground: var(--palette-accessible-foreground);
   --color-warning: var(--palette-warning);
   --color-warning-foreground: var(--palette-warning-foreground);
   --color-chart-1: var(--palette-chart-1);

@@ -16,6 +16,8 @@ const roles = {
   dangerForeground: "danger-foreground",
   success: "success",
   successForeground: "success-foreground",
+  accessible: "accessible",
+  accessibleForeground: "accessible-foreground",
   warning: "warning",
   warningForeground: "warning-foreground",
   chart1: "chart-1",

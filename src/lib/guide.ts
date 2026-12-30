@@ -602,7 +602,7 @@ export const guideSections: GuideSection[] = [
     image: { alt: "La ocupación de los estacionamientos como semáforo" },
     steps: [
       {
-        text: "En {parking} ves cada uno como un semáforo: verde libre, amarillo se ocupa pronto y rojo ocupado.",
+        text: "En {parking} ves cada uno como un semáforo: verde libre, amarillo se ocupa pronto y rojo ocupado. Los de personas con discapacidad, libres, van en azul.",
       },
       { text: "Si una visita se fue antes, toca “Liberar” en su reserva." },
       {
