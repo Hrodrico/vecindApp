@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ParcelForm } from "./ParcelForm";
@@ -98,6 +98,8 @@ describe("ParcelForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Es esta" }));
     expect(screen.getByLabelText("Para quién es")).toHaveValue("luis");
     expect(screen.getByLabelText("Empresa")).toHaveValue("tienda");
+    // * El botón desaparece: el foco no se pierde.
+    await waitFor(() => expect(screen.getByLabelText("Empresa")).toHaveFocus());
   });
 
   it("advierte la que el vecino pidió no recibir, también antes de guardar", async () => {
