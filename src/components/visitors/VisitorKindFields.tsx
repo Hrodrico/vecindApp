@@ -1,10 +1,7 @@
 import { Alert } from "@/components/ui/Alert";
-import { optionCard } from "./option-card";
+import { KindOption } from "./KindOption";
 import type { VisitorEntry } from "./useVisitorEntry";
 import type { VisitorEntryFormProps } from "./visitor-entry-types";
-
-/** Los tipos en 2 × 2: con la descripción en varias líneas, el círculo va arriba, junto al nombre. */
-const kindCard = optionCard.replace("items-center", "items-start");
 
 /** Qué tipo de visita es y, si hay apuro, registrarla sin identificar. */
 export function VisitorKindFields({ entry, kinds }: { entry: VisitorEntry; kinds: VisitorEntryFormProps["kinds"] }) {
@@ -16,24 +13,13 @@ export function VisitorKindFields({ entry, kinds }: { entry: VisitorEntry; kinds
         {/* * En 2 × 2 también en el celular: uno bajo otro ocupaban media pantalla. */}
         <div className="grid grid-cols-2 gap-2">
           {kinds.map((kind) => (
-            <label key={kind.value} className={kindCard}>
-              <input
-                type="radio"
-                name="kind"
-                value={kind.value}
-                checked={values.kind === kind.value}
-                onChange={() => change("kind", kind.value)}
-                aria-label={kind.label}
-                aria-describedby={`visitor-kind-${kind.value}`}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-              />
-              <span aria-hidden>
-                <span className="block font-semibold">{kind.label}</span>
-                <span id={`visitor-kind-${kind.value}`} className="block text-sm text-muted">
-                  {kind.hint}
-                </span>
-              </span>
-            </label>
+            <KindOption
+              key={kind.value}
+              idPrefix="visitor-kind"
+              option={kind}
+              checked={values.kind === kind.value}
+              onSelect={() => change("kind", kind.value)}
+            />
           ))}
         </div>
         {allowsUnidentified && (
