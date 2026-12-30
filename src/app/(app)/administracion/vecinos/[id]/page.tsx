@@ -173,17 +173,25 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
               Aquí {living.length === 1 ? "vive" : "viven"}{" "}
               {new Intl.ListFormat(site.locale).format(living.map((person) => shortName(person.name)))}
             </p>
-            <p className="mt-0.5">
-              Agrega solo a alguien de su familia. Si ya se fueron, primero dalos de baja o cámbialos de vivienda: si
-              no, quien llega verá sus visitas, reservas y encomiendas.
-            </p>
+            {neighbor.rented ? (
+              <p className="mt-0.5">
+                Agrega solo a su familia. Si ya se fueron, primero dalos de baja o cámbialos de vivienda: si no, quien
+                llega verá sus visitas, reservas y encomiendas.
+              </p>
+            ) : (
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                <li>Si llega alguien de su familia, agrégalo.</li>
+                <li>
+                  Si la arriendan, agrega al arrendatario: el dueño sigue registrado
+                  {householdLabel ? ` y sale lo suyo (${householdLabel}).` : "."}
+                </li>
+                <li>
+                  Si la vendieron, primero da de baja a quienes se fueron: si no, quien llega verá sus visitas, reservas
+                  y encomiendas.
+                </li>
+              </ul>
+            )}
           </Alert>
-        )}
-        {householdLabel && !neighbor.rented && (
-          <p className="text-sm text-muted">
-            Esta casa tiene {householdLabel}. Al agregar a un arrendatario pasa a ser arrendada y salen, porque son del
-            dueño.
-          </p>
         )}
         <PersonForm
           action={savePersonAction}

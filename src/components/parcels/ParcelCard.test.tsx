@@ -90,12 +90,15 @@ describe("ParcelCard de una carta certificada", () => {
 });
 
 describe("ParcelCard de un hogar anterior", () => {
-  it("la caseta no la entrega ni avisa: corrige el destinatario", () => {
+  it("la caseta no la entrega ni avisa: corrige el destinatario, que hay que elegir", async () => {
     render(<ParcelCard item={{ ...item, previousHousehold: true }} staff={staffActions()} />);
     expect(screen.getByText("Llegó antes que quienes viven ahora en la casa")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Entregar" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Corregir destinatario" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Corregir destinatario" }));
+    await userEvent.click(screen.getByRole("button", { name: "Guardar destinatario" }));
+    expect(screen.getByText("Este campo es requerido")).toBeInTheDocument();
   });
 });
 

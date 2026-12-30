@@ -100,7 +100,10 @@ export function CorrectForm({
 }) {
   const [state, formAction, pending] = useResultAction<ActionResult>(action, idle);
   const { values, setValues, errors, validate, submitTo } = useValidatedFields<RecipientValues, keyof RecipientValues>(
-    item.staff?.fields ?? { unitId: "", recipient: "", recipientName: "" },
+    // * La de un hogar anterior parte sin destinatario: con los mismos datos seguiría sin poder retirarse.
+    item.previousHousehold && !item.notMine
+      ? { unitId: item.staff?.fields.unitId ?? "", recipient: "", recipientName: "" }
+      : (item.staff?.fields ?? { unitId: "", recipient: "", recipientName: "" }),
     (next) => {
       const parsed = parseRecipient(next, { unitIds: units.map((unit) => unit.value), people });
       return parsed.ok ? {} : parsed.fieldErrors;

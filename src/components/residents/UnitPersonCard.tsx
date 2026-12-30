@@ -110,16 +110,16 @@ export function UnitPersonCard({
       ),
     });
   }
-  // * Quitarla o darla de baja da de baja sus visitas frecuentes; en una mudanza se las lleva.
-  const frequentNote = frequentVisitors.length
-    ? ` Sus ${frequentVisitors.length === 1 ? "visita frecuente se da" : `${frequentVisitors.length} visitas frecuentes se dan`} de baja; si se cambia a otra vivienda del condominio, usa "Cambiar de vivienda" para llevárselas.`
-    : "";
-  const things = householdText(household.vehicles.length, household.pets.length);
   // * Nadie se queda: sale todo lo de la casa y se cancela lo pendiente (clear_empty_unit() en la base).
   const last = household.leaving.preset === "all" && !household.leaving.choose;
-  const leavingNote = last
-    ? `${things && ` También salen de la casa ${things}.`} Como no queda nadie, se cancelan sus reservas futuras y las encomiendas que esperaba.`
-    : "";
+  const things = householdText(household.vehicles.length, household.pets.length);
+  // * Quitarla o darla de baja da de baja sus visitas frecuentes; en una mudanza se las lleva.
+  const frequent = frequentVisitors.length;
+  const consequences = [
+    last && things && `Sale de la casa: ${things}.`,
+    last && "Se cancelan sus reservas futuras y las encomiendas que esperaba.",
+    frequent > 0 && `Pierde ${frequent === 1 ? "su visita frecuente" : `sus ${frequent} visitas frecuentes`}.`,
+  ].filter((item): item is string => Boolean(item));
   if (!person.isSelf) {
     actions.push(
       {
@@ -131,7 +131,8 @@ export function UnitPersonCard({
             action={removeAction}
             fields={{ personId: person.id, unitId }}
             title={`¿Quitar a ${person.name} de ${unitLabel}?`}
-            text={`${person.name} deja de estar en ${unitLabel}, pero sigue en la app. Si se fue del condominio, mejor dala de baja.${leavingNote}${frequentNote}`}
+            text={`Sigue en la app. Si se fue del condominio, usa "Dar de baja"; si se muda dentro de él, "Cambiar de vivienda".`}
+            list={consequences}
             button="Sí, quitar"
           >
             <BelongingsField household={household} personName={person.name} />
@@ -147,7 +148,8 @@ export function UnitPersonCard({
             action={setActiveAction}
             fields={{ personId: person.id, unitId, active: "false" }}
             title={`¿Dar de baja a ${person.name}?`}
-            text={`${person.name} deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve.${leavingNote}${frequentNote}`}
+            text={`Deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve. Si se muda dentro del condominio, usa "Cambiar de vivienda".`}
+            list={consequences}
             button="Sí, dar de baja"
           >
             <BelongingsField household={household} personName={person.name} />

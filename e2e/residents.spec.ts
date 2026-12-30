@@ -86,7 +86,7 @@ test.describe("vecinos", () => {
       const newcomerCard = page.getByRole("article", { name: newcomer });
       await newcomerCard.getByRole("button", { name: `Opciones de ${newcomer}` }).click();
       await newcomerCard.getByRole("button", { name: "Dar de baja" }).click();
-      await expect(newcomerCard.getByText(/También salen de la casa 1 vehículo\./)).toBeVisible();
+      await expect(newcomerCard.getByText("Sale de la casa: 1 vehículo.")).toBeVisible();
       await newcomerCard.getByRole("button", { name: "Sí, dar de baja" }).click();
       await expect(page.getByRole("article", { name: newcomer })).toHaveCount(0);
       await expect(page.getByText("Sin patentes registradas.")).toBeVisible();
