@@ -178,6 +178,8 @@ export type PersonMove = {
   relation?: UnitRelation;
   /** Visitas frecuentes que pidió y se lleva; las demás de la vivienda anterior se dan de baja. */
   frequentVisitorIds: string[];
+  /** Mascotas de la vivienda que se lleva, con sus fotos y sus avisos. */
+  petIds: string[];
 };
 
 /** Visitas frecuentes de una vivienda (o de todas, para el personal), en los estados pedidos. */
@@ -239,7 +241,7 @@ export type PeopleStore = {
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */
   setMembership(personId: string, membership: Membership): Promise<ChangeResult>;
   removeMembership(personId: string, unitId: string): Promise<ChangeResult>;
-  /** Mudanza: mueve a la persona y las patentes elegidas a otra vivienda (y, si se indica, cambia su relación). */
+  /** Mudanza: mueve a la persona, y las patentes y mascotas elegidas, a otra vivienda (y, si se indica, cambia su relación). */
   movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
   addVehicle(unitId: string, plate: string): Promise<ChangeResult>;
   getAdministrationEmails(): Promise<string[]>;

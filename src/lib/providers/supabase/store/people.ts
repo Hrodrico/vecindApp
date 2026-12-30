@@ -230,6 +230,7 @@ export const peopleStore: PeopleStore = {
       p_vehicle_ids: move.vehicleIds,
       p_relation: move.relation,
       p_frequent_visitor_ids: move.frequentVisitorIds,
+      p_pet_ids: move.petIds,
     });
     return error ? frequentError("cambiar de vivienda", error) : { ok: true };
   },

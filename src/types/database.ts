@@ -2107,7 +2107,10 @@ isOneToOne: false
 { Args: { "p_id": string,"p_offset": number }; Returns: undefined
                            },
 "move_person":
-{ Args: { "p_frequent_visitor_ids"?: (string)[],"p_from_unit": string,"p_person_id": string,"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
+{ Args: { "p_frequent_visitor_ids"?: (string)[],"p_from_unit": string,"p_person_id": string,"p_pet_ids"?: (string)[],"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
+                           },
+"move_pets":
+{ Args: { "p_from_unit": string,"p_pet_ids": (string)[],"p_to_unit": string }; Returns: undefined
                            },
 "next_shift_change":
 { Args: { "p_community": string }; Returns: string

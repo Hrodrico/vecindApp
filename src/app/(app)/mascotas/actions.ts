@@ -203,7 +203,7 @@ export async function sendPetNoticeAction(_prev: ActionResult, formData: FormDat
   const found = await petFor(session, field(formData, "petId"));
   if (!found || !found.pet.active) return missing;
   const parsed = parsePetNotice(
-    { reason: field(formData, "reason"), note: field(formData, "note") },
+    { reason: field(formData, "reason"), note: field(formData, "note"), seen: formData.has("seen") },
     found.pet.species,
   );
   if (!parsed.ok) return { status: "error", message: parsed.message };

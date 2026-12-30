@@ -54,8 +54,10 @@ import {
   publishWallPost,
   setWallLike,
   createPerson,
+  createPet,
   updatePerson,
   getPeople,
+  getPet,
   movePerson,
   addVehicle,
   getUnitShortNames,
@@ -575,11 +577,14 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     expect(await addVehicle(unitB.id, "ZZZZ99")).toMatchObject({ ok: false });
   });
 
-  it("la mudanza lleva a la persona y solo las patentes elegidas", async () => {
+  it("la mudanza lleva a la persona y solo las patentes y mascotas elegidas", async () => {
     const created = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
     await addVehicle(unitA.id, "ZZZZ98");
     await addVehicle(unitA.id, "ZZZZ97");
     const take = (await getVehicles()).find((v) => v.plate === "ZZZZ98");
+    const pet = { species: "cat" as const };
+    const michi = await createPet(unitA.id, { ...pet, name: "Michi" });
+    const luna = await createPet(unitA.id, { ...pet, name: "Luna" });
     expect(
       await movePerson(created.id ?? "", {
         fromUnitId: unitA.id,
@@ -587,6 +592,7 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
         vehicleIds: [take?.id ?? ""],
         relation: "owner",
         frequentVisitorIds: [],
+        petIds: [michi.ok && michi.id ? michi.id : ""],
       }),
     ).toEqual({ ok: true });
     expect((await getPeople()).find((p) => p.id === created.id)?.memberships).toEqual([
@@ -595,6 +601,8 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     const plates = await getVehicles();
     expect(plates.find((v) => v.plate === "ZZZZ98")?.unitId).toBe(unitB.id);
     expect(plates.find((v) => v.plate === "ZZZZ97")?.unitId).toBe(unitA.id);
+    expect((await getPet((michi.ok && michi.id) || ""))?.unitId).toBe(unitB.id);
+    expect((await getPet((luna.ok && luna.id) || ""))?.unitId).toBe(unitA.id);
   });
 });
 
@@ -834,7 +842,13 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
     const take = await requestFrequentVisitor({ ...ana, unitId: unitA.id }, by);
     await reviewFrequentVisitor(take.id ?? "", true, undefined, admin);
     await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, by);
-    const move = { fromUnitId: unitA.id, toUnitId: unitB.id, vehicleIds: [], frequentVisitorIds: [take.id ?? ""] };
+    const move = {
+      fromUnitId: unitA.id,
+      toUnitId: unitB.id,
+      vehicleIds: [],
+      frequentVisitorIds: [take.id ?? ""],
+      petIds: [],
+    };
 
     await setFrequentVisitorLimit(1);
     await requestFrequentVisitor({ ...ana, rut: "22222222-2", unitId: unitB.id }, admin);

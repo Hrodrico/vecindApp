@@ -447,6 +447,16 @@ export const adminGuideFaqs: GuideFaq[] = [
     linkText: "Ir a Vecinos",
   },
   {
+    id: "admin-cambio-casa",
+    audiences: ["admin"],
+    topic: "Vecinos",
+    question: "Una familia se cambió a otra casa del condominio",
+    answer:
+      "En la vivienda, toca los tres puntos (⋮) junto a cada persona y “Cambiar de vivienda”. Con la primera, elige las patentes y mascotas que se llevan: las mascotas conservan sus fotos y sus avisos.",
+    href: "/administracion/vecinos",
+    linkText: "Ir a Vecinos",
+  },
+  {
     id: "admin-pin",
     audiences: ["admin"],
     topic: "Conserjes",

@@ -26,6 +26,9 @@ describe("avisos a la casa de una mascota", () => {
     expect(parsePetNotice({ reason: "", note: "" }, "dog").ok).toBe(false);
     expect(parsePetNotice({ reason: "other", note: " " }, "dog").ok).toBe(false);
     expect(parsePetNotice({ reason: "loose", note: "a".repeat(201) }, "dog").ok).toBe(false);
+    // * Las fecas, solo si alguien la vio: una sospecha no se le avisa a nadie.
+    expect(parsePetNotice({ reason: "waste", note: "" }, "cat").ok).toBe(false);
+    expect(parsePetNotice({ reason: "waste", note: "", seen: true }, "cat").ok).toBe(true);
   });
 
   it("arma el texto con la nota primero", () => {

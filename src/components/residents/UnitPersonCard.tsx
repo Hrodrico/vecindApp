@@ -42,6 +42,8 @@ type Props = {
   plates: Option[];
   /** Visitas frecuentes que esta persona pidió para la vivienda (`value`: id): se dan de baja si se va. */
   frequentVisitors?: Option[];
+  /** Mascotas de esta vivienda (`value`: id). */
+  pets?: Option[];
   saveAction: ResidentAction;
   moveAction: ResidentAction;
   /** Recibe `personId` y `unitId`. */
@@ -64,6 +66,7 @@ export function UnitPersonCard({
   moveOptions,
   plates,
   frequentVisitors = [],
+  pets = [],
   saveAction,
   moveAction,
   removeAction,
@@ -103,6 +106,7 @@ export function UnitPersonCard({
           currentRelation={person.relation}
           plates={plates}
           frequentVisitors={frequentVisitors}
+          pets={pets}
           action={moveAction}
         />
       ),

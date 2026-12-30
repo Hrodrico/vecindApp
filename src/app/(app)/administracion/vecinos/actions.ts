@@ -6,6 +6,7 @@ import {
   createPerson,
   deleteVehicle,
   getFrequentVisitors,
+  getPets,
   getPeople,
   getUnits,
   getVehicles,
@@ -118,16 +119,17 @@ export async function assignUnitAction(_prev: ResidentFormState, formData: FormD
   return done(await setMembership(person.id, { unitId: unit.id, relation }), `${person.name} quedó en ${unit.label}.`);
 }
 
-/** Mudanza dentro del condominio, con las patentes elegidas. */
+/** Mudanza dentro del condominio, con las patentes, visitas frecuentes y mascotas elegidas. */
 export async function movePersonAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
   if (!actor) return forbidden;
   const person = await editablePerson(actor, field(formData, "personId"));
   if (!person) return notFound;
-  const [units, vehicles, frequent] = await Promise.all([
+  const [units, vehicles, frequent, pets] = await Promise.all([
     getUnits(),
     getVehicles(),
     getFrequentVisitors({ statuses: ["pending", "approved"] }),
+    getPets({}),
   ]);
   const from = field(formData, "fromUnitId");
   const to = units.find((u) => u.id === field(formData, "toUnitId"));
@@ -151,8 +153,17 @@ export async function movePersonAction(_prev: ResidentFormState, formData: FormD
   const frequentVisitorIds = movableFrequentVisitors(frequent, person.id, from)
     .filter((v) => requestedFrequent.includes(v.id))
     .map((v) => v.id);
+  const requestedPets = formData.getAll("petId").map(String);
+  const petIds = pets.filter((pet) => pet.unitId === from && requestedPets.includes(pet.id)).map((pet) => pet.id);
   return done(
-    await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, vehicleIds, relation, frequentVisitorIds }),
+    await movePerson(person.id, {
+      fromUnitId: from,
+      toUnitId: to.id,
+      vehicleIds,
+      relation,
+      frequentVisitorIds,
+      petIds,
+    }),
     `${person.name} se cambió a ${to.label}.`,
   );
 }

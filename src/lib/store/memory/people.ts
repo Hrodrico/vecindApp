@@ -227,6 +227,9 @@ export const peopleStore: PeopleStore = {
     for (const vehicle of store.vehicles) {
       if (move.vehicleIds.includes(vehicle.id) && vehicle.unitId === move.fromUnitId) vehicle.unitId = move.toUnitId;
     }
+    for (const pet of store.pets.pets) {
+      if (pet.active && move.petIds.includes(pet.id) && pet.unitId === move.fromUnitId) pet.unitId = move.toUnitId;
+    }
     return { ok: true };
   },
 

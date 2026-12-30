@@ -28,7 +28,7 @@ type Props = {
   term: BoothTerm;
   /** Dónde anotarlo si no hay seguridad de cuál es; sin él, no se ofrece el enlace. */
   logbookHref?: string;
-  /** Recibe `petId`, `reason` y `note`. */
+  /** Recibe `petId`, `reason`, `note` y, con las fecas, `seen`. */
   action: ResultAction;
 };
 
@@ -68,6 +68,12 @@ export function PetNoticeForm({ petId, name, species, replaces, term, logbookHre
           </option>
         ))}
       </SelectField>
+      {reason === "waste" && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" name="seen" required className="h-5 w-5 shrink-0 accent-primary" />
+          <span>Alguien vio a {name} o hay cámara. Si es una sospecha, no avises a la casa.</span>
+        </label>
+      )}
       <TextareaField
         id={`notice-note-${petId}`}
         name="note"

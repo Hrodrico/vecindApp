@@ -20,13 +20,18 @@ type Props = {
    * sin un nuevo visto bueno); las demás se dan de baja.
    */
   frequentVisitors?: Option[];
-  /** Recibe `personId`, `fromUnitId`, `toUnitId`, `relation`, un `vehicleId` por patente y un `frequentVisitorId` por visita. */
+  /** Mascotas de la vivienda actual: se elige cuáles se lleva (marcadas de partida); las demás se quedan. */
+  pets?: Option[];
+  /**
+   * Recibe `personId`, `fromUnitId`, `toUnitId`, `relation`, un `vehicleId` por patente, un `frequentVisitorId` por
+   * visita y un `petId` por mascota.
+   */
   action: ResidentAction;
 };
 
 /**
  * Mudanza dentro del condominio (ej: de la Casa 77 a la 14): la persona conserva su cuenta, su correo
- * y su historial. Las patentes son de la vivienda, por eso se elige cuáles se lleva.
+ * y su historial. Las patentes y las mascotas son de la vivienda, por eso se elige cuáles se lleva.
  */
 export function MovePersonForm({
   personId,
@@ -37,6 +42,7 @@ export function MovePersonForm({
   currentRelation,
   plates,
   frequentVisitors = [],
+  pets = [],
   action,
 }: Props) {
   // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
@@ -99,6 +105,20 @@ export function MovePersonForm({
                 className="h-5 w-5 accent-primary"
               />
               <span>{visitor.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {pets.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-semibold">Mascotas que se lleva</legend>
+          <p className="text-sm text-muted">
+            Pasan a la nueva vivienda con sus fotos y sus avisos. Desmarca las que se quedan.
+          </p>
+          {pets.map((pet) => (
+            <label key={pet.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
+              <input type="checkbox" name="petId" value={pet.value} defaultChecked className="h-5 w-5 accent-primary" />
+              <span>{pet.label}</span>
             </label>
           ))}
         </fieldset>

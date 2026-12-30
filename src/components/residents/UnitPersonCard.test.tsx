@@ -44,6 +44,16 @@ describe("UnitPersonCard", () => {
     }
   });
 
+  it("al cambiar de vivienda, las mascotas parten marcadas y se puede dejar alguna", () => {
+    render(<UnitPersonCard {...props} pets={[{ value: "m1", label: "Michi (gato)" }]} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar de vivienda" }));
+    const pet = screen.getByRole("checkbox", { name: "Michi (gato)" });
+    expect(pet).toBeChecked();
+    fireEvent.click(pet);
+    expect(pet).not.toBeChecked();
+  });
+
   it("bloquear solo aparece con la acción (super administrador) y una bloqueada se marca y se desbloquea", () => {
     const { rerender, unmount } = render(<UnitPersonCard {...props} />);
     openMenu();

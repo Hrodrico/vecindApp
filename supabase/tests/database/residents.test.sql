@@ -1,6 +1,6 @@
 -- * Tests de la mantención de vecinos (pgTAP): perfiles protegidos, baja, cambio de correo y mudanza.
 begin;
-select plan(13);
+select plan(16);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -17,6 +17,11 @@ insert into public.unit_members (community_id, unit_id, person_id, relation) val
 insert into public.vehicles (id, community_id, unit_id, plate) values
   ('00000000-0000-0000-0000-0000000000d1', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'BBCC12'),
   ('00000000-0000-0000-0000-0000000000d2', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'AB1234');
+insert into public.pets (id, community_id, unit_id, name, species) values
+  ('00000000-0000-0000-0000-0000000000e1', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'Michi', 'cat'),
+  ('00000000-0000-0000-0000-0000000000e2', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'Rocco', 'dog');
+insert into public.pet_notices (community_id, pet_id, reason, closed_at, outcome) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000e1', 'waste', now(), 'resolved');
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'ana@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c5', 'admin@demo.invalid'),
@@ -54,7 +59,8 @@ select throws_ok(
 -- * Mudanza de la Casa 77 a la 14 con una de sus patentes, pasando de arrendataria a propietaria.
 select lives_ok(
   $$select public.move_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1',
-    '00000000-0000-0000-0000-0000000000a2', array['00000000-0000-0000-0000-0000000000d1']::uuid[], 'owner')$$,
+    '00000000-0000-0000-0000-0000000000a2', array['00000000-0000-0000-0000-0000000000d1']::uuid[], 'owner', '{}',
+    array['00000000-0000-0000-0000-0000000000e1']::uuid[])$$,
   'administración muda a una vecina'
 );
 select is(
@@ -66,6 +72,19 @@ select is(
   (select array_agg(plate order by plate) from public.vehicles where unit_id = '00000000-0000-0000-0000-0000000000a2'),
   array['BBCC12'],
   'y se lleva solo la patente elegida'
+);
+select is(
+  (select array_agg(p.name || ' ' || count_notices) from (
+    select pet.name, (select count(*) from public.pet_notices n where n.pet_id = pet.id) as count_notices
+    from public.pets pet where pet.unit_id = '00000000-0000-0000-0000-0000000000a2'
+  ) p),
+  array['Michi 1'],
+  'y solo la mascota elegida, con sus avisos anteriores'
+);
+select throws_ok(
+  $$update public.pets set unit_id = '00000000-0000-0000-0000-0000000000a2'
+    where id = '00000000-0000-0000-0000-0000000000e2'$$,
+  '42501', null, 'la vivienda de una mascota no se edita directo'
 );
 
 -- * Cambiar el correo corta el vínculo con la cuenta anterior.
@@ -84,6 +103,11 @@ select throws_ok(
   $$select public.move_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2',
     '00000000-0000-0000-0000-0000000000a1')$$,
   '42501', null, 'una vecina no muda a nadie (ni siquiera con su cuenta anterior)'
+);
+select throws_ok(
+  $$select public.move_pets(array['00000000-0000-0000-0000-0000000000e1']::uuid[], '00000000-0000-0000-0000-0000000000a2',
+    '00000000-0000-0000-0000-0000000000a1')$$,
+  '42501', null, 'ni a una mascota'
 );
 
 -- * Como super administrador: asigna perfiles de personal.
