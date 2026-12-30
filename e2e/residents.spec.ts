@@ -137,6 +137,7 @@ test.describe("vecinos", () => {
       await expect(menu.getByRole("link", { name: config.labels[key] })).toHaveCount(0);
     await page.goto("/estacionamientos");
     await expect(page.getByRole("button", { name: /^Reservar/ })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText("Tu casa está arrendada: esto lo ve")).toBeVisible();
     await page.goto("/muro");
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: /me gusta/i })).toHaveCount(0);

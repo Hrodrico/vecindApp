@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import {
   getConciergeNames,
@@ -55,7 +56,6 @@ import { expectedPass } from "./autorizadas/view";
 import { reservationsFromFor, spotOptions, stayAlerts, stayChanges, unitLoads, visitorEntryItems } from "./view";
 import { parkingChanges } from "@/lib/parking";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { Alert } from "@/components/ui/Alert";
 import { boothText } from "@/lib/booth-terms";
 
 export const metadata: Metadata = {
@@ -91,7 +91,7 @@ async function VisitorsContent() {
   ]);
   if (!modules.visitors) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={resident}>
         El registro de visitas está desactivado por la administración.
         {can(resident, "modules:manage") && (
           <>
@@ -101,7 +101,7 @@ async function VisitorsContent() {
             </Link>
           </>
         )}
-      </Alert>
+      </ModuleOff>
     );
   }
 

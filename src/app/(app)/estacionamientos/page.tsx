@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import {
   getAdministrationContactEmail,
@@ -87,7 +88,7 @@ async function ParkingContent() {
   if (!unit && can(resident, "parking:view-all")) redirect(PARKING_OCCUPANCY_HREF);
   if (!modules.parking) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={resident}>
         Las reservas de estacionamientos están desactivadas por la administración.
         {can(resident, "modules:manage") && (
           <>
@@ -97,7 +98,7 @@ async function ParkingContent() {
             </Link>
           </>
         )}
-      </Alert>
+      </ModuleOff>
     );
   }
   /**

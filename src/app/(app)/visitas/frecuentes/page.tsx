@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import { getEnabledFeatures, getFrequentVisitorLimit, getFrequentVisitors, getUnits, getBoothTerm } from "@/lib/data";
 import {
@@ -64,9 +65,9 @@ async function FrequentContent() {
   const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   if (!modules.visitors || !features.visitorsFrequent) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={session.resident}>
         Las visitas frecuentes están desactivadas por la administración.
-      </Alert>
+      </ModuleOff>
     );
   }
   if (can(session.resident, "visitors:manage")) return <BookView session={session} />;

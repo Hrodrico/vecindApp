@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import { certificatePersonLine, certificateValid } from "@/lib/certificates";
 import { getEnabledFeatures, getHousehold, getIssuedCertificates, getUnitCertificates } from "@/lib/data";
@@ -62,9 +63,9 @@ async function CertificateContent() {
   ]);
   if (!modules.maintenance || !features.residenceCertificate) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={session.resident}>
         El certificado de residencia está desactivado por la administración.
-      </Alert>
+      </ModuleOff>
     );
   }
   const { resident, unit } = session;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import { getBoothTerm, getEnabledFeatures, getVisitorPasses } from "@/lib/data";
 import { localDate } from "@/lib/datetime";
@@ -69,9 +70,9 @@ async function PassesContent() {
   ]);
   if (!modules.visitors || !features.visitorsPass) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={resident}>
         Las visitas autorizadas con QR están desactivadas por la administración.
-      </Alert>
+      </ModuleOff>
     );
   }
   if (!unit) notFound();
