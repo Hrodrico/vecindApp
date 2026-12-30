@@ -38,10 +38,13 @@ create table public.unit_arrivals (
 );
 alter table public.unit_arrivals enable row level security;
 revoke all on public.unit_arrivals from public, anon, authenticated;
--- * Los dueños que ya volvieron a su casa.
+-- * Lo ocurrido antes de esta migración: a quien agregó la administración (no la carga inicial, que no tiene autor) y los
+-- * dueños que ya volvieron. De una mudanza o un vínculo borrado antes no queda fecha en unit_members.
 insert into public.unit_arrivals (unit_id, arrived_at)
-  select unit_id, max(living_since) from public.unit_members
-  where living_since is not null and living_since <> 'infinity' group by unit_id;
+  select unit_id, max(greatest(case when created_by is not null then created_at end, nullif(living_since, 'infinity')))
+  from public.unit_members
+  where created_by is not null or (living_since is not null and living_since <> 'infinity')
+  group by unit_id;
 
 -- ! Un solo lugar para todos los caminos: agregar, mudar, reactivar o el dueño que vuelve. Una fecha igual a la de ahora,
 -- ! y no la de su familia, es un hogar que llega.
