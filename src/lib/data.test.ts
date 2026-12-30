@@ -627,6 +627,14 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     expect(await rented(unitA.id)).toBe(true);
   });
 
+  it("al quitar a alguien de la casa salen los indicados, y sigue en la app", async () => {
+    const tenant = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+    const { vehicleIds, petIds, where } = await household();
+    expect(await removeMembership(tenant.id ?? "", unitA.id, { vehicleIds, petIds })).toEqual({ ok: true });
+    expect(await where()).toEqual([undefined, undefined, undefined]);
+    expect((await getPeople()).find((p) => p.id === tenant.id)).toMatchObject({ active: true, memberships: [] });
+  });
+
   it("al arrendarla sale lo del dueño y su familia, y él sigue registrado; lo que registra el arrendatario se queda", async () => {
     const owner = await createPerson(base, { unitId: unitA.id, relation: "owner" });
     const son = await createPerson({ ...base, name: "Hijo" }, { unitId: unitA.id, relation: "other" });

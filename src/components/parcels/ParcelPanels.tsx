@@ -110,9 +110,11 @@ export function CorrectForm({
   return (
     <form onSubmit={submitTo(formAction, { id: item.id })} noValidate className="space-y-4">
       <p className="text-sm text-muted">
-        {item.notMine
-          ? "Revisa la etiqueta. Si el nombre está bien, guarda sin cambiar nada."
-          : "A quien no era se le avisa que no es suya, y al correcto le llega su aviso."}
+        {item.previousHousehold && !item.notMine
+          ? "Elige a la persona de la casa que la espera: le llega su aviso y la puede retirar."
+          : item.notMine
+            ? "Revisa la etiqueta. Si el nombre está bien, guarda sin cambiar nada."
+            : "A quien no era se le avisa que no es suya, y al correcto le llega su aviso."}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <RecipientFields
@@ -149,7 +151,7 @@ export function CloseForm({ item, action }: { item: ParcelItem; action: ResultAc
       <Alert severity="warning">
         <p className="font-semibold">Deja de estar por entregar</p>
         <p className="mt-0.5">
-          {item.notMine
+          {item.notMine || item.previousHousehold
             ? "No se avisa a nadie de la casa. La app tampoco le avisa a la empresa de despacho."
             : `${item.recipientName} recibe un aviso con la observación. La app no le avisa a la empresa de despacho.`}
         </p>

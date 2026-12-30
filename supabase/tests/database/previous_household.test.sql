@@ -1,6 +1,6 @@
 -- * Tests de lo que deja un hogar en la casa (pgTAP): quien llega ve lo suyo y lo nuevo, no lo de quien vivió antes.
 begin;
-select plan(33);
+select plan(39);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -79,6 +79,24 @@ select is((select count(*)::int from public.pets where not active), 0, 'ni sus m
 select pg_temp.act_as('5');
 select is((select count(*)::int from public.parking_reservations), 2, 'la administración sigue viendo todo');
 select is((select count(*)::int from public.visitor_passes), 1, 'también las visitas');
+
+-- * Una encomienda del hogar anterior, a nombre de otro, no la retira la nueva; una de ahora, sí.
+reset role;
+set local session_replication_role = replica;
+insert into public.parcels (id, community_id, unit_id, recipient_name, for_holders, packages, courier, created_at, received_at) values
+  ('00000000-0000-0000-0000-0000000000f1', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'Tío Demo', true, 1, 'chilexpress', now() - interval '5 days', now() - interval '5 days'),
+  ('00000000-0000-0000-0000-0000000000f2', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'Tía Demo', true, 1, 'chilexpress', now(), now());
+set local session_replication_role = origin;
+set local role authenticated;
+select pg_temp.act_as('5');
+select throws_ok(
+  $$select public.deliver_parcel('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000b3')$$,
+  '42501', null, 'la nueva no retira una encomienda del hogar anterior'
+);
+select lives_ok(
+  $$select public.deliver_parcel('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000b3')$$,
+  'y sí una que llegó con ella'
+);
 
 -- * Su hija llega después: desde que llegó la familia.
 reset role;
@@ -184,6 +202,25 @@ select lives_ok(
   'y la puede dar de baja'
 );
 select is((select count(*)::int from public.pets where not active), 1, 'y la sigue viendo entre las de baja');
+
+-- * Quitar a la última persona de una casa: salen sus vehículos y mascotas.
+select throws_ok(
+  $$select public.leave_unit('00000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-0000000000a2')$$,
+  '42501', null, 'un vecino no se quita solo'
+);
+select pg_temp.act_as('5');
+update public.pets set active = true where id = '00000000-0000-0000-0000-0000000000d2';
+insert into public.vehicles (id, community_id, unit_id, plate) values
+  ('00000000-0000-0000-0000-0000000000e1', 'test-condo', '00000000-0000-0000-0000-0000000000a2', 'BBCC12');
+select lives_ok(
+  $$select public.leave_unit('00000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-0000000000a2', array['00000000-0000-0000-0000-0000000000e1']::uuid[], array['00000000-0000-0000-0000-0000000000d2']::uuid[])$$,
+  'la administración quita al dueño con lo de la casa'
+);
+select is((select count(*)::int from public.vehicles) + (select count(*)::int from public.pets where active), 0, 'sale su vehículo y su mascota');
+select is((select active from public.people where id = '00000000-0000-0000-0000-0000000000b6'), true, 'y él sigue en la app');
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b6', 'owner');
+select pg_temp.act_as('6');
 
 -- * Nadie de los vecinos cambia su fecha.
 select is_empty($$update public.unit_members set living_since = null returning unit_id$$, 'un vecino no cambia su propia fecha');

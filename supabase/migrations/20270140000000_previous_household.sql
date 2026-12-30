@@ -241,3 +241,92 @@ begin
   return null;
 end;
 $$;
+
+-- * La retira el destinatario o quien ya vivía en la casa cuando llegó: ni el dueño que la arrienda ni un hogar nuevo.
+create or replace function public.deliver_parcel(p_id uuid, p_person_id uuid default null) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  parcel public.parcels;
+  v_name text;
+begin
+  perform public.assert_parcel_staff();
+  parcel := public.pending_parcel(p_id);
+  if parcel.not_mine_at is not null then
+    raise exception 'Revisa el destinatario antes de entregarla.' using errcode = '42501';
+  end if;
+  if p_person_id is null then
+    v_name := parcel.authorized_name;
+    if v_name is null then
+      raise exception 'Nadie de fuera de la casa está autorizado a retirarla.' using errcode = '42501';
+    end if;
+  else
+    select pe.full_name into v_name
+    from public.people pe
+    where pe.id = p_person_id and pe.active
+      and (
+        pe.id = parcel.recipient_id
+        or exists (
+          select 1 from public.unit_members m
+          where m.person_id = pe.id and m.unit_id = parcel.unit_id
+            and public.lives_in_unit(m.relation, m.unit_id)
+            and greatest(parcel.created_at, parcel.moved_at) >= coalesce(m.living_since, '-infinity')
+        )
+      );
+    if v_name is null then
+      raise exception 'Esa persona no vive en la casa.' using errcode = '42501';
+    end if;
+  end if;
+
+  update public.parcels
+  set status = 'delivered', delivered_at = now(), delivered_to_id = p_person_id, delivered_to_name = v_name
+  where id = p_id;
+  -- * Ya no espera en la caseta: sobra el recordatorio.
+  perform public.drop_parcel_reminders(p_id);
+  perform public.notify_people(
+    parcel.community_id,
+    array(
+      select person from unnest(public.parcel_recipients(parcel)) person where person is distinct from p_person_id
+    ),
+    'parcel-picked-up',
+    public.parcel_notice(parcel) || jsonb_build_object('pickedUpBy', public.short_name(v_name))
+  );
+end;
+$$;
+
+/**
+ * * Quitar a alguien de una casa (sigue en la app): como retire_person(), salen los vehículos y las mascotas indicados.
+ * * Antes quedaban y quien llegaba los veía como suyos. Con security invoker, el RLS solo deja a la administración.
+ */
+create function public.leave_unit(
+  p_person_id uuid,
+  p_unit_id uuid,
+  p_vehicle_ids uuid[] default '{}',
+  p_pet_ids uuid[] default '{}'
+) returns void
+language plpgsql security invoker
+set search_path = ''
+as $$
+declare
+  v_relation public.unit_relation;
+begin
+  select relation into v_relation from public.unit_members where person_id = p_person_id and unit_id = p_unit_id;
+  if not found then
+    raise exception 'La persona no está en esa vivienda o no tienes permiso.' using errcode = '42501';
+  end if;
+  if v_relation in ('owner', 'owner_spouse') and cardinality(p_vehicle_ids || p_pet_ids) > 0
+    and exists (select 1 from public.units where id = p_unit_id and rented) then
+    raise exception 'La casa está arrendada: los vehículos y las mascotas no son del dueño.' using errcode = '22023';
+  end if;
+  -- ! Primero la persona: si el RLS no la deja quitar, no se toca nada de la casa.
+  delete from public.unit_members where person_id = p_person_id and unit_id = p_unit_id;
+  if not found then
+    raise exception 'No tienes permiso para quitar a esa persona.' using errcode = '42501';
+  end if;
+  delete from public.vehicles where id = any (p_vehicle_ids) and unit_id = p_unit_id;
+  update public.pets set active = false where id = any (p_pet_ids) and unit_id = p_unit_id and active;
+end;
+$$;
+revoke execute on function public.leave_unit from public, anon;
+grant execute on function public.leave_unit to authenticated;

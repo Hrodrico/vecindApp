@@ -2433,6 +2433,9 @@ isOneToOne: false
 "set_unit_rented":
 { Args: { "p_rented": boolean,"p_unit_id": string }; Returns: undefined
                            },
+"leave_unit":
+{ Args: { "p_person_id": string,"p_pet_ids"?: (string)[],"p_unit_id": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
+                           },
 "retire_person":
 { Args: { "p_person_id": string,"p_pet_ids"?: (string)[],"p_unit_id": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
                            },

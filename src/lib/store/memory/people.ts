@@ -2,7 +2,7 @@ import { canBeBlocked, livesInUnit, livingPeople } from "@/lib/residents";
 import type { Person, PersonInput, UnitRelation } from "@/types/content";
 import { frequentCount, isActiveFrequent } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
-import { duplicateMessages, type ChangeResult, type PeopleStore } from "@/lib/store/types";
+import { duplicateMessages, type Belongings, type ChangeResult, type PeopleStore } from "@/lib/store/types";
 import { demo } from "./demo-data";
 import { removeFrequentVisitorsOf, cancelVisitorPassesOf, frequentLimitReached } from "./visitors";
 import { cancelUpcomingReservationsOf, closeWorkPermitsOf } from "./parking";
@@ -43,6 +43,12 @@ function keepRented(personId: string, unitId?: string) {
     }
 }
 
+async function removeBelongings(unitId: string, { vehicleIds, petIds }: Belongings) {
+  store.vehicles = store.vehicles.filter((v) => v.unitId !== unitId || !vehicleIds.includes(v.id));
+  for (const pet of store.pets.pets.filter((p) => p.active && p.unitId === unitId && petIds.includes(p.id)))
+    await petsStore.setPetActive(pet.id, false);
+}
+
 /** Como clear_empty_unit(): se fue la última persona que vivía ahí y se cancela lo vigente. */
 function clearEmptyUnit(unitId: string) {
   if (livingPeople(store.people, store.units).some((p) => p.active && p.memberships.some((m) => m.unitId === unitId)))
@@ -51,6 +57,18 @@ function clearEmptyUnit(unitId: string) {
   for (const visitor of store.frequentVisitors)
     if (visitor.unitId === unitId && isActiveFrequent(visitor)) visitor.status = "removed";
   store.parcels.expected = store.parcels.expected.filter((item) => item.unitId !== unitId);
+}
+
+/** Como household_since(): ahora si la casa está vacía o, si ya vive su familia, la fecha de ella. */
+function householdSince(unitId: string, personId: string, relation: UnitRelation): string | undefined {
+  const living = livingPeople(store.people, store.units)
+    .filter((p) => p.active && p.id !== personId)
+    .flatMap((p) => p.memberships.filter((m) => m.unitId === unitId))
+    .filter((m) => relation !== "tenant" || m.relation === "tenant");
+  const holders = living.filter((m) => m.relation !== "other");
+  const family = holders.length ? holders : living;
+  if (!family.length) return new Date().toISOString();
+  return family.some((m) => !m.livingSince) ? undefined : family.map((m) => m.livingSince).toSorted()[0];
 }
 
 /** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
@@ -112,7 +130,8 @@ export const peopleStore: PeopleStore = {
       for (const person of store.people.filter((p) =>
         p.memberships.some((m) => m.unitId === unitId && m.relation === "other"),
       )) {
-        if (person.memberships.length > 1) await this.removeMembership(person.id, unitId);
+        if (person.memberships.length > 1)
+          await this.removeMembership(person.id, unitId, { vehicleIds: [], petIds: [] });
         else if (person.id !== (await demoActor())?.id) await this.setPersonActive(person.id, false);
       }
     } else {
@@ -151,9 +170,10 @@ export const peopleStore: PeopleStore = {
   async createPerson(input, membership) {
     const duplicate = duplicateOf(input);
     if (duplicate) return duplicate;
-    if (membership?.relation === "tenant") await rentUnit(membership.unitId);
     const id = crypto.randomUUID();
-    store.people.push({ ...input, id, active: true, memberships: membership ? [membership] : [] });
+    const livingSince = membership && householdSince(membership.unitId, id, membership.relation);
+    if (membership?.relation === "tenant") await rentUnit(membership.unitId);
+    store.people.push({ ...input, id, active: true, memberships: membership ? [{ ...membership, livingSince }] : [] });
     return { ok: true, id };
   },
 
@@ -249,14 +269,23 @@ export const peopleStore: PeopleStore = {
 
   async setMembership(personId, membership) {
     const person = findPerson(personId);
-    if (membership.relation === "tenant" && !person.memberships.some((m) => m.unitId === membership.unitId))
-      await rentUnit(membership.unitId);
-    person.memberships = [...person.memberships.filter((m) => m.unitId !== membership.unitId), membership];
+    const current = person.memberships.find((m) => m.unitId === membership.unitId);
+    // * Corregir la relación no cambia desde cuándo vive ahí.
+    const livingSince = current
+      ? current.livingSince
+      : householdSince(membership.unitId, personId, membership.relation);
+    if (membership.relation === "tenant" && !current) await rentUnit(membership.unitId);
+    person.memberships = [
+      ...person.memberships.filter((m) => m.unitId !== membership.unitId),
+      { ...membership, livingSince },
+    ];
     return { ok: true };
   },
 
-  async removeMembership(personId, unitId) {
+  // * Como leave_unit().
+  async removeMembership(personId, unitId, belongings) {
     const person = findPerson(personId);
+    await removeBelongings(unitId, belongings);
     keepRented(personId, unitId);
     person.memberships = person.memberships.filter((m) => m.unitId !== unitId);
     removeFrequentVisitorsOf(personId, unitId);
@@ -267,12 +296,10 @@ export const peopleStore: PeopleStore = {
   },
 
   // * Como retire_person().
-  async retirePerson(personId, unitId, { vehicleIds, petIds }) {
+  async retirePerson(personId, unitId, belongings) {
     if (!findPerson(personId).memberships.some((m) => m.unitId === unitId))
       return { ok: false, message: "La persona no está en esa vivienda." };
-    store.vehicles = store.vehicles.filter((v) => v.unitId !== unitId || !vehicleIds.includes(v.id));
-    for (const pet of store.pets.pets.filter((p) => p.active && p.unitId === unitId && petIds.includes(p.id)))
-      await petsStore.setPetActive(pet.id, false);
+    await removeBelongings(unitId, belongings);
     return this.setPersonActive(personId, false);
   },
 
@@ -322,14 +349,16 @@ export const peopleStore: PeopleStore = {
       ...store.pets.pets.filter((pet) => pet.active && pet.unitId === from && move.petIds.includes(pet.id)),
     ];
     keepRented(personId, from);
+    const livingSince = householdSince(to, personId, move.relation ?? relation);
     if ((move.relation ?? relation) === "tenant") await rentUnit(to);
     for (const item of [...frequent, ...reservations, ...passes, ...parcels, ...expected, ...ofHouse]) item.unitId = to;
+    for (const parcel of parcels) parcel.movedAt = new Date().toISOString();
 
     removeFrequentVisitorsOf(personId, from);
     cancelVisitorPassesOf(personId, from);
     closeWorkPermitsOf(personId, from);
     person.memberships = person.memberships.map((m) =>
-      m.unitId === from ? { unitId: to, relation: move.relation ?? m.relation } : m,
+      m.unitId === from ? { unitId: to, relation: move.relation ?? m.relation, livingSince } : m,
     );
     if (person.active) clearEmptyUnit(from);
     return { ok: true };

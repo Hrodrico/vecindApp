@@ -10,6 +10,7 @@ import {
   courierLabel,
   instructionLabels,
   isParcelLate,
+  isPreviousHouseholdParcel,
   OTHER_RECIPIENT,
   packagesLabel,
   parcelMessage,
@@ -135,6 +136,7 @@ export function parcelItem(parcel: Parcel, context: ItemContext): ParcelItem {
     important: parcel.important,
     late,
     notMine: parcel.status === "pending" && Boolean(parcel.notMineAt),
+    previousHousehold: Boolean(people) && isPreviousHouseholdParcel(parcel, people ?? []),
     photo: parcel.photo && {
       src: parcelPhotoHref(parcel.id),
       thumbSrc: `${parcelPhotoHref(parcel.id)}/miniatura`,

@@ -72,7 +72,7 @@ export const peopleStore: PeopleStore = {
     const { data, error } = await supabase
       .from("people")
       .select(
-        "id, full_name, email, phone, rut, foreign_id, role, active, committee_responsible, committee_position, committee_form, directory_phone, unit_members(unit_id, relation)",
+        "id, full_name, email, phone, rut, foreign_id, role, active, committee_responsible, committee_position, committee_form, directory_phone, unit_members(unit_id, relation, living_since)",
       )
       .eq("community_id", communityId);
     if (error) fail("leer las personas", error);
@@ -89,7 +89,11 @@ export const peopleStore: PeopleStore = {
       committeePosition: person.committee_position ?? undefined,
       committeeForm: toCommitteeForm(person.committee_form),
       directoryPhone: person.directory_phone,
-      memberships: person.unit_members.map((m) => ({ unitId: m.unit_id, relation: m.relation })),
+      memberships: person.unit_members.map((m) => ({
+        unitId: m.unit_id,
+        relation: m.relation,
+        livingSince: m.living_since ?? undefined,
+      })),
     }));
   },
 
@@ -218,16 +222,15 @@ export const peopleStore: PeopleStore = {
     return error ? changeError("guardar la vivienda", error) : { ok: true };
   },
 
-  async removeMembership(personId, unitId) {
+  async removeMembership(personId, unitId, { vehicleIds, petIds }) {
     const supabase = await createSupabaseClient();
-    const { data, error } = await supabase
-      .from("unit_members")
-      .delete()
-      .eq("person_id", personId)
-      .eq("unit_id", unitId)
-      .select("person_id");
-    if (error) return changeError("quitar a la persona de la vivienda", error);
-    return data.length ? { ok: true } : notAllowed;
+    const { error } = await supabase.rpc("leave_unit", {
+      p_person_id: personId,
+      p_unit_id: unitId,
+      p_vehicle_ids: vehicleIds,
+      p_pet_ids: petIds,
+    });
+    return error ? changeError("quitar a la persona de la vivienda", error) : { ok: true };
   },
 
   async retirePerson(personId, unitId, { vehicleIds, petIds }) {

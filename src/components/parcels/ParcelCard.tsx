@@ -61,14 +61,16 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
   const [open, setOpen] = useState<"deliver" | "correct" | "authorize" | "reject" | "photo" | null>(null);
   const toggle = (panel: NonNullable<typeof open>) => setOpen((current) => (current === panel ? null : panel));
   const pending = item.status === "pending";
+  // * No se entrega sin revisar a quién.
+  const review = item.notMine || item.previousHousehold;
   // * Resuelto lo que abrió el panel (corregida, autorizada), se cierra solo.
-  const staffPanel = open === "deliver" || (open === "correct" && item.notMine) ? open : null;
+  const staffPanel = open === "deliver" || (open === "correct" && review) ? open : null;
   const ownerPanel = open === "reject" || (open === "authorize" && !item.authorizedLabel) ? open : null;
   const panelId = `panel-encomienda-${item.id}`;
 
   const actions: MenuAction[] = [];
   if (staff && pending) {
-    if (!item.notMine)
+    if (!review)
       actions.push({
         id: "correct",
         label: "Corregir casa o destinatario",
@@ -129,9 +131,9 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
         </div>
       </div>
 
-      {(item.late || item.notMine || item.fragile || item.refrigerated || item.important || !pending) && (
+      {(item.late || review || item.fragile || item.refrigerated || item.important || !pending) && (
         <ul aria-label="Estado" className="flex flex-wrap gap-2">
-          {item.notMine && (
+          {review && (
             <li className={`${badge} bg-danger text-danger-foreground`}>
               {staff ? "Revisar destinatario" : "En revisión"}
             </li>
@@ -173,17 +175,26 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
               <p className="mt-0.5">Revisa la etiqueta y corrige la casa o el destinatario antes de entregarla.</p>
             </Alert>
           )}
+          {item.previousHousehold && !item.notMine && (
+            <Alert severity="warning">
+              <p className="font-semibold">Llegó antes que quienes viven ahora en la casa</p>
+              <p className="mt-0.5">
+                No les avises por ella: puede ser de quien vivía ahí. Si es de ellos, corrige el destinatario; si no,
+                pregunta a la administración antes de cerrarla.
+              </p>
+            </Alert>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => toggle(item.notMine ? "correct" : "deliver")}
+              onClick={() => toggle(review ? "correct" : "deliver")}
               aria-expanded={staffPanel !== null}
               aria-controls={panelId}
               className={buttonClass("primary", "sm")}
             >
-              {item.notMine ? "Corregir destinatario" : "Entregar"}
+              {review ? "Corregir destinatario" : "Entregar"}
             </button>
-            {!item.notMine && item.staff && (
+            {!review && item.staff && (
               <ContactButtons contacts={item.staff.contacts} photoSrc={item.photo?.src} intercom={staff.intercom} />
             )}
           </div>

@@ -410,7 +410,12 @@ export type CommunityNoteInput = Omit<CommunityNote, "id">;
 export type UnitRelation = "owner" | "owner_spouse" | "tenant" | "other";
 
 /** Vínculo de una persona con una vivienda. */
-export type Membership = { unitId: string; relation: UnitRelation };
+export type Membership = {
+  unitId: string;
+  relation: UnitRelation;
+  /** Desde cuándo ve lo de la casa (`living_since`): cuando llegó su hogar. Sin él, todo; "infinity", nada aún. */
+  livingSince?: string;
+};
 
 /**
  * Persona del condominio con todos sus datos, para la mantención de vecinos (administración y super
@@ -1157,6 +1162,8 @@ export type Parcel = Omit<ParcelInput, "recipientId" | "recipientName"> & {
   status: ParcelStatus;
   /** ISO UTC. */
   receivedAt: string;
+  /** Llegó a esta vivienda después, en una mudanza o al corregir la casa. */
+  movedAt?: string;
   receivedConciergeId?: string;
   /** El vecino dijo "No es mío": hay que revisar el destinatario antes de entregarla. */
   notMineAt?: string;

@@ -115,10 +115,11 @@ export function UnitPersonCard({
     ? ` Sus ${frequentVisitors.length === 1 ? "visita frecuente se da" : `${frequentVisitors.length} visitas frecuentes se dan`} de baja; si se cambia a otra vivienda del condominio, usa "Cambiar de vivienda" para llevárselas.`
     : "";
   const things = householdText(household.vehicles.length, household.pets.length);
-  const leavingNote =
-    things && household.leaving.preset === "all" && !household.leaving.choose
-      ? ` También salen de la casa ${things}.`
-      : "";
+  // * Nadie se queda: sale todo lo de la casa y se cancela lo pendiente (clear_empty_unit() en la base).
+  const last = household.leaving.preset === "all" && !household.leaving.choose;
+  const leavingNote = last
+    ? `${things && ` También salen de la casa ${things}.`} Como no queda nadie, se cancelan sus reservas futuras y las encomiendas que esperaba.`
+    : "";
   if (!person.isSelf) {
     actions.push(
       {
@@ -130,9 +131,11 @@ export function UnitPersonCard({
             action={removeAction}
             fields={{ personId: person.id, unitId }}
             title={`¿Quitar a ${person.name} de ${unitLabel}?`}
-            text={`${person.name} deja de estar en ${unitLabel}, pero sigue en la app. Si se fue del condominio, mejor dala de baja.${frequentNote}`}
+            text={`${person.name} deja de estar en ${unitLabel}, pero sigue en la app. Si se fue del condominio, mejor dala de baja.${leavingNote}${frequentNote}`}
             button="Sí, quitar"
-          />
+          >
+            <BelongingsField household={household} personName={person.name} />
+          </ConfirmForm>
         ),
       },
       {

@@ -67,6 +67,8 @@ export type ParcelItem = {
   late: boolean;
   /** El vecino dijo "No es mío". */
   notMine: boolean;
+  /** Para la caseta: es de quien vivía ahí antes y nadie de la casa la puede retirar. */
+  previousHousehold?: boolean;
   photo?: { src: string; thumbSrc: string; width: number; height: number };
   status: "pending" | "delivered" | "closed";
   statusLabel: string;

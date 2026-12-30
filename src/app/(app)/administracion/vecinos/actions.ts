@@ -167,10 +167,21 @@ export async function removeFromUnitAction(_prev: ResidentFormState, formData: F
   const person = await editablePerson(actor, field(formData, "personId"));
   if (!person) return notFound;
   if (person.id === actor.id) return { status: "error", message: "No puedes quitarte de tu propia vivienda." };
+  const unitId = field(formData, "unitId");
+  const membership = person.memberships.find((m) => m.unitId === unitId);
+  if (!membership) return notFound;
+  const belongings = await belongingsOf(person, unitId, membership.relation, formData);
+  if (!belongings) return missingChoice;
   return done(
-    await removeMembership(person.id, field(formData, "unitId")),
-    `${person.name} ya no está en esta vivienda.`,
+    await removeMembership(person.id, unitId, belongings),
+    `${person.name} ya no está en esta vivienda.${alsoLeft(belongings)}`,
   );
+}
+
+/** " También salieron 1 vehículo y 2 mascotas."; vacío si no salió nada. */
+function alsoLeft({ vehicleIds, petIds }: { vehicleIds: string[]; petIds: string[] }): string {
+  const things = householdText(vehicleIds.length, petIds.length);
+  return things && ` También salieron ${things}.`;
 }
 
 /** Los vehículos y las mascotas que se van con esa persona, según lo elegido; null si falta elegir. */
@@ -217,10 +228,9 @@ export async function setPersonActiveAction(_prev: ResidentFormState, formData: 
   if (!active && membership) {
     const belongings = await belongingsOf(person, unitId, membership.relation, formData);
     if (!belongings) return missingChoice;
-    const things = householdText(belongings.vehicleIds.length, belongings.petIds.length);
     return done(
       await retirePerson(person.id, unitId, belongings),
-      `${person.name} quedó dado de baja.${things ? ` También salieron ${things}.` : ""}`,
+      `${person.name} quedó dado de baja.${alsoLeft(belongings)}`,
     );
   }
   return done(

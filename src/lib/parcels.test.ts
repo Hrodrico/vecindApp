@@ -12,6 +12,7 @@ import {
   packagesLabel,
   parcelInstructions,
   parcelMessage,
+  isPreviousHouseholdParcel,
   parcelPickups,
   parcelRecipients,
   parcelSearchText,
@@ -153,6 +154,26 @@ describe("quién la ve y a quién se avisa", () => {
   it("la retira cualquiera de la casa y el destinatario va primero, aunque se haya mudado", () => {
     const all = [person("hijo", "other"), person("ana", "owner", "u2"), person("vecino", "owner", "u2")];
     expect(parcelPickups(parcel(), all).map((p) => p.id)).toEqual(["ana", "hijo"]);
+  });
+
+  it("una que llegó antes que el hogar de ahora no es de ellos: ni aviso ni retiro; si se mudó con ellos, sí", () => {
+    const arrived = (id: string, livingSince?: string) => ({
+      ...person(id, "tenant"),
+      memberships: [{ unitId: "u1", relation: "tenant" as const, livingSince }],
+    });
+    const old = parcel({ recipientId: undefined, forHolders: true, receivedAt: "2026-12-08T12:00:00Z" });
+    const people = [arrived("nueva", "2026-12-10T12:00:00Z")];
+    expect(parcelRecipients(old, people)).toEqual([]);
+    expect(parcelPickups(old, people)).toEqual([]);
+    expect(isPreviousHouseholdParcel(old, people)).toBe(true);
+    expect(isPreviousHouseholdParcel(old, [])).toBe(false);
+    // * El dueño que aún no vuelve: "infinity" en la base.
+    expect(parcelPickups(old, [arrived("hijo", "infinity")])).toEqual([]);
+
+    const moved = { ...old, movedAt: "2026-12-10T12:00:00Z" };
+    expect(parcelPickups(moved, people)).toHaveLength(1);
+    expect(isPreviousHouseholdParcel(moved, people)).toBe(false);
+    expect(parcelRecipients(old, [arrived("de-siempre")])).toHaveLength(1);
   });
 });
 

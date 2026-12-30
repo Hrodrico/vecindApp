@@ -53,7 +53,7 @@ export const adminGuideSections: GuideSection[] = [
       },
       {
         name: "Quitar de esta vivienda",
-        text: "Deja la casa, pero sigue en la app. Úsalo si la agregaste a la casa equivocada.",
+        text: "Deja la casa, pero sigue en la app. Úsalo si la agregaste a la casa equivocada. Como en la baja, la app te dice si también salen los vehículos y las mascotas.",
       },
       {
         name: "Dar de baja",
