@@ -10,6 +10,7 @@ import { useResultAction } from "@/components/ui/useNotifyResult";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
 import { boothText, DEFAULT_BOOTH_TERM, type BoothTerm } from "@/lib/booth-terms";
 import { buttonClass } from "@/components/ui/button-styles";
+import { badgeTone } from "@/components/ui/badge-styles";
 
 /** Visita frecuente ya formateada para mostrarla. */
 export type FrequentVisitorItem = {
@@ -89,7 +90,7 @@ export function FrequentVisitorCard({
       <div className="space-y-1 pr-12">
         <p className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{item.name}</span>
-          <span className={`${badge} ${item.pending ? "bg-accent text-accent-foreground" : "bg-surface text-muted"}`}>
+          <span className={`${badge} ${item.pending ? badgeTone.warning : "bg-surface text-muted"}`}>
             {item.statusLabel}
           </span>
         </p>
@@ -111,7 +112,7 @@ export function FrequentVisitorCard({
                   <button
                     type="submit"
                     aria-label={`Quitar la patente ${plate.label}`}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold text-muted transition hover:bg-background hover:text-foreground"
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold text-muted transition hover:bg-background hover:text-foreground"
                   >
                     ×
                   </button>
@@ -192,7 +193,7 @@ function ReviewForm({
           name="note"
           rows={2}
           maxLength={maxNoteLength}
-          className="w-full rounded-xl border border-border bg-background px-3 py-2"
+          className="w-full rounded-xl border border-control bg-background px-3 py-2"
         />
       </div>
       <FormMessage state={state} />

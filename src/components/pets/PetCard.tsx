@@ -7,6 +7,7 @@ import type { ImageAsset } from "@/types/content";
 import { ExteriorChip } from "@/components/residents/ExteriorChip";
 import { ImageLightbox } from "@/components/ui/ImageGallery";
 import { ChevronRightIcon, ExpandIcon, PawIcon } from "@/components/ui/icons";
+import { badgeClass } from "@/components/ui/badge-styles";
 
 export type PetCardItem = {
   id: string;
@@ -86,11 +87,7 @@ export function PetCard({ pet }: Props) {
               Perdida
             </span>
           )}
-          {pet.notice && !pet.lost && (
-            <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-              Con aviso
-            </span>
-          )}
+          {pet.notice && !pet.lost && <span className={`shrink-0 ${badgeClass("warning")}`}>Con aviso</span>}
         </span>
         <span aria-hidden="true" className="block truncate text-sm text-muted">
           {pet.summary}

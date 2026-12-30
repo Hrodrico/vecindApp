@@ -66,7 +66,7 @@ export function initials(name: string): string {
     .join("");
 }
 
-const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
+const selectClass = "h-11 w-full rounded-xl border border-control bg-surface px-3 text-sm";
 const buttonClass =
   "min-h-11 w-full rounded-full px-4 text-sm font-semibold transition active:scale-95 motion-reduce:active:scale-100";
 

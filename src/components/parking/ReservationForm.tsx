@@ -46,7 +46,7 @@ function showReservation(ids: string[]): boolean {
   return true;
 }
 
-const fieldClass = "h-12 w-full rounded-xl border border-border bg-background px-3 text-base";
+const fieldClass = "h-12 w-full rounded-xl border border-control bg-background px-3 text-base";
 
 /** Cuántos puede elegir, bajo el título de los estacionamientos. */
 function pickHint(chosen: number, remaining: number, max: number): string {

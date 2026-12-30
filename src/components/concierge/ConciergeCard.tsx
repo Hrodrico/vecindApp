@@ -7,6 +7,7 @@ import { ConfirmForm } from "@/components/residents/ConfirmForm";
 import { ConciergeForm } from "./ConciergeForm";
 import type { ConciergeAction } from "./types";
 import { buttonClass } from "@/components/ui/button-styles";
+import { badgeTone } from "@/components/ui/badge-styles";
 
 export type ConciergeItem = {
   id: string;
@@ -46,7 +47,7 @@ const outlineButton = buttonClass("secondary", "sm");
  */
 const statusClass: Record<ConciergeItem["status"], string> = {
   approved: "bg-surface",
-  pending: "bg-accent text-accent-foreground",
+  pending: badgeTone.warning,
   rejected: "border border-danger text-danger",
   inactive: "border border-danger text-danger",
 };

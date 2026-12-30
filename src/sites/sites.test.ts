@@ -21,6 +21,14 @@ function contrast(a: string, b: string) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+const mix = (over: string, under: string, amount: number) =>
+  `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(parseInt(over.slice(i, i + 2), 16) * amount + parseInt(under.slice(i, i + 2), 16) * (1 - amount)),
+    )
+    .map((channel) => channel.toString(16).padStart(2, "0"))
+    .join("")}`;
+
 const duplicates = (values: string[]) => values.filter((v, i) => values.indexOf(v) !== i);
 
 describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
@@ -72,6 +80,18 @@ describe.each(Object.entries(sites))("condominio %s", (_, { config, demo }) => {
         expect(contrast(config.themeDark[text], config.themeDark[bg]), "modo oscuro").toBeGreaterThanOrEqual(4.5);
       }
     });
+
+    // * `border-control` de globals.css: `muted` al 80 % sobre el fondo.
+    it.each(["background", "surface"] as const)(
+      "el borde de los campos se distingue sobre %s: 3:1 (WCAG 1.4.11)",
+      (bg) => {
+        for (const theme of [config.theme, config.themeDark]) {
+          if (!theme) continue;
+          // * Un campo tiene el color del fondo, también dentro de un panel: su borde se mezcla con el fondo.
+          expect(contrast(mix(theme.muted, theme.background, 0.8), theme[bg])).toBeGreaterThanOrEqual(3);
+        }
+      },
+    );
 
     it("los logos configurados existen en public/", () => {
       for (const logo of [

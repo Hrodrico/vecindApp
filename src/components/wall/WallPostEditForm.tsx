@@ -21,7 +21,7 @@ type Props = {
   cancelHref: string;
 };
 
-const fieldClass = "w-full rounded-xl border border-border bg-background px-3 text-base";
+const fieldClass = "w-full rounded-xl border border-control bg-background px-3 text-base";
 const labelClass = "mb-1 block text-sm font-semibold";
 
 /** Edita el título, el texto y la etiqueta de una publicación del muro (las fotos no cambian). */

@@ -58,7 +58,7 @@ export function VehicleList({ unitId, unitLabel, plates, addAction, deleteAction
                   type="submit"
                   disabled={removing}
                   aria-label={`Quitar la patente ${vehicle.label}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold text-muted transition hover:bg-surface hover:text-foreground"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold text-muted transition hover:bg-surface hover:text-foreground"
                 >
                   ×
                 </button>

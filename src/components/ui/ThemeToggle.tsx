@@ -92,7 +92,7 @@ export function ThemeToggle() {
         {/* * El interruptor se pinta con la variante dark (CSS): así coincide desde el primer pintado. */}
         <span
           aria-hidden
-          className="relative inline-flex h-7 w-12 items-center rounded-full border border-border bg-surface transition dark:border-primary dark:bg-primary"
+          className="relative inline-flex h-7 w-12 items-center rounded-full border border-control bg-surface transition dark:border-primary dark:bg-primary"
         >
           <span className="flex h-5 w-5 translate-x-1 items-center justify-center rounded-full bg-muted text-background shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground dark:text-primary">
             <SunIcon className="h-3.5 w-3.5 dark:hidden" />

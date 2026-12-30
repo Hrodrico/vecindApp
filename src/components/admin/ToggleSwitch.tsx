@@ -53,7 +53,7 @@ export function ToggleSwitch({ item, type = "submit", ...props }: SwitchProps) {
       aria-labelledby={`modulo-${item.key}`}
       disabled={item.locked}
       className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:active:scale-100 ${
-        item.enabled ? "border-primary bg-primary" : "border-border bg-surface"
+        item.enabled ? "border-primary bg-primary" : "border-control bg-surface"
       }`}
     >
       <span

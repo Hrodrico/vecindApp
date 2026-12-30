@@ -33,7 +33,7 @@ type Props = {
   finishShiftAction?: () => Promise<void>;
 };
 
-const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
+const selectClass = "h-11 w-full rounded-xl border border-control bg-surface px-3 text-sm";
 
 const shiftLinkClass =
   "mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline";

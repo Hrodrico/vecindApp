@@ -76,7 +76,7 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
       key={index}
       data-digit
       className={`flex h-14 min-w-0 flex-1 items-center justify-center rounded-xl border-2 bg-background font-mono text-2xl font-bold tabular-nums transition ${
-        focused && index === active ? "border-primary" : marked ? "border-danger" : "border-border"
+        focused && index === active ? "border-primary" : marked ? "border-danger" : "border-control"
       }`}
     >
       {code[index] ?? ""}

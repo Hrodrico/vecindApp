@@ -11,6 +11,7 @@ import { notify } from "@/components/ui/notify";
 import { ShareFileButton } from "@/components/ui/ShareFileButton";
 import { QrCode } from "@/components/ui/QrCode";
 import { passImageFile, type PassImage } from "./pass-qr";
+import { badgeClass } from "@/components/ui/badge-styles";
 
 export type VisitorPassItem = {
   id: string;
@@ -77,11 +78,7 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
         </h3>
         <p className="text-sm">
           {item.dayLabel}
-          {item.skipCall && (
-            <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-              Sin llamar
-            </span>
-          )}
+          {item.skipCall && <span className={`ml-2 ${badgeClass("neutral")}`}>Sin llamar</span>}
           {item.contact && (
             <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">Empresa</span>
           )}

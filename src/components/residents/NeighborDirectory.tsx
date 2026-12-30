@@ -10,6 +10,7 @@ import { SearchField } from "@/components/ui/SearchField";
 import { usePagedList } from "@/components/ui/usePagedList";
 import { BlockedChip } from "./BlockedChip";
 import { ExteriorChip } from "./ExteriorChip";
+import { badgeClass } from "@/components/ui/badge-styles";
 
 export type NeighborPersonItem = {
   id: string;
@@ -100,11 +101,7 @@ export function NeighborDirectory({ items }: Props) {
                         {item.label}
                       </Link>
                     </h2>
-                    {item.rented && (
-                      <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-                        Arrendada
-                      </span>
-                    )}
+                    {item.rented && <span className={badgeClass("neutral")}>Arrendada</span>}
                     {item.exterior && <ExteriorChip size="xs" />}
                     {item.blocked && <BlockedChip variant="unit" />}
                   </div>

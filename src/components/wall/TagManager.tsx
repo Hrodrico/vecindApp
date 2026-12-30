@@ -35,7 +35,7 @@ const intent = {
   delete: "delete",
 } as const satisfies Record<TagIntent, TagIntent>;
 
-const fieldClass = "h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base";
+const fieldClass = "h-12 w-full min-w-0 rounded-xl border border-control bg-background px-3 text-base";
 const primaryButton =
   "min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50 transition duration-200 not-disabled:hover:-translate-y-0.5 not-disabled:hover:shadow-lg not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] not-disabled:active:shadow-none motion-reduce:transform-none not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground";
 const secondaryButton = `${buttonClass("secondary", "sm")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`;

@@ -64,7 +64,7 @@ export function MaintenanceStatusForm({ requestId, statusOptions, assignee, acti
           name="note"
           rows={2}
           maxLength={500}
-          className="w-full rounded-xl border border-border bg-background p-3 text-base"
+          className="w-full rounded-xl border border-control bg-background p-3 text-base"
         />
       </div>
       {status === "resolved" && (
