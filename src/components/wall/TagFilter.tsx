@@ -26,7 +26,7 @@ export function TagFilter({ items }: Props) {
                 className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition ${
                   current
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background hover:bg-surface"
+                    : "border-control bg-background hover:bg-surface"
                 }`}
               >
                 {item.label}

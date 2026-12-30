@@ -36,13 +36,15 @@ export default function PrivacyAdminPage() {
         <p className="mt-1 text-muted">
           Lo que informa la app sobre los datos personales. Los plazos se eligen en Plazos de conservación.
         </p>
-        <PageTools
-          label="Aviso de privacidad"
-          items={[
-            { href: PRIVACY_PATH, label: "Ver el aviso", icon: <ShieldCheckIcon />, newTab: true },
-            { href: PRIVACY_POSTER_PATH, label: "Cartel para la caseta", icon: <PrinterIcon />, newTab: true },
-          ]}
-        />
+        <div className="mt-3">
+          <PageTools
+            label="Aviso de privacidad"
+            items={[
+              { href: PRIVACY_PATH, label: "Ver el aviso", icon: <ShieldCheckIcon />, newTab: true },
+              { href: PRIVACY_POSTER_PATH, label: "Cartel para la caseta", icon: <PrinterIcon />, newTab: true },
+            ]}
+          />
+        </div>
       </header>
       <Suspense
         fallback={

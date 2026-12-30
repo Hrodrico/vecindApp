@@ -107,8 +107,8 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
                   x={x + barWidth / 2}
                   y={HEIGHT - 4}
                   textAnchor="middle"
-                  className={current || active === index ? "fill-foreground font-semibold" : "fill-muted"}
-                  fontSize={12}
+                  // * En unidades del dibujo, que en el celular se achica: así los meses quedan en 11 px o más.
+                  className={`text-[14px] sm:text-[11px] ${current || active === index ? "fill-foreground font-semibold" : "fill-muted"}`}
                 >
                   {point.label}
                 </text>
