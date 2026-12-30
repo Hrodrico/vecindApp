@@ -66,7 +66,7 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await page.getByRole("button", { name: "Terminar mi turno" }).click();
   await expect(notification(page, "Turno terminado")).toBeVisible();
   await expect(page).toHaveURL(/\/turno$/);
-  await expect(page.getByRole("button", { name: "Empezar turno", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "¿Quién eres?" })).toBeVisible();
 });
 
 /**
@@ -84,8 +84,8 @@ test(
 
     await actAs(page, { role: "concierge" });
     await page.goto("/turno");
-    const form = page.getByRole("region", { name: "¿No estás en la lista?" });
-    await form.getByText("¿No estás en la lista?").click();
+    await page.getByRole("button", { name: "No estoy en la lista" }).click();
+    const form = page.getByRole("region", { name: "Regístrate como reemplazo" });
     await form.getByLabel("RUT").fill(rut);
     await form.getByLabel("Nombre").fill("reemplazo");
     await form.getByLabel("Apellido").fill(lastName);

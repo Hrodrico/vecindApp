@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
 import { QrCode } from "@/components/ui/QrCode";
@@ -25,6 +25,8 @@ type Props = {
   pollMs: number;
   /** Modo demo: el enlace se abre en este equipo (un celular no llega a la app local). */
   showLink?: boolean;
+  /** Otra forma de seguir, junto a los pasos (ej: "Usar mi PIN"): sirve también si el QR falla o vence. */
+  children?: ReactNode;
 };
 
 type State =
@@ -39,7 +41,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * La caseta muestra un QR que el conserje escanea con la cámara de su celular: ahí pone su huella o Face ID y esta
  * pantalla sigue sola (pregunta cada pocos segundos). El QR sirve una vez y vence en 2 minutos; vencido, se pide otro.
  */
-export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs, showLink = false }: Props) {
+export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs, showLink = false, children }: Props) {
   const [state, setState] = useState<State>({ step: "loading" });
   const [now, setNow] = useState(() => Date.now());
   const [, startTransition] = useTransition();
@@ -108,47 +110,62 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
 
   if (state.step === "loading")
     return (
-      <div className="flex min-h-64 items-center justify-center gap-2 text-muted" role="status">
-        <Spinner className="h-5 w-5" />
-        Preparando el QR…
+      <div className="flex min-h-64 flex-col items-center justify-center gap-4 text-muted">
+        <p role="status" className="flex items-center gap-2">
+          <Spinner className="h-5 w-5" />
+          Preparando el QR…
+        </p>
+        {children}
       </div>
     );
 
   if (state.step === "expired" || state.step === "error")
     return (
-      <div className="space-y-3">
+      // * Mismo alto que con el QR y los botones juntos al centro: al vencer, nada cambia de lugar.
+      <div className="flex flex-col justify-center gap-4 sm:min-h-56">
         <Alert severity={state.step === "error" ? "warning" : "info"}>
           {state.step === "error" ? state.message : "El QR venció. Pide otro y escanéalo de inmediato."}
         </Alert>
-        <button type="button" onClick={again} className={`${buttonClass("primary", "md")} w-full sm:w-auto`}>
-          Generar otro QR
-        </button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={again} className={buttonClass("primary", "md")}>
+            Generar otro QR
+          </button>
+          {children}
+        </div>
       </div>
     );
 
   const seconds = Math.max(0, Math.ceil((state.deadline - now) / 1000));
   return (
-    <div className="flex flex-col items-center gap-4 text-center" data-passkey-request={state.id}>
-      <QrCode value={state.url} label={`QR para ${action}: ${name}`} className="max-w-56" />
-      <ol className="max-w-sm space-y-2 text-left text-lg">
-        <li>1. Escanea este QR con tu celular.</li>
-        <li>2. Pon tu huella o Face ID.</li>
-        <li>3. Listo, esta pantalla sigue sola.</li>
-      </ol>
-      <p className="flex items-center gap-2 text-base text-muted" role="status">
-        <Spinner className="h-4 w-4" />
-        Esperando tu huella · vence en <span className="font-mono tabular-nums">{clock(seconds)}</span>
-      </p>
-      {showLink && (
-        <a
-          href={state.url}
-          target="_blank"
-          rel="noopener"
-          className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          Abrir el enlace en este equipo (modo demo)
-        </a>
-      )}
+    <div
+      className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:justify-center"
+      data-passkey-request={state.id}
+    >
+      <QrCode value={state.url} label={`QR para ${action}: ${name}`} className="shrink-0 sm:w-56" />
+      <div className="flex min-w-0 flex-col items-center gap-3 sm:items-start">
+        <ol className="space-y-2 text-lg leading-[1.5rem]">
+          <li>1. Escanea este QR con tu celular.</li>
+          <li>2. Pon tu huella o Face ID.</li>
+          <li>3. Listo, esta pantalla sigue sola.</li>
+        </ol>
+        <p className="flex items-center gap-2 text-base text-muted" role="status">
+          <Spinner className="h-4 w-4 shrink-0" />
+          <span>
+            Esperando tu huella · vence en <span className="font-mono tabular-nums">{clock(seconds)}</span>
+          </span>
+        </p>
+        {children}
+        {showLink && (
+          <a
+            href={state.url}
+            target="_blank"
+            rel="noopener"
+            className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Abrir el enlace en este equipo (modo demo)
+          </a>
+        )}
+      </div>
     </div>
   );
 }

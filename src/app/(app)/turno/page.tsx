@@ -23,7 +23,7 @@ import { ShiftStartForm, type FingerprintOption, type RosterItem } from "@/compo
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { BadgeIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { BadgeIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { KeepScreen, KeptScreen } from "@/components/ui/KeepScreen";
 import { Skeleton, SkeletonForm, SkeletonPage } from "@/components/ui/Skeleton";
 import { BoothText } from "../booth-text";
@@ -47,14 +47,9 @@ export const metadata: Metadata = {
  */
 export default function ShiftPage() {
   return (
-    <Container width="xl" className="space-y-6 py-6 lg:py-12">
+    // * En computador, márgenes justos: con cuatro conserjes todo cabe sin bajar en un notebook.
+    <Container width="5xl" className="space-y-6 py-6 lg:-mb-6 lg:space-y-4 lg:pt-4 lg:pb-0">
       <header className="text-center">
-        <span
-          aria-hidden
-          className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary/12 text-primary"
-        >
-          <BadgeIcon className="h-7 w-7" />
-        </span>
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">
           <BoothText>Turno de conserjería</BoothText>
         </h1>
@@ -130,85 +125,55 @@ async function ShiftContent() {
   const continueAs = items.find(
     (item) => item.id === lastId && ((item.hasPin && !item.lockedLabel) || (fingerprint && item.hasPasskey)),
   );
-  const others = continueAs ? items.filter((item) => item !== continueAs) : items;
+  const replacement = (
+    <section aria-labelledby="reemplazo" className="space-y-4">
+      <div>
+        <h2 id="reemplazo" className="text-xl font-semibold">
+          Regístrate como reemplazo
+        </h2>
+        <p className="mt-1 text-muted">
+          Con tu RUT y un PIN que elijas. Empiezas a trabajar de inmediato y la administración recibe un aviso para
+          aprobarte.
+        </p>
+      </div>
+      <ConciergeForm
+        action={registerReplacementAction}
+        pinLength={settings.pinLength}
+        submitLabel="Registrarme y empezar turno"
+        pendingLabel="Registrando…"
+        idPrefix="replacement"
+      />
+    </section>
+  );
 
   return (
-    <div className="space-y-6">
-      {continueAs && (
-        <section aria-labelledby="sigo-yo" className="space-y-4 rounded-3xl bg-surface p-4 sm:p-6">
-          <div>
-            <h2 id="sigo-yo" className="text-lg font-semibold">
-              {continueAs.name}, ¿sigues hasta que llegue el relevo?
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              {t(
-                fingerprint && continueAs.hasPasskey
-                  ? "Tu turno se cerró a la hora del cambio. Pon tu huella (o tu PIN) y sigue; cuando llegue el relevo, toca “Terminar mi turno” en tu menú, arriba."
-                  : "Tu turno se cerró a la hora del cambio. Escribe tu PIN y sigue; cuando llegue el relevo, toca “Terminar mi turno” en tu menú, arriba.",
-              )}
-            </p>
-          </div>
-          <ShiftStartForm
-            roster={[]}
-            continueAs={continueAs}
-            pinLength={settings.pinLength}
-            action={startShiftAction}
-            fingerprint={fingerprint}
-          />
-        </section>
-      )}
-
-      <section aria-labelledby="identificarse" className="space-y-4">
-        {/* * Sin "Sigo yo", el título repetiría el "¿Quién eres?" del formulario: queda solo para el lector de pantalla. */}
-        <h2 id="identificarse" className={continueAs ? "text-lg font-semibold" : "sr-only"}>
-          {continueAs ? "¿Llegó el relevo?" : "¿Quién empieza el turno?"}
-        </h2>
-        {others.length ? (
-          <ShiftStartForm
-            roster={others}
-            pinLength={settings.pinLength}
-            action={startShiftAction}
-            fingerprint={fingerprint}
-          />
-        ) : (
+    <div className="space-y-6 lg:space-y-4">
+      {items.length ? (
+        <ShiftStartForm
+          // * "Sigo yo" va primero y ya elegido.
+          roster={continueAs ? [continueAs, ...items.filter((item) => item !== continueAs)] : items}
+          continueAsId={continueAs?.id}
+          pinLength={settings.pinLength}
+          action={startShiftAction}
+          fingerprint={fingerprint}
+          replacement={replacement}
+        />
+      ) : (
+        <>
           <EmptyState
             icon={<BadgeIcon />}
             title={t("Aún no hay conserjes en la lista")}
             description="La administración los agrega. Mientras tanto, regístrate como reemplazo."
           />
-        )}
-      </section>
-
-      {/* * El reemplazo es la excepción: plegado, para que la lista y el PIN sean lo primero que se ve. */}
-      <section aria-labelledby="reemplazo" className="rounded-3xl bg-surface">
-        <details className="group">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
-            <span>
-              <span id="reemplazo" className="block font-semibold">
-                ¿No estás en la lista?
-              </span>
-              <span className="block text-sm text-muted">Regístrate como reemplazo.</span>
-            </span>
-            <ChevronDownIcon className="h-5 w-5 shrink-0 transition group-open:rotate-180 motion-reduce:transition-none" />
-          </summary>
-          <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">
-            <p className="text-sm text-muted">
-              Regístrate con tu RUT y elige tu PIN. Empiezas a trabajar de inmediato y la administración recibe un aviso
-              para aprobarte.
-            </p>
-            <ConciergeForm
-              action={registerReplacementAction}
-              pinLength={settings.pinLength}
-              submitLabel="Registrarme y empezar turno"
-              pendingLabel="Registrando…"
-              idPrefix="replacement"
-            />
-          </div>
-        </details>
-      </section>
+          <div className="rounded-3xl bg-surface p-4 sm:p-6">{replacement}</div>
+        </>
+      )}
 
       {/* * La única salida sin identificarse: una visita no espera (lo registrado queda como "Conserjería"). */}
-      <form action={skipShiftAction} className="border-t border-border pt-6 text-center">
+      <form
+        action={skipShiftAction}
+        className="flex flex-col items-center border-t border-border pt-4 text-center sm:flex-row sm:justify-center sm:gap-2 lg:pt-2"
+      >
         <KeepScreen />
         <button
           type="submit"
@@ -217,7 +182,7 @@ async function ShiftContent() {
           Seguir sin identificarme
           <ChevronRightIcon className="h-4 w-4" />
         </button>
-        <p className="mt-1 text-sm text-muted">{t("Lo que registres quedará como “Conserjería”, sin tu nombre.")}</p>
+        <p className="text-sm text-muted">{t("Lo que registres quedará como “Conserjería”, sin tu nombre.")}</p>
       </form>
     </div>
   );

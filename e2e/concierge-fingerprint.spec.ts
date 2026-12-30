@@ -56,8 +56,8 @@ test(
     // * Un reemplazo nuevo entra con su PIN, lee el aviso de privacidad y la app le ofrece registrar su huella.
     await actAs(page, { role: "concierge" });
     await page.goto("/turno");
-    const form = page.getByRole("region", { name: "¿No estás en la lista?" });
-    await form.getByText("¿No estás en la lista?").click();
+    await page.getByRole("button", { name: "No estoy en la lista" }).click();
+    const form = page.getByRole("region", { name: "Regístrate como reemplazo" });
     await form.getByLabel("RUT").fill(rut);
     await form.getByLabel("Nombre").fill("reemplazo");
     await form.getByLabel("Apellido").fill(lastName);
