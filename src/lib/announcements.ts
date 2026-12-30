@@ -21,8 +21,8 @@ export const MAX_ANNOUNCEMENT_TITLE = 100;
 export const MAX_ANNOUNCEMENT_BODY = 2000;
 /** Hasta cuándo se puede dejar a la vista, desde hoy. */
 export const MAX_VISIBLE_DAYS = 365;
-/** Los que muestra el inicio; el resto, en Avisos. */
-export const HOME_ANNOUNCEMENTS = 3;
+/** Los que muestra el inicio (el más importante, para que los accesos queden a la vista); el resto, en Avisos. */
+export const HOME_ANNOUNCEMENTS = 1;
 export const ANNOUNCEMENTS_PER_PAGE = 10;
 
 /** En el orden en que se ofrecen: lo de todos los días primero. */
