@@ -50,7 +50,7 @@ export function PetNoticeForm({ petId, name, species, replaces, term, reports = 
       <input type="hidden" name="petId" value={petId} />
       <Alert severity="warning">
         <span className="font-semibold">¿Hay seguridad de que es {name}?</span> Compárala con sus fotos. Si no, no
-        avises a la casa{logbookHref ? " y " : "."}
+        avises al responsable{logbookHref ? " y " : "."}
         {logbookHref && (
           // * La nota ya escrita pasa al detalle del libro.
           <Link href={logbookHref} onClick={() => saveLogbookDraft({ text: note })} className="font-semibold underline">
@@ -103,7 +103,7 @@ export function PetNoticeForm({ petId, name, species, replaces, term, reports = 
             onChange={(event) => setSeen(event.target.checked)}
             className="h-5 w-5 shrink-0 accent-primary"
           />
-          <span>Alguien vio a {name} o hay cámara. Si es una sospecha, no avises a la casa.</span>
+          <span>Alguien vio a {name} o hay cámara. Si es una sospecha, no avises al responsable.</span>
         </label>
       )}
       <TextareaField
@@ -116,7 +116,7 @@ export function PetNoticeForm({ petId, name, species, replaces, term, reports = 
         onChange={(event) => setNote(event.target.value)}
         label={
           reason === "other" ? (
-            "Cuéntale a la casa"
+            "Cuéntale al responsable"
           ) : (
             <>
               ¿Dónde? <span className="font-normal text-muted">(opcional)</span>
@@ -141,7 +141,7 @@ export function PetNoticeForm({ petId, name, species, replaces, term, reports = 
       <Alert severity="info">{boothText(PET_NOTICE_DISCRETION, term)}</Alert>
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className={`${buttonClass("primary")} w-full sm:w-auto`}>
-        {replaces ? "Reemplazar el aviso" : "Avisar a la casa"}
+        {replaces ? "Reemplazar el aviso" : "Avisar al responsable"}
       </button>
     </form>
   );

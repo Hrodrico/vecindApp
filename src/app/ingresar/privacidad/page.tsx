@@ -14,7 +14,7 @@ import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 import { readPrivacyNoticeAction } from "../actions";
 
 export const metadata: Metadata = {
-  title: "Tus datos",
+  title: "Protección de datos personales",
 };
 
 /**
@@ -29,7 +29,7 @@ export default function PrivacyNoticePage() {
         <ShieldCheckIcon className="h-8 w-8" />
       </span>
       <p className="text-sm font-semibold tracking-wider text-accent-text uppercase">{site.shortName}</p>
-      <h1 className="text-center text-3xl font-bold tracking-tight">Tus datos en la app</h1>
+      <h1 className="text-center text-3xl font-bold tracking-tight">Protección de datos personales</h1>
       <Suspense
         fallback={
           <>

@@ -98,7 +98,7 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
   if (sendsNotices && !livesThere && pet.active)
     actions.push({
       id: "avisar-casa",
-      label: "Avisar a la casa",
+      label: "Avisar al responsable",
       panel: (
         <PetNoticeForm
           petId={pet.id}
@@ -119,7 +119,7 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
     actions.push({
       // * Otro id al cambiar de estado: con el éxito, el panel abierto se cierra.
       id: pet.lostAt ? "actualizar-aviso" : "perdida",
-      label: pet.lostAt ? "Actualizar aviso de perdida" : "Reportar perdida",
+      label: pet.lostAt ? "Actualizar el aviso al condominio" : "Avisar al condominio que se perdió",
       panel: (
         <LostPetForm
           petId={pet.id}

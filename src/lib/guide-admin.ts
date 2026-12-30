@@ -262,14 +262,14 @@ export const adminGuideSections: GuideSection[] = [
     options: [
       { name: "Editar datos y fotos", text: "Corrige la ficha o cambia sus fotos." },
       {
-        name: "Avisar a la casa",
+        name: "Avisar al responsable",
         text: "Ej: anda suelta o dejó fecas. Solo le llega a su casa, sin decir quién avisó.",
       },
       {
         name: "Recordatorio general por fecas",
         text: "Si no se sabe de quién son, les escribe a todas las casas con gatos o con perros, sin nombrar a nadie.",
       },
-      { name: "Reportar perdida", text: "Avisa a todo el condominio, con su foto." },
+      { name: "Avisar al condominio que se perdió", text: "Le llega a todos, con su foto." },
       { name: "Dar de baja", text: "Cuando murió o ya no vive aquí. Sale del censo." },
     ],
     href: "/mascotas",

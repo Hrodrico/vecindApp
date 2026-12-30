@@ -223,7 +223,7 @@ async function Census({ session, units, now, kind }: CensusProps) {
       {openNotices.length > 0 && (
         <section aria-labelledby="avisos-casa" className="space-y-3">
           <h2 id="avisos-casa" className="text-lg font-semibold">
-            Avisos a la casa <span className="font-normal text-muted">({openNotices.length})</span>
+            Avisos a responsables <span className="font-normal text-muted">({openNotices.length})</span>
           </h2>
           {openNotices.map((notice) => (
             <PetNoticeCard
