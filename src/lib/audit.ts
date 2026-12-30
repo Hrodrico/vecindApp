@@ -3,6 +3,7 @@ import { formatMoment } from "@/lib/datetime";
 import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
 import { closeReasonLabels, instructionLabels, parcelStatusLabels } from "@/lib/parcels";
 import { petNoticeOutcomeLabels, petNoticeReasons } from "@/lib/pet-notices";
+import { petRemovalOutcomeLabels, petRemovalReasons } from "@/lib/pet-removals";
 import { petReportKinds, petReportOutcomeLabels, petReportSpecies } from "@/lib/pet-reports";
 import { formatPlate } from "@/lib/plate";
 import { relationLabels } from "@/lib/residents";
@@ -60,7 +61,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
   pets: {
     slug: "mascotas",
     label: "Mascotas",
-    tables: ["pets", "pet_photos", "pet_notices", "pet_reports", "pet_reminders"],
+    tables: ["pets", "pet_photos", "pet_notices", "pet_removals", "pet_reports", "pet_reminders"],
   },
   parcels: { slug: "encomiendas", label: "Encomiendas", tables: ["parcels", "expected_parcels"] },
   announcements: {
@@ -145,6 +146,7 @@ const nouns: Record<string, string> = {
   pets: "la mascota",
   pet_photos: "una foto de mascota",
   pet_notices: "un aviso a la casa de una mascota",
+  pet_removals: "una solicitud de baja de una mascota",
   pet_reports: "un aviso de una mascota suelta",
   pet_reminders: "un recordatorio general de mascotas",
   parcels: "la encomienda de",
@@ -281,6 +283,13 @@ const verbRules: Record<string, Partial<Record<AuditAction, VerbRule>>> = {
       if (wasSet("closed_at", before, after)) return "cerró";
       return wasSet("on_way_at", before, after) ? "respondió" : undefined;
     },
+  },
+  pet_removals: {
+    INSERT: () => "envió",
+    UPDATE: (before, after) =>
+      wasSet("closed_at", before, after)
+        ? { approved: "autorizó", rejected: "no autorizó", inactive: "cerró" }[text(after.outcome)]
+        : undefined,
   },
   pet_reports: {
     INSERT: () => "envió",
@@ -512,6 +521,8 @@ const fieldLabels: Record<string, string> = {
   close_note: "Observación del cierre",
   expected_on: "Fecha en que se espera",
   deactivated_at: "Dada de baja el",
+  managed: "Baja con autorización",
+  reply: "Respuesta",
   entry_concierge_id: "Conserje del ingreso",
   exit_concierge_id: "Conserje de la salida",
   event_on: "Día",
@@ -575,6 +586,10 @@ const valueRules: Record<string, ValueRule> = {
   "announcements.kind": announcementKind,
   "pet_notices.reason": (raw) => petNoticeReasons[raw as PetNoticeReason]?.label,
   outcome: labelOf(petNoticeOutcomeLabels),
+  "pet_removals.outcome": labelOf(petRemovalOutcomeLabels),
+  // * Es el nombre, no el id de la persona.
+  "pet_removals.requested_by": (raw) => raw,
+  "pet_removals.reason": labelOf(petRemovalReasons),
   "pet_reports.outcome": labelOf(petReportOutcomeLabels),
   "pet_reports.kind": (raw) => petReportKinds.find((option) => option.value === raw)?.label,
   "pet_reports.species": (raw) => petReportSpecies.find((option) => option.value === raw)?.label,

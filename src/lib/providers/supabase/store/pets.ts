@@ -7,6 +7,8 @@ import type {
   Pet,
   PetNoticeOutcome,
   PetNoticeReason,
+  PetRemovalOutcome,
+  PetRemovalReason,
   PetReportKind,
   PetReportSpecies,
   PetSex,
@@ -22,7 +24,7 @@ const PETS_BUCKET = "pets";
 const REPORTS_FOLDER = "avisos";
 
 const PET_COLUMNS =
-  "id, unit_id, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, last_vaccine_on, active, lost_at, lost_note, lost_contact_name, lost_contact_phone, created_at, pet_photos(id, width, height, sort_order)";
+  "id, unit_id, name, species, species_other, sex, size, color, breed, birth_month, national_registry, chip, last_vaccine_on, active, managed, lost_at, lost_note, lost_contact_name, lost_contact_phone, created_at, pet_photos(id, width, height, sort_order)";
 
 type PetRow = Pick<
   Database["public"]["Tables"]["pets"]["Row"],
@@ -40,6 +42,7 @@ type PetRow = Pick<
   | "chip"
   | "last_vaccine_on"
   | "active"
+  | "managed"
   | "lost_at"
   | "lost_note"
   | "lost_contact_name"
@@ -63,6 +66,7 @@ const toPet = (row: PetRow): Pet => ({
   chip: row.chip ?? undefined,
   lastVaccineOn: row.last_vaccine_on ?? undefined,
   active: row.active,
+  managed: row.managed,
   lostAt: row.lost_at ?? undefined,
   lostNote: row.lost_note ?? undefined,
   lostContactName: row.lost_contact_name ?? undefined,
@@ -223,6 +227,47 @@ export const petsStore: PetsStore = {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("close_pet_notice", { p_id: id });
     return error ? changeError("cerrar el aviso", error) : { ok: true };
+  },
+
+  async getPetRemovals({ petId, open }) {
+    const supabase = await createSupabaseClient();
+    let query = supabase
+      .from("pet_removals")
+      .select("id, pet_id, reason, note, requested_by, created_at, closed_at, outcome, reply")
+      .eq("community_id", communityId);
+    if (petId) query = query.eq("pet_id", petId);
+    if (open) query = query.is("closed_at", null);
+    const { data, error } = await query.order("created_at", { ascending: false });
+    if (error) fail("leer las solicitudes de baja", error);
+    return data.map((row) => ({
+      id: row.id,
+      petId: row.pet_id,
+      reason: row.reason as PetRemovalReason,
+      note: row.note ?? undefined,
+      requestedBy: row.requested_by,
+      createdAt: row.created_at,
+      closedAt: row.closed_at ?? undefined,
+      outcome: (row.outcome as PetRemovalOutcome | null) ?? undefined,
+      reply: row.reply ?? undefined,
+    }));
+  },
+
+  async requestPetRemoval(petId, { reason, note }) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("request_pet_removal", { p_pet_id: petId, p_reason: reason, p_note: note });
+    return error ? changeError("pedir la baja", error) : { ok: true };
+  },
+
+  async reviewPetRemoval(id, approve, reply) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("review_pet_removal", { p_id: id, p_approve: approve, p_reply: reply });
+    return error ? changeError("responder la solicitud", error) : { ok: true };
+  },
+
+  async setPetManaged(petId, managed) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("set_pet_managed", { p_pet_id: petId, p_managed: managed });
+    return error ? changeError("cambiar quién autoriza la baja", error) : { ok: true };
   },
 
   async getPetReports() {

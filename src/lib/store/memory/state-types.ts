@@ -14,6 +14,7 @@ import type {
   Announcement,
   Pet,
   PetNotice,
+  PetRemoval,
   PetReport,
   PetReportOutcome,
   PetReportSpecies,
@@ -135,6 +136,7 @@ export type Store = {
     muted: string[];
     /** Avisos a la casa; `senderId`, quien lo envió (nunca sale de aquí, como `created_by` en la base). */
     notices: (PetNotice & { senderId: string })[];
+    removals: PetRemoval[];
     /** Avisos de los vecinos; `reporterId`, quien lo envió (tampoco sale de aquí). */
     reports: (Omit<PetReport, "hasPhoto"> & {
       reporterId: string;

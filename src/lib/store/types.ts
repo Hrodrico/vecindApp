@@ -9,6 +9,7 @@ import type { ReservationError, ReservationsRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { PetNoticeInput } from "@/lib/pet-notices";
+import type { PetRemovalInput } from "@/lib/pet-removals";
 import type { PetReminderSpecies, PetReportInput } from "@/lib/pet-reports";
 import type {
   PrivacyContact,
@@ -36,6 +37,7 @@ import type {
   PetInput,
   PetNotice,
   PetNoticeAnswer,
+  PetRemoval,
   PetReport,
   PetReportOutcome,
   AuditAction,
@@ -680,7 +682,11 @@ export type PetsStore = {
   getPet(id: string): Promise<Pet | null>;
   /** Las que siguen perdidas (las ve todo el condominio). */
   getLostPets(): Promise<Pet[]>;
-  createPet(unitId: string, input: PetInput): Promise<ChangeResult & { id?: string }>;
+  /**
+   * `managedBy`: quien la registra en una casa que no es la suya (la administración): su baja pide autorización y se
+   * les avisa a los titulares. Solo en el modo demo; con Supabase lo decide la base.
+   */
+  createPet(unitId: string, input: PetInput, managedBy?: string): Promise<ChangeResult & { id?: string }>;
   updatePet(id: string, input: PetInput): Promise<ChangeResult>;
   addPetPhoto(petId: string, photo: NewPhoto): Promise<ChangeResult>;
   /** Quita la foto (registro y archivo). */
@@ -710,6 +716,14 @@ export type PetsStore = {
   answerPetNotice(id: string, answer: PetNoticeAnswer, person: { id: string; name: string }): Promise<ChangeResult>;
   /** Lo cierra el personal (ej: la entregó). */
   closePetNotice(id: string): Promise<ChangeResult>;
+  /** Solicitudes de baja, de la más nueva a la más antigua. Con Supabase, RLS: los titulares y la administración. */
+  getPetRemovals(query: { petId?: string; open?: boolean }): Promise<PetRemoval[]>;
+  /** Un titular pide la baja. `person`: solo en el modo demo. */
+  requestPetRemoval(petId: string, input: PetRemovalInput, person: { id: string; name: string }): Promise<ChangeResult>;
+  /** La administración la autoriza (sale del censo) o no, con el porqué. `actorId`: solo en el modo demo. */
+  reviewPetRemoval(id: string, approve: boolean, reply: string | undefined, actorId: string): Promise<ChangeResult>;
+  /** Exige o deja de exigir la autorización. `actorId`: solo en el modo demo. */
+  setPetManaged(petId: string, managed: boolean, actorId: string): Promise<ChangeResult>;
   /** Avisos de los vecinos que esperan revisión, del más nuevo al más antiguo. Solo para el personal (RLS). */
   getPetReports(): Promise<PetReport[]>;
   /** Lo que ya se avisó en la última hora, sin el lugar. */

@@ -412,6 +412,7 @@ export const guideSections: GuideSection[] = [
       },
       { name: "Marcar como encontrada", text: "Avisa que apareció y quita el aviso." },
       { name: "Dar de baja", text: "Cuando murió o ya no vive contigo." },
+      { name: "Pedir la baja", text: "Si la registró la administración, ella la autoriza. Cuéntale el motivo." },
       {
         name: "Vi una mascota suelta",
         text: "Avísale a la conserjería, con el lugar y una foto si puedes. Nadie ve tu nombre.",

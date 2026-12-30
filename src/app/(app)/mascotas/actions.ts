@@ -19,9 +19,12 @@ import {
   markPetFound,
   reportLostPet,
   reportPet,
+  requestPetRemoval,
+  reviewPetRemoval,
   sendPetNotice,
   sendPetReminder,
   setPetActive,
+  setPetManaged,
   updatePet,
 } from "@/lib/data";
 import { boothText } from "@/lib/booth-terms";
@@ -37,6 +40,7 @@ import {
   type PetFormFields,
 } from "@/lib/pets";
 import { isPetNoticeAnswer, parsePetNotice, petNoticeAnswers } from "@/lib/pet-notices";
+import { parsePetRemoval, parsePetRemovalReply, petRemovalMode } from "@/lib/pet-removals";
 import { parsePetReport, petReminderSpecies } from "@/lib/pet-reports";
 import { readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
@@ -85,7 +89,9 @@ export async function createPetAction(fields: PetFormFields): Promise<SaveResult
   if (!units.length) return { status: "error", message: "Solo los titulares de la vivienda registran mascotas." };
   const parsed = parsePet(fields, { unitIds: units.map((unit) => unit.id), now: await getNow() });
   if (!parsed.ok) return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };
-  const result = await createPet(parsed.unitId, parsed.input);
+  // * En una casa que no es la suya, la registra como administración: su baja pide autorización.
+  const own = session.units.some((unit) => unit.id === parsed.unitId);
+  const result = await createPet(parsed.unitId, parsed.input, own ? undefined : session.resident.id);
   if (!result.ok || !result.id)
     return { status: "error", message: result.ok ? "No se pudo registrar." : result.message };
   revalidatePath(PETS_HREF, "layout");
@@ -316,12 +322,59 @@ export async function deactivatePetAction(_prev: ActionResult, formData: FormDat
   if (!session) return off;
   const found = await petFor(session, field(formData, "petId"));
   if (!found) return missing;
-  if (!found.access.manage) return forbidden;
+  if (petRemovalMode(petViewer(session), found.pet) !== "direct") return forbidden;
   const result = await setPetActive(found.pet.id, false);
   if (!result.ok) return { status: "error", message: result.message };
   changed(found.pet.id);
   await setFlash(`${found.pet.name} salió del censo`);
   redirect(PETS_HREF);
+}
+
+/** Un titular le pide a la administración la baja de una mascota que necesita su autorización. */
+export async function requestPetRemovalAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  const found = await petFor(session, field(formData, "petId"));
+  if (!found) return missing;
+  if (petRemovalMode(petViewer(session), found.pet) !== "request") return forbidden;
+  const parsed = parsePetRemoval({ reason: field(formData, "reason"), note: field(formData, "note") });
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+  const { id, name } = session.resident;
+  const result = await requestPetRemoval(found.pet.id, parsed.input, { id, name });
+  if (!result.ok) return { status: "error", message: result.message };
+  changed(found.pet.id);
+  return { status: "success", message: "Solicitud enviada a la administración" };
+}
+
+/** La administración autoriza la baja (sale del censo) o escribe por qué no. */
+export async function reviewPetRemovalAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  if (!can(session.resident, "pets:manage-any")) return forbidden;
+  const approve = field(formData, "approve") === "true";
+  const parsed = parsePetRemovalReply({ approve, reply: field(formData, "reply") });
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+  const result = await reviewPetRemoval(field(formData, "id"), approve, parsed.reply, session.resident.id);
+  if (!result.ok) return { status: "error", message: result.message };
+  changed(field(formData, "petId"));
+  return { status: "success", message: approve ? "Baja autorizada: salió del censo" : "Respuesta enviada a la casa" };
+}
+
+/** La administración exige (o deja de exigir) su autorización para la baja. */
+export async function setPetManagedAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  if (!can(session.resident, "pets:manage-any")) return forbidden;
+  const found = await petFor(session, field(formData, "petId"));
+  if (!found) return missing;
+  const managed = field(formData, "managed") === "true";
+  const result = await setPetManaged(found.pet.id, managed, session.resident.id);
+  if (!result.ok) return { status: "error", message: result.message };
+  changed(found.pet.id);
+  return {
+    status: "success",
+    message: managed ? "La baja ahora pide tu autorización" : "La casa puede darla de baja",
+  };
 }
 
 /** Cada persona oculta el aviso de una mascota perdida en su inicio (se recuerda en este dispositivo). */
