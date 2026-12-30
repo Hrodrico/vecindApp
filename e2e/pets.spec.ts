@@ -141,6 +141,9 @@ test.describe("censo de mascotas", () => {
       await notice.getByRole("button", { name: "Voy en camino" }).click();
       await expect(notification(page, "Avisamos que vas en camino")).toBeVisible();
       await expect(notice).toContainText("va en camino");
+      // * "No es la mía" cierra el aviso: se pregunta antes y se puede volver.
+      await notice.getByRole("button", { name: "No es la mía" }).click();
+      await notice.getByRole("button", { name: "Volver" }).click();
       await notice.getByRole("button", { name: "Ya está en casa" }).click();
       await expect(notification(page, "Gracias por responder")).toBeVisible();
       await expect(notice).toBeHidden();

@@ -20,7 +20,7 @@ import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PawIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
-import { closePetNoticeAction, createPetAction, uploadPetPhotoAction } from "./actions";
+import { answerPetNoticeAction, closePetNoticeAction, createPetAction, uploadPetPhotoAction } from "./actions";
 import {
   PETS_HREF,
   lostPetItem,
@@ -146,7 +146,9 @@ async function Census({ session, units, now }: { session: Session; units: Unit[]
   const people = notices.length && can(session.resident, "pets:contact") ? await getPeople() : [];
   const openNotices = notices.flatMap((notice) => {
     const pet = all.find((item) => item.id === notice.petId);
-    return pet ? [petNoticeItem(notice, pet, { units, now, term, livesThere: false, staff: { people } })] : [];
+    if (!pet) return [];
+    const livesThere = session.units.some((unit) => unit.id === pet.unitId);
+    return [petNoticeItem(notice, pet, { units, now, term, livesThere, staff: { people } })];
   });
   const manageAny = can(session.resident, "pets:manage-any");
   const summary = censusSummary(pets);
@@ -158,7 +160,13 @@ async function Census({ session, units, now }: { session: Session; units: Unit[]
             Avisos a la casa <span className="font-normal text-muted">({openNotices.length})</span>
           </h2>
           {openNotices.map((notice) => (
-            <PetNoticeCard key={notice.id} notice={notice} closeAction={closePetNoticeAction} headingLevel={3} />
+            <PetNoticeCard
+              key={notice.id}
+              notice={notice}
+              answerAction={answerPetNoticeAction}
+              closeAction={closePetNoticeAction}
+              headingLevel={3}
+            />
           ))}
         </section>
       )}

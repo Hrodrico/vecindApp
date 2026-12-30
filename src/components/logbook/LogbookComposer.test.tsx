@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { LogbookFields } from "@/lib/logbook";
+import { saveLogbookDraft } from "@/lib/logbook-draft";
 import { LogbookComposer } from "./LogbookComposer";
 
 const rules = {
@@ -36,6 +37,13 @@ function setup() {
 }
 
 describe("LogbookComposer", () => {
+  it("trae la nota escrita en otra pantalla, una sola vez", () => {
+    saveLogbookDraft("Gato gris en la plaza");
+    setup();
+    expect(screen.getByLabelText(/Detalle/)).toHaveValue("Gato gris en la plaza");
+    expect(sessionStorage).toHaveLength(0);
+  });
+
   it("una hora muy adelantada dice que queda de ayer; una apenas adelantada es un error", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-15T13:00:00Z")); // 10:00 en Santiago

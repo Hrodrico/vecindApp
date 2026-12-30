@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { boothText, type BoothTerm } from "@/lib/booth-terms";
+import { saveLogbookDraft } from "@/lib/logbook-draft";
 import {
   MAX_PET_NOTICE_NOTE,
   PET_NOTICE_DISCRETION,
@@ -45,7 +46,8 @@ export function PetNoticeForm({ petId, name, species, replaces, term, logbookHre
         <span className="font-semibold">¿Hay seguridad de que es {name}?</span> Compárala con sus fotos. Si no, no
         avises a la casa{logbookHref ? " y " : "."}
         {logbookHref && (
-          <Link href={logbookHref} className="font-semibold underline">
+          // * La nota ya escrita pasa al detalle del libro.
+          <Link href={logbookHref} onClick={() => saveLogbookDraft(note)} className="font-semibold underline">
             anótalo en el libro de novedades
           </Link>
         )}

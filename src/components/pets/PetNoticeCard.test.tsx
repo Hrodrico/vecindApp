@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { ActionResult } from "@/components/ui/action-result";
+import type { ActionResult, ResultAction } from "@/components/ui/action-result";
 import { PetNoticeCard, type PetNoticeItem } from "./PetNoticeCard";
 
 const action = vi.fn(async (): Promise<ActionResult> => ({ status: "success", message: "" }));
@@ -24,6 +25,38 @@ describe("PetNoticeCard", () => {
     expect(screen.getByRole("link", { name: notice.title })).toHaveAttribute("href", "/mascotas/m1");
     expect(screen.getByRole("button", { name: "Voy en camino" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Llamar/ })).not.toBeInTheDocument();
+  });
+
+  it("«No es la mía» pregunta antes de cerrar el aviso y se puede volver", async () => {
+    const user = userEvent.setup();
+    let finish: (result: ActionResult) => void = () => {};
+    const answer = vi.fn<ResultAction>(() => new Promise((done) => (finish = done)));
+    render(
+      <PetNoticeCard
+        notice={{
+          ...notice,
+          answers: [
+            { value: "resolved", label: "Ya está en casa" },
+            { value: "not-ours", label: "No es la mía", confirm: { question: "¿No es Rocco?", button: "Sí, cerrar" } },
+          ],
+        }}
+        answerAction={answer}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "No es la mía" }));
+    expect(answer).not.toHaveBeenCalled();
+    expect(screen.getByText("¿No es Rocco?")).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Volver" }));
+    expect(screen.getByRole("button", { name: "No es la mía" })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "No es la mía" }));
+    await user.click(screen.getByRole("button", { name: "Sí, cerrar" }));
+    expect(Object.fromEntries(answer.mock.calls[0][1])).toEqual({ id: "a1", answer: "not-ours" });
+    // * Mientras se envía, no se puede tocar otra respuesta.
+    for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+    await act(async () => finish({ status: "success", message: "" }));
+    expect(answer).toHaveBeenCalledTimes(1);
   });
 
   it("el personal ve a quién llamar, el recordatorio y cómo cerrarlo", () => {

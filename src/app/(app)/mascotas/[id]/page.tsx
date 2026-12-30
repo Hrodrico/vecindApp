@@ -91,7 +91,8 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
   const actions: MenuAction[] = [];
   if (access.manage && pet.active)
     actions.push({ id: "editar", label: "Editar datos y fotos", href: petEditHref(pet.id) });
-  if (sendsNotices && pet.active)
+  // * A la propia casa no se le avisa: lo hace otra persona del personal.
+  if (sendsNotices && !livesThere && pet.active)
     actions.push({
       id: "avisar-casa",
       label: "Avisar a la casa",

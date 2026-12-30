@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
+import { PetNoticeAnswers, type PetNoticeAnswerItem } from "./PetNoticeAnswers";
 import { buttonClass } from "@/components/ui/button-styles";
 import { CommentIcon, PawIcon, PhoneIcon, WarningTriangleIcon } from "@/components/ui/icons";
 
@@ -17,7 +18,7 @@ export type PetNoticeItem = {
   /** "Ana Soto va en camino". */
   onWay?: string;
   /** Para la casa: lo que puede responder, la principal primero. */
-  answers?: { value: string; label: string }[];
+  answers?: PetNoticeAnswerItem[];
   /** Para el personal: de qué casa es, a quién llamar y cómo cerrarlo. */
   staff?: {
     unitLabel: string;
@@ -63,11 +64,11 @@ export function PetNoticeCard({ notice, answerAction, closeAction, headingLevel 
         <Heading id={`aviso-mascota-${id}`} className="flex items-start gap-2 font-semibold break-words">
           <WarningTriangleIcon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
           {href ? (
-            <Link href={href} className="min-w-0 underline-offset-2 hover:underline">
+            <Link href={href} className="min-w-0 text-balance underline-offset-2 hover:underline">
               {title}
             </Link>
           ) : (
-            <span className="min-w-0">{title}</span>
+            <span className="min-w-0 text-balance">{title}</span>
           )}
         </Heading>
         <p className="text-sm">{staff ? `${staff.unitLabel} · ${since}` : since}</p>
@@ -75,17 +76,7 @@ export function PetNoticeCard({ notice, answerAction, closeAction, headingLevel 
         {onWay && <p className="text-sm font-semibold">{onWay}</p>}
 
         {answerAction && answers.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {answers.map((answer, index) => (
-              <ActionForm key={answer.value} action={answerAction}>
-                <input type="hidden" name="id" value={id} />
-                <input type="hidden" name="answer" value={answer.value} />
-                <button type="submit" className={buttonClass(index === 0 ? "primary" : "secondary", "sm")}>
-                  {answer.label}
-                </button>
-              </ActionForm>
-            ))}
-          </div>
+          <PetNoticeAnswers noticeId={id} answers={answers} action={answerAction} />
         )}
 
         {staff && (

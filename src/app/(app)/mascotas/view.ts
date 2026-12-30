@@ -159,7 +159,7 @@ type NoticeContext = {
   units: Unit[];
   now: Date;
   term?: BoothTerm;
-  /** Quien mira vive en la casa: puede responder. */
+  /** Quien mira vive en la casa: puede responder, y ve la tarjeta de la casa aunque además sea del personal. */
   livesThere: boolean;
   /** Quien mira es del personal: ve la casa y cómo cerrarlo; con `people`, también a quién llamar. */
   staff?: { people: Person[] };
@@ -169,7 +169,9 @@ type NoticeContext = {
 
 /** Aviso a la casa → tarjeta. Se llama a los titulares: el resto de la casa puede ser menor de edad. */
 export function petNoticeItem(notice: PetNotice, pet: Pet, context: NoticeContext): PetNoticeItem {
-  const { units, now, term = DEFAULT_BOOTH_TERM, livesThere, staff, linked = true } = context;
+  const { units, now, term = DEFAULT_BOOTH_TERM, livesThere, linked = true } = context;
+  // ! El comité también vive ahí: de su propia mascota no ve la hora ni el recordatorio al personal.
+  const staff = livesThere ? undefined : context.staff;
   const text = { reason: notice.reason, name: pet.name, note: notice.note };
   const { title, body } = petNoticeText(text);
   const cover = pet.photos[0];
@@ -184,7 +186,14 @@ export function petNoticeItem(notice: PetNotice, pet: Pet, context: NoticeContex
     photo: cover ? { src: petThumbSrc(cover.id), alt: `Foto de ${pet.name}` } : undefined,
     onWay: notice.onWayName && `${notice.onWayName} va en camino`,
     answers: livesThere
-      ? petNoticeAnswers(notice).map((value) => ({ value, label: petNoticeAnswerLabel(value, notice.reason) }))
+      ? petNoticeAnswers(notice).map((value) => ({
+          value,
+          label: petNoticeAnswerLabel(value, notice.reason),
+          confirm:
+            value === "not-ours"
+              ? { question: `¿No es ${pet.name}? Se cierra el aviso.`, button: "Sí, no es la mía" }
+              : undefined,
+        }))
       : undefined,
     staff: staff && {
       unitLabel: unitLabelOf(units, pet.unitId),
