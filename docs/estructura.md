@@ -88,7 +88,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - notify + Toaster (notificaciones, Sonner)
     - KeepScreen y KeptScreen (la pantalla de un formulario sigue a la vista hasta que el destino está listo, en vez de su esqueleto; ej: del ingreso, del aviso de privacidad o del turno al inicio)
     - ActionForm (acción de un botón)
-    - useNotifyResult/useResultAction, `useSettingsForm` + `SettingsButton` (ajustes: el botón se enciende solo si hay cambios), `useSavedCount` (vacía los campos al guardar) y `keepFocus()` (el foco no se pierde si desaparece lo que se tocó); ver Formularios y notificaciones en [plataforma.md](plataforma.md)
+    - `ConfirmSubmit` + `useConfirmStep` (preguntar antes de enviar algo que no se deshace), `keepValues` (que un error no vacíe lo elegido), useNotifyResult/useResultAction, `useSettingsForm` + `SettingsButton` (ajustes: el botón se enciende solo si hay cambios), `useSavedCount` (vacía los campos al guardar) y `keepFocus()` (el foco no se pierde si desaparece lo que se tocó); ver Formularios y notificaciones en [plataforma.md](plataforma.md)
     - FormField
     - useValidatedFields (validación por campo con zod)
     - ClearableInput (todo campo de una línea lleva una X para borrarlo; `TextField` la usa por defecto, los textarea no) y RutField (todo campo de RUT: se formatea mientras se escribe con `rutInput()`, "12.345.678-5"; con `foreign`, pasaporte sin formato)

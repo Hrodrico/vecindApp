@@ -6,11 +6,16 @@
 const KEY = "libro-borrador";
 
 /** `photo`: la dirección de una foto de la app, que el libro vuelve a adjuntar. */
-export type LogbookDraft = { text: string; photo?: string };
+export type LogbookDraft = {
+  text: string;
+  photo?: string;
+  /** El aviso de un vecino del que viene: se cierra al guardar la novedad, no antes. */
+  reportId?: string;
+};
 
-export function saveLogbookDraft({ text, photo }: LogbookDraft) {
+export function saveLogbookDraft({ text, photo, reportId }: LogbookDraft) {
   try {
-    if (text.trim()) sessionStorage.setItem(KEY, JSON.stringify({ text: text.trim(), photo }));
+    if (text.trim()) sessionStorage.setItem(KEY, JSON.stringify({ text: text.trim(), photo, reportId }));
     else sessionStorage.removeItem(KEY);
   } catch {
     // * Sin almacenamiento (ej: navegación privada estricta), el libro parte vacío.

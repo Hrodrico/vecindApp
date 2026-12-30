@@ -206,10 +206,21 @@ test.describe("censo de mascotas", () => {
       await page.goto("/mascotas");
       await expect(report).toHaveCount(0);
       const second = reports.getByRole("article").filter({ hasText: `${place} norte` });
-      await second.getByRole("button", { name: /anotar en el libro/ }).click();
+      await second.getByRole("link", { name: /anotar en el libro/ }).click();
       await expect(page).toHaveURL(/\/libro/);
       await expect(page.locator("#logbook-notes")).toHaveValue(`Gato suelto. ${place} norte`);
       await expect(page.getByAltText("Foto 1")).toBeVisible();
+
+      // * El aviso sigue abierto hasta guardar la novedad.
+      await page.goto("/mascotas");
+      await expect(second).toHaveCount(1);
+      await second.getByRole("link", { name: /anotar en el libro/ }).click();
+      await page.getByRole("textbox", { name: "Actividad" }).fill("Gato sin dueño conocido");
+      await page.getByRole("button", { name: "Anotar novedad" }).click();
+      await expect(notification(page, "Novedad anotada.")).toBeVisible();
+      await page.goto("/mascotas");
+      await expect(page.getByRole("heading", { name: "Censo del condominio" })).toBeVisible();
+      await expect(second).toHaveCount(0);
 
       // * Quien avisó sabe qué se hizo, no de quién es.
       await actAs(page, { unitId: reporter.id });
@@ -234,6 +245,7 @@ test.describe("censo de mascotas", () => {
       await page.getByRole("heading", { name: "Recordatorio general por fecas" }).click();
       await page.getByLabel("¿A quiénes?").selectOption(species);
       await page.getByRole("button", { name: "Enviar recordatorio" }).click();
+      await page.getByRole("button", { name: "Sí, enviar" }).click();
       await expect(notification(page, message)).toBeVisible();
     }
   });

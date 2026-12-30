@@ -11,6 +11,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { useClose } from "@/components/ui/CloseOnSuccess";
 import { SelectField, TextareaField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { keepFocus } from "@/components/ui/keep-focus";
 import { notify } from "@/components/ui/notify";
 import { PhotoPicker } from "@/components/ui/PhotoPicker";
 
@@ -21,13 +22,15 @@ type Props = {
   recent: { kind: PetReportKind; species: PetReportSpecies }[];
   /** "la conserjería" o como la llame el condominio. */
   boothLabel: string;
+  /** `tel:` de la caseta, si está en el directorio. */
+  boothTelHref?: string;
   rules: PhotoRules;
 };
 
 type Status = { status: "idle" } | { status: "working" | "error"; message: string };
 
 /** Un vecino avisa a la caseta que vio una mascota suelta o fecas. No ve el censo ni de quién es. */
-export function PetReportForm({ action, recent, boothLabel, rules }: Props) {
+export function PetReportForm({ action, recent, boothLabel, boothTelHref, rules }: Props) {
   const close = useClose();
   const [kind, setKind] = useState<PetReportKind>("loose");
   const [species, setSpecies] = useState<PetReportSpecies | "">("");
@@ -40,6 +43,8 @@ export function PetReportForm({ action, recent, boothLabel, rules }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (working) return;
+    // * El botón se deshabilita mientras se envía: si algo falla, el foco vuelve a él.
+    const restoreFocus = keepFocus();
     try {
       const form = new FormData();
       form.set("kind", kind);
@@ -67,6 +72,8 @@ export function PetReportForm({ action, recent, boothLabel, rules }: Props) {
         status: "error",
         message: error instanceof Error && error.message ? error.message : "No se pudo enviar. Inténtalo de nuevo.",
       });
+    } finally {
+      restoreFocus();
     }
   }
 
@@ -74,7 +81,15 @@ export function PetReportForm({ action, recent, boothLabel, rules }: Props) {
     <form onSubmit={submit} className="space-y-4" aria-label="Avisar de una mascota">
       <Alert severity="info">
         <span className="font-semibold">Tu nombre no se muestra</span> a {boothLabel} ni a la otra casa. Si la mascota
-        está herida o es agresiva, no esperes: llama a {boothLabel}.
+        está herida o es agresiva, no esperes:{" "}
+        {boothTelHref ? (
+          <a href={boothTelHref} className="font-semibold underline">
+            llama a {boothLabel}
+          </a>
+        ) : (
+          <>llama a {boothLabel}</>
+        )}
+        .
       </Alert>
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">¿Qué pasó?</legend>
@@ -114,14 +129,17 @@ export function PetReportForm({ action, recent, boothLabel, rules }: Props) {
           </option>
         ))}
       </SelectField>
-      {already && species && (
-        <p role="status" className="text-sm">
-          <span className="font-semibold">
-            Ya avisaron hace poco: {petReportTitle({ kind, species }).toLowerCase()}.
-          </span>{" "}
-          Si crees que es otro caso, avisa igual.
-        </p>
-      )}
+      {/* * Siempre está: un lector de pantalla no anuncia una región que aparece junto con su texto. */}
+      <div aria-live="polite" className="text-sm empty:hidden">
+        {already && species && (
+          <p>
+            <span className="font-semibold">
+              Ya avisaron hace poco: {petReportTitle({ kind, species }).toLowerCase()}.
+            </span>{" "}
+            Si crees que es otro caso, avisa igual.
+          </p>
+        )}
+      </div>
       <TextareaField
         id="report-place"
         name="place"

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   administrationEmail,
+  boothPhone,
   committeeEmail,
   directoryAccess,
   parseBankAccount,
@@ -102,5 +103,20 @@ describe("administrationEmail", () => {
       "adm@example.com",
     );
     expect(administrationEmail({ ...directory, groups: [] })).toBeNull();
+  });
+});
+
+describe("boothPhone", () => {
+  it("es el del grupo de la caseta o el de su primer contacto; sin ninguno, null", () => {
+    const group = {
+      id: "1",
+      key: "concierge",
+      title: "Conserjería",
+      contacts: [{ id: "1", name: "Turno", phone: "2" }],
+    };
+    const directory = { groups: [group], links: [], notes: [] };
+    expect(boothPhone(directory)).toBe("2");
+    expect(boothPhone({ ...directory, groups: [{ ...group, phone: "1" }] })).toBe("1");
+    expect(boothPhone({ ...directory, groups: [] })).toBeNull();
   });
 });

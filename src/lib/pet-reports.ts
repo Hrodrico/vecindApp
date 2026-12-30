@@ -58,10 +58,6 @@ export function petReportTitle({ kind, species }: Pick<PetReportInput, "kind" | 
 export const petReportSpeciesOf = (species: PetSpecies): PetReportSpecies =>
   species === "dog" || species === "cat" ? species : "other";
 
-/** Con qué lo puede cerrar el personal a mano ("notified" va solo, al avisar a la casa). */
-export const isPetReportOutcome = (value: string): value is Exclude<PetReportOutcome, "expired" | "notified"> =>
-  value === "logbook" || value === "gone";
-
 export const petReportOutcomeLabels: Record<PetReportOutcome, string> = {
   notified: "Se avisó a su casa",
   logbook: "Quedó en el libro de novedades",

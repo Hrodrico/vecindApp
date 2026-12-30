@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { activeSite } from "@/sites";
 import { committeeContacts } from "@/lib/committee";
-import { administrationEmail, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
+import { administrationEmail, boothPhone, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
 import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from "@/lib/features";
 import type { ReservationsRequest } from "@/lib/parking";
 import type {
@@ -762,6 +762,11 @@ export async function getCommitteeEmail(): Promise<string | null> {
 /** Correo de la administración en el directorio, el que ya ven los vecinos en Comunidad. */
 export async function getAdministrationContactEmail(): Promise<string | null> {
   return administrationEmail(await store.getCommunityDirectory());
+}
+
+/** Teléfono de la caseta en el directorio, el que ya ven los vecinos en Comunidad. */
+export async function getBoothPhone(): Promise<string | null> {
+  return boothPhone(await store.getCommunityDirectory());
 }
 
 export function setCommitteeEmail(email: string | null): Promise<ChangeResult> {

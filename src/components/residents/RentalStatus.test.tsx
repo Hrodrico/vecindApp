@@ -21,6 +21,16 @@ describe("RentalStatus", () => {
     expect(screen.getByRole("button", { name: "Sí, marcar como arrendada" })).toBeInTheDocument();
   });
 
+  it("el foco pasa a la confirmación y, al cancelar, vuelve al botón", () => {
+    render(<RentalStatus {...props} />);
+    const opener = screen.getByRole("button", { name: "Marcar como arrendada" });
+    fireEvent.click(opener);
+    expect(screen.getByRole("group", { name: "Confirmar el cambio" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
   it("vacía sigue arrendada y se puede quitar la marca; con un arrendatario, no", () => {
     const { rerender } = render(<RentalStatus {...props} rented />);
     expect(screen.getByText(/sin arrendatario por ahora/)).toBeInTheDocument();

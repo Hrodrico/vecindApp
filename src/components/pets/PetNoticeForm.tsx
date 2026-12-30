@@ -17,6 +17,7 @@ import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
 import { SelectField, TextareaField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { keepValues } from "@/components/ui/keep-values";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
 type Props = {
@@ -39,10 +40,13 @@ export function PetNoticeForm({ petId, name, species, replaces, term, reports = 
   const [state, formAction, pending] = useResultAction(action, idle);
   const [reason, setReason] = useState<PetNoticeReason | "">("");
   const [note, setNote] = useState("");
+  // * Controlados, con `keepValues`: si la acción falla, no se pierde lo elegido.
+  const [reportId, setReportId] = useState("");
+  const [seen, setSeen] = useState(false);
   const message = reason && petNoticeText({ reason, name, note });
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction} onReset={keepValues} className="space-y-3">
       <input type="hidden" name="petId" value={petId} />
       <Alert severity="warning">
         <span className="font-semibold">¿Hay seguridad de que es {name}?</span> Compárala con sus fotos. Si no, no
@@ -61,7 +65,8 @@ export function PetNoticeForm({ petId, name, species, replaces, term, reports = 
           name="reportId"
           label="¿Es la mascota que avisó un residente?"
           required
-          defaultValue=""
+          value={reportId}
+          onChange={(event) => setReportId(event.target.value)}
           hint="Si lo es, su aviso se cierra."
         >
           <option value="">Elige una opción</option>
@@ -90,7 +95,14 @@ export function PetNoticeForm({ petId, name, species, replaces, term, reports = 
       </SelectField>
       {reason === "waste" && (
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" name="seen" required className="h-5 w-5 shrink-0 accent-primary" />
+          <input
+            type="checkbox"
+            name="seen"
+            required
+            checked={seen}
+            onChange={(event) => setSeen(event.target.checked)}
+            className="h-5 w-5 shrink-0 accent-primary"
+          />
           <span>Alguien vio a {name} o hay cámara. Si es una sospecha, no avises a la casa.</span>
         </label>
       )}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import {
+  getBoothPhone,
   getBoothTerm,
   getLostPets,
   getPeople,
@@ -14,6 +15,7 @@ import {
   getUnits,
 } from "@/lib/data";
 import { boothText } from "@/lib/booth-terms";
+import { telHref } from "@/lib/contact";
 import { PET_NOTICE_DISCRETION } from "@/lib/pet-notices";
 import { censusSummary, sortPets } from "@/lib/pets";
 import { moduleHrefs } from "@/lib/navigation";
@@ -115,13 +117,14 @@ const kindFrom = (value: string | string[] | undefined): Kind =>
 
 /** "Vi una mascota suelta": cualquier residente le avisa a la caseta, sin ver el censo ni que se sepa quién fue. */
 async function ReportPet({ open }: { open: boolean }) {
-  const [recent, term] = await Promise.all([getRecentPetReports(), getBoothTerm()]);
+  const [recent, term, phone] = await Promise.all([getRecentPetReports(), getBoothTerm(), getBoothPhone()]);
   return (
     <AddDisclosure id="avisar-mascota" label="Vi una mascota suelta" defaultOpen={open}>
       <PetReportForm
         action={reportPetAction}
         recent={recent}
         boothLabel={boothText("la conserjería", term)}
+        boothTelHref={phone ? telHref(phone) : undefined}
         rules={formRules}
       />
     </AddDisclosure>

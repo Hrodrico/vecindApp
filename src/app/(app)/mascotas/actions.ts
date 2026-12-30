@@ -37,7 +37,7 @@ import {
   type PetFormFields,
 } from "@/lib/pets";
 import { isPetNoticeAnswer, parsePetNotice, petNoticeAnswers } from "@/lib/pet-notices";
-import { isPetReportOutcome, parsePetReport, petReminderSpecies } from "@/lib/pet-reports";
+import { parsePetReport, petReminderSpecies } from "@/lib/pet-reports";
 import { readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules, type Session } from "@/lib/session";
@@ -284,17 +284,15 @@ export async function reportPetAction(formData: FormData): Promise<ActionResult>
   return { status: "success", message: boothText("La conserjería ya recibió tu aviso", term) };
 }
 
-/** El personal cierra el aviso de un vecino: quedó en el libro o ya no estaba. */
+/** El personal cierra el aviso de un vecino porque ya no estaba (si va al libro, lo cierra la novedad). */
 export async function closePetReportAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await petsSession();
   if (!session) return off;
   if (!can(session.resident, "pets:report-any")) return forbidden;
-  const outcome = field(formData, "outcome");
-  if (!isPetReportOutcome(outcome)) return { status: "error", message: "Elige qué pasó con el aviso." };
-  const result = await closePetReport(field(formData, "id"), outcome, session.resident.id);
+  const result = await closePetReport(field(formData, "id"), "gone", session.resident.id);
   if (!result.ok) return { status: "error", message: result.message };
   changed();
-  return { status: "success", message: outcome === "logbook" ? "Complétalo y anótalo en el libro" : "Aviso cerrado" };
+  return { status: "success", message: "Aviso cerrado" };
 }
 
 /** Recordatorio general a las casas con perros o gatos (solo la administración). */

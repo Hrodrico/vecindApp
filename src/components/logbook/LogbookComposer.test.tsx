@@ -14,12 +14,16 @@ const rules = {
   thumbMaxBytes: 30_000,
 };
 
-type Add = (fields: LogbookFields, photoCount: number) => Promise<{ status: "success"; message: string; id: string }>;
+type Add = (
+  fields: LogbookFields,
+  photoCount: number,
+  reportIds: string[],
+) => Promise<{ status: "success"; message: string; id: string }>;
 
 function setup() {
   const addAction = vi.fn<Add>(async () => ({ status: "success", message: "Novedad anotada.", id: "l1" }));
   const uploadAction = vi.fn(async () => ({ status: "success" as const, message: "" }));
-  render(
+  const { unmount } = render(
     <LogbookComposer
       addAction={addAction}
       uploadAction={uploadAction}
@@ -33,7 +37,7 @@ function setup() {
       locale="es-CL"
     />,
   );
-  return { addAction };
+  return { addAction, unmount };
 }
 
 describe("LogbookComposer", () => {
@@ -42,6 +46,28 @@ describe("LogbookComposer", () => {
     setup();
     expect(screen.getByLabelText(/Detalle/)).toHaveValue("Gato gris en la plaza");
     expect(sessionStorage).toHaveLength(0);
+  });
+
+  it("el aviso de un vecino se cierra con la novedad, no antes, y se puede dejar abierto", async () => {
+    const draft = { text: "Gato suelto. Plaza", reportId: "r1" };
+    saveLogbookDraft(draft);
+    const { addAction, unmount } = setup();
+    expect(screen.getByText("Al anotarlo se cierra el aviso del residente.")).toBeInTheDocument();
+    expect(addAction).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByRole("textbox", { name: "Actividad" }), "Gato suelto");
+    await userEvent.click(screen.getByRole("button", { name: "Anotar novedad" }));
+    await waitFor(() => expect(addAction).toHaveBeenCalled());
+    expect(addAction.mock.calls[0][2]).toEqual(["r1"]);
+    await waitFor(() => expect(screen.queryByText(/se cierra el aviso/)).toBeNull());
+    unmount();
+
+    saveLogbookDraft(draft);
+    const again = setup();
+    await userEvent.click(screen.getByRole("button", { name: "No cerrar" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Actividad" }), "Otra cosa");
+    await userEvent.click(screen.getByRole("button", { name: "Anotar novedad" }));
+    await waitFor(() => expect(again.addAction).toHaveBeenCalled());
+    expect(again.addAction.mock.calls[0][2]).toEqual([]);
   });
 
   it("una hora muy adelantada dice que queda de ayer; una apenas adelantada es un error", async () => {
@@ -73,6 +99,7 @@ describe("LogbookComposer", () => {
     expect(addAction.mock.calls[0]).toEqual([
       { kind: "novelty", time: "", activity: "Ronda perimetral sin novedades", notes: "", unitId: "" },
       0,
+      [],
     ]);
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Actividad" })).toHaveValue(""));
   });

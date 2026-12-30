@@ -25,7 +25,7 @@ type Props = {
   report: PetReportItem;
   /** Dónde anotarlo si no está en el censo; sin él, no se ofrece. */
   logbookHref?: string;
-  /** Recibe `id` y `outcome`. */
+  /** Recibe `id`: ya no está ahí. */
   closeAction: ResultAction;
 };
 
