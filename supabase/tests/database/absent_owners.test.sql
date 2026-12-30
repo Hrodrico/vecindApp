@@ -1,7 +1,7 @@
 -- * Tests del dueño de una casa arrendada (pgTAP): ve lo de toda la comunidad, nada de la casa, y no cambia nada; al
 -- * volver a vivir ahí lo recupera. Quien además vive en otra casa, y el comité, siguen como siempre.
 begin;
-select plan(57);
+select plan(62);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -218,8 +218,8 @@ insert into public.frequent_visitors (community_id, unit_id, first_name, last_na
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'Luis', 'Soto', '11111111-1', 'approved', '00000000-0000-0000-0000-0000000000b3', now() - interval '3 days');
 insert into public.parcels (community_id, unit_id, recipient_id, recipient_name, for_holders, courier, created_at) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', null, 'Otro Nombre', true, 'chilexpress', now() - interval '3 days');
-insert into public.maintenance_requests (community_id, title, category, scope, unit_id, reporter_id, created_at) values
-  ('test-condo', 'Del arrendatario', 'agua', 'unit', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', now() - interval '3 days');
+insert into public.maintenance_requests (id, community_id, title, category, scope, unit_id, reporter_id, created_at) values
+  ('00000000-0000-0000-0000-0000000000e4', 'test-condo', 'Del arrendatario', 'agua', 'unit', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', now() - interval '3 days');
 insert into public.pets (community_id, unit_id, name, species, active, created_at) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'Gato del arrendatario', 'cat', false, now() - interval '3 days');
 -- * Un hijo de la dueña, de baja desde que la arrendaron.
@@ -268,12 +268,43 @@ select is_empty(
     union all select name from public.pets where not active and name = 'Gato del arrendatario'$$,
   'ni sus solicitudes ni sus mascotas dadas de baja'
 );
+select is_empty(
+  $$select request_id from public.maintenance_viewer_info('{00000000-0000-0000-0000-0000000000e4}')$$,
+  'ni preguntando por el id de la solicitud'
+);
 select pg_temp.act_as('5');
 select isnt(
   (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), null,
   'su familia, si se reactiva, tampoco: cuenta desde la misma fecha'
 );
 select is((select count(*)::int from public.visitor_passes), 1, 'la administración ve todo');
+
+-- * Las encomiendas a nombre de los titulares que quedaron de antes no se le avisan.
+reset role;
+select is(
+  (select public.parcel_recipients(p) from public.parcels p where p.for_holders and p.community_id = 'test-condo'), '{}'::uuid[],
+  'ni le llega el recordatorio de una encomienda de quien arrendó'
+);
+set local role authenticated;
+
+-- * Se arrienda otra vez y reactivan al hijo antes de que vuelvan: no ve lo de antes, y al volver cuenta desde ahí.
+select pg_temp.act_as('5');
+select public.set_unit_rented('00000000-0000-0000-0000-0000000000a1', true);
+select is(
+  (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), 'infinity'::timestamptz,
+  'la familia que salió no tiene nada de la casa mientras se arrienda'
+);
+update public.people set active = true where id = '00000000-0000-0000-0000-0000000000b7';
+select public.set_unit_rented('00000000-0000-0000-0000-0000000000a1', false);
+select is(
+  (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), now(),
+  'reactivado antes, igual cuenta desde que volvieron'
+);
+update public.unit_members set unit_id = '00000000-0000-0000-0000-0000000000a2' where person_id = '00000000-0000-0000-0000-0000000000b7';
+select is(
+  (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), null,
+  'y si se muda, la fecha queda en la casa anterior'
+);
 
 select * from finish();
 rollback;

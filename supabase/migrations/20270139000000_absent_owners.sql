@@ -17,7 +17,21 @@ revoke execute on function public.lives_in_unit from public, anon, authenticated
 
 -- * Cuando el dueño vuelve, lo de quien arrendó (visitas, certificados) no pasa a ser suyo: cuenta desde que volvió.
 alter table public.unit_members add column living_since timestamptz;
-comment on column public.unit_members.living_since is 'Cuándo volvió a vivir ahí el dueño o su familia, al dejar de arrendarse; nula si nunca la arrendó.';
+comment on column public.unit_members.living_since is 'Cuándo volvió a vivir ahí el dueño o su familia, al dejar de arrendarse; infinity mientras la familia no vuelve y nula si nunca la arrendó.';
+
+-- * Es de esa casa: en una mudanza no va con la persona.
+create function public.reset_living_since() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  new.living_since := null;
+  return new;
+end;
+$$;
+revoke execute on function public.reset_living_since from public, anon, authenticated;
+create trigger unit_members_reset_living_since before update on public.unit_members
+  for each row when (new.unit_id is distinct from old.unit_id) execute function public.reset_living_since();
 
 create or replace function public.is_unit_member(p_unit_id uuid) returns boolean
 language sql stable security definer
@@ -107,7 +121,12 @@ set search_path = ''
 as $$
   select case
     when not p.for_holders then array_remove(array[p.recipient_id], null)
-    else public.unit_holders(p.unit_id)
+    -- * Una que quedó de quien arrendó no es del dueño que volvió.
+    else array(
+      select h.id from unnest(public.unit_holders(p.unit_id)) h (id)
+      join public.unit_members m on m.person_id = h.id and m.unit_id = p.unit_id
+      where p.created_at >= coalesce(m.living_since, '-infinity')
+    )
   end;
 $$;
 
@@ -605,14 +624,22 @@ begin
     raise exception 'En la casa vive un arrendatario.' using errcode = '22023';
   end if;
   update public.units set rented = p_rented where id = p_unit_id;
-  if not p_rented then
-    -- * También la familia que se dio de baja al arrendarla, por si se reactiva. Quien siguió viviendo ahí, no.
-    -- ! Nunca a un arrendatario de baja: actualizar su vínculo vuelve a marcar la casa como arrendada (on_tenant_arrived).
+  if p_rented then
+    -- * A la familia que se fue no le corresponde nada de quien arriende, aunque se reactive antes de que vuelvan.
+    update public.unit_members m set living_since = 'infinity'
+    where m.unit_id = p_unit_id and m.relation = 'other'
+      and not exists (select 1 from public.people p where p.id = m.person_id and p.active);
+  else
+    -- * El dueño vuelve, con la familia que salió al arrendarla (o que ya estaba de baja). Quien siguió ahí, no cambia.
+    -- ! Nunca a un arrendatario de baja: actualizar su vínculo vuelve a marcar la casa (on_tenant_arrived).
     update public.unit_members m set living_since = now()
     where m.unit_id = p_unit_id
       and (
         m.relation in ('owner', 'owner_spouse')
-        or (m.relation = 'other' and not exists (select 1 from public.people p where p.id = m.person_id and p.active))
+        or (m.relation = 'other' and (
+          m.living_since = 'infinity'
+          or not exists (select 1 from public.people p where p.id = m.person_id and p.active)
+        ))
       );
   end if;
 end;
@@ -682,3 +709,49 @@ create policy "quien vuelve no ve lo de quien arrendó" on public.pets
     or created_at >= coalesce(((select public.current_unit_returns()) ->> unit_id::text)::timestamptz, '-infinity')
     or (select public.can_view_pets())
   );
+
+create or replace function public.maintenance_viewer_info(p_ids uuid[])
+returns table (request_id uuid, reporter_id uuid, support_count integer, supported_by_me boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.id,
+    case when r.reporter_id = public.current_person_id() or public.can_manage_maintenance() then r.reporter_id end,
+    (select count(*)::integer from public.maintenance_supports s where s.request_id = r.id),
+    exists (
+      select 1 from public.maintenance_supports s where s.request_id = r.id and s.person_id = public.current_person_id()
+    )
+  from public.maintenance_requests r
+  where r.id = any (p_ids)
+    and public.can_see_maintenance(r.community_id, r.scope, r.unit_id, r.reporter_id)
+    -- * La función no pasa por la política de "quien vuelve no ve lo de quien arrendó": la repite.
+    and (
+      r.created_at >= coalesce((public.current_unit_returns() ->> r.unit_id::text)::timestamptz, '-infinity')
+      or r.reporter_id = public.current_person_id()
+      or public.can_manage_maintenance()
+    );
+$$;
+
+create or replace function public.maintenance_comment_authors(p_request_id uuid)
+returns table (comment_id uuid, author_id uuid, by_reporter boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.id,
+    case when c.author_id = public.current_person_id() or public.can_manage_maintenance() then c.author_id end,
+    c.author_id is not null and c.author_id = r.reporter_id
+  from public.maintenance_comments c
+  join public.maintenance_requests r on r.id = c.request_id
+  where c.request_id = p_request_id
+    and public.can_see_maintenance(r.community_id, r.scope, r.unit_id, r.reporter_id)
+    -- * La función no pasa por la política de "quien vuelve no ve lo de quien arrendó": la repite.
+    and (
+      r.created_at >= coalesce((public.current_unit_returns() ->> r.unit_id::text)::timestamptz, '-infinity')
+      or r.reporter_id = public.current_person_id()
+      or public.can_manage_maintenance()
+    );
+$$;
