@@ -34,7 +34,7 @@ export default function NewAnnouncementPage({ searchParams }: PageProps<"/avisos
     <Container width="2xl" className="space-y-5 py-6 lg:py-10">
       <header>
         <BackLink href={ANNOUNCEMENTS_HREF} to={site.labels.announcements} />
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Publicar un aviso</h1>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Publicar un aviso</h1>
       </header>
       <Suspense
         fallback={

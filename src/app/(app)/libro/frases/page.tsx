@@ -26,8 +26,8 @@ export default function LogbookPhrasesPage() {
   return (
     <Container width="2xl" className="space-y-6 py-6 lg:py-10">
       <header>
-        <BackLink href={LOGBOOK_HREF} to={site.labels.logbook} />
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Frases rápidas</h1>
+        <BackLink href={LOGBOOK_HREF} to={`el ${site.labels.logbook.toLowerCase()}`} />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Frases rápidas</h1>
         <p className="mt-1 text-muted">
           Lo que se anota en cada turno, ya escrito. Al anotar, se toca la frase y queda con la hora de ese momento.
         </p>

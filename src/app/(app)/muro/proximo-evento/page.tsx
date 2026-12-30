@@ -28,7 +28,7 @@ export default function UpcomingEventPage() {
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <BackLink href={moduleHrefs.wall} to={site.labels.wall} />
+        <BackLink href={moduleHrefs.wall} to={`el ${site.labels.wall.toLowerCase()}`} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Próximo evento</h1>
         <p className="mt-1 text-muted">
           Se muestra en el inicio de todos hasta el día del evento. Es solo un aviso: la inscripción va por el enlace.

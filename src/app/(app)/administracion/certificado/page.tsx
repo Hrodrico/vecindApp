@@ -37,13 +37,13 @@ export default function CertificateAdminPage() {
   if (!site.modules.maintenance || !site.features.residenceCertificatePdf) notFound();
   return (
     <Container width="2xl" className="space-y-6 py-6 lg:py-10">
-      <header className="space-y-3">
+      <header>
         <BackLink href="/administracion" to="Administración" />
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Certificado de residencia</h1>
-        <p className="text-muted">
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Certificado de residencia</h1>
+        <p className="mt-1 text-muted">
           Lo que lleva el PDF que descargan los vecinos. Son datos reales: solo los ve la administración.
         </p>
-        <p className="text-sm text-muted">
+        <p className="mt-2 text-sm text-muted">
           Los emitidos se buscan por vivienda en{" "}
           <Link href={CERTIFICATE_HREF} className="font-semibold text-primary underline">
             {site.labels.maintenance} → Certificado de residencia

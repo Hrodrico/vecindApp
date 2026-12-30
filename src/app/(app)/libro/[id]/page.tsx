@@ -43,7 +43,7 @@ export default function LogbookEntryPage({ params }: PageProps<"/libro/[id]">) {
   if (!site.modules.logbook) notFound();
   return (
     <Container width="3xl" className="space-y-4 py-6 lg:py-10">
-      <BackLink href={LOGBOOK_HREF} to={site.labels.logbook} />
+      <BackLink href={LOGBOOK_HREF} to={`el ${site.labels.logbook.toLowerCase()}`} />
       <Suspense fallback={<EntrySkeleton />}>
         <EntryContent params={params} />
       </Suspense>

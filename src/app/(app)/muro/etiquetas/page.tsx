@@ -24,7 +24,7 @@ export default function WallTagsPage() {
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <BackLink href={moduleHrefs.wall} to={site.labels.wall} />
+        <BackLink href={moduleHrefs.wall} to={`el ${site.labels.wall.toLowerCase()}`} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Etiquetas del muro</h1>
         <p className="mt-1 text-muted">
           Agrupan las publicaciones de todos los años (ej: Navidad, Fiestas Patrias, Avisos). Para dejar de usar una,

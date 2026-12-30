@@ -21,7 +21,7 @@ export default function PhotoDiagnosticsPage() {
   return (
     <Container className="space-y-6 py-6 lg:py-10">
       <header>
-        <BackLink href={moduleHrefs.wall} to={site.labels.wall} />
+        <BackLink href={moduleHrefs.wall} to={`el ${site.labels.wall.toLowerCase()}`} />
         <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Diagnóstico de fotos</h1>
         <p className="mt-1 text-muted">
           Comprime fotos como al publicar en el muro, sin subirlas: muestra el peso, el codificador y cuánto demora.

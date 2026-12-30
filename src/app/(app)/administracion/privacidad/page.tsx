@@ -30,10 +30,10 @@ export const metadata: Metadata = {
 export default function PrivacyAdminPage() {
   return (
     <Container width="2xl" className="space-y-6 py-6 lg:py-10">
-      <header className="space-y-3">
+      <header>
         <BackLink href="/administracion" to="Administración" />
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Aviso de privacidad</h1>
-        <p className="text-muted">
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Aviso de privacidad</h1>
+        <p className="mt-1 text-muted">
           Lo que informa la app sobre los datos personales. Los plazos se eligen en Plazos de conservación.
         </p>
         <PageTools
