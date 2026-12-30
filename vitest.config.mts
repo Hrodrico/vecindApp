@@ -48,7 +48,13 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     dir("components/community"),
     dir("components/directory"),
   ],
-  "modulo:mascotas": [lib("pets"), sites("pets-import"), dir("components/pets")],
+  "modulo:mascotas": [
+    lib("pets"),
+    lib("pet-notices"),
+    sites("pets-import"),
+    dir("components/pets"),
+    "src/app/(app)/mascotas/view.test.ts",
+  ],
   "modulo:avisos": [lib("announcements"), dir("components/announcements")],
   "modulo:libro": [lib("logbook"), dir("components/logbook")],
   "modulo:indicadores": [
