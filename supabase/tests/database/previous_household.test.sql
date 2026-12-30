@@ -1,6 +1,6 @@
 -- * Tests de lo que deja un hogar en la casa (pgTAP): quien llega ve lo suyo y lo nuevo, no lo de quien vivió antes.
 begin;
-select plan(29);
+select plan(31);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -123,6 +123,17 @@ select pg_temp.act_as('3');
 select is((select count(*)::int from public.parking_reservations), 1, 've la reserva que se trajo y no las de esa casa');
 select is((select spot_id from public.parking_reservations), '3', 'es la suya');
 select is((select count(*)::int from public.unit_visitor_entries('00000000-0000-0000-0000-0000000000a3', now() - interval '30 days')), 0, 'ni las visitas que recibió esa casa');
+
+-- * El hogar de en medio ya no está registrado en la casa: igual se sabe que llegó.
+reset role;
+delete from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b4';
+update public.unit_members set living_since = null where person_id = '00000000-0000-0000-0000-0000000000b2';
+update public.people set deactivated_at = now() - interval '20 days' where id = '00000000-0000-0000-0000-0000000000b2';
+set local role authenticated;
+select pg_temp.act_as('5');
+update public.people set active = true where id = '00000000-0000-0000-0000-0000000000b2';
+select is(pg_temp.since('2'), now(), 'quien se reactiva no ve lo de un hogar que llegó y ya se mudó');
+select throws_ok('select 1 from public.unit_arrivals', '42501', null, 'y cuándo llegó cada hogar no lo lee nadie desde la app');
 
 -- * El dueño que arrendó y volvió puede dar de baja a su mascota, registrada antes.
 select pg_temp.act_as('5');

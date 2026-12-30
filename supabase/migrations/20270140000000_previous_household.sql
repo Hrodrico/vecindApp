@@ -30,16 +30,31 @@ as $$
 $$;
 revoke execute on function public.household_since from public, anon, authenticated;
 
+-- * Cuándo llegó el último hogar a cada casa. No se deduce de unit_members: ese hogar pudo mudarse o borrarse.
+-- ! Interna: sin políticas ni permisos, porque diría cuándo cambia de gente una casa.
+create table public.unit_arrivals (
+  unit_id uuid primary key references public.units (id) on delete cascade,
+  arrived_at timestamptz not null default now()
+);
+alter table public.unit_arrivals enable row level security;
+revoke all on public.unit_arrivals from public, anon, authenticated;
+
 -- * Al llegar o al mudarse. Reemplaza a reset_living_since(), que en una mudanza la dejaba nula.
 create function public.set_living_since() returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
 begin
-  new.living_since := case
-    when (select auth.uid()) is null then null
-    else public.household_since(new.unit_id, new.person_id, new.relation)
-  end;
+  if (select auth.uid()) is null then
+    new.living_since := null;
+    return new;
+  end if;
+  new.living_since := public.household_since(new.unit_id, new.person_id, new.relation);
+  -- * Es la fecha de ahora, y no la de su familia: llegó un hogar.
+  if new.living_since = now() then
+    insert into public.unit_arrivals (unit_id) values (new.unit_id)
+    on conflict (unit_id) do update set arrived_at = excluded.arrived_at;
+  end if;
   return new;
 end;
 $$;
@@ -66,10 +81,14 @@ begin
   update public.unit_members m set living_since = public.household_since(m.unit_id, m.person_id, m.relation)
   where m.person_id = new.id
     and m.living_since is distinct from 'infinity'
-    and exists (
-      select 1 from public.unit_members o
-      where o.unit_id = m.unit_id and o.person_id <> m.person_id
-        and o.living_since > old.deactivated_at and o.living_since <> 'infinity'
+    and (
+      exists (select 1 from public.unit_arrivals a where a.unit_id = m.unit_id and a.arrived_at > old.deactivated_at)
+      -- * O volvió el dueño.
+      or exists (
+        select 1 from public.unit_members o
+        where o.unit_id = m.unit_id and o.person_id <> m.person_id
+          and o.living_since > old.deactivated_at and o.living_since <> 'infinity'
+      )
     );
   return null;
 end;

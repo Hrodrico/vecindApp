@@ -34,7 +34,7 @@ Parte de la [documentación de arquitectura](../arquitectura.md). Vecinos, bloqu
 
 **Quien llega a una casa** (arrendatario, comprador o el dueño que vuelve) ve lo suyo y lo nuevo, no lo que dejó el hogar anterior: reservas, visitas autorizadas y frecuentes (llevan nombre y RUT), ingresos, encomiendas, solicitudes, permisos por obra, certificados y mascotas dadas de baja. La administración sigue viendo todo.
 
-- **Desde cuándo:** `unit_members.living_since`, que pone la base al agregar o mudar a alguien (`household_since()`): ahora si la casa está vacía, o la fecha de su familia si ya vive ahí. Nula es sin límite: quienes vivían ahí antes de esta regla y la carga inicial. Las políticas se llaman "nadie ve lo de quien vivió antes en la casa".
+- **Desde cuándo:** `unit_members.living_since`, que pone la base al agregar o mudar a alguien (`household_since()`): ahora si la casa está vacía, o la fecha de su familia si ya vive ahí. Nula es sin límite: quienes vivían ahí antes de esta regla y la carga inicial. Las políticas se llaman "nadie ve lo de quien vivió antes en la casa". Cuándo llegó el último hogar a cada casa queda en `unit_arrivals` (interna, la app no la lee): si alguien se reactiva y en medio llegó otro hogar, aunque ya se haya ido, su fecha se vuelve a calcular.
 - **El orden importa:** primero la baja de quien se va y después el registro de quien llega. Si se registra antes, la base lo toma como parte del mismo hogar.
 - **En una mudanza,** lo que se traslada se sigue viendo aunque sea antiguo (`moved_at` en reservas, visitas y encomiendas).
 - **Al irse la última persona** se cancelan las reservas futuras, las visitas frecuentes y las encomiendas esperadas de la casa (`clear_empty_unit()`): si no, contarían en los máximos de quien llega.
