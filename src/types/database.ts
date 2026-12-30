@@ -1391,14 +1391,14 @@ isOneToOne: false
                   ]
                 },"unit_members": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"person_id": string,"relation": Database["public"]['Enums']["unit_relation"],"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "community_id": string,"created_at": string,"created_by": string | null,"living_since": string | null,"person_id": string,"relation": Database["public"]['Enums']["unit_relation"],"unit_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"person_id": string,"relation": Database["public"]['Enums']["unit_relation"],"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"living_since"?: string | null,"person_id": string,"relation": Database["public"]['Enums']["unit_relation"],"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"person_id"?: string,"relation"?: Database["public"]['Enums']["unit_relation"],"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"living_since"?: string | null,"person_id"?: string,"relation"?: Database["public"]['Enums']["unit_relation"],"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {

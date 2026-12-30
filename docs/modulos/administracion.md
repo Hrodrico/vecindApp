@@ -29,5 +29,5 @@ Parte de la [documentación de arquitectura](../arquitectura.md). Vecinos, bloqu
 - **Ven:** el muro, los avisos generales y el directorio, y su Mi Perfil. El inicio les explica por qué no ven lo demás (`resident.absentOwner`).
 - **No ven ni cambian nada de la casa:** reservas, visitas, encomiendas, mascotas, patentes, solicitudes ni certificado; tampoco les llegan sus avisos. Al arrendarla se cancelan sus reservas futuras y sus permisos por obra.
 - **No participan:** un vecino no comenta, no da me gusta ni crea solicitudes (`mutedMessage()`). El comité y los demás perfiles conservan lo de su cargo.
-- **Si vive en otra casa del condominio,** en esa sigue como cualquier residente. **Si vuelve a la suya,** recupera todo al quitar la marca.
+- **Si vive en otra casa del condominio,** en esa sigue como cualquier residente. **Si vuelve a la suya,** recupera todo al quitar la marca, salvo las visitas y los certificados de quien arrendó: cuentan desde que volvió (`unit_members.living_since`).
 - **Dónde está la regla:** `livesInUnit()` y `livingPeople()` en `lib/residents.ts`; en la base, `lives_in_unit()`, que usan `is_unit_member()`, `is_unit_holder()`, `current_unit_ids()` y `unit_holders()`, y el trigger `reject_absent_owner()`. Para elegir personas de una casa se usa `getLivingPeople()`, no `getPeople()`.

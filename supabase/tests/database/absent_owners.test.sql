@@ -1,7 +1,7 @@
 -- * Tests del dueño de una casa arrendada (pgTAP): ve lo de toda la comunidad, nada de la casa, y no cambia nada; al
 -- * volver a vivir ahí lo recupera. Quien además vive en otra casa, y el comité, siguen como siempre.
 begin;
-select plan(46);
+select plan(52);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -54,8 +54,15 @@ select pg_temp.act_as('5');
 insert into public.maintenance_requests (id, community_id, title, category, scope, unit_id) values
   ('00000000-0000-0000-0000-0000000000e1', 'test-condo', 'Portón', 'porton', 'common', null),
   ('00000000-0000-0000-0000-0000000000e2', 'test-condo', 'Gotera', 'agua', 'unit', '00000000-0000-0000-0000-0000000000a1');
+insert into public.maintenance_requests (id, community_id, title, category, scope, unit_id) values
+  ('00000000-0000-0000-0000-0000000000e3', 'test-condo', 'Reja', 'porton', 'common', null);
 insert into public.wall_posts (id, community_id, title, published_at) values
   ('00000000-0000-0000-0000-0000000000f1', 'test-condo', 'Asamblea', now());
+
+-- * La reja la reportó la dueña.
+set local session_replication_role = replica;
+update public.maintenance_requests set reporter_id = '00000000-0000-0000-0000-0000000000b1' where id = '00000000-0000-0000-0000-0000000000e3';
+set local session_replication_role = origin;
 
 set local role authenticated;
 
@@ -126,6 +133,17 @@ select throws_ok(
   '42501', null, 'ni las apoya'
 );
 
+select throws_ok(
+  $$insert into public.maintenance_photos (community_id, request_id, storage_path, width, height)
+    values ('test-condo', '00000000-0000-0000-0000-0000000000e3', 'test-condo/00000000-0000-0000-0000-0000000000e3/f.webp', 10, 10)$$,
+  '42501', null, 'ni agrega fotos a las que tenía'
+);
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name, owner_id)
+    values ('maintenance', 'test-condo/00000000-0000-0000-0000-0000000000e3/f.webp', '00000000-0000-0000-0000-0000000000c1')$$,
+  '42501', null, 'ni sube el archivo'
+);
+
 -- * Lo de la comunidad lo lee, sin participar.
 select is((select count(*)::int from public.wall_posts), 1, 'lee el muro');
 select throws_ok($$select pg_temp.comment()$$, '42501', 'Tu casa está arrendada: puedes informarte, pero no participar.', 'pero no comenta');
@@ -186,7 +204,13 @@ select pg_temp.act_as('5');
 insert into public.blocked_people (community_id, person_id) values ('test-condo', '00000000-0000-0000-0000-0000000000b6');
 select ok(public.lives_elsewhere('00000000-0000-0000-0000-0000000000b6'), 'bloqueado, el del comité cuenta como vecino que no vive ahí');
 
--- * Se va el arrendatario y la dueña vuelve.
+-- * Se va el arrendatario y la dueña vuelve. Mientras él vivía ahí tuvo una visita y un certificado. Todo el test ocurre
+-- * en el mismo instante (now() no avanza): para que el arriendo sea pasado, se corren las fechas a mano.
+set local session_replication_role = replica;
+update public.unit_members set created_at = now() - interval '1 year' where person_id = '00000000-0000-0000-0000-0000000000b1';
+insert into public.visitor_entries (community_id, unit_id, kind, first_name, last_name, rut, parking, entered_at) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', 'visit', 'Visita', 'Del Arrendatario', '33333333-3', 'none', now() - interval '2 days');
+set local session_replication_role = origin;
 set local role authenticated;
 select pg_temp.act_as('5');
 delete from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b3';
@@ -194,6 +218,25 @@ select lives_ok($$select public.set_unit_rented('00000000-0000-0000-0000-0000000
 select pg_temp.act_as('1');
 select ok(public.is_unit_holder('00000000-0000-0000-0000-0000000000a1'), 'la dueña vuelve a ser titular');
 select lives_ok($$select pg_temp.comment()$$, 'y a participar');
+select is(
+  (select count(*)::int from public.unit_visitor_entries('00000000-0000-0000-0000-0000000000a1', now() - interval '20 days')), 0,
+  'pero no ve las visitas de quien arrendó'
+);
+-- * Función interna: se llama sin el rol de la API, pero con la sesión de la dueña.
+reset role;
+select ok(
+  not public.can_see_certificate('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', now() - interval '2 days'),
+  'ni sus certificados'
+);
+select ok(
+  public.can_see_certificate('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', now() - interval '2 years'),
+  'los que pidió ella, sí'
+);
+set local role authenticated;
+select is(
+  (select coalesce(sum(value), 0)::int from public.indicator_mine('00000000-0000-0000-0000-0000000000a1') where metric = 'unit.visits'), 0,
+  'ni las cuentan sus indicadores'
+);
 
 select * from finish();
 rollback;

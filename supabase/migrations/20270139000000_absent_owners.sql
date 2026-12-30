@@ -15,6 +15,10 @@ as $$
 $$;
 revoke execute on function public.lives_in_unit from public, anon, authenticated;
 
+-- * Cuando el dueño vuelve, lo de quien arrendó (visitas, certificados) no pasa a ser suyo: cuenta desde que volvió.
+alter table public.unit_members add column living_since timestamptz;
+comment on column public.unit_members.living_since is 'Cuándo volvió a vivir ahí el dueño, al dejar de arrendarse; nula si nunca la arrendó.';
+
 create or replace function public.is_unit_member(p_unit_id uuid) returns boolean
 language sql stable security definer
 set search_path = ''
@@ -329,7 +333,7 @@ begin
   select time_zone into tz from public.communities where id = v_community;
   v_since := (public.local_month(now(), tz) - interval '1 month')::date;
   -- * Desde que vive en la vivienda; nula si no es suya, y entonces no cuenta nada de ella.
-  select min(m.created_at) into v_joined
+  select min(greatest(m.created_at, m.living_since)) into v_joined
   from public.unit_members m
   where m.unit_id = p_unit_id and m.person_id = v_me and m.community_id = v_community
     and public.lives_in_unit(m.relation, m.unit_id);
@@ -392,13 +396,23 @@ as $$
 $$;
 revoke execute on function public.lives_elsewhere from public, anon, authenticated;
 
+-- * La de la sesión: la usa también la política de subir fotos, que corre con los permisos de cada persona.
+create function public.current_person_absent() returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select public.lives_elsewhere(public.current_person_id());
+$$;
+revoke execute on function public.current_person_absent from public, anon;
+grant execute on function public.current_person_absent to authenticated;
+
 -- * Solo se informa: no comenta, no reacciona ni crea solicitudes (tampoco cambia las que ya tenía).
 create function public.reject_absent_owner() returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
 begin
-  if public.lives_elsewhere(public.current_person_id()) then
+  if public.current_person_absent() then
     raise exception 'Tu casa está arrendada: puedes informarte, pero no participar.' using errcode = '42501';
   end if;
   return new;
@@ -415,6 +429,18 @@ create trigger maintenance_supports_reject_absent before insert on public.mainte
   for each row execute function public.reject_absent_owner();
 create trigger maintenance_requests_reject_absent before insert or update on public.maintenance_requests
   for each row execute function public.reject_absent_owner();
+create trigger maintenance_photos_reject_absent before insert or update on public.maintenance_photos
+  for each row execute function public.reject_absent_owner();
+alter policy "suben fotos a una solicitud que ven" on storage.objects
+  with check (
+    bucket_id = 'maintenance'
+    and (storage.foldername(name))[1] = (select public.current_community_id())
+    and not (select public.current_person_absent())
+    and exists (
+      select 1 from public.maintenance_requests r
+      where r.id::text = (storage.foldername(objects.name))[2]
+    )
+  );
 
 -- * Las mascotas perdidas se avisan a quienes viven en el condominio.
 
@@ -495,5 +521,93 @@ begin
   update public.parking_reservations set cancelled_at = now(), cancelled_by = public.current_person_id()
   where unit_id = p_unit_id and starts_at > now() and cancelled_at is null and permit_id is null;
   delete from public.expected_parcels where unit_id = p_unit_id;
+end;
+$$;
+
+create or replace function public.unit_visitor_entries(p_unit_id uuid, p_from timestamptz)
+returns table (
+  id uuid,
+  unit_id uuid,
+  kind public.visitor_kind,
+  unidentified boolean,
+  description text,
+  first_name text,
+  last_name text,
+  plate text,
+  parking public.visitor_parking,
+  spot_id text,
+  reservation_id uuid,
+  entered_at timestamptz,
+  exited_at timestamptz,
+  frequent_visitor_id uuid,
+  visitor_pass_id uuid,
+  company text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select e.id, e.unit_id, e.kind, e.unidentified, e.description, e.first_name, e.last_name, e.plate, e.parking,
+    e.spot_id, e.reservation_id, e.entered_at, e.exited_at, e.frequent_visitor_id, e.visitor_pass_id, e.company
+  from public.visitor_entries e
+  join public.unit_members m on m.unit_id = e.unit_id and m.person_id = public.current_person_id()
+  where e.unit_id = p_unit_id
+    and e.community_id = public.current_community_id()
+    and public.is_unit_member(p_unit_id)
+    and e.entered_at >= greatest(p_from, now() - interval '30 days', m.created_at, m.living_since)
+  order by e.entered_at desc;
+$$;
+
+create or replace function public.can_see_certificate(p_unit_id uuid, p_requested_by uuid, p_issued_at timestamptz)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select public.is_unit_member(p_unit_id) and exists (
+    select 1 from public.unit_members m
+    where m.unit_id = p_unit_id
+      and m.person_id = public.current_person_id()
+      and (p_issued_at >= greatest(m.created_at, m.living_since) or p_requested_by = m.person_id)
+  );
+$$;
+
+create or replace function public.set_unit_rented(p_unit_id uuid, p_rented boolean) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_rented boolean;
+begin
+  if not public.has_any_role('{admin,superadmin}') then
+    raise exception 'Solo la administración marca una vivienda como arrendada.' using errcode = '42501';
+  end if;
+  select rented into v_rented from public.units
+  where id = p_unit_id and community_id = public.current_community_id() for update;
+  if not found then
+    raise exception 'La vivienda no existe.' using errcode = '42501';
+  end if;
+  if v_rented = p_rented then return; end if;
+  if p_rented then
+    perform public.clear_owner_household(p_unit_id);
+    -- * La familia del dueño también se fue: de baja (se reactiva si vuelven) o, si vive en otra casa, solo sale de esta.
+    delete from public.unit_members m
+    where m.unit_id = p_unit_id and m.relation = 'other'
+      and exists (select 1 from public.unit_members o where o.person_id = m.person_id and o.unit_id <> p_unit_id);
+    update public.people p set active = false
+    from public.unit_members m
+    where m.person_id = p.id and m.unit_id = p_unit_id and m.relation = 'other' and p.active
+      and p.id is distinct from public.current_person_id();
+  elsif exists (
+    select 1 from public.unit_members m join public.people p on p.id = m.person_id and p.active
+    where m.unit_id = p_unit_id and m.relation = 'tenant'
+  ) then
+    raise exception 'En la casa vive un arrendatario.' using errcode = '22023';
+  end if;
+  update public.units set rented = p_rented where id = p_unit_id;
+  if not p_rented then
+    update public.unit_members set living_since = now()
+    where unit_id = p_unit_id and relation in ('owner', 'owner_spouse');
+  end if;
 end;
 $$;
