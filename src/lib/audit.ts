@@ -2,6 +2,7 @@ import { conciergeStatusLabels } from "@/lib/concierges";
 import { formatMoment } from "@/lib/datetime";
 import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
 import { closeReasonLabels, instructionLabels, parcelStatusLabels } from "@/lib/parcels";
+import { petNoticeOutcomeLabels, petNoticeReasons } from "@/lib/pet-notices";
 import { formatPlate } from "@/lib/plate";
 import { relationLabels } from "@/lib/residents";
 import { isRole, roleLabels } from "@/lib/roles";
@@ -9,7 +10,7 @@ import { formatRut } from "@/lib/rut";
 import { visitorKindLabels, visitorParkingLabels } from "@/lib/visitors";
 import { isPermitSchedule, permitScheduleLabels } from "@/lib/work-permits";
 import { excerpt } from "@/lib/wall";
-import type { AuditAction, AuditEntry, ParcelInstruction } from "@/types/content";
+import type { AuditAction, AuditEntry, ParcelInstruction, PetNoticeReason } from "@/types/content";
 import { announcementKindLabels } from "@/lib/announcements";
 import { logbookKindLabels, logbookStatusLabels } from "@/lib/logbook";
 import { boothTermLabels, isBoothTerm } from "@/lib/booth-terms";
@@ -55,7 +56,7 @@ export const auditAreas: Record<AuditArea, { slug: string; label: string; tables
     label: "Muro",
     tables: ["wall_posts", "wall_photos", "wall_comments", "wall_tags", "upcoming_events"],
   },
-  pets: { slug: "mascotas", label: "Mascotas", tables: ["pets", "pet_photos"] },
+  pets: { slug: "mascotas", label: "Mascotas", tables: ["pets", "pet_photos", "pet_notices"] },
   parcels: { slug: "encomiendas", label: "Encomiendas", tables: ["parcels", "expected_parcels"] },
   announcements: {
     slug: "avisos",
@@ -138,6 +139,7 @@ const nouns: Record<string, string> = {
   upcoming_events: "el próximo evento",
   pets: "la mascota",
   pet_photos: "una foto de mascota",
+  pet_notices: "un aviso a la casa de una mascota",
   parcels: "la encomienda de",
   expected_parcels: "el anuncio de una encomienda de",
   announcements: "el aviso",
@@ -266,6 +268,13 @@ const verbRules: Record<string, Partial<Record<AuditAction, VerbRule>>> = {
       return wasSet("resolved_at", after, before) ? "volvió a mostrar" : undefined;
     },
   },
+  pet_notices: {
+    INSERT: () => "envió",
+    UPDATE: (before, after) => {
+      if (wasSet("closed_at", before, after)) return "cerró";
+      return wasSet("on_way_at", before, after) ? "respondió" : undefined;
+    },
+  },
   secure_login: { INSERT: () => "restableció", UPDATE: () => "restableció", DELETE: () => "restableció" },
   blocked_people: { INSERT: () => "bloqueó", UPDATE: () => "bloqueó", DELETE: () => "desbloqueó" },
   community_settings: {
@@ -375,6 +384,7 @@ const hidden = new Set([
   "document_path",
   "document_bytes",
   "announcement_id",
+  "pet_id",
   "entry_id",
   "photo_thumb_path",
   "photo_width",
@@ -501,6 +511,9 @@ const fieldLabels: Record<string, string> = {
   edited_at: "Corregido",
   occurred_at: "Hora",
   activity: "Actividad",
+  outcome: "Cómo terminó",
+  on_way_at: "Voy en camino",
+  on_way_name: "Va en camino",
   response: "Respuesta",
   responded_at: "Respondido",
   responder_role: "Perfil de quien respondió",
@@ -547,6 +560,8 @@ const valueRules: Record<string, ValueRule> = {
   instruction: (raw) => (raw in instructionLabels ? instructionLabels[raw as ParcelInstruction].label : undefined),
   kind: labelOf(visitorKindLabels),
   "announcements.kind": announcementKind,
+  "pet_notices.reason": (raw) => petNoticeReasons[raw as PetNoticeReason]?.label,
+  outcome: labelOf(petNoticeOutcomeLabels),
   "announcement_templates.kind": announcementKind,
   "logbook_entries.kind": labelOf(logbookKindLabels),
   parking: labelOf(visitorParkingLabels),

@@ -708,6 +708,26 @@ export type NotificationData =
       resolved?: "found" | "inactive";
     }
   | { kind: "pet-found"; petId: string; name: string; species: PetSpecies; unitLabel: string | null }
+  /** A la casa de una mascota: anda suelta, está en la caseta, dejó fecas… Nunca dice quién avisó. */
+  | {
+      kind: "pet-notice";
+      noticeId: string;
+      petId: string;
+      name: string;
+      reason: PetNoticeReason;
+      note: string | null;
+      /** Ya se cerró. */
+      resolved?: boolean;
+    }
+  /** A quien envió el aviso: lo que respondió la casa. */
+  | {
+      kind: "pet-notice-reply";
+      petId: string;
+      name: string;
+      answer: PetNoticeAnswer;
+      by: string | null;
+      unitLabel: string | null;
+    }
   | ({
       kind: "parcel-arrived";
       /** Se corrigió: no era para quien recibió este aviso (ya no ve la encomienda). */
@@ -924,6 +944,27 @@ export type Pet = PetInput & {
   lostContactPhone?: string;
   /** ISO UTC; para ordenar. */
   createdAt: string;
+};
+
+/** Por qué se avisa a la casa de una mascota (mismos valores que `pet_notices.reason`). */
+export type PetNoticeReason = "loose" | "held" | "leash" | "waste" | "trespass" | "other";
+/** Lo que responde la casa: va a buscarla (sigue abierto), listo o no es su mascota. */
+export type PetNoticeAnswer = "on-way" | "resolved" | "not-ours";
+export type PetNoticeOutcome = "resolved" | "not-ours" | "closed" | "replaced" | "lost" | "inactive" | "expired";
+
+/** Aviso del personal a la casa de una mascota. No trae quién lo envió: la base no lo entrega. */
+export type PetNotice = {
+  id: string;
+  petId: string;
+  reason: PetNoticeReason;
+  note?: string;
+  /** ISO UTC. */
+  createdAt: string;
+  /** Nombre corto de quien respondió "Voy en camino". */
+  onWayName?: string;
+  /** ISO UTC; undefined mientras sigue abierto. */
+  closedAt?: string;
+  outcome?: PetNoticeOutcome;
 };
 
 /** Tipos de aviso (mismos valores que `announcements.kind`). */

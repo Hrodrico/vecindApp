@@ -27,6 +27,7 @@ export type Permission =
   | "parking:view-all"
   | "people:block"
   | "plan:manage"
+  | "pets:contact"
   | "pets:manage-any"
   | "pets:report-any"
   | "pets:view-all"
@@ -95,8 +96,10 @@ const grants: Record<Permission, ResidentRole[]> = {
   "people:block": [],
   // * Censo de mascotas: registrar, editar o dar de baja las de cualquier vivienda (ej: la vecina no usa la app).
   "pets:manage-any": ["admin"],
+  // * Celulares de los titulares para llamarlos por su mascota. El comité no: avisa por la app.
+  "pets:contact": ["concierge", "admin"],
   // * Reportar perdida o encontrada la mascota de cualquier vivienda (ej: la vecina llama a la caseta o le avisa
-  // * al comité).
+  // * al comité), y avisar a su casa (anda suelta, dejó fecas…).
   "pets:report-any": ["concierge", "admin"],
   // * Ver el censo completo: la caseta (reconocer una mascota que anda suelta), la administración y el comité.
   "pets:view-all": ["concierge", "admin"],

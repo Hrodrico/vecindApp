@@ -12,6 +12,7 @@ const items = [
     unitLabel: "Casa 4",
     lost: false,
     searchText: "rocco perro casa 4",
+    species: "dog" as const,
     exterior: false,
   },
   {
@@ -22,6 +23,7 @@ const items = [
     unitLabel: "Casa 6",
     lost: false,
     searchText: "michi gato casa 6",
+    species: "cat" as const,
     exterior: true,
   },
 ];
@@ -34,6 +36,15 @@ describe("PetCensus", () => {
     expect(screen.getByText("1 de 2")).toBeInTheDocument();
     expect(screen.queryByText("Rocco")).not.toBeInTheDocument();
     expect(screen.getByText("Michi")).toBeInTheDocument();
+  });
+
+  it("filtra por tipo, solo con los que hay", async () => {
+    render(<PetCensus items={items} />);
+    expect(screen.queryByRole("button", { name: "Otras" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Gatos" }));
+    expect(screen.getByText("1 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Michi")).toBeInTheDocument();
+    expect(screen.queryByText("Rocco")).not.toBeInTheDocument();
   });
 
   it("filtra por casas interiores o exteriores", async () => {

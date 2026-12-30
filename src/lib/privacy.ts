@@ -11,7 +11,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. La casilla al entrar es una
  * ! declaración de haberlo leído y entendido, no una aceptación.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-29";
+export const PRIVACY_NOTICE_VERSION = "2026-12-30";
 
 /** Casilla "Declaro haber leído y entendido…" que habilita "Entendido"; la Server Action la vuelve a exigir. */
 export const PRIVACY_ACKNOWLEDGE_FIELD = "acknowledged";
@@ -151,12 +151,20 @@ export const privacyPurposes: PrivacyPurpose[] = [
     id: "mascotas",
     title: "Censo de mascotas",
     module: "pets",
-    data: ["Ficha y fotos de la mascota", "Vivienda", "Chip", "Celular de quien reporta una perdida"],
-    purpose: "Saber qué mascotas viven en el condominio y ayudar a encontrar las que se pierden.",
-    who: "Tu vivienda, la conserjería, el comité y la administración. Una mascota perdida la ve todo el condominio hasta que aparece.",
+    data: [
+      "Ficha y fotos de la mascota",
+      "Vivienda",
+      "Chip",
+      "Celular de quien reporta una perdida",
+      "Avisos a tu casa por tu mascota y quién respondió",
+    ],
+    purpose:
+      "Saber qué mascotas viven en el condominio, ayudar a encontrar las que se pierden y avisarte si la tuya anda suelta o pasó algo con ella.",
+    who: "Tu vivienda, la conserjería, el comité y la administración. Una mascota perdida la ve todo el condominio hasta que aparece. Un aviso a tu casa no lo ven los demás vecinos; los anteriores, solo la administración.",
     durations: [
       { text: "Mientras viva en el condominio." },
       { retention: "pets", text: (months) => `Dada de baja: ${months}.` },
+      { retention: "pets", text: (months) => `Avisos a tu casa: ${months} desde que se cierran.` },
     ],
   },
   {

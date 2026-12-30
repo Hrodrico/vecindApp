@@ -74,7 +74,8 @@ export const retentionLabels: Record<RetentionKey, { label: string; description:
   },
   pets: {
     label: "Mascotas dadas de baja",
-    description: "Pasado el plazo se borran la ficha y las fotos de la mascota que murió o se fue del condominio.",
+    description:
+      "Pasado el plazo se borran la ficha y las fotos de la mascota que murió o se fue del condominio, y los avisos ya cerrados a la casa de cualquier mascota.",
   },
   parcels: {
     label: "Encomiendas entregadas o cerradas",

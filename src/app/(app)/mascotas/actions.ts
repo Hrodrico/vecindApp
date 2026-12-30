@@ -6,13 +6,17 @@ import { redirect } from "next/navigation";
 import { site } from "@/lib/site";
 import {
   addPetPhoto,
+  answerPetNotice,
+  closePetNotice,
   createPet,
   deletePetPhoto,
   getOwnPhone,
   getPet,
+  getPetNotices,
   getUnits,
   markPetFound,
   reportLostPet,
+  sendPetNotice,
   setPetActive,
   updatePet,
 } from "@/lib/data";
@@ -27,6 +31,7 @@ import {
   type PetFieldErrors,
   type PetFormFields,
 } from "@/lib/pets";
+import { isPetNoticeAnswer, parsePetNotice, petNoticeAnswers } from "@/lib/pet-notices";
 import { readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules, type Session } from "@/lib/session";
@@ -186,6 +191,66 @@ export async function markPetFoundAction(_prev: ActionResult, formData: FormData
   if (!result.ok) return { status: "error", message: result.message };
   changed(found.pet.id);
   return { status: "success", message: `¡Qué bueno! ${name} quedó como encontrada` };
+}
+
+const closedNotice = { status: "error", message: "Este aviso ya se cerró." } as const;
+
+/** Avisar a la casa de una mascota (la caseta, la administración y el comité habilitado): solo le llega a ella. */
+export async function sendPetNoticeAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  if (!can(session.resident, "pets:report-any")) return forbidden;
+  const found = await petFor(session, field(formData, "petId"));
+  if (!found || !found.pet.active) return missing;
+  const parsed = parsePetNotice(
+    { reason: field(formData, "reason"), note: field(formData, "note") },
+    found.pet.species,
+  );
+  if (!parsed.ok) return { status: "error", message: parsed.message };
+  const result = await sendPetNotice(found.pet.id, parsed.input, session.resident.id);
+  if (!result.ok) return { status: "error", message: result.message };
+  changed(found.pet.id);
+  return { status: "success", message: `Avisamos a la casa de ${found.pet.name}` };
+}
+
+/** El aviso abierto y su mascota, si quien pide la puede ver. */
+async function openNotice(session: Session, id: string) {
+  const notice = (await getPetNotices({ open: true })).find((item) => item.id === id);
+  const found = notice && (await petFor(session, notice.petId));
+  return notice && found ? { notice, ...found } : null;
+}
+
+/** Responde alguien de la casa: "Voy en camino", listo o "No es la mía". */
+export async function answerPetNoticeAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  const found = await openNotice(session, field(formData, "id"));
+  if (!found) return closedNotice;
+  if (!session.units.some((unit) => unit.id === found.pet.unitId)) return forbidden;
+  const answer = field(formData, "answer");
+  if (!isPetNoticeAnswer(answer) || !petNoticeAnswers(found.notice).includes(answer))
+    return { status: "error", message: "Esa respuesta ya no corresponde." };
+  const { id, name } = session.resident;
+  const result = await answerPetNotice(found.notice.id, answer, { id, name });
+  if (!result.ok) return { status: "error", message: result.message };
+  changed(found.pet.id);
+  return {
+    status: "success",
+    message: answer === "on-way" ? "Avisamos que vas en camino" : "Gracias por responder",
+  };
+}
+
+/** Lo cierra el personal (ej: la entregó, o la casa respondió por teléfono). */
+export async function closePetNoticeAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await petsSession();
+  if (!session) return off;
+  if (!can(session.resident, "pets:report-any")) return forbidden;
+  const found = await openNotice(session, field(formData, "id"));
+  if (!found) return closedNotice;
+  const result = await closePetNotice(found.notice.id);
+  if (!result.ok) return { status: "error", message: result.message };
+  changed(found.pet.id);
+  return { status: "success", message: "Aviso cerrado" };
 }
 
 /** Dar de baja (murió o se fue): sale del censo y se borra pasado su plazo de conservación. */

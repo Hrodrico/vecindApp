@@ -110,6 +110,7 @@ store.blocked ??= [];
 store.units ??= demoUnits();
 
 store.pets ??= demoPets();
+store.pets.notices ??= [];
 
 store.parcels ??= demoParcels();
 

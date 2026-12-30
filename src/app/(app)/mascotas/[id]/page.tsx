@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getPet, getUnits } from "@/lib/data";
+import { getBoothTerm, getPeople, getPet, getPetNotices, getUnits } from "@/lib/data";
+import { formatMoment } from "@/lib/datetime";
+import { moduleHrefs } from "@/lib/navigation";
+import { petNoticeOutcomeLabels, petNoticeReasons } from "@/lib/pet-notices";
+import { boothText } from "@/lib/booth-terms";
+import { can } from "@/lib/roles";
 import { petAccess, petSummary } from "@/lib/pets";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
 import { LostPetForm } from "@/components/pets/LostPetForm";
 import { LostPetNotice } from "@/components/pets/LostPetNotice";
+import { PetNoticeCard } from "@/components/pets/PetNoticeCard";
+import { PetNoticeForm } from "@/components/pets/PetNoticeForm";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { Alert } from "@/components/ui/Alert";
@@ -16,8 +23,24 @@ import { BackLink } from "@/components/ui/BackLink";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ImageGallery } from "@/components/ui/ImageGallery";
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
-import { deactivatePetAction, markPetFoundAction, reportLostPetAction } from "../actions";
-import { PETS_HREF, lostPetItem, petDetails, petEditHref, petImages, petViewer, unitLabelOf } from "../view";
+import {
+  answerPetNoticeAction,
+  closePetNoticeAction,
+  deactivatePetAction,
+  markPetFoundAction,
+  reportLostPetAction,
+  sendPetNoticeAction,
+} from "../actions";
+import {
+  PETS_HREF,
+  lostPetItem,
+  petDetails,
+  petEditHref,
+  petImages,
+  petNoticeItem,
+  petViewer,
+  unitLabelOf,
+} from "../view";
 
 // * Sin el nombre de la mascota: el metadato se genera sin sesión y la ficha es privada.
 export const metadata: Metadata = {
@@ -54,9 +77,36 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
   if (!access.view) notFound();
   const livesThere = session.units.some((unit) => unit.id === pet.unitId);
 
+  const { resident } = session;
+  const sendsNotices = can(resident, "pets:report-any");
+  const [notices, term] = await Promise.all([
+    livesThere || sendsNotices ? getPetNotices({ petId: pet.id }) : [],
+    getBoothTerm(),
+  ]);
+  const notice = notices.find((item) => !item.closedAt);
+  // * Los anteriores, solo la administración: para hablar con el dueño con fechas, sin marcar a nadie en la caseta.
+  const pastNotices = can(resident, "pets:manage-any") ? notices.filter((item) => item.closedAt) : [];
+  const people = notice && can(resident, "pets:contact") ? await getPeople() : [];
+
   const actions: MenuAction[] = [];
   if (access.manage && pet.active)
     actions.push({ id: "editar", label: "Editar datos y fotos", href: petEditHref(pet.id) });
+  if (sendsNotices && pet.active)
+    actions.push({
+      id: "avisar-casa",
+      label: "Avisar a la casa",
+      panel: (
+        <PetNoticeForm
+          petId={pet.id}
+          name={pet.name}
+          species={pet.species}
+          replaces={Boolean(notice)}
+          term={term}
+          logbookHref={modules.logbook && can(resident, "logbook:write") ? moduleHrefs.logbook : undefined}
+          action={sendPetNoticeAction}
+        />
+      ),
+    });
   if (access.report)
     actions.push({
       // * Otro id al cambiar de estado: con el éxito, el panel abierto se cierra.
@@ -67,6 +117,7 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
           petId={pet.id}
           name={pet.name}
           note={pet.lostAt ? (pet.lostNote ?? "") : undefined}
+          suggestedNote={notice?.reason === "loose" ? notice.note : undefined}
           sharesContact={livesThere}
           action={reportLostPetAction}
         />
@@ -113,6 +164,21 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
         </Alert>
       )}
 
+      {notice && (
+        <PetNoticeCard
+          notice={petNoticeItem(notice, pet, {
+            units,
+            now,
+            term,
+            livesThere,
+            staff: sendsNotices ? { people } : undefined,
+            linked: false,
+          })}
+          answerAction={answerPetNoticeAction}
+          closeAction={closePetNoticeAction}
+        />
+      )}
+
       {pet.lostAt && (
         <div className="space-y-3">
           <LostPetNotice pet={lostPetItem(pet, units, now)} />
@@ -141,6 +207,27 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
           </div>
         ))}
       </dl>
+
+      {pastNotices.length > 0 && (
+        <section aria-labelledby="avisos-anteriores" className="space-y-2">
+          <h2 id="avisos-anteriores" className="font-semibold">
+            Avisos anteriores a la casa <span className="font-normal text-muted">({pastNotices.length})</span>
+          </h2>
+          <p className="text-sm text-muted">Solo los ve la administración.</p>
+          <ul className="divide-y divide-border rounded-2xl border border-border px-4">
+            {pastNotices.map((item) => (
+              <li key={item.id} className="py-3 text-sm break-words">
+                <p className="font-semibold">{boothText(petNoticeReasons[item.reason].label, term)}</p>
+                {item.note && <p>{item.note}</p>}
+                <p className="text-muted">
+                  {formatMoment(new Date(item.createdAt), now, site.locale, site.timeZone)}
+                  {item.outcome && ` · ${petNoticeOutcomeLabels[item.outcome]}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }

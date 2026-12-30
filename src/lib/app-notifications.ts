@@ -1,6 +1,7 @@
 import { announcementKindLabels, resolvedLabel } from "@/lib/announcements";
 import { statusLabels } from "@/lib/maintenance";
 import { closeReasonLabels, packagesLabel } from "@/lib/parcels";
+import { petNoticeText } from "@/lib/pet-notices";
 import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
 import { reasonLine } from "@/lib/downtime";
@@ -239,6 +240,29 @@ export function notificationView(notification: NotificationData, context: Notifi
         body: join(petOf(notification), "Ya está de vuelta"),
         href: null,
       };
+    case "pet-notice": {
+      const { title, body } = petNoticeText(notification);
+      return {
+        title,
+        body: join(body, notification.resolved && "Este aviso ya se cerró"),
+        href: hrefs.pet(notification.petId),
+      };
+    }
+    case "pet-notice-reply":
+      return {
+        title:
+          notification.answer === "on-way"
+            ? `${notification.by ?? "Alguien de la casa"} va por ${notification.name}`
+            : notification.answer === "not-ours"
+              ? `Dicen que ${notification.name} no es la mascota del aviso`
+              : `Respondieron el aviso de ${notification.name}`,
+        body: join(
+          notification.unitLabel,
+          notification.answer === "not-ours" ? "Revisa sus fotos: el aviso se cerró" : null,
+          notification.answer === "resolved" ? "El aviso se cerró" : null,
+        ),
+        href: hrefs.pet(notification.petId),
+      };
     case "parcel-arrived":
     case "parcel-reminder":
       // * Se corrigió el destinatario: quien recibió este aviso ya no ve la encomienda, así que no enlaza a ella.
@@ -435,6 +459,8 @@ const kindRegistry: Record<NotificationData["kind"], true> = {
   "committee-responsible": true,
   "pet-lost": true,
   "pet-found": true,
+  "pet-notice": true,
+  "pet-notice-reply": true,
   "parcel-arrived": true,
   "parcel-reminder": true,
   "parcel-picked-up": true,

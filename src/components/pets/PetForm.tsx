@@ -307,7 +307,7 @@ export function PetForm({ units, initial, rules, saveAction, uploadAction, detai
             id="pet-color"
             name="color"
             label={optional("Color y señas")}
-            placeholder="Ej: Café, mancha blanca en el pecho"
+            placeholder="Ej: Gris, pecho blanco, collar rojo"
             autoComplete="off"
             value={values.color}
             error={errors.color}

@@ -257,6 +257,10 @@ export const adminGuideSections: GuideSection[] = [
     ],
     options: [
       { name: "Editar datos y fotos", text: "Corrige la ficha o cambia sus fotos." },
+      {
+        name: "Avisar a la casa",
+        text: "Ej: anda suelta o dejó fecas. Solo le llega a su casa, sin decir quién avisó.",
+      },
       { name: "Reportar perdida", text: "Avisa a todo el condominio, con su foto." },
       { name: "Dar de baja", text: "Cuando murió o ya no vive aquí. Sale del censo." },
     ],
