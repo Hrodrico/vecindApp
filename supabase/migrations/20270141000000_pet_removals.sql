@@ -57,6 +57,8 @@ create table public.pet_removals (
   outcome text check (outcome in ('approved', 'rejected', 'inactive')),
   -- * Por qué no se autorizó.
   reply text check (char_length(btrim(reply)) between 1 and 200),
+  -- * Cuándo llegó a la casa actual, si la mascota se mudó con su familia.
+  moved_at timestamptz,
   check (reason <> 'other' or note is not null),
   check ((closed_at is null) = (outcome is null)),
   check (outcome is distinct from 'rejected' or reply is not null)
@@ -87,6 +89,19 @@ create policy "los titulares y la administración ven las solicitudes de baja" o
     and (
       (select public.has_any_role('{admin,superadmin}'))
       or exists (select 1 from public.pets p where p.id = pet_id and public.is_unit_holder(p.unit_id))
+    )
+  );
+-- * Si la mascota siguió en la casa, quien llegó después no lee lo que pidió la familia anterior.
+create policy "nadie ve lo de quien vivió antes en la casa" on public.pet_removals
+  as restrictive for select to authenticated
+  using (
+    created_by = (select public.current_person_id())
+    or greatest(created_at, moved_at) >= coalesce(
+      (
+        select ((select public.current_unit_returns()) ->> p.unit_id::text)::timestamptz
+        from public.pets p where p.id = pet_id
+      ),
+      '-infinity'
     )
   );
 -- ! Sin escribir directo: todo pasa por las funciones.
@@ -298,6 +313,20 @@ $$;
 revoke execute on function public.close_pet_removal_on_change from public, anon, authenticated;
 create trigger close_pet_removal_on_change after update of active on public.pets
   for each row when (old.active and not new.active) execute function public.close_pet_removal_on_change();
+
+-- * En una mudanza, sus solicitudes van con la familia: las sigue viendo en la casa nueva.
+create function public.move_pet_removals() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  update public.pet_removals set moved_at = now() where pet_id = new.id;
+  return null;
+end;
+$$;
+revoke execute on function public.move_pet_removals from public, anon, authenticated;
+create trigger move_pet_removals after update of unit_id on public.pets
+  for each row when (old.unit_id is distinct from new.unit_id) execute function public.move_pet_removals();
 
 -- * ---------- Limpieza ----------
 

@@ -1261,14 +1261,14 @@ isOneToOne: false
                   ]
                 },"pet_removals": {
                   Row: {
-                    "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"note": string | null,"outcome": string | null,"pet_id": string,"reason": string,"reply": string | null,"requested_by": string,"updated_at": string,"updated_by": string | null
+                    "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"moved_at": string | null,"note": string | null,"outcome": string | null,"pet_id": string,"reason": string,"reply": string | null,"requested_by": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"outcome"?: string | null,"pet_id": string,"reason": string,"reply"?: string | null,"requested_by": string,"updated_at"?: string,"updated_by"?: string | null
+                    "closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"moved_at"?: string | null,"note"?: string | null,"outcome"?: string | null,"pet_id": string,"reason": string,"reply"?: string | null,"requested_by": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"outcome"?: string | null,"pet_id"?: string,"reason"?: string,"reply"?: string | null,"requested_by"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"moved_at"?: string | null,"note"?: string | null,"outcome"?: string | null,"pet_id"?: string,"reason"?: string,"reply"?: string | null,"requested_by"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
