@@ -36,6 +36,14 @@ describe("PetRemovalReview", () => {
     const data = action.mock.calls[0][1];
     expect([data.get("approve"), data.get("reply")]).toEqual(["false", "Lo vimos en la casa"]);
   });
+
+  it("el foco pasa al campo y, al volver, al botón que lo abrió", async () => {
+    render(<PetRemovalReview name="Michi" request={request} action={ok()} />);
+    await userEvent.click(screen.getByRole("button", { name: "No autorizar" }));
+    expect(screen.getByLabelText("¿Por qué no se autoriza?")).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Volver" }));
+    expect(screen.getByRole("button", { name: "No autorizar" })).toHaveFocus();
+  });
 });
 
 describe("PetRemovalForm", () => {

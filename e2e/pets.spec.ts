@@ -295,6 +295,7 @@ test.describe("censo de mascotas", () => {
       await actAs(page, { role: "admin" });
       await page.goto("/mascotas");
       const requests = page.getByRole("region", { name: /Solicitudes de baja/ });
+      await expect(requests.getByRole("listitem").filter({ hasText: name })).toContainText("No es nuestra");
       await requests.getByRole("link", { name: new RegExp(name) }).click();
       await page.getByRole("button", { name: "No autorizar" }).click();
       await page.getByLabel("¿Por qué no se autoriza?").fill("La vimos entrar a la casa");

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { MAX_PET_REMOVAL_TEXT } from "@/lib/pet-removals";
 import { idle, type ResultAction } from "@/components/ui/action-result";
 import { ActionForm } from "@/components/ui/ActionForm";
@@ -9,6 +8,7 @@ import { ConfirmSubmit } from "@/components/ui/ConfirmSubmit";
 import { TextareaField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { keepValues } from "@/components/ui/keep-values";
+import { useConfirmStep } from "@/components/ui/useConfirmStep";
 import { useResultAction } from "@/components/ui/useNotifyResult";
 
 export type PetRemovalItem = {
@@ -30,7 +30,8 @@ type Props = {
 
 /** La solicitud de baja en la ficha, para la administración: la autoriza o escribe por qué no. */
 export function PetRemovalReview({ name, request, action }: Props) {
-  const [rejecting, setRejecting] = useState(false);
+  // * Al abrir, el foco va al campo (autoFocus); al volver, a "No autorizar".
+  const { asking: rejecting, ask: setRejecting, openerRef } = useConfirmStep();
   const { id, petId, reason, note, detail } = request;
   return (
     <section aria-labelledby={`baja-${id}`} className="space-y-3 rounded-2xl border border-border p-4">
@@ -56,7 +57,7 @@ export function PetRemovalReview({ name, request, action }: Props) {
             question={`¿Autorizar? ${name} sale del censo.`}
             confirmLabel="Sí, autorizar"
           />
-          <button type="button" onClick={() => setRejecting(true)} className={buttonClass("secondary")}>
+          <button ref={openerRef} type="button" onClick={() => setRejecting(true)} className={buttonClass("secondary")}>
             No autorizar
           </button>
         </ActionForm>

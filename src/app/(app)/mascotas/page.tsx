@@ -52,6 +52,7 @@ import {
   petCardItem,
   petCensusItem,
   petNoticeItem,
+  petRemovalItem,
   petReportItem,
   petViewer,
   registrableUnits,
@@ -211,16 +212,23 @@ async function Census({ session, units, now, kind }: CensusProps) {
           <ul className="grid gap-3 sm:grid-cols-2">
             {removals.flatMap((request) => {
               const pet = all.find((item) => item.id === request.petId);
-              return pet ? (
-                <li key={request.id}>
+              if (!pet) return [];
+              const { reason, note, detail } = petRemovalItem(request, now);
+              return (
+                <li key={request.id} className="space-y-2">
                   <PetCard pet={petCardItem(pet, units, now, true)} />
+                  <div className="px-3 text-sm">
+                    <p className="break-words">
+                      {reason}
+                      {note && `: ${note}`}
+                    </p>
+                    <p className="text-muted">{detail}</p>
+                  </div>
                 </li>
-              ) : (
-                []
               );
             })}
           </ul>
-          <p className="text-sm text-muted">Abre su ficha para ver el motivo y responder.</p>
+          <p className="text-sm text-muted">Abre su ficha para responder.</p>
         </section>
       )}
       {reports.length > 0 && (
