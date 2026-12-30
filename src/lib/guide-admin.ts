@@ -450,7 +450,7 @@ export const adminGuideFaqs: GuideFaq[] = [
     topic: "Vecinos",
     question: "Una familia se fue y llegó otra",
     answer:
-      "En la vivienda, da de baja a quienes se fueron apenas se vayan, aunque la casa quede vacía: con ellos salen los vehículos y las mascotas. Si solo se va uno (por ejemplo, en una separación), eliges qué se lleva. Cuando llegue alguien, toca “Agregar persona”. Los nuevos no ven las visitas de los anteriores.",
+      "En la vivienda, da de baja a quienes se fueron apenas se vayan, aunque la casa quede vacía: con ellos salen los vehículos y las mascotas, y se cancelan sus reservas futuras. Si solo se va uno (por ejemplo, en una separación), eliges qué se lleva. Cuando llegue alguien, toca “Agregar persona”. Los nuevos no ven nada de los anteriores, siempre que los agregues después de esa baja.",
     href: "/administracion/vecinos",
     linkText: "Ir a Vecinos",
   },

@@ -1,4 +1,4 @@
-import { canBeBlocked, livesInUnit } from "@/lib/residents";
+import { canBeBlocked, livesInUnit, livingPeople } from "@/lib/residents";
 import type { Person, PersonInput, UnitRelation } from "@/types/content";
 import { frequentCount, isActiveFrequent } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
@@ -41,6 +41,16 @@ function keepRented(personId: string, unitId?: string) {
       const unit = store.units.find((u) => u.id === m.unitId);
       if (unit) unit.rented = true;
     }
+}
+
+/** Como clear_empty_unit(): se fue la última persona que vivía ahí y se cancela lo vigente. */
+function clearEmptyUnit(unitId: string) {
+  if (livingPeople(store.people, store.units).some((p) => p.active && p.memberships.some((m) => m.unitId === unitId)))
+    return;
+  cancelUpcomingReservationsOf(unitId);
+  for (const visitor of store.frequentVisitors)
+    if (visitor.unitId === unitId && isActiveFrequent(visitor)) visitor.status = "removed";
+  store.parcels.expected = store.parcels.expected.filter((item) => item.unitId !== unitId);
 }
 
 /** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
@@ -212,7 +222,9 @@ export const peopleStore: PeopleStore = {
       cancelVisitorPassesOf(personId);
       closeWorkPermitsOf(personId);
     }
+    const left = person.active && !active;
     person.active = active;
+    if (left) for (const m of person.memberships) clearEmptyUnit(m.unitId);
     return { ok: true };
   },
 
@@ -250,6 +262,7 @@ export const peopleStore: PeopleStore = {
     removeFrequentVisitorsOf(personId, unitId);
     cancelVisitorPassesOf(personId, unitId);
     closeWorkPermitsOf(personId, unitId);
+    if (person.active) clearEmptyUnit(unitId);
     return { ok: true };
   },
 
@@ -318,6 +331,7 @@ export const peopleStore: PeopleStore = {
     person.memberships = person.memberships.map((m) =>
       m.unitId === from ? { unitId: to, relation: move.relation ?? m.relation } : m,
     );
+    if (person.active) clearEmptyUnit(from);
     return { ok: true };
   },
 

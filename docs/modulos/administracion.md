@@ -29,5 +29,13 @@ Parte de la [documentación de arquitectura](../arquitectura.md). Vecinos, bloqu
 - **Ven:** el muro, los avisos generales y el directorio, y su Mi Perfil. El inicio les explica por qué no ven lo demás (`resident.absentOwner`).
 - **No ven ni cambian nada de la casa:** reservas, visitas, encomiendas, mascotas, patentes, solicitudes ni certificado; tampoco les llegan sus avisos. Al arrendarla se cancelan sus reservas futuras y sus permisos por obra.
 - **No participan:** un vecino no comenta, no da me gusta ni crea solicitudes (`mutedMessage()`). El comité y los demás perfiles conservan lo de su cargo.
-- **Si vive en otra casa del condominio,** en esa sigue como cualquier residente. **Si vuelve a la suya,** recupera todo al quitar la marca, salvo lo de quien arrendó (visitas, reservas, encomiendas, solicitudes, certificados): ve lo suyo y lo que ocurra desde que volvió (`unit_members.living_since` y las políticas "quien vuelve no ve lo de quien arrendó").
+- **Si vive en otra casa del condominio,** en esa sigue como cualquier residente. **Si vuelve a la suya,** recupera todo al quitar la marca, salvo lo de quien arrendó (visitas, reservas, encomiendas, solicitudes, certificados): ve lo suyo y lo que ocurra desde que volvió (ver "Quien llega a una casa").
 - **Dónde está la regla:** `livesInUnit()` y `livingPeople()` en `lib/residents.ts`; en la base, `lives_in_unit()`, que usan `is_unit_member()`, `is_unit_holder()`, `current_unit_ids()` y `unit_holders()`, y el trigger `reject_absent_owner()`. Para elegir personas de una casa se usa `getLivingPeople()`, no `getPeople()`.
+
+**Quien llega a una casa** (arrendatario, comprador o el dueño que vuelve) ve lo suyo y lo nuevo, no lo que dejó el hogar anterior: reservas, visitas autorizadas y frecuentes (llevan nombre y RUT), ingresos, encomiendas, solicitudes, permisos por obra, certificados y mascotas dadas de baja. La administración sigue viendo todo.
+
+- **Desde cuándo:** `unit_members.living_since`, que pone la base al agregar o mudar a alguien (`household_since()`): ahora si la casa está vacía, o la fecha de su familia si ya vive ahí. Nula es sin límite: quienes vivían ahí antes de esta regla y la carga inicial. Las políticas se llaman "nadie ve lo de quien vivió antes en la casa".
+- **El orden importa:** primero la baja de quien se va y después el registro de quien llega. Si se registra antes, la base lo toma como parte del mismo hogar.
+- **En una mudanza,** lo que se traslada se sigue viendo aunque sea antiguo (`moved_at` en reservas, visitas y encomiendas).
+- **Al irse la última persona** se cancelan las reservas futuras, las visitas frecuentes y las encomiendas esperadas de la casa (`clear_empty_unit()`): si no, contarían en los máximos de quien llega.
+- **Modo demo:** cancela lo mismo, pero no lleva la fecha: ahí el historial de la casa se ve completo.
