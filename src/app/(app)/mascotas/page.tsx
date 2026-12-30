@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import {
   getBoothPhone,
@@ -32,7 +33,6 @@ import { PetReminderForm } from "@/components/pets/PetReminderForm";
 import { PetReportCard } from "@/components/pets/PetReportCard";
 import { PetReportForm } from "@/components/pets/PetReportForm";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
-import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PawIcon } from "@/components/ui/icons";
 import { SkeletonForm, SkeletonList, SkeletonPage, SkeletonSection } from "@/components/ui/Skeleton";
@@ -84,9 +84,7 @@ async function PetsContent({ searchParams }: Pick<PageProps<"/mascotas">, "searc
   const [session, modules, query] = await Promise.all([getSession(), getVisibleModules(), searchParams]);
   if (!modules.pets)
     return (
-      <Alert severity="info" role="status">
-        {site.labels.pets} está desactivado por la administración.
-      </Alert>
+      <ModuleOff resident={session.resident}>{site.labels.pets} está desactivado por la administración.</ModuleOff>
     );
   const [units, lost, now] = await Promise.all([getUnits(), getLostPets(), getNow()]);
   const viewAll = can(session.resident, "pets:view-all");

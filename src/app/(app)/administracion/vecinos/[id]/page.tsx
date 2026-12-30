@@ -26,6 +26,7 @@ import {
   peopleWithoutUnit,
   secureLoginText,
 } from "@/lib/residents";
+import { site } from "@/lib/site";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -51,6 +52,8 @@ import { moveOptions, NEIGHBORS_HREF, relationOptions, roleOptions, unitPersonIt
 import { BackLink } from "@/components/ui/BackLink";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { buttonClass } from "@/components/ui/button-styles";
+import { Alert } from "@/components/ui/Alert";
+import { shortName } from "@/lib/wall";
 
 // * Sin el nombre de la vivienda: el metadato se genera sin sesión.
 export const metadata: Metadata = {
@@ -99,6 +102,9 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
     getPets({ unitId: unit.id }),
   ]);
   const householdLabel = householdText(plates.length, pets.length);
+  const living = neighbor.people.filter((person) => livesInUnit(person.relation, neighbor.rented));
+  // * En una casa arrendada, el dueño ya está: quien llega es el arrendatario o, si ya vive uno, su familia.
+  const newRelation = !neighbor.rented ? "owner" : living.some((p) => p.relation === "tenant") ? "other" : "tenant";
 
   return (
     <div className="space-y-8">
@@ -161,11 +167,31 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
       </section>
 
       <AddDisclosure id="agregar-persona" label="Agregar persona" defaultOpen={neighbor.people.length === 0}>
-        {householdLabel && !neighbor.rented && (
-          <p className="text-sm text-muted">
-            Esta casa tiene {householdLabel}. Al agregar a un arrendatario pasa a ser arrendada y salen, porque son del
-            dueño.
-          </p>
+        {living.length > 0 && (
+          <Alert severity="info">
+            <p className="font-semibold">
+              Aquí {living.length === 1 ? "vive" : "viven"}{" "}
+              {new Intl.ListFormat(site.locale).format(living.map((person) => shortName(person.name)))}
+            </p>
+            {neighbor.rented ? (
+              <p className="mt-0.5">
+                Agrega solo a su familia. Si ya se fueron, primero dalos de baja o cámbialos de vivienda: si no, quien
+                llega verá sus visitas, reservas y encomiendas.
+              </p>
+            ) : (
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                <li>Si llega alguien de su familia, agrégalo.</li>
+                <li>
+                  Si la arriendan, agrega al arrendatario: el dueño sigue registrado
+                  {householdLabel ? ` y sale lo suyo (${householdLabel}).` : "."}
+                </li>
+                <li>
+                  Si la vendieron, primero da de baja a quienes se fueron: si no, quien llega verá sus visitas, reservas
+                  y encomiendas.
+                </li>
+              </ul>
+            )}
+          </Alert>
         )}
         <PersonForm
           action={savePersonAction}
@@ -177,7 +203,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
             rut: "",
             foreignDocument: "",
             role: "resident",
-            relation: "owner",
+            relation: newRelation,
           }}
           roleOptions={roleOptions(resident)}
           relationOptions={relationOptions}
@@ -193,6 +219,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
               unitId={unit.id}
               people={withoutUnit}
               relationOptions={relationOptions}
+              defaultRelation={newRelation}
               action={assignUnitAction}
             />
           </div>

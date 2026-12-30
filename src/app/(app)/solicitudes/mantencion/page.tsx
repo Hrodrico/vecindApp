@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import { getMaintenanceRequests, getUnits } from "@/lib/data";
 import { maintenanceFilters, parseMaintenanceParams, scopeFilters, type MaintenanceFilter } from "@/lib/maintenance";
@@ -25,7 +26,6 @@ import {
   maintenanceViewer,
 } from "./view";
 import { BackLink } from "@/components/ui/BackLink";
-import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: MAINTENANCE_TITLE,
@@ -70,7 +70,7 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
   ]);
   if (!modules.maintenance) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={session.resident}>
         {MAINTENANCE_TITLE} está desactivada por la administración.
         {can(session.resident, "modules:manage") && (
           <>
@@ -80,7 +80,7 @@ async function MaintenanceContent({ searchParams }: Pick<PageProps<"/solicitudes
             </Link>
           </>
         )}
-      </Alert>
+      </ModuleOff>
     );
   }
   const { filter, scope } = parseMaintenanceParams(params);

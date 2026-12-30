@@ -11,7 +11,7 @@ import { communityId, iso, notAllowed } from "./shared";
 const PARCELS_BUCKET = "parcels";
 
 const PARCEL_COLUMNS =
-  "id, unit_id, recipient_id, recipient_name, for_holders, packages, courier, courier_other, description, fragile, refrigerated, letter, important, photo_width, photo_height, status, received_at, received_concierge_id, not_mine_at, authorized_name, authorized_rut, authorized_foreign_id, delivered_at, delivered_to_id, delivered_to_name, delivered_concierge_id, delivery_note, closed_at, close_reason, close_note";
+  "id, unit_id, recipient_id, recipient_name, for_holders, packages, courier, courier_other, description, fragile, refrigerated, letter, important, photo_width, photo_height, status, received_at, moved_at, received_concierge_id, not_mine_at, authorized_name, authorized_rut, authorized_foreign_id, delivered_at, delivered_to_id, delivered_to_name, delivered_concierge_id, delivery_note, closed_at, close_reason, close_note";
 
 type ParcelRow = Pick<
   Database["public"]["Tables"]["parcels"]["Row"],
@@ -32,6 +32,7 @@ type ParcelRow = Pick<
   | "photo_height"
   | "status"
   | "received_at"
+  | "moved_at"
   | "received_concierge_id"
   | "not_mine_at"
   | "authorized_name"
@@ -64,6 +65,7 @@ const toParcel = (row: ParcelRow): Parcel => ({
   photo: row.photo_width && row.photo_height ? { width: row.photo_width, height: row.photo_height } : undefined,
   status: row.status as ParcelStatus,
   receivedAt: iso(row.received_at),
+  movedAt: row.moved_at ? iso(row.moved_at) : undefined,
   receivedConciergeId: row.received_concierge_id ?? undefined,
   notMineAt: row.not_mine_at ? iso(row.not_mine_at) : undefined,
   authorized: row.authorized_name

@@ -627,6 +627,14 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     expect(await rented(unitA.id)).toBe(true);
   });
 
+  it("al quitar a alguien de la casa salen los indicados, y sigue en la app", async () => {
+    const tenant = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+    const { vehicleIds, petIds, where } = await household();
+    expect(await removeMembership(tenant.id ?? "", unitA.id, { vehicleIds, petIds })).toEqual({ ok: true });
+    expect(await where()).toEqual([undefined, undefined, undefined]);
+    expect((await getPeople()).find((p) => p.id === tenant.id)).toMatchObject({ active: true, memberships: [] });
+  });
+
   it("al arrendarla sale lo del dueño y su familia, y él sigue registrado; lo que registra el arrendatario se queda", async () => {
     const owner = await createPerson(base, { unitId: unitA.id, relation: "owner" });
     const son = await createPerson({ ...base, name: "Hijo" }, { unitId: unitA.id, relation: "other" });
@@ -648,6 +656,32 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     await createPerson({ ...base, name: "Arrendataria" }, { unitId: unitA.id, relation: "tenant" });
     expect(await where()).toEqual([undefined, undefined, undefined]);
     expect(await rented(unitA.id)).toBe(true);
+  });
+
+  it("al irse la última persona se cancelan las reservas futuras de la casa; si alguien queda, siguen", async () => {
+    await setUnitRented(unitA.id, true);
+    const first = (await createPerson(base, { unitId: unitA.id, relation: "tenant" })).id ?? "";
+    const second = (await createPerson({ ...base, name: "Pareja" }, { unitId: unitA.id, relation: "other" })).id ?? "";
+    // * Desde el reloj real: cancelar mira la hora actual.
+    const from = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    from.setUTCHours(15, 0, 0, 0);
+    const count = async () => (await getParkingReservations({ from, unitId: unitA.id })).length;
+    const result = await reserveParkingSpots(
+      {
+        spotIds: [spot.id],
+        unitId: unitA.id,
+        residentId: first,
+        startsAt: from,
+        endsAt: new Date(from.getTime() + 60 * 60 * 1000),
+        acceptsAccessibleTerms: true,
+      },
+      new Date(),
+    );
+    expect(result).toMatchObject({ ok: true });
+    await setPersonActive(first, false);
+    expect(await count()).toBe(1);
+    await setPersonActive(second, false);
+    expect(await count()).toBe(0);
   });
 
   it("arrendada, el dueño no recibe lo de la casa ni participa en el muro; al volver, sí", async () => {
@@ -890,14 +924,14 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
       { name: "Arrendatario", role: "resident" },
       { unitId: unitA.id, relation: "tenant" },
     );
-    const owner = await createPerson({ name: "Dueña", role: "resident" }, { unitId: unitA.id, relation: "owner" });
+    const partner = await createPerson({ name: "Pareja", role: "resident" }, { unitId: unitA.id, relation: "tenant" });
     await requestFrequentVisitor({ ...ana, unitId: unitA.id }, neighbor(tenant.id ?? ""));
-    await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, neighbor(owner.id ?? ""));
+    await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitA.id }, neighbor(partner.id ?? ""));
     await removeMembership(tenant.id ?? "", unitA.id);
     expect((await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).map((v) => v.rut)).toEqual([
       "11111111-1",
     ]);
-    await setPersonActive(owner.id ?? "", false);
+    await setPersonActive(partner.id ?? "", false);
     expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
   });
 

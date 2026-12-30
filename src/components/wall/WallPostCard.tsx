@@ -39,6 +39,8 @@ type Props = {
   /** Sin estas dos (cuenta bloqueada), no da me gusta ni comenta: solo lee. */
   likeAction?: (formData: FormData) => Promise<void>;
   commentAction?: (state: FormState, formData: FormData) => Promise<FormState>;
+  /** Por qué no puede comentar ni reaccionar, en vez del formulario. */
+  mutedReason?: string;
   /** Reciben `id`. */
   deleteCommentAction: ResultAction;
   deletePostAction: (formData: FormData) => Promise<void>;
@@ -61,6 +63,7 @@ export function WallPostCard({
   commentMaxLength,
   likeAction,
   commentAction,
+  mutedReason,
   deleteCommentAction,
   deletePostAction,
   deletePhotosAction,
@@ -149,6 +152,7 @@ export function WallPostCard({
           action={commentAction}
         />
       )}
+      {mutedReason && <p className="text-sm text-muted">{mutedReason}</p>}
     </article>
   );
 }

@@ -58,14 +58,26 @@ describe("UnitPersonCard", () => {
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
+  it("al quitarla de la casa también sale lo de la casa, o se pregunta si otro titular se queda", () => {
+    const { rerender } = render(<UnitPersonCard {...props} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Quitar de esta vivienda" }));
+    expect(screen.getByText("Sale de la casa: 1 vehículo y 1 mascota.")).toBeInTheDocument();
+    expect(screen.getByText(/Se cancelan sus reservas futuras/)).toBeInTheDocument();
+
+    rerender(<UnitPersonCard {...props} household={{ ...props.household, leaving: { choose: true } }} />);
+    expect(screen.queryByText(/Se cancelan sus reservas futuras/)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Todo: 1 vehículo y 1 mascota" })).toBeRequired();
+  });
+
   it("al dar de baja dice qué más sale; si otro titular se queda, hay que elegir y se puede llevar solo algunos", () => {
     const { rerender } = render(<UnitPersonCard {...props} />);
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Dar de baja" }));
-    expect(screen.getByText(/También salen de la casa 1 vehículo y 1 mascota\./)).toBeInTheDocument();
+    expect(screen.getByText("Sale de la casa: 1 vehículo y 1 mascota.")).toBeInTheDocument();
 
     rerender(<UnitPersonCard {...props} household={{ ...props.household, leaving: { choose: true } }} />);
-    expect(screen.queryByText(/También salen/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sale de la casa/)).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Todo: 1 vehículo y 1 mascota" })).toBeRequired();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Solo algunos" }));

@@ -66,7 +66,7 @@ const PASS_COLUMNS =
 
 type PassRow = Omit<
   Database["public"]["Tables"]["visitor_passes"]["Row"],
-  "community_id" | "created_at" | "created_by" | "updated_at" | "updated_by"
+  "community_id" | "created_at" | "created_by" | "moved_at" | "updated_at" | "updated_by"
 >;
 
 function toVisitorPass(row: PassRow): VisitorPass {

@@ -86,7 +86,7 @@ test.describe("vecinos", () => {
       const newcomerCard = page.getByRole("article", { name: newcomer });
       await newcomerCard.getByRole("button", { name: `Opciones de ${newcomer}` }).click();
       await newcomerCard.getByRole("button", { name: "Dar de baja" }).click();
-      await expect(newcomerCard.getByText(/También salen de la casa 1 vehículo\./)).toBeVisible();
+      await expect(newcomerCard.getByText("Sale de la casa: 1 vehículo.")).toBeVisible();
       await newcomerCard.getByRole("button", { name: "Sí, dar de baja" }).click();
       await expect(page.getByRole("article", { name: newcomer })).toHaveCount(0);
       await expect(page.getByText("Sin patentes registradas.")).toBeVisible();
@@ -137,6 +137,7 @@ test.describe("vecinos", () => {
       await expect(menu.getByRole("link", { name: config.labels[key] })).toHaveCount(0);
     await page.goto("/estacionamientos");
     await expect(page.getByRole("button", { name: /^Reservar/ })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText("Tu casa está arrendada: esto lo ve")).toBeVisible();
     await page.goto("/muro");
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: /me gusta/i })).toHaveCount(0);

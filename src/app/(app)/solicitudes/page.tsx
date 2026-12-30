@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import { getEnabledFeatures } from "@/lib/data";
 import { can } from "@/lib/roles";
@@ -11,7 +12,6 @@ import { ChevronRightIcon, FileTextIcon, WrenchIcon } from "@/components/ui/icon
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 import { MAINTENANCE_HREF, MAINTENANCE_TITLE } from "./mantencion/view";
 import { CERTIFICATE_HREF, CERTIFICATE_TITLE } from "./view";
-import { Alert } from "@/components/ui/Alert";
 
 export const metadata: Metadata = {
   title: site.labels.maintenance,
@@ -44,9 +44,9 @@ async function RequestsContent() {
   const [session, modules, features] = await Promise.all([getSession(), getVisibleModules(), getEnabledFeatures()]);
   if (!modules.maintenance) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={session.resident}>
         {site.labels.maintenance} está desactivado por la administración.
-      </Alert>
+      </ModuleOff>
     );
   }
   /**

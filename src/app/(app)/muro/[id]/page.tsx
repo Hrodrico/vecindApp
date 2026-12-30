@@ -56,14 +56,16 @@ async function PostContent({ params }: Pick<PageProps<"/muro/[id]">, "params">) 
   const [post, tags, term] = await Promise.all([getWallPost(id, resident.id), getWallTags(), getBoothTerm()]);
   if (!post) notFound();
   const [item] = wallPostItems([post], tags, resident, now, term);
+  const muted = mutedMessage(resident);
 
   return (
     <WallPostCard
       post={item}
       headingLevel={1}
       commentMaxLength={MAX_COMMENT}
-      likeAction={mutedMessage(resident) ? undefined : setWallLikeAction}
-      commentAction={mutedMessage(resident) ? undefined : addWallCommentAction}
+      likeAction={muted ? undefined : setWallLikeAction}
+      commentAction={muted ? undefined : addWallCommentAction}
+      mutedReason={muted}
       deleteCommentAction={deleteWallCommentAction}
       deletePostAction={deleteWallPostAction}
       deletePhotosAction={deleteWallPhotosAction}

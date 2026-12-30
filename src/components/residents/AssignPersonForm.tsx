@@ -11,12 +11,14 @@ type Props = {
   /** Vecinos activos que quedaron sin vivienda. */
   people: Option[];
   relationOptions: Option[];
+  /** La más probable para quien llega a esta casa. */
+  defaultRelation: string;
   /** Recibe `personId`, `unitId` y `relation`. */
   action: ResidentAction;
 };
 
 /** Deja en esta vivienda a un vecino que quedó sin vivienda (ej: se le quitó por error). */
-export function AssignPersonForm({ unitId, people, relationOptions, action }: Props) {
+export function AssignPersonForm({ unitId, people, relationOptions, defaultRelation, action }: Props) {
   // * Si era el último sin vivienda, este formulario desaparece con el éxito: se notifica al responder.
   const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
   return (
@@ -43,7 +45,7 @@ export function AssignPersonForm({ unitId, people, relationOptions, action }: Pr
           id={`assign-${unitId}-relation`}
           name="relation"
           label="Relación con la vivienda"
-          defaultValue="owner"
+          defaultValue={defaultRelation}
         >
           {relationOptions.map((option) => (
             <option key={option.value} value={option.value}>

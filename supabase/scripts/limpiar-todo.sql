@@ -81,6 +81,7 @@ truncate table
   public.notification_settings,
   public.indicator_favorites,
   public.push_subscriptions,
+  public.unit_arrivals,
   public.unit_members,
   public.people,
   public.units,

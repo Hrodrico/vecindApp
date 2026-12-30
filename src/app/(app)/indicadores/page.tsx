@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import { canViewSnapshot, favoriteKey, MAX_INDICATOR_FAVORITES, monthLabel } from "@/lib/indicators";
 import { getIndicatorFavorites } from "@/lib/data";
@@ -14,7 +15,6 @@ import { FavoriteButton } from "@/components/indicators/FavoriteButton";
 import { MonthlyChart } from "@/components/indicators/MonthlyChart";
 import { StatTile } from "@/components/indicators/StatTile";
 import { UnitRanking } from "@/components/indicators/UnitRanking";
-import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ChartIcon, DownloadIcon, HomeIcon, PrinterIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
@@ -52,7 +52,7 @@ async function IndicatorsContent() {
   const { resident, enabled, loaded } = await loadIndicators();
   if (!enabled) {
     return (
-      <Alert severity="info" role="status">
+      <ModuleOff resident={resident}>
         Los indicadores están desactivados por la administración.
         {can(resident, "modules:manage") && (
           <>
@@ -62,7 +62,7 @@ async function IndicatorsContent() {
             </Link>
           </>
         )}
-      </Alert>
+      </ModuleOff>
     );
   }
   if (!loaded) notFound();

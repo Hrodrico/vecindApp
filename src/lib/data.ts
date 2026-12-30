@@ -199,8 +199,13 @@ export function setMembership(personId: string, membership: Membership): Promise
   return store.setMembership(personId, membership);
 }
 
-export function removeMembership(personId: string, unitId: string): Promise<ChangeResult> {
-  return store.removeMembership(personId, unitId);
+/** Sale de esa vivienda, con los vehículos y las mascotas indicados, y sigue en la app. */
+export function removeMembership(
+  personId: string,
+  unitId: string,
+  belongings: Belongings = { vehicleIds: [], petIds: [] },
+): Promise<ChangeResult> {
+  return store.removeMembership(personId, unitId, belongings);
 }
 
 /** Se fue del condominio: lo da de baja, y salen de esa vivienda los vehículos y las mascotas indicados. */

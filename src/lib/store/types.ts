@@ -242,7 +242,8 @@ export type PeopleStore = {
   setPersonBlocked(personId: string, blocked: boolean): Promise<ChangeResult>;
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */
   setMembership(personId: string, membership: Membership): Promise<ChangeResult>;
-  removeMembership(personId: string, unitId: string): Promise<ChangeResult>;
+  /** Sale de esa vivienda, con los vehículos y las mascotas indicados, y sigue en la app. */
+  removeMembership(personId: string, unitId: string, belongings: Belongings): Promise<ChangeResult>;
   /** Se fue del condominio: lo da de baja, y salen de esa vivienda los vehículos y las mascotas indicados. */
   retirePerson(personId: string, unitId: string, belongings: Belongings): Promise<ChangeResult>;
   /** Mudanza: lleva a la persona y todo lo vigente a otra vivienda (ver `move_belongings()`) y, si se indica, cambia su relación. */

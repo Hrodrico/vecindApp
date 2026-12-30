@@ -58,6 +58,12 @@ describe("WallPostCard", () => {
     expect(screen.queryByRole("button", { name: /^Opciones de la publicación/ })).not.toBeInTheDocument();
   });
 
+  it("sin poder comentar, dice por qué en vez del formulario", () => {
+    render(<WallPostCard post={post} {...actions} commentAction={undefined} mutedReason="Tu casa está arrendada." />);
+    expect(screen.getByText("Tu casa está arrendada.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
   it("el texto se muestra con su formato", () => {
     const { container } = render(<WallPostCard post={{ ...post, body: "*Importante*: mañana" }} {...actions} />);
     expect(container.querySelector("strong")).toHaveTextContent("Importante");

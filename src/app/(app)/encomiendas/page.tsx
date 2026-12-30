@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleOff } from "@/app/(app)/ModuleOff";
 import { site } from "@/lib/site";
 import { boothText } from "@/lib/booth-terms";
 import { panelIds } from "@/lib/collapsible-panels";
@@ -30,7 +31,6 @@ import { InstructionList } from "@/components/parcels/InstructionList";
 import { ParcelForm } from "@/components/parcels/ParcelForm";
 import { ParcelList } from "@/components/parcels/ParcelList";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
-import { Alert } from "@/components/ui/Alert";
 import { CollapsiblePanel } from "@/components/ui/CollapsiblePanel";
 import { ChevronDownIcon, ClockIcon } from "@/components/ui/icons";
 import { PageTools } from "@/components/ui/PageTools";
@@ -90,9 +90,7 @@ async function ParcelsContent() {
   const [session, modules, now] = await Promise.all([getSession(), getVisibleModules(), getNow()]);
   if (!modules.parcels)
     return (
-      <Alert severity="info" role="status">
-        {site.labels.parcels} está desactivado por la administración.
-      </Alert>
+      <ModuleOff resident={session.resident}>{site.labels.parcels} está desactivado por la administración.</ModuleOff>
     );
   const manager = can(session.resident, "parcels:manage");
   if (!manager && !session.unit) notFound();

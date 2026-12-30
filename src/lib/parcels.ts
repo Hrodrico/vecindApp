@@ -5,6 +5,7 @@ import { isUnitHolder } from "@/lib/residents";
 import { normalizeSearch } from "@/lib/search";
 import { shortName } from "@/lib/wall";
 import type {
+  Membership,
   ExpectedParcel,
   ExpectedParcelInput,
   Parcel,
@@ -121,29 +122,54 @@ export function canViewParcel(parcel: Parcel, viewer: ParcelViewer): boolean {
   return viewer.manager || isParcelOwner(parcel, viewer);
 }
 
+/** Una que llegó antes que su hogar es de quienes vivían ahí (igual que las políticas de la base). */
+function isHouseholdParcel(
+  parcel: Pick<Parcel, "unitId" | "receivedAt" | "movedAt">,
+  { unitId, livingSince }: Membership,
+): boolean {
+  if (unitId !== parcel.unitId) return false;
+  return !livingSince || new Date(parcel.movedAt ?? parcel.receivedAt) >= new Date(livingSince);
+}
+
 /** Personas a las que se avisa (mismas de parcel_recipients() en la base). */
 export function parcelRecipients(
-  parcel: Pick<Parcel, "unitId" | "recipientId" | "forHolders">,
+  parcel: Pick<Parcel, "unitId" | "recipientId" | "forHolders" | "receivedAt" | "movedAt">,
   people: Person[],
 ): Person[] {
   return people.filter(
     (person) =>
       person.active &&
       (parcel.forHolders
-        ? person.memberships.some((m) => m.unitId === parcel.unitId && isUnitHolder(m.relation))
+        ? person.memberships.some((m) => isHouseholdParcel(parcel, m) && isUnitHolder(m.relation))
         : person.id === parcel.recipientId),
   );
 }
 
 /** Quiénes la pueden retirar: cualquiera de la casa y el destinatario (aunque se haya mudado), que va primero. */
-export function parcelPickups(parcel: Pick<Parcel, "unitId" | "recipientId">, people: Person[]): Person[] {
+export function parcelPickups(
+  parcel: Pick<Parcel, "unitId" | "recipientId" | "receivedAt" | "movedAt">,
+  people: Person[],
+): Person[] {
   return people
     .filter(
       (person) =>
         person.active &&
-        (person.id === parcel.recipientId || person.memberships.some((m) => m.unitId === parcel.unitId)),
+        (person.id === parcel.recipientId || person.memberships.some((m) => isHouseholdParcel(parcel, m))),
     )
     .toSorted((a, b) => Number(b.id === parcel.recipientId) - Number(a.id === parcel.recipientId));
+}
+
+/** Por entregar, de alguien que ya no vive ahí, y en la casa hay otro hogar: nadie de los de ahora la puede retirar. */
+export function isPreviousHouseholdParcel(
+  parcel: Pick<Parcel, "unitId" | "recipientId" | "receivedAt" | "movedAt" | "status" | "authorized">,
+  people: Person[],
+): boolean {
+  return (
+    parcel.status === "pending" &&
+    !parcel.authorized &&
+    parcelPickups(parcel, people).length === 0 &&
+    people.some((person) => person.active && person.memberships.some((m) => m.unitId === parcel.unitId))
+  );
 }
 
 const DAY = 24 * 60 * 60_000;
