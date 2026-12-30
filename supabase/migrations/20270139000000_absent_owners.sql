@@ -624,24 +624,6 @@ begin
     raise exception 'En la casa vive un arrendatario.' using errcode = '22023';
   end if;
   update public.units set rented = p_rented where id = p_unit_id;
-  if p_rented then
-    -- * A la familia que se fue no le corresponde nada de quien arriende, aunque se reactive antes de que vuelvan.
-    update public.unit_members m set living_since = 'infinity'
-    where m.unit_id = p_unit_id and m.relation = 'other'
-      and not exists (select 1 from public.people p where p.id = m.person_id and p.active);
-  else
-    -- * El dueño vuelve, con la familia que salió al arrendarla (o que ya estaba de baja). Quien siguió ahí, no cambia.
-    -- ! Nunca a un arrendatario de baja: actualizar su vínculo vuelve a marcar la casa (on_tenant_arrived).
-    update public.unit_members m set living_since = now()
-    where m.unit_id = p_unit_id
-      and (
-        m.relation in ('owner', 'owner_spouse')
-        or (m.relation = 'other' and (
-          m.living_since = 'infinity'
-          or not exists (select 1 from public.people p where p.id = m.person_id and p.active)
-        ))
-      );
-  end if;
 end;
 $$;
 
@@ -755,3 +737,37 @@ as $$
       or public.can_manage_maintenance()
     );
 $$;
+
+/**
+ * * Al cambiar la marca "arrendada", desde cuándo ve la casa el dueño y su familia. En un trigger y no en
+ * * set_unit_rented(): la llegada de un arrendatario también la pone (on_tenant_arrived).
+ */
+create function public.on_unit_rented_changed() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if new.rented then
+    -- * A la familia que se fue no le corresponde nada de quien arriende, aunque se reactive antes de que vuelvan.
+    update public.unit_members m set living_since = 'infinity'
+    where m.unit_id = new.id and m.relation = 'other'
+      and not exists (select 1 from public.people p where p.id = m.person_id and p.active);
+  else
+    -- * El dueño vuelve, con la familia que salió al arrendarla (o que ya estaba de baja). Quien siguió ahí, no cambia.
+    -- ! Nunca a un arrendatario de baja: actualizar su vínculo vuelve a marcar la casa (on_tenant_arrived).
+    update public.unit_members m set living_since = now()
+    where m.unit_id = new.id
+      and (
+        m.relation in ('owner', 'owner_spouse')
+        or (m.relation = 'other' and (
+          m.living_since = 'infinity'
+          or not exists (select 1 from public.people p where p.id = m.person_id and p.active)
+        ))
+      );
+  end if;
+  return null;
+end;
+$$;
+revoke execute on function public.on_unit_rented_changed from public, anon, authenticated;
+create trigger units_rented_changed after update on public.units
+  for each row when (new.rented is distinct from old.rented) execute function public.on_unit_rented_changed();

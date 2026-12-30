@@ -1,7 +1,7 @@
 -- * Tests del dueño de una casa arrendada (pgTAP): ve lo de toda la comunidad, nada de la casa, y no cambia nada; al
 -- * volver a vivir ahí lo recupera. Quien además vive en otra casa, y el comité, siguen como siempre.
 begin;
-select plan(62);
+select plan(64);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -299,6 +299,21 @@ select public.set_unit_rented('00000000-0000-0000-0000-0000000000a1', false);
 select is(
   (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), now(),
   'reactivado antes, igual cuenta desde que volvieron'
+);
+-- * Igual si la marca la pone la llegada del arrendatario, con el hijo ya de baja.
+update public.people set active = false where id = '00000000-0000-0000-0000-0000000000b7';
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', 'tenant');
+update public.people set active = true where id = '00000000-0000-0000-0000-0000000000b7';
+select is(
+  (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), 'infinity'::timestamptz,
+  'con la llegada directa de un arrendatario, tampoco'
+);
+delete from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b3';
+select public.set_unit_rented('00000000-0000-0000-0000-0000000000a1', false);
+select is(
+  (select living_since from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b7'), now(),
+  'y al volver cuenta desde ahí'
 );
 update public.unit_members set unit_id = '00000000-0000-0000-0000-0000000000a2' where person_id = '00000000-0000-0000-0000-0000000000b7';
 select is(
