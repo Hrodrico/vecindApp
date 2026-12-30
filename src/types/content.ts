@@ -728,6 +728,12 @@ export type NotificationData =
       by: string | null;
       unitLabel: string | null;
     }
+  /** A la caseta: un vecino vio una mascota suelta o fecas. No dice quién. */
+  | { kind: "pet-report"; reportKind: PetReportKind; species: PetReportSpecies; place: string }
+  /** A quien avisó: qué se hizo, sin decir de quién es la mascota. */
+  | { kind: "pet-report-reviewed"; outcome: Exclude<PetReportOutcome, "expired"> }
+  /** Recordatorio general a las casas con perros o gatos. */
+  | { kind: "pet-reminder"; species: "dog" | "cat" }
   | ({
       kind: "parcel-arrived";
       /** Se corrigió: no era para quien recibió este aviso (ya no ve la encomienda). */
@@ -965,6 +971,23 @@ export type PetNotice = {
   /** ISO UTC; undefined mientras sigue abierto. */
   closedAt?: string;
   outcome?: PetNoticeOutcome;
+};
+
+/** Lo que un vecino le avisa a la caseta (mismos valores que `pet_reports`). */
+export type PetReportKind = "loose" | "waste";
+export type PetReportSpecies = "dog" | "cat" | "other";
+/** notified: se avisó a su casa; logbook: quedó en el libro; gone: ya no estaba; expired: nadie lo revisó. */
+export type PetReportOutcome = "notified" | "logbook" | "gone" | "expired";
+
+/** Aviso de un vecino. No trae quién lo envió: ni la caseta lo sabe. */
+export type PetReport = {
+  id: string;
+  kind: PetReportKind;
+  species: PetReportSpecies;
+  place: string;
+  hasPhoto: boolean;
+  /** ISO UTC. */
+  createdAt: string;
 };
 
 /** Tipos de aviso (mismos valores que `announcements.kind`). */

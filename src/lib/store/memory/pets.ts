@@ -1,7 +1,8 @@
 import { shortName } from "@/lib/wall";
 import type { PetsStore } from "@/lib/store/types";
 import type { PetNoticeOutcome } from "@/types/content";
-import { storedPhoto, photoVersion, notifyPeople, unitLabelOf } from "./helpers";
+import { MAX_PET_REPORTS_PER_DAY } from "@/lib/pet-reports";
+import { storedPhoto, photoVersion, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
 import { store } from "./state";
 
 const lostCleared = { lostAt: undefined, lostNote: undefined, lostContactName: undefined, lostContactPhone: undefined };
@@ -25,6 +26,9 @@ function closeNotice(petId: string, outcome: PetNoticeOutcome) {
   for (const notification of store.notifications)
     if (notification.kind === "pet-notice" && notification.noticeId === notice.id) notification.resolved = true;
 }
+
+/** Si pasaron menos de esas horas. */
+const within = (iso: string, hours: number) => Date.now() - Date.parse(iso) < hours * 3_600_000;
 
 /** Censo de mascotas. */
 export const petsStore: PetsStore = {
@@ -193,6 +197,85 @@ export const petsStore: PetsStore = {
     const notice = store.pets.notices.find((item) => item.id === id && !item.closedAt);
     if (notice) closeNotice(notice.petId, "closed");
     return { ok: true };
+  },
+
+  async getPetReports() {
+    return store.pets.reports
+      .filter((report) => !report.closedAt)
+      .map(({ id, kind, species, place, createdAt, photo }) => ({
+        id,
+        kind,
+        species,
+        place,
+        createdAt,
+        hasPhoto: Boolean(photo),
+      }))
+      .toReversed();
+  },
+
+  async getRecentPetReports() {
+    return store.pets.reports
+      .filter((report) => !report.closedAt && within(report.createdAt, 1))
+      .map(({ kind, species }) => ({ kind, species }));
+  },
+
+  // * Como report_pet().
+  async reportPet(input, photo, reporterId) {
+    const today = store.pets.reports.filter(
+      (report) => report.reporterId === reporterId && within(report.createdAt, 24),
+    ).length;
+    if (today >= MAX_PET_REPORTS_PER_DAY)
+      return {
+        ok: false,
+        message: `Ya enviaste ${MAX_PET_REPORTS_PER_DAY} avisos hoy. Si es urgente, llama a la conserjería.`,
+      };
+    store.pets.reports.push({
+      ...input,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      reporterId,
+      photo: photo && storedPhoto({ ...photo, sortOrder: 0 }),
+    });
+    notifyPeople(peopleWithRole("concierge"), {
+      kind: "pet-report",
+      reportKind: input.kind,
+      species: input.species,
+      place: input.place,
+    });
+    return { ok: true };
+  },
+
+  // * Como close_pet_report().
+  async closePetReport(id, outcome, actorId) {
+    const report = store.pets.reports.find((item) => item.id === id && !item.closedAt);
+    if (!report) return { ok: false, message: "Este aviso ya se cerró." };
+    Object.assign(report, { closedAt: new Date().toISOString(), outcome });
+    notifyPeople([report.reporterId], { kind: "pet-report-reviewed", outcome }, actorId);
+    return { ok: true };
+  },
+
+  async getPetReportPhoto(id, thumb) {
+    const photo = store.pets.reports.find((item) => item.id === id)?.photo;
+    return photo ? photoVersion(photo, thumb) : null;
+  },
+
+  // * Como send_pet_reminder().
+  async sendPetReminder(species, actorId) {
+    if (store.pets.reminders.some((item) => item.species === species && within(item.sentAt, 24 * 7)))
+      return { ok: false, message: "Ya enviaste este recordatorio esta semana." };
+    const units = new Set(
+      store.pets.pets.filter((pet) => pet.active && pet.species === species).map((pet) => pet.unitId),
+    );
+    if (!units.size) return { ok: false, message: "No hay casas con esas mascotas en el censo." };
+    store.pets.reminders.push({ species, sentAt: new Date().toISOString() });
+    notifyPeople(
+      store.people
+        .filter((person) => person.active && person.memberships.some(({ unitId }) => units.has(unitId)))
+        .map((person) => person.id),
+      { kind: "pet-reminder", species },
+      actorId,
+    );
+    return { ok: true, units: units.size };
   },
 
   async getPetNotifications(personId) {

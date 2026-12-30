@@ -988,6 +988,15 @@ export const sendPetNotice: DataStore["sendPetNotice"] = (petId, input, senderId
 export const answerPetNotice: DataStore["answerPetNotice"] = (id, answer, person) =>
   store.answerPetNotice(id, answer, person);
 export const closePetNotice: DataStore["closePetNotice"] = (id) => store.closePetNotice(id);
+export const getPetReports: DataStore["getPetReports"] = () => store.getPetReports();
+export const getRecentPetReports: DataStore["getRecentPetReports"] = () => store.getRecentPetReports();
+export const reportPet: DataStore["reportPet"] = (input, photo, reporterId) =>
+  store.reportPet(input, photo, reporterId);
+export const closePetReport: DataStore["closePetReport"] = (id, outcome, actorId) =>
+  store.closePetReport(id, outcome, actorId);
+export const getPetReportPhoto: DataStore["getPetReportPhoto"] = (id, thumb) => store.getPetReportPhoto(id, thumb);
+export const sendPetReminder: DataStore["sendPetReminder"] = (species, actorId) =>
+  store.sendPetReminder(species, actorId);
 export const getPetNotifications: DataStore["getPetNotifications"] = (personId) => store.getPetNotifications(personId);
 export const setPetNotifications: DataStore["setPetNotifications"] = (personId, enabled) =>
   store.setPetNotifications(personId, enabled);

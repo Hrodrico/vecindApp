@@ -111,6 +111,8 @@ store.units ??= demoUnits();
 
 store.pets ??= demoPets();
 store.pets.notices ??= [];
+store.pets.reports ??= [];
+store.pets.reminders ??= [];
 
 store.parcels ??= demoParcels();
 

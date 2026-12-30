@@ -9,6 +9,7 @@ import type { ReservationError, ReservationsRequest } from "@/lib/parking";
 import type { UploadedPhoto } from "@/lib/photos";
 import type { PostInput, UpcomingEventInput } from "@/lib/wall";
 import type { PetNoticeInput } from "@/lib/pet-notices";
+import type { PetReminderSpecies, PetReportInput } from "@/lib/pet-reports";
 import type {
   PrivacyContact,
   PrivacyReadSummary,
@@ -35,6 +36,8 @@ import type {
   PetInput,
   PetNotice,
   PetNoticeAnswer,
+  PetReport,
+  PetReportOutcome,
   AuditAction,
   AuditEntry,
   BusySlot,
@@ -705,6 +708,21 @@ export type PetsStore = {
   answerPetNotice(id: string, answer: PetNoticeAnswer, person: { id: string; name: string }): Promise<ChangeResult>;
   /** Lo cierra el personal (ej: la entregó). */
   closePetNotice(id: string): Promise<ChangeResult>;
+  /** Avisos de los vecinos que esperan revisión, del más nuevo al más antiguo. Solo para el personal (RLS). */
+  getPetReports(): Promise<PetReport[]>;
+  /** Lo que ya se avisó en la última hora, sin el lugar. */
+  getRecentPetReports(): Promise<Pick<PetReport, "kind" | "species">[]>;
+  /** Avisa a la caseta. `reporterId`: solo en el modo demo (en la base lo sabe la sesión y nadie lo lee). */
+  reportPet(input: PetReportInput, photo: UploadedPhoto | undefined, reporterId: string): Promise<ChangeResult>;
+  /** Lo cierra el personal; a quien avisó le llega qué se hizo. */
+  closePetReport(id: string, outcome: Exclude<PetReportOutcome, "expired">, actorId: string): Promise<ChangeResult>;
+  /** Solo para el personal, también si el aviso ya se cerró (el libro de novedades la adjunta). */
+  getPetReportPhoto(id: string, thumb?: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Recordatorio general a las casas con esa mascota: uno por semana. */
+  sendPetReminder(
+    species: PetReminderSpecies,
+    actorId: string,
+  ): Promise<{ ok: true; units: number } | { ok: false; message: string }>;
   /** Si recibe los avisos de mascotas perdidas (lo elige en Mi Perfil). */
   getPetNotifications(personId: string): Promise<boolean>;
   setPetNotifications(personId: string, enabled: boolean): Promise<ChangeResult>;

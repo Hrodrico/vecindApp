@@ -14,6 +14,9 @@ import type {
   Announcement,
   Pet,
   PetNotice,
+  PetReport,
+  PetReportOutcome,
+  PetReportSpecies,
   Person,
   UpcomingEvent,
   Vehicle,
@@ -132,6 +135,14 @@ export type Store = {
     muted: string[];
     /** Avisos a la casa; `senderId`, quien lo envió (nunca sale de aquí, como `created_by` en la base). */
     notices: (PetNotice & { senderId: string })[];
+    /** Avisos de los vecinos; `reporterId`, quien lo envió (tampoco sale de aquí). */
+    reports: (Omit<PetReport, "hasPhoto"> & {
+      reporterId: string;
+      photo?: StoredPhoto;
+      closedAt?: string;
+      outcome?: PetReportOutcome;
+    })[];
+    reminders: { species: PetReportSpecies; sentAt: string }[];
   };
   /** Encomiendas, la foto de cada una (por el id de la encomienda) y las que alguien espera. */
   parcels: {

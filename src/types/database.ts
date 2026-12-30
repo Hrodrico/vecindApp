@@ -1239,6 +1239,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pet_reminders": {
+                  Row: {
+                    "community_id": string,"created_at": string,"created_by": string | null,"id": string,"species": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"species": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"species"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_reminders_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_reports": {
+                  Row: {
+                    "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"outcome": string | null,"photo_path": string | null,"photo_thumb_path": string | null,"place": string,"species": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"outcome"?: string | null,"photo_path"?: string | null,"photo_thumb_path"?: string | null,"place": string,"species": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"outcome"?: string | null,"photo_path"?: string | null,"photo_thumb_path"?: string | null,"place"?: string,"species"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_reports_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pets": {
                   Row: {
                     "active": boolean,"birth_month": string | null,"breed": string | null,"chip": string | null,"color": string | null,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"id": string,"last_vaccine_on": string | null,"lost_at": string | null,"lost_contact_name": string | null,"lost_contact_phone": string | null,"lost_note": string | null,"name": string,"national_registry": boolean | null,"sex": string | null,"size": string | null,"species": string,"species_other": string | null,"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -1796,6 +1836,9 @@ isOneToOne: false
 "close_pet_notice":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"close_pet_report":
+{ Args: { "p_id": string,"p_outcome": string }; Returns: undefined
+                           },
 "close_work_permit":
 { Args: { "p_id": string,"p_reason"?: string }; Returns: undefined
                            },
@@ -1981,6 +2024,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "expire_pet_notices":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"expire_pet_reports":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "expired_maintenance_photos":
@@ -2325,6 +2371,9 @@ isOneToOne: false
 "purge_old_pet_notices":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"purge_old_pet_reports":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "purge_old_pets":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2344,6 +2393,12 @@ isOneToOne: false
                            },
 "read_privacy_notice":
 { Args: { "p_version": string }; Returns: undefined
+                           },
+"recent_pet_reports":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "kind": string,
+"species": string
+            }[]
                            },
 "refresh_all_indicators":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -2392,6 +2447,9 @@ isOneToOne: false
                            },
 "report_lost_pet":
 { Args: { "p_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"report_pet":
+{ Args: { "p_kind": string,"p_photo_path"?: string,"p_photo_thumb_path"?: string,"p_place": string,"p_species": string }; Returns: string
                            },
 "request_frequent_visitor":
 { Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_plates"?: (string)[],"p_relation"?: Database["public"]['Enums']["frequent_visitor_relation"],"p_rut": string,"p_unit_id": string }; Returns: string
@@ -2483,6 +2541,9 @@ isOneToOne: false
                            },
 "send_pet_notice":
 { Args: { "p_note"?: string,"p_pet_id": string,"p_reason": string }; Returns: string
+                           },
+"send_pet_reminder":
+{ Args: { "p_species": string }; Returns: number
                            },
 "session_verified":
 { Args: Record<PropertyKey, never>; Returns: boolean

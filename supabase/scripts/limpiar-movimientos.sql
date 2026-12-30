@@ -56,6 +56,8 @@ truncate table
   public.announcements,
   public.residence_certificates,
   public.pet_notices,
+  public.pet_reports,
+  public.pet_reminders,
   public.notifications,
   public.concierge_passkey_requests,
   public.concierge_shifts,

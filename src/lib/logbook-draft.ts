@@ -1,24 +1,28 @@
 /**
  * Lo que se alcanzó a escribir en otra pantalla antes de pasar al libro de novedades (ej: la nota de un aviso de
- * mascota). Va en sessionStorage y no en la dirección, que queda en el historial; se borra al leerlo.
+ * mascota, o el aviso de un vecino con su foto). Va en sessionStorage y no en la dirección, que queda en el historial;
+ * se borra al leerlo.
  */
 const KEY = "libro-borrador";
 
-export function saveLogbookDraft(text: string) {
+/** `photo`: la dirección de una foto de la app, que el libro vuelve a adjuntar. */
+export type LogbookDraft = { text: string; photo?: string };
+
+export function saveLogbookDraft({ text, photo }: LogbookDraft) {
   try {
-    if (text.trim()) sessionStorage.setItem(KEY, text.trim());
+    if (text.trim()) sessionStorage.setItem(KEY, JSON.stringify({ text: text.trim(), photo }));
     else sessionStorage.removeItem(KEY);
   } catch {
     // * Sin almacenamiento (ej: navegación privada estricta), el libro parte vacío.
   }
 }
 
-export function takeLogbookDraft(): string {
+export function takeLogbookDraft(): LogbookDraft | null {
   try {
-    const text = sessionStorage.getItem(KEY) ?? "";
+    const saved = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
-    return text;
+    return saved ? (JSON.parse(saved) as LogbookDraft) : null;
   } catch {
-    return "";
+    return null;
   }
 }

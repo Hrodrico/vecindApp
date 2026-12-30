@@ -16,6 +16,8 @@ function fixtureFor(projectName: string) {
   };
 }
 
+const photo = "public/logos/santa-herminia-mark.png";
+
 test.describe("censo de mascotas", () => {
   test.skip(!config.modules.pets, "El condominio no tiene el censo de mascotas.");
 
@@ -149,4 +151,90 @@ test.describe("censo de mascotas", () => {
       await expect(notice).toBeHidden();
     },
   );
+
+  test(
+    "un vecino avisa de una mascota suelta con foto y nadie ve quién fue; la conserjería avisa a la casa o lo anota",
+    { tag: CRITICAL },
+    async ({ page }, testInfo) => {
+      const mobile = testInfo.project.name === "mobile";
+      const place = `Jardín ${testInfo.project.name}`;
+      const reporter = demo.units[mobile ? 46 : 44];
+      const pet = (demo.pets ?? []).filter((item) => item.species === "cat")[2];
+
+      await actAs(page, { unitId: reporter.id });
+      await page.goto("/mascotas?avisar=1");
+      const form = page.getByRole("form", { name: "Avisar de una mascota" });
+      for (const where of [place, `${place} norte`]) {
+        if (!(await form.isVisible())) await page.getByRole("heading", { name: "Vi una mascota suelta" }).click();
+        await form.getByLabel("¿Qué mascota es?").selectOption("cat");
+        await form.getByLabel("¿Dónde?").fill(where);
+        await form.locator('input[type="file"]').setInputFiles(photo);
+        await expect(form.getByAltText("Foto 1")).toBeVisible();
+        await form.getByRole("button", { name: "Enviar aviso" }).click();
+        await expect(notification(page, /ya recibió tu aviso/).first()).toBeVisible();
+        await expect(form).toBeHidden();
+      }
+      // * El vecino no ve los avisos, ni el suyo.
+      await expect(page.getByRole("heading", { name: /Avisos de residentes/ })).toHaveCount(0);
+
+      // * La conserjería lo ve con su foto, sin quién ni de qué casa.
+      await actAs(page, { role: "concierge" });
+      await page.goto("/mascotas");
+      const reports = page.getByRole("region", { name: /Avisos de residentes/ });
+      const report = reports.getByRole("article").filter({ has: page.getByText(place, { exact: true }) });
+      await expect(report).toContainText("Gato suelto");
+      await expect(report).not.toContainText(reporter.label);
+      await expect(report.getByRole("button", { name: "Ver la foto del aviso" })).toBeVisible();
+      await report.getByRole("link", { name: "Buscarla en el censo" }).click();
+      await expect(page.getByRole("button", { name: "Gatos" })).toHaveAttribute("aria-pressed", "true");
+
+      // * Al avisar a la casa, el aviso del vecino se cierra.
+      await page.getByRole("link", { name: new RegExp(`^${pet.name}`) }).click();
+      await page.getByRole("button", { name: `Opciones de ${pet.name}` }).click();
+      await page.getByRole("button", { name: "Avisar a la casa" }).click();
+      const which = page.getByLabel("¿Es la mascota que avisó un residente?");
+      const option = which.locator("option").filter({ hasText: new RegExp(`${place}$`) });
+      await which.selectOption((await option.getAttribute("value")) ?? "");
+      await page.getByLabel("¿Qué pasó?").selectOption("loose");
+      await page
+        .getByRole("button", { name: /^(Avisar a la casa|Reemplazar el aviso)$/ })
+        .last()
+        .click();
+      await expect(notification(page, `Avisamos a la casa de ${pet.name}`)).toBeVisible();
+
+      // * El otro no está en el censo: pasa al libro con su texto y su foto.
+      await page.goto("/mascotas");
+      await expect(report).toHaveCount(0);
+      const second = reports.getByRole("article").filter({ hasText: `${place} norte` });
+      await second.getByRole("button", { name: /anotar en el libro/ }).click();
+      await expect(page).toHaveURL(/\/libro/);
+      await expect(page.locator("#logbook-notes")).toHaveValue(`Gato suelto. ${place} norte`);
+      await expect(page.getByAltText("Foto 1")).toBeVisible();
+
+      // * Quien avisó sabe qué se hizo, no de quién es.
+      await actAs(page, { unitId: reporter.id });
+      await page.goto("/notificaciones");
+      await expect(
+        page
+          .getByRole("main")
+          .getByText(/Ya se avisó a su casa/)
+          .first(),
+      ).toBeVisible();
+      await expect(page.getByText(pet.name)).toHaveCount(0);
+    },
+  );
+
+  test("la administración envía un recordatorio general y no lo puede repetir en la semana", async ({
+    page,
+  }, testInfo) => {
+    const species = testInfo.project.name === "mobile" ? "cat" : "dog";
+    await actAs(page, { role: "admin" });
+    await page.goto("/mascotas");
+    for (const message of [/Recordatorio enviado a \d+ casas?/, /Ya enviaste este recordatorio/]) {
+      await page.getByRole("heading", { name: "Recordatorio general por fecas" }).click();
+      await page.getByLabel("¿A quiénes?").selectOption(species);
+      await page.getByRole("button", { name: "Enviar recordatorio" }).click();
+      await expect(notification(page, message)).toBeVisible();
+    }
+  });
 });

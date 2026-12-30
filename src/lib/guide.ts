@@ -410,6 +410,10 @@ export const guideSections: GuideSection[] = [
       { name: "Marcar como encontrada", text: "Avisa que apareció y quita el aviso." },
       { name: "Dar de baja", text: "Cuando murió o ya no vive contigo." },
       {
+        name: "Vi una mascota suelta",
+        text: "Avísale a la conserjería, con el lugar y una foto si puedes. Nadie ve tu nombre.",
+      },
+      {
         name: "Aviso de la conserjería",
         text: "Si tu mascota anda suelta, te llega solo a ti y a tu casa. Responde “Voy en camino” o “No es la mía”.",
       },
@@ -653,6 +657,10 @@ export const guideSections: GuideSection[] = [
       { text: "Si no aparece, toca “Reportar perdida”: ahí le avisas a todo el condominio." },
     ],
     options: [
+      {
+        name: "Avisos de residentes",
+        text: "Lo que vio un vecino, sin su nombre. “Buscarla en el censo” compara las fotos; si no está, anótalo en el libro.",
+      },
       { name: "Voy en camino", text: "La casa ya respondió: no hace falta llamar." },
       { name: "Entregada", text: "Si la tenías en la conserjería, tócalo cuando la vengan a buscar." },
       {

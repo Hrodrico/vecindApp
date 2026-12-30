@@ -42,6 +42,14 @@ type Props = {
 type Status = { status: "idle" } | { status: "working" | "error"; message: string };
 
 const empty: LogbookFields = { kind: "novelty", time: "", activity: "", notes: "", unitId: "" };
+/** Una foto de la app como archivo, para adjuntarla de nuevo. */
+async function photoFile(src: string) {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Foto: ${response.status}`);
+  const blob = await response.blob();
+  return new File([blob], "aviso", { type: blob.type });
+}
+
 const idleState = { status: "idle" } as const;
 
 /**
@@ -67,8 +75,14 @@ export function LogbookComposer({ addAction, uploadAction, phrases, units, rules
   // * En un efecto: corre también al volver a esta página, que Next.js guarda oculta. No borra lo que ya había.
   useEffect(() => {
     const draft = takeLogbookDraft();
-    if (draft) setValues((current) => ({ ...current, notes: [current.notes, draft].filter(Boolean).join("\n") }));
-  }, [setValues]);
+    if (!draft) return;
+    setValues((current) => ({ ...current, notes: [current.notes, draft.text].filter(Boolean).join("\n") }));
+    if (draft.photo)
+      photoFile(draft.photo).then(
+        (file) => setFiles((current) => [...current, file].slice(0, rules.maxPhotos)),
+        () => notify.error("No se pudo traer la foto del aviso."),
+      );
+  }, [setValues, rules.maxPhotos]);
 
   function chooseKind(kind: LogbookKind) {
     setValues({ ...values, kind, unitId: kind === "complaint" ? values.unitId : "" });

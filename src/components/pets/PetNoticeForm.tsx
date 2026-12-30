@@ -26,14 +26,16 @@ type Props = {
   /** Ya hay un aviso abierto: el nuevo lo reemplaza. */
   replaces: boolean;
   term: BoothTerm;
+  /** Avisos de vecinos que calzan con esta mascota: si es la de uno, se cierra al avisar a la casa. */
+  reports?: { value: string; label: string }[];
   /** Dónde anotarlo si no hay seguridad de cuál es; sin él, no se ofrece el enlace. */
   logbookHref?: string;
-  /** Recibe `petId`, `reason`, `note` y, con las fecas, `seen`. */
+  /** Recibe `petId`, `reason`, `note` y, si corresponde, `seen` (fecas) y `reportId` ("none" si no es ninguno). */
   action: ResultAction;
 };
 
 /** Avisar a la casa de una mascota: qué pasó, una nota y, antes de enviar, lo que leerá la casa. */
-export function PetNoticeForm({ petId, name, species, replaces, term, logbookHref, action }: Props) {
+export function PetNoticeForm({ petId, name, species, replaces, term, reports = [], logbookHref, action }: Props) {
   const [state, formAction, pending] = useResultAction(action, idle);
   const [reason, setReason] = useState<PetNoticeReason | "">("");
   const [note, setNote] = useState("");
@@ -47,12 +49,30 @@ export function PetNoticeForm({ petId, name, species, replaces, term, logbookHre
         avises a la casa{logbookHref ? " y " : "."}
         {logbookHref && (
           // * La nota ya escrita pasa al detalle del libro.
-          <Link href={logbookHref} onClick={() => saveLogbookDraft(note)} className="font-semibold underline">
+          <Link href={logbookHref} onClick={() => saveLogbookDraft({ text: note })} className="font-semibold underline">
             anótalo en el libro de novedades
           </Link>
         )}
         {logbookHref && "."}
       </Alert>
+      {reports.length > 0 && (
+        <SelectField
+          id={`notice-report-${petId}`}
+          name="reportId"
+          label="¿Es la mascota que avisó un residente?"
+          required
+          defaultValue=""
+          hint="Si lo es, su aviso se cierra."
+        >
+          <option value="">Elige una opción</option>
+          {reports.map((report) => (
+            <option key={report.value} value={report.value}>
+              Sí: {report.label}
+            </option>
+          ))}
+          <option value="none">No, es otro caso</option>
+        </SelectField>
+      )}
       <SelectField
         id={`notice-reason-${petId}`}
         name="reason"

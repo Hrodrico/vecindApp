@@ -50,6 +50,7 @@ export function notificationContext(actor: Actor, now: Date): NotificationContex
       maintenance: maintenanceHref,
       wallPost: wallPostHref,
       pet: petHref,
+      pets: moduleHrefs.pets,
       parcel: parcelHref,
       announcement: announcementHref,
       logbook: logbookHref,

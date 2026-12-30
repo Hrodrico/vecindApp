@@ -38,7 +38,7 @@ function setup() {
 
 describe("LogbookComposer", () => {
   it("trae la nota escrita en otra pantalla, una sola vez", () => {
-    saveLogbookDraft("Gato gris en la plaza");
+    saveLogbookDraft({ text: "Gato gris en la plaza" });
     setup();
     expect(screen.getByLabelText(/Detalle/)).toHaveValue("Gato gris en la plaza");
     expect(sessionStorage).toHaveLength(0);

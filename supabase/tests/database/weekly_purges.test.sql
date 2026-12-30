@@ -16,6 +16,7 @@ select results_eq(
     ('purge-old-parcels', '5 5 * * 0'),
     ('purge-old-parking-reservations', '30 4 * * 0'),
     ('purge-old-pet-notices', '40 5 * * 0'),
+    ('purge-old-pet-reports', '45 5 * * 0'),
     ('purge-old-pets', '0 5 * * 0'),
     ('purge-old-visitor-entries', '40 4 * * 0'),
     ('purge-old-visitor-passes', '42 4 * * 0')$$,

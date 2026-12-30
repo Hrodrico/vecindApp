@@ -261,6 +261,10 @@ export const adminGuideSections: GuideSection[] = [
         name: "Avisar a la casa",
         text: "Ej: anda suelta o dejó fecas. Solo le llega a su casa, sin decir quién avisó.",
       },
+      {
+        name: "Recordatorio general por fecas",
+        text: "Si no se sabe de quién son, les escribe a todas las casas con gatos o con perros, sin nombrar a nadie.",
+      },
       { name: "Reportar perdida", text: "Avisa a todo el condominio, con su foto." },
       { name: "Dar de baja", text: "Cuando murió o ya no vive aquí. Sale del censo." },
     ],
