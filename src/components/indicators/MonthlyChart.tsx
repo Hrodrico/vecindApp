@@ -69,7 +69,7 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
       className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4"
     >
       <figcaption className="flex items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h3 id={`${id}-titulo`} className="font-semibold">
             {title}
           </h3>
@@ -108,7 +108,7 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
                   y={HEIGHT - 4}
                   textAnchor="middle"
                   className={current || active === index ? "fill-foreground font-semibold" : "fill-muted"}
-                  fontSize={10}
+                  fontSize={12}
                 >
                   {point.label}
                 </text>
@@ -163,7 +163,7 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
         )}
       </div>
       <details className="text-sm">
-        <summary className="cursor-pointer font-semibold text-primary">Ver como tabla</summary>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">Ver como tabla</summary>
         <table className="mt-2 w-full">
           <caption className="sr-only">{title}</caption>
           <thead>

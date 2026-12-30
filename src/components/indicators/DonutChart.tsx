@@ -59,7 +59,7 @@ export function DonutChart({ id, title, description, items, emptyText, totalDisp
       className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4"
     >
       <header className="flex items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h3 id={`${id}-titulo`} className="font-semibold">
             {title}
           </h3>
