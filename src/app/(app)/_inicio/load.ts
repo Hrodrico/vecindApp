@@ -43,10 +43,8 @@ type HomeContext = {
   term: BoothTerm;
 };
 
-/** Lo que muestra el inicio, según el perfil y los módulos encendidos: solo se lee lo que se va a mostrar. */
-export async function loadHome({ session, now, modules, features, term }: HomeContext) {
-  const { resident, unit } = session;
-  // * Del resto de las viviendas solo se sabe qué horarios están ocupados (privacidad).
+/** Los horarios ocupados y lo de la propia vivienda: de las demás solo se sabe qué está ocupado (privacidad). */
+async function loadParking({ session: { unit }, now, modules }: HomeContext) {
   const [busy, mine, permits] = modules.parking
     ? await Promise.all([
         getBusySlots(now),
@@ -54,101 +52,132 @@ export async function loadHome({ session, now, modules, features, term }: HomeCo
         unit ? getWorkPermits({ unitId: unit.id }) : [],
       ])
     : [[], [], []];
-  // * Conserjería ve en el inicio cuántas visitas siguen dentro y cuántas tienen el plazo vencido o por vencer.
-  const insideEntries =
-    modules.visitors && can(resident, "visitors:manage") ? await getVisitorEntries({ open: true }) : undefined;
-  const inside = insideEntries?.length;
+  const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
+  return { busy, mine, permits, freeNow };
+}
+
+/** Conserjería ve cuántas visitas siguen dentro, cuántas se esperan y cuáles tienen el plazo vencido o por vencer. */
+async function loadVisits({ session: { resident }, now, modules, features }: HomeContext) {
+  if (!modules.visitors || !can(resident, "visitors:manage"))
+    return { inside: undefined, expected: 0, alerts: undefined, changes: [] };
   const today = localDate(now, site.timeZone);
-  const expected =
-    insideEntries && features.visitorsPass
-      ? (await getVisitorPasses({ from: today, to: today })).filter((pass) => passAwaited(pass, today)).length
-      : 0;
-  const stayReservations = insideEntries
-    ? await getParkingReservations({ from: reservationsFromFor(insideEntries, now) })
-    : [];
-  const alerts = insideEntries ? stayAlerts(insideEntries, stayReservations, now) : undefined;
-  // * La tarjeta de estacionamientos y el aviso de plazos cambian con la hora: se vuelven a leer en ese momento.
-  const changes = [
-    ...parkingChanges([...busy, ...mine], now),
-    ...(insideEntries ? stayChanges(insideEntries, stayReservations, now) : []),
-  ];
-  // * La gestión ve en el inicio las solicitudes de mantención urgentes y las vencidas (pasó su plazo).
-  const maintenance =
+  const [[entries, reservations], passes] = await Promise.all([
+    // * Desde cuándo leer las reservas depende de las visitas que siguen dentro: van una tras otra.
+    getVisitorEntries({ open: true }).then(
+      async (open) => [open, await getParkingReservations({ from: reservationsFromFor(open, now) })] as const,
+    ),
+    features.visitorsPass ? getVisitorPasses({ from: today, to: today }) : [],
+  ]);
+  return {
+    inside: entries.length,
+    expected: passes.filter((pass) => passAwaited(pass, today)).length,
+    alerts: stayAlerts(entries, reservations, now),
+    changes: stayChanges(entries, reservations, now),
+  };
+}
+
+/** Lo que espera a la gestión: solicitudes urgentes o vencidas (pasó su plazo) y visitas frecuentes por aprobar. */
+async function loadReviews({ session: { resident }, now, modules, features }: HomeContext) {
+  const [pending, frequent] = await Promise.all([
     modules.maintenance && can(resident, "maintenance:manage")
-      ? maintenanceAlerts(
-          await getPendingMaintenance({ id: resident.id, unitIds: [], manager: true }),
-          now,
-          site.maintenance.dueHours,
-        )
-      : { urgent: 0, overdue: 0 };
-  // * La administración ve cuántas visitas frecuentes (o patentes nuevas) esperan su visto bueno.
-  const frequentToReview =
+      ? getPendingMaintenance({ id: resident.id, unitIds: [], manager: true })
+      : undefined,
+    // * También las aprobadas: pueden traer patentes nuevas que esperan el visto bueno.
     features.visitorsFrequent && can(resident, "frequent-visitors:review")
-      ? (await getFrequentVisitors({ statuses: ["pending", "approved"] })).filter(awaitsReview).length
-      : 0;
-  // * Encomiendas: la caseta ve cuántas hay por entregar; el vecino, solo las suyas y si tiene alguna por retirar.
-  const handlesParcels = can(resident, "parcels:manage");
-  const parcels = modules.parcels
-    ? await getParcels({ viewer: parcelViewer(session), status: "pending", own: !handlesParcels })
-    : [];
-  const instructions =
-    modules.parcels && handlesParcels
-      ? parcelInstructions(await getExpectedParcels({}), localDate(now, site.timeZone)).length
-      : 0;
-  // * Avisos vigentes. La caseta, que es quien los publica, ve solo el acceso con cuántos hay.
+      ? getFrequentVisitors({ statuses: ["pending", "approved"] })
+      : [],
+  ]);
+  return {
+    maintenance: pending ? maintenanceAlerts(pending, now, site.maintenance.dueHours) : { urgent: 0, overdue: 0 },
+    frequentToReview: frequent.filter(awaitsReview).length,
+  };
+}
+
+/** Encomiendas: la caseta ve cuántas hay por entregar; el vecino, solo las suyas y si tiene alguna por retirar. */
+async function loadParcels({ session, now, modules }: HomeContext) {
+  const handlesParcels = can(session.resident, "parcels:manage");
+  const [parcels, expected] = await Promise.all([
+    modules.parcels ? getParcels({ viewer: parcelViewer(session), status: "pending", own: !handlesParcels }) : [],
+    modules.parcels && handlesParcels ? getExpectedParcels({}) : [],
+  ]);
+  const instructions = parcelInstructions(expected, localDate(now, site.timeZone)).length;
+  return { handlesParcels, parcels, instructions };
+}
+
+/** Avisos vigentes. La caseta, que es quien los publica, ve solo el acceso con cuántos hay. */
+async function loadAnnouncements({ session, now, modules }: HomeContext) {
   const announcementsViewer = announcementViewer(session, now);
+  const today = localDate(now, site.timeZone);
   const announcements = modules.announcements
     ? (await getAnnouncements(announcementsViewer)).filter((item) => isCurrent(item, today))
     : [];
-  // * Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado.
-  const dismissed = ((await cookies()).get(DISMISSED_EVENTS_COOKIE)?.value ?? "").split(",");
-  const events = modules.wall
-    ? visibleUpcomingEvents(await getUpcomingEvents(), now, site.timeZone).filter(
-        (event) => !dismissed.includes(event.id),
-      )
-    : [];
-  // * Mascotas perdidas: cada persona cierra con la X las que no le interesan (la campana sigue llevando a la ficha).
-  const hiddenLost = ((await cookies()).get(DISMISSED_LOST_PETS_COOKIE)?.value ?? "").split(",");
-  const lostPets = modules.pets
-    ? (await getLostPets()).filter((pet) => !hiddenLost.includes(pet.id) && pet.unitId !== unit?.id)
-    : [];
-  const lostUnits = lostPets.length ? await getUnits() : [];
-  // * Avisos a la casa por su mascota: van primero, porque esperan una respuesta.
-  const openNotices = modules.pets && session.units.length ? await getPetNotices({ open: true }) : [];
-  const ownPets = openNotices.length
-    ? (await Promise.all(session.units.map(({ id }) => getPets({ unitId: id })))).flat()
-    : [];
-  const petNotices = openNotices.flatMap((notice) => {
-    const pet = ownPets.find((item) => item.id === notice.petId);
-    return pet ? [petNoticeItem(notice, pet, { units: session.units, now, term, livesThere: true })] : [];
-  });
-  const freeNow = site.parking.spots.filter((spot) => spotStatus(spot.id, busy, now).state === "free").length;
+  return { announcementsViewer, announcements };
+}
 
+/** Lo que la persona ocultó con la X, guardado en una cookie de su navegador. */
+async function hiddenIds(cookie: string) {
+  return ((await cookies()).get(cookie)?.value ?? "").split(",");
+}
+
+/** Aviso del próximo evento (muro): hasta el día del evento, salvo que el vecino lo haya ocultado. */
+async function loadEvents({ now, modules }: HomeContext) {
+  if (!modules.wall) return [];
+  const [events, dismissed] = await Promise.all([getUpcomingEvents(), hiddenIds(DISMISSED_EVENTS_COOKIE)]);
+  return visibleUpcomingEvents(events, now, site.timeZone).filter((event) => !dismissed.includes(event.id));
+}
+
+/** Mascotas perdidas: cada persona cierra con la X las que no le interesan (la campana sigue llevando a la ficha). */
+async function loadLostPets({ session: { unit }, modules }: HomeContext) {
+  if (!modules.pets) return { lostPets: [], lostUnits: [] };
+  const [lost, hidden] = await Promise.all([getLostPets(), hiddenIds(DISMISSED_LOST_PETS_COOKIE)]);
+  const lostPets = lost.filter((pet) => !hidden.includes(pet.id) && pet.unitId !== unit?.id);
+  return { lostPets, lostUnits: lostPets.length ? await getUnits() : [] };
+}
+
+/** Avisos a la casa por su mascota: van primero, porque esperan una respuesta. */
+async function loadPetNotices({ session: { units }, now, modules, term }: HomeContext) {
+  const notices = modules.pets && units.length ? await getPetNotices({ open: true }) : [];
+  if (!notices.length) return [];
+  const pets = (await Promise.all(units.map(({ id }) => getPets({ unitId: id })))).flat();
+  return notices.flatMap((notice) => {
+    const pet = pets.find((item) => item.id === notice.petId);
+    return pet ? [petNoticeItem(notice, pet, { units, now, term, livesThere: true })] : [];
+  });
+}
+
+/**
+ * Lo que muestra el inicio, según el perfil y los módulos encendidos: solo se lee lo que se va a mostrar.
+ * * Todo a la vez: cada área lee lo suyo sin depender de las demás, así el inicio tarda lo que la más lenta.
+ */
+export async function loadHome(context: HomeContext) {
+  const { session, now, modules, term } = context;
+  const [parking, { changes, ...visits }, reviews, parcels, announcements, events, lost, petNotices] =
+    await Promise.all([
+      loadParking(context),
+      loadVisits(context),
+      loadReviews(context),
+      loadParcels(context),
+      loadAnnouncements(context),
+      loadEvents(context),
+      loadLostPets(context),
+      loadPetNotices(context),
+    ]);
   return {
-    resident,
-    unit,
+    resident: session.resident,
+    unit: session.unit,
     now,
     modules,
     term,
-    busy,
-    mine,
-    permits,
-    inside,
-    expected,
-    alerts,
-    changes,
-    maintenance,
-    frequentToReview,
-    handlesParcels,
-    parcels,
-    instructions,
-    announcementsViewer,
-    announcements,
+    ...parking,
+    ...visits,
+    ...reviews,
+    ...parcels,
+    ...announcements,
+    ...lost,
     events,
-    lostPets,
-    lostUnits,
     petNotices,
-    freeNow,
+    // * La tarjeta de estacionamientos y el aviso de plazos cambian con la hora: se vuelven a leer en ese momento.
+    changes: [...parkingChanges([...parking.busy, ...parking.mine], now), ...changes],
   };
 }
 

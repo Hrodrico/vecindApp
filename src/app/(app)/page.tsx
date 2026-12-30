@@ -67,22 +67,23 @@ async function HomeContent() {
         <HomeSkeleton />
       </GoTo>
     );
-  const home = await loadHome({ session, now, modules, features, term });
+  const booth = resident.role === "concierge";
+  const [home, shift, push] = await Promise.all([
+    loadHome({ session, now, modules, features, term }),
+    booth && features.conciergeShift ? getConciergeShift() : null,
+    pushDeviceProps(),
+  ]);
   const { mine, permits, alerts, changes, events, lostPets, lostUnits, petNotices } = home;
   /**
    * * La cuenta de la caseta es compartida: no se le dice "Hola, Conserjería". Saluda al conserje de turno, si lo hay,
    * * y si no el título es el nombre del perfil. Para la caseta, Visitas es lo diario: va primero y destacada.
    */
-  const booth = resident.role === "concierge";
-  const shift = booth && features.conciergeShift ? await getConciergeShift() : null;
   const greeting = booth
     ? shift
       ? `Hola, ${shift.name.split(" ")[0]}`
       : roleLabel(resident.role, term)
     : `Hola, ${resident.name.split(" ")[0]}`;
   const eyebrow = unit?.label ?? (booth && !shift ? undefined : roleLabel(resident.role, term));
-
-  const push = await pushDeviceProps();
 
   return (
     <>
