@@ -1,4 +1,5 @@
 import type { NotificationData, Person, ResidentRole } from "@/types/content";
+import { isUnitHolder, livingPeople, mutedMessage } from "@/lib/residents";
 import type { NewPhoto } from "@/lib/store/types";
 import type { StoredPhoto } from "./state-types";
 import { demo } from "./demo-data";
@@ -43,6 +44,25 @@ export function notifyPeople(personIds: readonly (string | undefined)[], data: N
     store.notifications.push({ ...data, id: crypto.randomUUID(), personId, createdAt, readAt: null });
   }
 }
+
+/** Como lives_in_unit(): personas activas que viven en alguna de esas casas (el dueño de una arrendada, no). */
+export const residentsOf = (unitIds: readonly string[], holdersOnly = false): Person[] =>
+  livingPeople(store.people, store.units).filter(
+    (person) =>
+      person.active &&
+      person.memberships.some((m) => unitIds.includes(m.unitId) && (!holdersOnly || isUnitHolder(m.relation))),
+  );
+
+/** Como lives_elsewhere(): vecino que solo es dueño de casas arrendadas. */
+export const livesElsewhere = (personId: string): boolean => {
+  const person = store.people.find((p) => p.id === personId);
+  if (!person?.memberships.length || (person.role !== "resident" && !store.blocked.includes(personId))) return false;
+  return livingPeople([person], store.units)[0].memberships.length === 0;
+};
+
+/** Como los triggers reject_blocked_author() y reject_absent_owner(). */
+export const mutedReason = (personId: string): string | undefined =>
+  mutedMessage({ role: "resident", blocked: store.blocked.includes(personId), absentOwner: livesElsewhere(personId) });
 
 export const peopleWithRole = (role: ResidentRole) =>
   store.people.filter((person) => person.role === role && person.active).map((person) => person.id);

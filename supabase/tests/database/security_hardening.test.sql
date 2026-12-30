@@ -124,7 +124,7 @@ select throws_ok(
 );
 select lives_ok(
   $$insert into public.unit_members (community_id, unit_id, person_id, relation)
-    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b9', 'tenant')$$,
+    values ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b9', 'other')$$,
   'sí maneja las viviendas de los vecinos'
 );
 select pg_temp.login('c6');

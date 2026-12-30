@@ -321,7 +321,7 @@ export const peopleStore: PeopleStore = {
       supabase
         .from("people")
         .select(
-          "id, full_name, email, role, committee_responsible, unit_members(relation, units(id, label)), privacy_notice_reads(version)",
+          "id, full_name, email, role, committee_responsible, unit_members(relation, units(id, label, rented)), privacy_notice_reads(version)",
         )
         .eq("auth_user_id", userId)
         .eq("active", true)

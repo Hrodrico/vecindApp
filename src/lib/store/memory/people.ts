@@ -5,9 +5,9 @@ import { shortName } from "@/lib/wall";
 import { duplicateMessages, type ChangeResult, type PeopleStore } from "@/lib/store/types";
 import { demo } from "./demo-data";
 import { removeFrequentVisitorsOf, cancelVisitorPassesOf, frequentLimitReached } from "./visitors";
-import { closeWorkPermitsOf } from "./parking";
+import { cancelUpcomingReservationsOf, closeWorkPermitsOf } from "./parking";
 import { store } from "./state";
-import { findPerson, demoActor, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
+import { findPerson, demoActor, notifyPeople, peopleWithRole, residentsOf, unitLabelOf } from "./helpers";
 import { dropCommitteeNotice } from "./directory";
 import { petsStore } from "./pets";
 
@@ -26,7 +26,10 @@ async function rentUnit(unitId: string) {
     for (const person of store.people.filter((p) => p.memberships.some((m) => m.unitId === unitId))) {
       removeFrequentVisitorsOf(person.id, unitId);
       cancelVisitorPassesOf(person.id, unitId);
+      closeWorkPermitsOf(person.id, unitId);
     }
+    cancelUpcomingReservationsOf(unitId);
+    store.parcels.expected = store.parcels.expected.filter((item) => item.unitId !== unitId);
   }
   unit.rented = true;
 }
@@ -329,8 +332,7 @@ export const peopleStore: PeopleStore = {
   },
 
   async getHousehold(unitId) {
-    return store.people
-      .filter((person) => person.active && person.memberships.some((m) => m.unitId === unitId))
+    return residentsOf([unitId])
       .map(({ id, name, rut, foreignId }) => ({ id, name, rut, foreignId }))
       .toSorted((a, b) => a.name.localeCompare(b.name));
   },

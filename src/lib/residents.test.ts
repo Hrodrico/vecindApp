@@ -21,7 +21,11 @@ import {
   parseOwnPhone,
   parsePerson,
   peopleWithoutUnit,
+  ABSENT_OWNER_MESSAGE,
+  BLOCKED_MESSAGE,
   householdLeaving,
+  livingPeople,
+  mutedMessage,
   householdText,
   pickBelongings,
 } from "./residents";
@@ -344,5 +348,29 @@ describe("householdText", () => {
     expect(householdText(1, 2)).toBe("1 vehículo y 2 mascotas");
     expect(householdText(0, 1)).toBe("1 mascota");
     expect(householdText(0, 0)).toBe("");
+  });
+});
+
+describe("dueño de una casa arrendada", () => {
+  it("cada persona queda solo con las casas donde vive", () => {
+    const at = (unitId: string, relation: Person["memberships"][number]["relation"]) => ({ unitId, relation });
+    const people = [
+      person({ id: "duena", memberships: [at("u1", "owner"), at("u2", "owner")] }),
+      person({ id: "conyuge", memberships: [at("u1", "owner_spouse")] }),
+      person({ id: "arrendatario", memberships: [at("u1", "tenant")] }),
+    ];
+    const living = livingPeople(people, [{ id: "u1", rented: true }, { id: "u2" }]);
+    expect(living.map(({ id, memberships }) => [id, memberships.map((m) => m.unitId)])).toEqual([
+      ["duena", ["u2"]],
+      ["conyuge", []],
+      ["arrendatario", ["u1"]],
+    ]);
+  });
+
+  it("un vecino que no vive ahí solo lee; el comité conserva su voz", () => {
+    expect(mutedMessage({ role: "resident" })).toBeUndefined();
+    expect(mutedMessage({ role: "resident", absentOwner: true })).toBe(ABSENT_OWNER_MESSAGE);
+    expect(mutedMessage({ role: "committee", absentOwner: true })).toBeUndefined();
+    expect(mutedMessage({ role: "resident", absentOwner: true, blocked: true })).toBe(BLOCKED_MESSAGE);
   });
 });

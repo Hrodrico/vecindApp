@@ -11,6 +11,7 @@ import { can, requiresUnit, roles, committeeCan, type Actor } from "@/lib/roles"
 import { normalizeSearch } from "@/lib/search";
 import { shortName } from "@/lib/wall";
 import type {
+  Resident,
   Membership,
   Person,
   PersonInput,
@@ -154,6 +155,15 @@ export function isUnitHolder(relation: UnitRelation | undefined): boolean {
 /** ¿Vive ahí? El dueño (y su cónyuge) de una casa arrendada, no: sigue registrado solo como propietario. */
 export function livesInUnit(relation: UnitRelation, rented: boolean): boolean {
   return !rented || (relation !== "owner" && relation !== "owner_spouse");
+}
+
+/** Cada persona solo con las viviendas donde vive: a quién se le entrega, avisa o llama por algo de la casa. */
+export function livingPeople(people: Person[], units: Pick<Unit, "id" | "rented">[]): Person[] {
+  const rented = new Set(units.filter((unit) => unit.rented).map((unit) => unit.id));
+  return people.map((person) => ({
+    ...person,
+    memberships: person.memberships.filter((m) => livesInUnit(m.relation, rented.has(m.unitId))),
+  }));
 }
 
 /**
@@ -351,3 +361,11 @@ export function unitFullyBlocked(people: { id: string }[], blocked: readonly str
 
 /** Lo que se le responde a una persona bloqueada que intenta comentar, dar me gusta o apoyar (igual que la base). */
 export const BLOCKED_MESSAGE = "Tu cuenta tiene acceso limitado: no puedes comentar ni reaccionar.";
+/** Lo mismo para el dueño que arrendó su casa (reject_absent_owner() en la base). */
+export const ABSENT_OWNER_MESSAGE = "Tu casa está arrendada: puedes informarte, pero no participar.";
+
+/** Por qué esta persona lee sin comentar ni reaccionar; nada si puede hacerlo. */
+export function mutedMessage(resident: Pick<Resident, "role" | "blocked" | "absentOwner">): string | undefined {
+  if (resident.blocked) return BLOCKED_MESSAGE;
+  return resident.absentOwner && resident.role === "resident" ? ABSENT_OWNER_MESSAGE : undefined;
+}

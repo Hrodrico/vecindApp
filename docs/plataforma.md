@@ -99,7 +99,7 @@ Partes que una comunidad puede no tener (hoy, en Comunidad: documentos e informa
 
 ## Lo que ve la caseta
 
-El muro y las solicitudes son espacios de la comunidad donde puede haber comentarios sobre el propio personal, y a la caseta no le aportan: la cuenta de conserjería los ve solo si la administración enciende "Conserjería ve el muro" (`conciergeWall`) o "Conserjería ve las solicitudes" (`conciergeMaintenance`), secciones de esos módulos que parten apagadas. `visibleModules()` (`lib/features.ts`) aplica la regla y `getVisibleModules()` (`lib/session.ts`) la usan la navegación, las páginas y las Server Actions en vez de `getEnabledModules()`, que queda para Administración (el estado de cada interruptor). En la base, `notify_wall_post()` no le avisa de publicaciones nuevas sin `conciergeWall`.
+El muro y las solicitudes son espacios de la comunidad donde puede haber comentarios sobre el propio personal, y a la caseta no le aportan: la cuenta de conserjería los ve solo si la administración enciende "Conserjería ve el muro" (`conciergeWall`) o "Conserjería ve las solicitudes" (`conciergeMaintenance`), secciones de esos módulos que parten apagadas. `visibleModules()` (`lib/features.ts`) aplica la regla (y deja solo muro, avisos y comunidad al dueño que arrendó su casa, ver [administracion.md](modulos/administracion.md)) y `getVisibleModules()` (`lib/session.ts`) la usan la navegación, las páginas y las Server Actions en vez de `getEnabledModules()`, que queda para Administración (el estado de cada interruptor). En la base, `notify_wall_post()` no le avisa de publicaciones nuevas sin `conciergeWall`.
 
 ## Navegación
 

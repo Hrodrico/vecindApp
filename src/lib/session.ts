@@ -24,6 +24,7 @@ import { DOWNTIME_PATH, isDowntimeActive } from "@/lib/downtime";
 import { PRIVACY_NOTICE_PATH, PRIVACY_NOTICE_VERSION, mustReadPrivacyNotice } from "@/lib/privacy";
 import { activeSite } from "@/sites";
 import { visibleModules } from "@/lib/features";
+import { livesInUnit } from "@/lib/residents";
 import { committeeFeatures, isRole, isStaff } from "@/lib/roles";
 import type { Resident, Unit } from "@/types/content";
 import type { ModuleKey } from "@/types/site";
@@ -37,8 +38,8 @@ export const DEMO_ROLE_COOKIE = "demo_role";
 export const ACTIVE_UNIT_COOKIE = "active_unit";
 
 /**
- * `unit`: vivienda con la que se reserva; null para quien no vive en el condominio (conserjería,
- * administración), que no puede reservar. `units`: todas las suyas, para cambiar entre ellas.
+ * `unit`: vivienda con la que se reserva; null para quien no vive en el condominio (conserjería, administración o el
+ * dueño de una casa arrendada), que no puede reservar. `units`: todas donde vive, para cambiar entre ellas.
  */
 export type Session = { resident: Resident; unit: Unit | null; units: Unit[] };
 
@@ -91,11 +92,20 @@ async function loadSession(): Promise<Session> {
   // * Sin persona: no inició sesión o le falta el código de la app de códigos (la base aún no la reconoce).
   if (!member) redirect((await secondFactorPending()) ? SECOND_FACTOR_PATH : LOGIN_PATH);
   const selected = cookieStore.get(ACTIVE_UNIT_COOKIE)?.value;
-  const unit = member.units.find((u) => u.id === selected) ?? member.units[0] ?? null;
+  // * El dueño de una casa arrendada no vive ahí: esa casa no es de su sesión (is_unit_member() en la base).
+  const units = member.units.filter((u) => !u.relation || livesInUnit(u.relation, Boolean(u.rented)));
+  const unit = units.find((u) => u.id === selected) ?? units[0] ?? null;
   return {
-    resident: await withCommitteeGrants(blockedAs({ ...member.resident, unitId: unit?.id, relation: unit?.relation })),
+    resident: await withCommitteeGrants(
+      blockedAs({
+        ...member.resident,
+        unitId: unit?.id,
+        relation: unit?.relation,
+        absentOwner: member.units.length > 0 && !unit,
+      }),
+    ),
     unit,
-    units: member.units,
+    units,
   };
 }
 
@@ -107,15 +117,19 @@ async function demoSession(unitId: string | undefined, demoRole: string | undefi
       return { resident: { ...staff, privacyNoticeRead: await getPrivacyNoticeRead(staff.id) }, unit: null, units: [] };
   }
   const resident = (unitId && demoResidentByUnit(unitId)) || demoDefaultResident();
-  const unit = resident.unitId ? await getUnit(resident.unitId) : undefined;
-  if (resident.unitId && !unit)
+  const relation = resident.relation ?? "owner";
+  const home = resident.unitId ? await getUnit(resident.unitId) : undefined;
+  if (resident.unitId && !home)
     throw new Error(`La vivienda ${resident.unitId} del residente ${resident.id} no existe.`);
+  const unit = home && livesInUnit(relation, Boolean(home.rented)) ? home : undefined;
   const blocked = await isBlocked(resident.id);
   return {
     resident: await withCommitteeGrants(
       blockedAs({
         ...resident,
-        relation: resident.relation ?? "owner",
+        unitId: unit?.id,
+        relation: unit && relation,
+        absentOwner: Boolean(home) && !unit,
         ...(isRole(demoRole) && { role: demoRole }),
         blocked,
         committeeResponsible: await isCommitteeResponsible(resident.id),

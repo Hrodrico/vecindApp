@@ -61,6 +61,11 @@ export type Resident = {
    * gusta ni apoya solicitudes. Sigue usando lo de su vivienda.
    */
   blocked?: boolean;
+  /**
+   * Dueño (o su cónyuge) solo de casas arrendadas (en la sesión): no vive en el condominio. Ve lo de toda la
+   * comunidad, sin nada de la casa, y un vecino tampoco participa (`mutedMessage()`).
+   */
+  absentOwner?: boolean;
   /** Integrante del comité a quien la administración marcó como responsable (datos demo y sesión). */
   committeeResponsible?: boolean;
   /** Cargo en el comité (datos demo): id de `config.committee.positions`. */

@@ -2,10 +2,22 @@ import { shortName } from "@/lib/wall";
 import type { PetsStore } from "@/lib/store/types";
 import type { PetNoticeOutcome } from "@/types/content";
 import { MAX_PET_REPORTS_PER_DAY } from "@/lib/pet-reports";
-import { storedPhoto, photoVersion, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
+import {
+  storedPhoto,
+  photoVersion,
+  notifyPeople,
+  livesElsewhere,
+  peopleWithRole,
+  residentsOf,
+  unitLabelOf,
+} from "./helpers";
 import { store } from "./state";
 
 const lostCleared = { lostAt: undefined, lostNote: undefined, lostContactName: undefined, lostContactPhone: undefined };
+
+/** Quienes viven en el condominio y no silenciaron las mascotas perdidas. */
+const lostPetAudience = () =>
+  store.people.filter((p) => p.active && !store.pets.muted.includes(p.id) && !livesElsewhere(p.id)).map((p) => p.id);
 
 /** Como notify_pet_found(): los avisos de "se perdió" dejan de enlazar a la ficha. */
 function resolveLostPetNotices(petId: string, resolved: "found" | "inactive") {
@@ -125,7 +137,7 @@ export const petsStore: PetsStore = {
     if (!wasLost) closeNotice(pet.id, "lost");
     if (!wasLost)
       notifyPeople(
-        store.people.filter((p) => p.active && !store.pets.muted.includes(p.id)).map((p) => p.id),
+        lostPetAudience(),
         { kind: "pet-lost", petId: pet.id, name: pet.name, species: pet.species, unitLabel: unitLabelOf(pet.unitId) },
         reporter.personId,
       );
@@ -140,7 +152,7 @@ export const petsStore: PetsStore = {
     Object.assign(pet, lostCleared);
     resolveLostPetNotices(pet.id, "found");
     notifyPeople(
-      store.people.filter((p) => p.active && !store.pets.muted.includes(p.id)).map((p) => p.id),
+      lostPetAudience(),
       { kind: "pet-found", petId: pet.id, name: pet.name, species: pet.species, unitLabel: unitLabelOf(pet.unitId) },
       finderId,
     );
@@ -166,9 +178,7 @@ export const petsStore: PetsStore = {
     const id = crypto.randomUUID();
     store.pets.notices.push({ id, petId, reason, note, createdAt: new Date().toISOString(), senderId });
     notifyPeople(
-      store.people
-        .filter((person) => person.active && person.memberships.some(({ unitId }) => unitId === pet.unitId))
-        .map((person) => person.id),
+      residentsOf([pet.unitId]).map((person) => person.id),
       { kind: "pet-notice", noticeId: id, petId, name: pet.name, reason, note: note ?? null },
       senderId,
     );
@@ -269,9 +279,7 @@ export const petsStore: PetsStore = {
     if (!units.size) return { ok: false, message: "No hay casas con esas mascotas en el censo." };
     store.pets.reminders.push({ species, sentAt: new Date().toISOString() });
     notifyPeople(
-      store.people
-        .filter((person) => person.active && person.memberships.some(({ unitId }) => units.has(unitId)))
-        .map((person) => person.id),
+      residentsOf([...units]).map((person) => person.id),
       { kind: "pet-reminder", species },
       actorId,
     );

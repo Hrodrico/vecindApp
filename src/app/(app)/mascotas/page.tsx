@@ -7,7 +7,7 @@ import {
   getBoothPhone,
   getBoothTerm,
   getLostPets,
-  getPeople,
+  getLivingPeople,
   getPetNotices,
   getPetReports,
   getPets,
@@ -192,7 +192,7 @@ async function Census({ session, units, now, kind }: CensusProps) {
     (pet) => unitLabelOf(units, pet.unitId),
     (pet) => noticed.has(pet.id),
   );
-  const people = notices.length && can(session.resident, "pets:contact") ? await getPeople() : [];
+  const people = notices.length && can(session.resident, "pets:contact") ? await getLivingPeople() : [];
   const openNotices = notices.flatMap((notice) => {
     const pet = all.find((item) => item.id === notice.petId);
     if (!pet) return [];

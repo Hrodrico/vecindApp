@@ -1,4 +1,5 @@
 import { can, type Actor, type Permission } from "@/lib/roles";
+import type { Resident } from "@/types/content";
 import type { FeatureKey, ModuleKey, SiteConfig, ToggleKey } from "@/types/site";
 
 /**
@@ -235,17 +236,46 @@ const conciergeOptIn: Partial<Record<ModuleKey, FeatureKey>> = {
   maintenance: "conciergeMaintenance",
 };
 
+/** Módulos de toda la comunidad: lo único que ve el dueño que arrendó su casa. */
+const communityModules: readonly ModuleKey[] = ["wall", "announcements", "community"];
+
+/** Los demás son de la casa: sin vivir en ninguna, solo los ve quien los gestiona (ej: un responsable del comité). */
+const managePermissions: Partial<Record<ModuleKey, Permission>> = {
+  parking: "parking:view-all",
+  visitors: "visitors:manage",
+  maintenance: "maintenance:manage",
+  parcels: "parcels:manage",
+  pets: "pets:view-all",
+  logbook: "logbook:view",
+};
+
+function absentOwnerSees(actor: Actor, key: ModuleKey): boolean {
+  if (communityModules.includes(key)) return true;
+  // * Los indicadores del comité son los totales de la comunidad.
+  if (key === "indicators") return actor.role === "committee";
+  const permission = managePermissions[key];
+  return permission !== undefined && can(actor, permission);
+}
+
 /**
  * Módulos que usa esta persona: los encendidos, salvo los que la caseta no ve sin su interruptor, el libro de
  * novedades, que es de la caseta, la administración y los responsables del comité (los vecinos ni lo ven), y los
  * indicadores, que la caseta no ve.
  */
-export function visibleModules(actor: Actor, toggles: EnabledToggles): Record<ModuleKey, boolean> {
+export function visibleModules(
+  actor: Actor & Pick<Resident, "absentOwner">,
+  toggles: EnabledToggles,
+): Record<ModuleKey, boolean> {
   const modules = {
     ...toggles.modules,
     logbook: toggles.modules.logbook && can(actor, "logbook:view"),
     indicators: toggles.modules.indicators && actor.role !== "concierge",
   };
+  // * El super administrador ve todo.
+  if (actor.absentOwner && actor.role !== "superadmin")
+    return Object.fromEntries(
+      Object.entries(modules).map(([key, on]) => [key, on && absentOwnerSees(actor, key as ModuleKey)]),
+    ) as Record<ModuleKey, boolean>;
   if (actor.role !== "concierge") return modules;
   return Object.fromEntries(
     Object.entries(modules).map(([key, on]) => {

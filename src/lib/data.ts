@@ -5,6 +5,7 @@ import { committeeContacts } from "@/lib/committee";
 import { administrationEmail, boothPhone, COMMITTEE_GROUP_KEY, committeeEmail } from "@/lib/directory";
 import { contractedToggles, resolveToggles, type Contracted, type PlanKey } from "@/lib/features";
 import type { ReservationsRequest } from "@/lib/parking";
+import { livingPeople } from "@/lib/residents";
 import type {
   AppNotification,
   Downtime,
@@ -137,6 +138,12 @@ export function getResidents(): Promise<Resident[]> {
 
 export function getPeople(): Promise<Person[]> {
   return store.getPeople();
+}
+
+/** Las mismas personas, solo con las viviendas donde viven: el dueño de una arrendada no recibe lo de la casa. */
+export async function getLivingPeople(): Promise<Person[]> {
+  const [people, units] = await Promise.all([store.getPeople(), store.getUnits()]);
+  return livingPeople(people, units);
 }
 
 /** Nombre corto de quienes viven en cada vivienda (ver `canManagePlates`): sin RUT, correo ni teléfono. */

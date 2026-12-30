@@ -340,4 +340,16 @@ describe("visibleModules", () => {
     const off = resolveToggles(contracted, ["wall"], ["conciergeWall"]);
     expect(visibleModules({ role: "concierge" }, off).wall).toBe(false);
   });
+
+  it("el dueño que arrendó su casa ve solo lo de toda la comunidad", () => {
+    const visible = (actor: Parameters<typeof visibleModules>[0]) =>
+      Object.entries(visibleModules(actor, all)).flatMap(([key, on]) => (on ? [key] : []));
+    const community = ["announcements", "community", "wall"];
+    expect(visible({ role: "resident", absentOwner: true }).toSorted()).toEqual(community);
+    // * El comité suma lo de su cargo.
+    expect(
+      visible({ role: "committee", absentOwner: true, committeeGrants: ["committeeMaintenance"] }).toSorted(),
+    ).toEqual([...community, "indicators", "maintenance"].toSorted());
+    expect(visibleModules({ role: "superadmin", absentOwner: true }, all)).toEqual(all.modules);
+  });
 });

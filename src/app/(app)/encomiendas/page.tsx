@@ -10,7 +10,7 @@ import {
   getEnabledFeatures,
   getExpectedParcels,
   getParcels,
-  getPeople,
+  getLivingPeople,
   getUnits,
 } from "@/lib/data";
 import { localDate } from "@/lib/datetime";
@@ -108,7 +108,7 @@ async function StaffView({ session, now }: { session: Session; now: Date }) {
   const [pending, units, people, expected, features, term] = await Promise.all([
     getParcels({ viewer: parcelViewer(session), status: "pending" }),
     getUnits(),
-    getPeople(),
+    getLivingPeople(),
     getExpectedParcels({}),
     getEnabledFeatures(),
     getBoothTerm(),

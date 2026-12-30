@@ -11,19 +11,19 @@ insert into public.units (id, community_id, code, label) values
 insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b1', 'test-condo', 'Dueña Demo', 'fv-duena@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b2', 'test-condo', 'Hijo Demo', 'fv-hijo@demo.invalid', 'resident'),
-  ('00000000-0000-0000-0000-0000000000b3', 'test-condo', 'Arrendatario Demo', 'fv-arrendatario@demo.invalid', 'resident'),
+  ('00000000-0000-0000-0000-0000000000b3', 'test-condo', 'Cónyuge Demo', 'fv-conyuge@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Conserjería Demo', 'fv-conserjeria@demo.invalid', 'concierge'),
   ('00000000-0000-0000-0000-0000000000b5', 'test-condo', 'Administración Demo', 'fv-admin@demo.invalid', 'admin'),
   ('00000000-0000-0000-0000-0000000000b6', 'test-condo', 'Comité Demo', 'fv-comite@demo.invalid', 'committee');
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 'other'),
-  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', 'tenant'),
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b3', 'owner_spouse'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b6', 'owner');
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'fv-duena@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c2', 'fv-hijo@demo.invalid'),
-  ('00000000-0000-0000-0000-0000000000c3', 'fv-arrendatario@demo.invalid'),
+  ('00000000-0000-0000-0000-0000000000c3', 'fv-conyuge@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c4', 'fv-conserjeria@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c5', 'fv-admin@demo.invalid'),
   ('00000000-0000-0000-0000-0000000000c6', 'fv-comite@demo.invalid');
@@ -119,11 +119,11 @@ select throws_ok(
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated"}', true);
 update public.community_settings set frequent_visitors_per_unit = 10 where community_id = 'test-condo';
 
--- * El arrendatario pide una; al dejar la vivienda, se da de baja sola (la de la propietaria sigue).
+-- * El cónyuge pide una; al dejar la vivienda, se da de baja sola (la de la propietaria sigue).
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c3", "role": "authenticated"}', true);
 select lives_ok(
   $$select public.request_frequent_visitor('00000000-0000-0000-0000-0000000000a1', 'Luis', 'Soto', '11111111-1', '', null, '{}')$$,
-  'el arrendatario pide una visita frecuente'
+  'el cónyuge pide una visita frecuente'
 );
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated"}', true);
 delete from public.unit_members

@@ -12,7 +12,7 @@ import {
   getEnabledFeatures,
   getParkingReservations,
   getParkingRules,
-  getPeople,
+  getLivingPeople,
   getUnits,
   getWorkPermits,
 } from "@/lib/data";
@@ -209,7 +209,7 @@ async function emailAdministration(input: WorkPermitInput, unitLabel: string) {
 
 async function emailHolders(unitId: string, change: WorkPermitChange, spot: string) {
   if (!(await getEnabledFeatures()).emailNotices) return;
-  const to = (await getPeople()).flatMap((person) =>
+  const to = (await getLivingPeople()).flatMap((person) =>
     person.active && person.email && person.memberships.some((m) => m.unitId === unitId && isUnitHolder(m.relation))
       ? [person.email]
       : [],

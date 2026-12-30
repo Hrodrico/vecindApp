@@ -1,11 +1,10 @@
 import { overlaps } from "@/lib/parking";
-import { isUnitHolder } from "@/lib/residents";
 import type { FrequentVisitor, Person, VisitorEntry, VisitorPass } from "@/types/content";
 import { frequentCount, isActiveFrequent, MAX_FREQUENT_PLATES } from "@/lib/frequent-visitors";
 import { MAX_ACTIVE_PASSES, passName } from "@/lib/visitor-passes";
 import { duplicateMessages, type ChangeResult, type VisitorsStore } from "@/lib/store/types";
 import { store } from "./state";
-import { demoActor, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
+import { demoActor, notifyPeople, peopleWithRole, residentsOf, unitLabelOf } from "./helpers";
 import { demoShift } from "./concierges";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -322,12 +321,7 @@ export const visitorsStore: VisitorsStore = {
     // * Como notify_frequent_arrived(): a los titulares de la casa.
     if (entry.frequentVisitorId)
       notifyPeople(
-        store.people
-          .filter(
-            (person) =>
-              person.active && person.memberships.some((m) => m.unitId === entry.unitId && isUnitHolder(m.relation)),
-          )
-          .map((person) => person.id),
+        residentsOf([entry.unitId], true).map((person) => person.id),
         {
           kind: "frequent-arrived",
           visitorName: [entry.firstName, entry.lastName].filter(Boolean).join(" "),

@@ -1,9 +1,16 @@
-import { BLOCKED_MESSAGE } from "@/lib/residents";
 import type { MaintenanceRequest } from "@/types/content";
 import { canSeeMaintenance, isPending } from "@/lib/maintenance";
 import type { MaintenanceViewer, MaintenanceStore } from "@/lib/store/types";
 import type { StoredMaintenance } from "./state-types";
-import { storedPhoto, photoVersion, demoActor, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
+import {
+  storedPhoto,
+  photoVersion,
+  demoActor,
+  mutedReason,
+  notifyPeople,
+  peopleWithRole,
+  unitLabelOf,
+} from "./helpers";
 import { store } from "./state";
 
 /** Sin proveedor ni costo para quien no gestiona (en la base, RLS de maintenance_costs). */
@@ -136,8 +143,9 @@ export const maintenanceStore: MaintenanceStore = {
 
   // * Lo mismo que las políticas de maintenance_supports: solo comunes pendientes.
   async setMaintenanceSupport(requestId, personId, supported) {
-    // * Como reject_blocked_author() en la base: una persona bloqueada no apoya.
-    if (supported && store.blocked.includes(personId)) return { ok: false, message: BLOCKED_MESSAGE };
+    // * Como reject_blocked_author() y reject_absent_owner() en la base.
+    const muted = mutedReason(personId);
+    if (supported && muted) return { ok: false, message: muted };
     const request = findMaintenance(requestId);
     if (!request || request.scope !== "common" || !isPending(request.status))
       return { ok: false, message: "Solo se apoya un problema común pendiente." };
@@ -147,7 +155,8 @@ export const maintenanceStore: MaintenanceStore = {
   },
 
   async addMaintenanceComment(requestId, body, author) {
-    if (store.blocked.includes(author.id)) return { ok: false, message: BLOCKED_MESSAGE };
+    const muted = mutedReason(author.id);
+    if (muted) return { ok: false, message: muted };
     const request = findMaintenance(requestId);
     if (!request) return { ok: false, message: "La solicitud ya no existe." };
     request.comments.push({

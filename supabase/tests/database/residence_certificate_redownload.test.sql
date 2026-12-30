@@ -84,7 +84,7 @@ update public.unit_members set created_at = now() - interval '1 year'
 where unit_id = '00000000-0000-0000-0000-0000000000a1';
 alter table public.unit_members enable trigger user;
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
-  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b4', 'tenant');
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b4', 'other');
 set local role authenticated;
 select pg_temp.login('4');
 select is(
