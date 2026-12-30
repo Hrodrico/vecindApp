@@ -1,6 +1,6 @@
 -- * Tests de lo que deja un hogar en la casa (pgTAP): quien llega ve lo suyo y lo nuevo, no lo de quien vivió antes.
 begin;
-select plan(31);
+select plan(33);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -133,6 +133,40 @@ set local role authenticated;
 select pg_temp.act_as('5');
 update public.people set active = true where id = '00000000-0000-0000-0000-0000000000b2';
 select is(pg_temp.since('2'), now(), 'quien se reactiva no ve lo de un hogar que llegó y ya se mudó');
+-- * Tampoco si ese hogar entró al reactivarse, o era el dueño que volvió, y después salió.
+reset role;
+delete from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b2';
+insert into public.people (id, community_id, full_name, role, active, deactivated_at) values
+  ('00000000-0000-0000-0000-0000000000b7', 'test-condo', 'De Baja Uno', 'resident', false, now() - interval '20 days'),
+  ('00000000-0000-0000-0000-0000000000b8', 'test-condo', 'De Baja Dos', 'resident', false, now() - interval '30 days');
+insert into public.unit_members (community_id, unit_id, person_id, relation)
+  select 'test-condo', '00000000-0000-0000-0000-0000000000a1', id, 'tenant' from public.people
+  where id in ('00000000-0000-0000-0000-0000000000b7', '00000000-0000-0000-0000-0000000000b8');
+update public.unit_members set living_since = null
+  where person_id in ('00000000-0000-0000-0000-0000000000b7', '00000000-0000-0000-0000-0000000000b8');
+-- * Un hogar llegó hace 25 días: después de irse la segunda, antes de irse la primera.
+update public.unit_arrivals set arrived_at = now() - interval '25 days';
+set local role authenticated;
+select pg_temp.act_as('5');
+update public.people set active = true where id = '00000000-0000-0000-0000-0000000000b8';
+delete from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b8';
+update public.people set active = true where id = '00000000-0000-0000-0000-0000000000b7';
+select is(pg_temp.since('7'), now(), 'ni lo de un hogar que entró al reactivarse');
+reset role;
+update public.people set active = false where id = '00000000-0000-0000-0000-0000000000b7';
+update public.unit_members set living_since = null where person_id = '00000000-0000-0000-0000-0000000000b7';
+update public.people set deactivated_at = now() - interval '20 days' where id = '00000000-0000-0000-0000-0000000000b7';
+update public.unit_arrivals set arrived_at = now() - interval '25 days';
+insert into public.people (id, community_id, full_name, role) values
+  ('00000000-0000-0000-0000-0000000000b9', 'test-condo', 'Dueño De La Uno', 'resident');
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b9', 'owner');
+set local role authenticated;
+select pg_temp.act_as('5');
+select public.set_unit_rented('00000000-0000-0000-0000-0000000000a1', false);
+delete from public.unit_members where person_id = '00000000-0000-0000-0000-0000000000b9';
+update public.people set active = true where id = '00000000-0000-0000-0000-0000000000b7';
+select is(pg_temp.since('7'), now(), 'ni lo del dueño que volvió y después se fue');
 select throws_ok('select 1 from public.unit_arrivals', '42501', null, 'y cuándo llegó cada hogar no lo lee nadie desde la app');
 
 -- * El dueño que arrendó y volvió puede dar de baja a su mascota, registrada antes.
