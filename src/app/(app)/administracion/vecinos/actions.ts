@@ -5,8 +5,6 @@ import {
   addVehicle,
   createPerson,
   deleteVehicle,
-  getFrequentVisitors,
-  getPets,
   getPeople,
   getUnits,
   getVehicles,
@@ -20,7 +18,6 @@ import {
   type ChangeResult,
 } from "@/lib/data";
 import { plateSchema } from "@/lib/form-schemas";
-import { movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
 import { canAssignRole, canBlock, isValidMove, parsePerson, parseRelation } from "@/lib/residents";
 import { can, isStaff, requiresUnit } from "@/lib/roles";
@@ -119,18 +116,13 @@ export async function assignUnitAction(_prev: ResidentFormState, formData: FormD
   return done(await setMembership(person.id, { unitId: unit.id, relation }), `${person.name} quedó en ${unit.label}.`);
 }
 
-/** Mudanza dentro del condominio, con las patentes, visitas frecuentes y mascotas elegidas. */
+/** Mudanza dentro del condominio, con todo lo vigente (lo decide el almacenamiento: ver `move_belongings()`). */
 export async function movePersonAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
   if (!actor) return forbidden;
   const person = await editablePerson(actor, field(formData, "personId"));
   if (!person) return notFound;
-  const [units, vehicles, frequent, pets] = await Promise.all([
-    getUnits(),
-    getVehicles(),
-    getFrequentVisitors({ statuses: ["pending", "approved"] }),
-    getPets({}),
-  ]);
+  const units = await getUnits();
   const from = field(formData, "fromUnitId");
   const to = units.find((u) => u.id === field(formData, "toUnitId"));
   const relation = parseRelation(field(formData, "relation"));
@@ -146,24 +138,8 @@ export async function movePersonAction(_prev: ResidentFormState, formData: FormD
   ) {
     return { status: "error", message: "Elige otra vivienda donde la persona aún no esté." };
   }
-  const requested = formData.getAll("vehicleId").map(String);
-  const vehicleIds = vehicles.filter((v) => v.unitId === from && requested.includes(v.id)).map((v) => v.id);
-  // * Visitas frecuentes que pidió para esa vivienda y se lleva; las demás se dan de baja.
-  const requestedFrequent = formData.getAll("frequentVisitorId").map(String);
-  const frequentVisitorIds = movableFrequentVisitors(frequent, person.id, from)
-    .filter((v) => requestedFrequent.includes(v.id))
-    .map((v) => v.id);
-  const requestedPets = formData.getAll("petId").map(String);
-  const petIds = pets.filter((pet) => pet.unitId === from && requestedPets.includes(pet.id)).map((pet) => pet.id);
   return done(
-    await movePerson(person.id, {
-      fromUnitId: from,
-      toUnitId: to.id,
-      vehicleIds,
-      relation,
-      frequentVisitorIds,
-      petIds,
-    }),
+    await movePerson(person.id, { fromUnitId: from, toUnitId: to.id, relation }),
     `${person.name} se cambió a ${to.label}.`,
   );
 }

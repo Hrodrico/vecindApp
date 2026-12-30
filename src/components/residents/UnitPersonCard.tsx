@@ -38,12 +38,10 @@ type Props = {
   relationOptions: Option[];
   /** Viviendas a las que se puede mudar. */
   moveOptions: Option[];
-  /** Patentes de esta vivienda (`value`: id). */
-  plates: Option[];
+  /** Si se muda, los vehículos y las mascotas de la casa se van con esta persona. */
+  takesHousehold: boolean;
   /** Visitas frecuentes que esta persona pidió para la vivienda (`value`: id): se dan de baja si se va. */
   frequentVisitors?: Option[];
-  /** Mascotas de esta vivienda (`value`: id). */
-  pets?: Option[];
   saveAction: ResidentAction;
   moveAction: ResidentAction;
   /** Recibe `personId` y `unitId`. */
@@ -64,9 +62,8 @@ export function UnitPersonCard({
   roleOptions,
   relationOptions,
   moveOptions,
-  plates,
+  takesHousehold,
   frequentVisitors = [],
-  pets = [],
   saveAction,
   moveAction,
   removeAction,
@@ -104,15 +101,13 @@ export function UnitPersonCard({
           unitOptions={moveOptions}
           relationOptions={relationOptions}
           currentRelation={person.relation}
-          plates={plates}
-          frequentVisitors={frequentVisitors}
-          pets={pets}
+          takesHousehold={takesHousehold}
           action={moveAction}
         />
       ),
     });
   }
-  // * Quitarla o darla de baja da de baja sus visitas frecuentes; en una mudanza se elige cuáles se lleva.
+  // * Quitarla o darla de baja da de baja sus visitas frecuentes; en una mudanza se las lleva.
   const frequentNote = frequentVisitors.length
     ? ` Sus ${frequentVisitors.length === 1 ? "visita frecuente se da" : `${frequentVisitors.length} visitas frecuentes se dan`} de baja; si se cambia a otra vivienda del condominio, usa "Cambiar de vivienda" para llevárselas.`
     : "";

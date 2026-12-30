@@ -151,6 +151,15 @@ export function isUnitHolder(relation: UnitRelation | undefined): boolean {
   return relation !== undefined && holderRelations.includes(relation);
 }
 
+/**
+ * ¿Lo de la casa (vehículos, mascotas) se va con quien se muda? Con un titular, sí; el dueño de una casa arrendada no
+ * se lleva lo del arrendatario que sigue ahí. `staying`: relación de quienes se quedan. La base repite la regla en
+ * move_belongings().
+ */
+export function movesHousehold(relation: UnitRelation, staying: UnitRelation[]): boolean {
+  return relation === "tenant" || (isUnitHolder(relation) && !staying.includes("tenant"));
+}
+
 /** Qué ingreso seguro tiene una persona, para el aviso de restablecerlo: "app de códigos y 2 passkeys". */
 export function secureLoginText({ totp, passkeys }: { totp: boolean; passkeys: number }): string | undefined {
   const parts = [totp && "app de códigos", passkeys > 0 && (passkeys === 1 ? "1 passkey" : `${passkeys} passkeys`)];

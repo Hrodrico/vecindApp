@@ -1,12 +1,13 @@
 -- * Tests de la mantención de vecinos (pgTAP): perfiles protegidos, baja, cambio de correo y mudanza.
 begin;
-select plan(16);
+select plan(19);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
 insert into public.units (id, community_id, code, label) values
   ('00000000-0000-0000-0000-0000000000a1', 'test-condo', 'casa-77', 'Casa 77'),
-  ('00000000-0000-0000-0000-0000000000a2', 'test-condo', 'casa-14', 'Casa 14');
+  ('00000000-0000-0000-0000-0000000000a2', 'test-condo', 'casa-14', 'Casa 14'),
+  ('00000000-0000-0000-0000-0000000000a3', 'test-condo', 'casa-20', 'Casa 20');
 insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b1', 'test-condo', 'Ana Demo', 'ana@demo.invalid', 'resident'),
   ('00000000-0000-0000-0000-0000000000b4', 'test-condo', 'Conserjería Demo', 'conserje@demo.invalid', 'concierge'),
@@ -14,6 +15,26 @@ insert into public.people (id, community_id, full_name, email, role) values
   ('00000000-0000-0000-0000-0000000000b6', 'test-condo', 'Super Demo', 'super@demo.invalid', 'superadmin');
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'tenant');
+-- * El dueño de la casa arrendada y un hijo que se queda.
+insert into public.people (id, community_id, full_name, email, role) values
+  ('00000000-0000-0000-0000-0000000000b7', 'test-condo', 'Dueño Demo', 'dueno@demo.invalid', 'resident'),
+  ('00000000-0000-0000-0000-0000000000b8', 'test-condo', 'Hijo Demo', 'hijo@demo.invalid', 'resident');
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b7', 'owner'),
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b8', 'other');
+insert into public.parking_spots (community_id, id, label) values ('test-condo', '1', 'Estacionamiento 1');
+insert into public.parking_reservations (community_id, unit_id, person_id, spot_id, starts_at, ends_at) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '1', now() - interval '1 day', now() - interval '20 hours'),
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '1', now() + interval '1 day', now() + interval '26 hours'),
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b8', '1', now() + interval '2 days', now() + interval '50 hours');
+insert into public.visitor_passes (community_id, unit_id, authorized_by, visit_on, first_name, last_name, rut) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', current_date + 1, 'Eva', 'Díaz', '22222222-2');
+insert into public.parcels (community_id, unit_id, recipient_id, recipient_name, for_holders, courier) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'Ana Demo', false, 'chilexpress'),
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', null, 'Otro Nombre', true, 'chilexpress'),
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b8', 'Hijo Demo', false, 'chilexpress');
+insert into public.expected_parcels (community_id, unit_id, person_id, courier, expected_on) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'chilexpress', current_date);
 insert into public.vehicles (id, community_id, unit_id, plate) values
   ('00000000-0000-0000-0000-0000000000d1', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'BBCC12'),
   ('00000000-0000-0000-0000-0000000000d2', 'test-condo', '00000000-0000-0000-0000-0000000000a1', 'AB1234');
@@ -56,11 +77,18 @@ select throws_ok(
   '42501', null, 'ni se da de baja a sí misma'
 );
 
--- * Mudanza de la Casa 77 a la 14 con una de sus patentes, pasando de arrendataria a propietaria.
+-- * El dueño se cambia y su casa sigue arrendada: lo del arrendatario no se mueve.
+select public.move_person('00000000-0000-0000-0000-0000000000b7', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a3');
+select is(
+  (select count(*) from public.pets where unit_id = '00000000-0000-0000-0000-0000000000a1')::int
+    + (select count(*) from public.vehicles where unit_id = '00000000-0000-0000-0000-0000000000a1')::int,
+  4,
+  'el dueño de una casa arrendada no se lleva los vehículos ni las mascotas'
+);
+-- * Mudanza de la Casa 77 a la 14, pasando de arrendataria a propietaria: se lleva todo lo vigente.
 select lives_ok(
   $$select public.move_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1',
-    '00000000-0000-0000-0000-0000000000a2', array['00000000-0000-0000-0000-0000000000d1']::uuid[], 'owner', '{}',
-    array['00000000-0000-0000-0000-0000000000e1']::uuid[])$$,
+    '00000000-0000-0000-0000-0000000000a2', 'owner')$$,
   'administración muda a una vecina'
 );
 select is(
@@ -70,16 +98,34 @@ select is(
 );
 select is(
   (select array_agg(plate order by plate) from public.vehicles where unit_id = '00000000-0000-0000-0000-0000000000a2'),
-  array['BBCC12'],
-  'y se lleva solo la patente elegida'
+  array['AB1234', 'BBCC12'],
+  'y se lleva sus vehículos'
 );
 select is(
-  (select array_agg(p.name || ' ' || count_notices) from (
+  (select array_agg(p.name || ' ' || count_notices order by p.name) from (
     select pet.name, (select count(*) from public.pet_notices n where n.pet_id = pet.id) as count_notices
     from public.pets pet where pet.unit_id = '00000000-0000-0000-0000-0000000000a2'
   ) p),
-  array['Michi 1'],
-  'y solo la mascota elegida, con sus avisos anteriores'
+  array['Michi 1', 'Rocco 0'],
+  'y sus mascotas, con sus avisos anteriores'
+);
+select is(
+  (select array[
+    (select count(*) from public.parking_reservations where unit_id = '00000000-0000-0000-0000-0000000000a2' and starts_at > now()),
+    (select count(*) from public.visitor_passes where unit_id = '00000000-0000-0000-0000-0000000000a2' and cancelled_at is null),
+    (select count(*) from public.parcels where unit_id = '00000000-0000-0000-0000-0000000000a2'),
+    (select count(*) from public.expected_parcels where unit_id = '00000000-0000-0000-0000-0000000000a2')
+  ]::int[]),
+  array[1, 1, 2, 1],
+  'y su reserva futura, su visita autorizada y sus encomiendas'
+);
+select is(
+  (select array[
+    (select count(*) from public.parking_reservations where unit_id = '00000000-0000-0000-0000-0000000000a1'),
+    (select count(*) from public.parcels where unit_id = '00000000-0000-0000-0000-0000000000a1')
+  ]::int[]),
+  array[2, 1],
+  'el historial y lo de quien se queda siguen en la vivienda anterior'
 );
 select throws_ok(
   $$update public.pets set unit_id = '00000000-0000-0000-0000-0000000000a2'
@@ -105,9 +151,9 @@ select throws_ok(
   '42501', null, 'una vecina no muda a nadie (ni siquiera con su cuenta anterior)'
 );
 select throws_ok(
-  $$select public.move_pets(array['00000000-0000-0000-0000-0000000000e1']::uuid[], '00000000-0000-0000-0000-0000000000a2',
+  $$select public.move_belongings('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2',
     '00000000-0000-0000-0000-0000000000a1')$$,
-  '42501', null, 'ni a una mascota'
+  '42501', null, 'ni lo suyo'
 );
 
 -- * Como super administrador: asigna perfiles de personal.

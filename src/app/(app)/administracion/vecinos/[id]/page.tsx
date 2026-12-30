@@ -3,19 +3,17 @@ import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import {
-  getBlockedPeople,
-  getFrequentVisitors,
-  getPeople,
-  getPets,
-  getSecureLogins,
-  getUnits,
-  getVehicles,
-} from "@/lib/data";
+import { getBlockedPeople, getFrequentVisitors, getPeople, getSecureLogins, getUnits, getVehicles } from "@/lib/data";
 import { frequentVisitorName, movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
-import { petSpeciesLabel } from "@/lib/pets";
-import { canBlock, canResetSecureLogin, neighborUnits, peopleWithoutUnit, secureLoginText } from "@/lib/residents";
+import {
+  canBlock,
+  canResetSecureLogin,
+  movesHousehold,
+  neighborUnits,
+  peopleWithoutUnit,
+  secureLoginText,
+} from "@/lib/residents";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
@@ -83,10 +81,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
   const plates = neighbor.vehicles.map((vehicle) => ({ value: vehicle.id, label: formatPlate(vehicle.plate) }));
   const withoutUnit = peopleWithoutUnit(people).map((person) => ({ value: person.id, label: person.name }));
   // * Aunque la sección esté apagada: quitar o mudar a alguien igual da de baja las que pidió.
-  const [frequent, pets] = await Promise.all([
-    getFrequentVisitors({ unitId: unit.id, statuses: ["pending", "approved"] }),
-    getPets({ unitId: unit.id }),
-  ]);
+  const frequent = await getFrequentVisitors({ unitId: unit.id, statuses: ["pending", "approved"] });
 
   return (
     <div className="space-y-8">
@@ -120,14 +115,13 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                 roleOptions={roleOptions(resident, person.role)}
                 relationOptions={relationOptions}
                 moveOptions={moveOptions(units, memberships)}
-                plates={plates}
+                takesHousehold={movesHousehold(
+                  person.relation,
+                  neighbor.people.filter((p) => p.id !== person.id).map((p) => p.relation),
+                )}
                 frequentVisitors={movableFrequentVisitors(frequent, person.id, unit.id).map((visitor) => ({
                   value: visitor.id,
                   label: frequentVisitorName(visitor),
-                }))}
-                pets={pets.map((pet) => ({
-                  value: pet.id,
-                  label: `${pet.name} (${petSpeciesLabel(pet).toLowerCase()})`,
                 }))}
                 saveAction={savePersonAction}
                 moveAction={movePersonAction}

@@ -26,7 +26,7 @@ const props = {
     { value: "tenant", label: "Arrendatario" },
   ],
   moveOptions: [{ value: "u14", label: "Casa 14" }],
-  plates: [{ value: "v1", label: "BBCC-12" }],
+  takesHousehold: true,
   saveAction: ok,
   moveAction: ok,
   removeAction: ok,
@@ -44,14 +44,15 @@ describe("UnitPersonCard", () => {
     }
   });
 
-  it("al cambiar de vivienda, las mascotas parten marcadas y se puede dejar alguna", () => {
-    render(<UnitPersonCard {...props} pets={[{ value: "m1", label: "Michi (gato)" }]} />);
+  it("al cambiar de vivienda dice qué se lleva, sin elegirlo uno por uno", () => {
+    const { rerender } = render(<UnitPersonCard {...props} />);
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Cambiar de vivienda" }));
-    const pet = screen.getByRole("checkbox", { name: "Michi (gato)" });
-    expect(pet).toBeChecked();
-    fireEvent.click(pet);
-    expect(pet).not.toBeChecked();
+    expect(screen.getByText(/Se lleva los vehículos y las mascotas de la casa/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    rerender(<UnitPersonCard {...props} takesHousehold={false} />);
+    expect(screen.getByText(/Los vehículos y las mascotas se quedan en esta vivienda/)).toBeInTheDocument();
   });
 
   it("bloquear solo aparece con la acción (super administrador) y una bloqueada se marca y se desbloquea", () => {
@@ -91,13 +92,12 @@ describe("UnitPersonCard", () => {
     expect(screen.getByLabelText("Perfil en la app")).toBeDisabled();
   });
 
-  it("la mudanza elige la vivienda nueva y las patentes que se lleva", () => {
+  it("la mudanza elige la vivienda nueva", () => {
     render(<UnitPersonCard {...props} />);
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Cambiar de vivienda" }));
     const panel = screen.getByRole("region", { name: "Cambiar de vivienda" });
     expect(within(panel).getByRole("option", { name: "Casa 14" })).toBeInTheDocument();
-    expect(within(panel).getByRole("checkbox", { name: "BBCC-12" })).not.toBeChecked();
   });
 
   it("al editar, marca en rojo un correo inválido al salir del campo", () => {

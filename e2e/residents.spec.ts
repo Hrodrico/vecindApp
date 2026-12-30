@@ -57,9 +57,19 @@ test.describe("vecinos", () => {
       await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).toContainText(withDash(newPlate));
       await expect(notification(page, `Patente ${withDash(newPlate)} agregada.`)).toBeVisible();
 
+      // * Mudanza (ej: de la Casa 77 a la 14): los vehículos se van con el titular, sin elegirlos.
+      const card = page.getByRole("article", { name: neighbor.name });
+      await card.getByRole("button", { name: `Opciones de ${neighbor.name}` }).click();
+      await card.getByRole("button", { name: "Cambiar de vivienda" }).click();
+      await card.getByLabel("Nueva vivienda", { exact: true }).selectOption({ label: target.label });
+      await expect(card.getByText(/^Se lleva los vehículos/)).toBeVisible();
+      await card.getByRole("button", { name: "Cambiar de vivienda" }).click();
+      await expect(page.getByRole("article", { name: neighbor.name })).toHaveCount(0);
+      await expect(page.getByText("Sin patentes registradas.")).toBeVisible();
+
       // * Llega un arrendatario: la casa pasa a ser arrendada.
       const add = page.getByRole("region", { name: "Agregar persona" });
-      await add.getByRole("heading", { name: "Agregar persona" }).click();
+      // * Sin nadie en la casa, el formulario ya está abierto.
       await add.getByLabel("Nombre completo").fill(newcomer);
       await add.getByLabel(/^Correo/).fill(`nuevo-${tag.toLowerCase()}@demo.invalid`);
       await add.getByLabel("Relación con la vivienda").selectOption({ label: "Arrendatario" });
@@ -67,16 +77,6 @@ test.describe("vecinos", () => {
       await expect(notification(page, `${newcomer} quedó en ${unit.label}.`)).toBeVisible();
       await expect(page.getByRole("article", { name: newcomer })).toBeVisible();
       await expect(page.getByRole("banner").or(page.getByRole("main")).getByText("Arrendada").first()).toBeVisible();
-
-      // * Mudanza (ej: de la Casa 77 a la 14): se lleva su patente.
-      const card = page.getByRole("article", { name: neighbor.name });
-      await card.getByRole("button", { name: `Opciones de ${neighbor.name}` }).click();
-      await card.getByRole("button", { name: "Cambiar de vivienda" }).click();
-      await card.getByLabel("Nueva vivienda", { exact: true }).selectOption({ label: target.label });
-      await card.getByRole("checkbox", { name: withDash(plate) }).check();
-      await card.getByRole("button", { name: "Cambiar de vivienda" }).click();
-      await expect(page.getByRole("article", { name: neighbor.name })).toHaveCount(0);
-      await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).not.toContainText(withDash(plate));
 
       // * El arrendatario se va: se da de baja y aparece para reactivarlo.
       const newcomerCard = page.getByRole("article", { name: newcomer });
@@ -88,6 +88,8 @@ test.describe("vecinos", () => {
       await page.getByRole("link", { name: "Volver a Vecinos" }).click();
       await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(target.label);
       await expect(homes.getByRole("list", { name: `Personas de ${target.label}` })).toContainText(neighbor.name);
+      await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(withDash(plate));
+      await expect(homes.getByRole("heading", { level: 2 })).toHaveText([target.label]);
       await page.getByRole("button", { name: `Reactivar a ${newcomer}` }).click();
       await expect(page.getByRole("button", { name: `Reactivar a ${newcomer}` })).toHaveCount(0);
     },

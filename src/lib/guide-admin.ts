@@ -456,7 +456,7 @@ export const adminGuideFaqs: GuideFaq[] = [
     topic: "Vecinos",
     question: "Una familia se cambió a otra casa del condominio",
     answer:
-      "En la vivienda, toca los tres puntos (⋮) junto a cada persona y “Cambiar de vivienda”. Con la primera, elige las patentes y mascotas que se llevan: las mascotas conservan sus fotos y sus avisos.",
+      "En la vivienda, toca los tres puntos (⋮) junto a cada persona y “Cambiar de vivienda”. Todo lo vigente se va con la familia: vehículos, mascotas, visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar. Hazlo antes de agregar a quienes llegan. Si algo ya no corresponde, dalo de baja después.",
     href: "/administracion/vecinos",
     linkText: "Ir a Vecinos",
   },

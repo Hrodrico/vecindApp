@@ -21,6 +21,7 @@ import {
   parseOwnPhone,
   parsePerson,
   peopleWithoutUnit,
+  movesHousehold,
 } from "./residents";
 
 const units = [
@@ -291,5 +292,14 @@ describe("ingreso seguro", () => {
     expect(canBlock(superadmin, superadmin)).toBe(false);
     expect(canBlock({ id: "a", role: "admin" }, { id: "c", role: "committee" })).toBe(false);
     expect(canBlock({ id: "c", role: "committee" }, { id: "v", role: "resident" })).toBe(false);
+  });
+});
+
+describe("movesHousehold", () => {
+  it("lo de la casa se va con un titular, salvo el dueño si el arrendatario se queda", () => {
+    expect(movesHousehold("tenant", ["owner"])).toBe(true);
+    expect(movesHousehold("owner", ["owner_spouse", "other"])).toBe(true);
+    expect(movesHousehold("owner", ["tenant"])).toBe(false);
+    expect(movesHousehold("other", [])).toBe(false);
   });
 });

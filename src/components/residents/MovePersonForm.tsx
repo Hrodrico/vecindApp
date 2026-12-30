@@ -13,25 +13,15 @@ type Props = {
   unitOptions: Option[];
   relationOptions: Option[];
   currentRelation: string;
-  /** Patentes de la vivienda actual: se elige cuáles se lleva. */
-  plates: Option[];
-  /**
-   * Visitas frecuentes que pidió para la vivienda actual: se elige cuáles se lleva (marcadas de partida,
-   * sin un nuevo visto bueno); las demás se dan de baja.
-   */
-  frequentVisitors?: Option[];
-  /** Mascotas de la vivienda actual: se elige cuáles se lleva (marcadas de partida); las demás se quedan. */
-  pets?: Option[];
-  /**
-   * Recibe `personId`, `fromUnitId`, `toUnitId`, `relation`, un `vehicleId` por patente, un `frequentVisitorId` por
-   * visita y un `petId` por mascota.
-   */
+  /** Lo de la casa (vehículos y mascotas) se va con esta persona. */
+  takesHousehold: boolean;
+  /** Recibe `personId`, `fromUnitId`, `toUnitId` y `relation`. */
   action: ResidentAction;
 };
 
 /**
  * Mudanza dentro del condominio (ej: de la Casa 77 a la 14): la persona conserva su cuenta, su correo
- * y su historial. Las patentes y las mascotas son de la vivienda, por eso se elige cuáles se lleva.
+ * y su historial, y todo lo vigente va incluido. No se elige qué: lo que ya no corresponda se da de baja después.
  */
 export function MovePersonForm({
   personId,
@@ -40,9 +30,7 @@ export function MovePersonForm({
   unitOptions,
   relationOptions,
   currentRelation,
-  plates,
-  frequentVisitors = [],
-  pets = [],
+  takesHousehold,
   action,
 }: Props) {
   // * La persona sale de esta vivienda con el éxito: se notifica al responder (ver useResultAction).
@@ -53,7 +41,14 @@ export function MovePersonForm({
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="personId" value={personId} />
       <input type="hidden" name="fromUnitId" value={fromUnitId} />
-      <p>{personName} conserva su cuenta y su historial; deja esta vivienda y pasa a la nueva.</p>
+      <div className="space-y-2">
+        <p>{personName} conserva su cuenta y su historial; deja esta vivienda y pasa a la nueva.</p>
+        <p className="text-sm text-muted">
+          {takesHousehold
+            ? "Se lleva los vehículos y las mascotas de la casa, y sus visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar."
+            : "Se lleva sus visitas frecuentes, reservas futuras, visitas autorizadas y encomiendas por retirar. Los vehículos y las mascotas se quedan en esta vivienda."}
+        </p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField id={`${id}-to`} name="toUnitId" label="Nueva vivienda" defaultValue="" required>
           <option value="" disabled>
@@ -78,51 +73,6 @@ export function MovePersonForm({
           ))}
         </SelectField>
       </div>
-      {plates.length > 0 && (
-        <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold">Patentes que se lleva</legend>
-          {plates.map((plate) => (
-            <label key={plate.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
-              <input type="checkbox" name="vehicleId" value={plate.value} className="h-5 w-5 accent-primary" />
-              <span className="font-mono font-semibold">{plate.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {frequentVisitors.length > 0 && (
-        <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold">Visitas frecuentes que se lleva</legend>
-          <p className="text-sm text-muted">
-            Pasan a la nueva vivienda sin volver a aprobarlas, si caben en su límite. Las que desmarques se dan de baja.
-          </p>
-          {frequentVisitors.map((visitor) => (
-            <label key={visitor.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                name="frequentVisitorId"
-                value={visitor.value}
-                defaultChecked
-                className="h-5 w-5 accent-primary"
-              />
-              <span>{visitor.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {pets.length > 0 && (
-        <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold">Mascotas que se lleva</legend>
-          <p className="text-sm text-muted">
-            Pasan a la nueva vivienda con sus fotos y sus avisos. Desmarca las que se quedan.
-          </p>
-          {pets.map((pet) => (
-            <label key={pet.value} className="flex min-h-11 w-fit cursor-pointer items-center gap-2">
-              <input type="checkbox" name="petId" value={pet.value} defaultChecked className="h-5 w-5 accent-primary" />
-              <span>{pet.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
       <FormMessage state={state} />
       <button
         type="submit"

@@ -1,5 +1,5 @@
-import { canBeBlocked } from "@/lib/residents";
-import type { FrequentVisitor, Person, PersonInput } from "@/types/content";
+import { canBeBlocked, movesHousehold } from "@/lib/residents";
+import type { Person, PersonInput } from "@/types/content";
 import { frequentCount, isActiveFrequent } from "@/lib/frequent-visitors";
 import { shortName } from "@/lib/wall";
 import { duplicateMessages, type ChangeResult, type PeopleStore } from "@/lib/store/types";
@@ -198,38 +198,56 @@ export const peopleStore: PeopleStore = {
     const person = findPerson(personId);
     if (person.memberships.some((m) => m.unitId === move.toUnitId))
       return { ok: false, message: duplicateMessages.membership };
-    // * Como move_person(): se lleva las visitas frecuentes elegidas (sin nuevo visto bueno) si caben en la nueva.
-    const moving = store.frequentVisitors.filter(
-      (v) =>
-        move.frequentVisitorIds.includes(v.id) &&
-        v.unitId === move.fromUnitId &&
-        v.requestedBy === personId &&
-        isActiveFrequent(v),
+    // * Como move_belongings(): lo suyo va con la persona y lo de la casa, con el titular que se muda.
+    const { fromUnitId: from, toUnitId: to } = move;
+    const relation = person.memberships.find((m) => m.unitId === from)?.relation;
+    if (!relation) return { ok: false, message: "La persona no está en esa vivienda." };
+    const staying = store.people.filter(
+      (p) => p.id !== personId && p.active && p.memberships.some((m) => m.unitId === from),
     );
-    if (
-      moving.length &&
-      frequentCount(store.frequentVisitors, move.toUnitId) + moving.length > store.frequentVisitorLimit
-    )
+    const household = movesHousehold(
+      relation,
+      staying.flatMap((p) => p.memberships.filter((m) => m.unitId === from).map((m) => m.relation)),
+    );
+    const goes = (ownerId: string | undefined) =>
+      ownerId === personId || (household && !staying.some((p) => p.id === ownerId));
+
+    const document = (v: { rut?: string; foreignId?: string }) => v.rut ?? v.foreignId;
+    const already = store.frequentVisitors.filter((v) => v.unitId === to && isActiveFrequent(v)).map(document);
+    const frequent = store.frequentVisitors.filter(
+      (v) => v.unitId === from && isActiveFrequent(v) && goes(v.requestedBy) && !already.includes(document(v)),
+    );
+    if (frequent.length && frequentCount(store.frequentVisitors, to) + frequent.length > store.frequentVisitorLimit)
       return frequentLimitReached();
-    const document = (v: FrequentVisitor) => v.rut ?? v.foreignId;
-    const already = store.frequentVisitors
-      .filter((v) => v.unitId === move.toUnitId && isActiveFrequent(v))
-      .map(document);
-    if (moving.some((v) => already.includes(document(v))))
-      return { ok: false, message: duplicateMessages.frequentVisitor };
-    for (const visitor of moving) visitor.unitId = move.toUnitId;
-    removeFrequentVisitorsOf(personId, move.fromUnitId);
-    cancelVisitorPassesOf(personId, move.fromUnitId);
-    closeWorkPermitsOf(personId, move.fromUnitId);
-    person.memberships = person.memberships.map((m) =>
-      m.unitId === move.fromUnitId ? { unitId: move.toUnitId, relation: move.relation ?? m.relation } : m,
+    const now = new Date();
+    const reservations = store.reservations.filter(
+      (r) => r.unitId === from && new Date(r.startsAt) > now && !r.cancelledAt && !r.permitId && goes(r.residentId),
     );
-    for (const vehicle of store.vehicles) {
-      if (move.vehicleIds.includes(vehicle.id) && vehicle.unitId === move.fromUnitId) vehicle.unitId = move.toUnitId;
-    }
-    for (const pet of store.pets.pets) {
-      if (pet.active && move.petIds.includes(pet.id) && pet.unitId === move.fromUnitId) pet.unitId = move.toUnitId;
-    }
+    const pending = store.visitorPasses.filter((pass) => !pass.usedAt && !pass.cancelledAt);
+    const passes = pending.filter(
+      (pass) =>
+        pass.unitId === from &&
+        pass.authorizedBy === personId &&
+        !pending.some((o) => o.unitId === to && o.visitOn === pass.visitOn && document(o) === document(pass)),
+    );
+    const parcels = store.parcels.parcels.filter(
+      (p) => p.unitId === from && p.status === "pending" && (p.recipientId === personId || (household && p.forHolders)),
+    );
+    const expected = store.parcels.expected.filter((p) => p.unitId === from && p.personId === personId);
+    const ofHouse = household
+      ? [
+          ...store.vehicles.filter((v) => v.unitId === from),
+          ...store.pets.pets.filter((pet) => pet.active && pet.unitId === from),
+        ]
+      : [];
+    for (const item of [...frequent, ...reservations, ...passes, ...parcels, ...expected, ...ofHouse]) item.unitId = to;
+
+    removeFrequentVisitorsOf(personId, from);
+    cancelVisitorPassesOf(personId, from);
+    closeWorkPermitsOf(personId, from);
+    person.memberships = person.memberships.map((m) =>
+      m.unitId === from ? { unitId: to, relation: move.relation ?? m.relation } : m,
+    );
     return { ok: true };
   },
 

@@ -21,7 +21,7 @@ Parte de la [documentación de arquitectura](../arquitectura.md). Fichas, fotos,
 - **A quién llamar:** la conserjería y la administración (`pets:contact`) ven "Llamar" y "WhatsApp" de los titulares, nunca del resto de la casa, que puede ser menor de edad.
 - **Historial:** los avisos cerrados los ve solo la administración, en la ficha. Se borran con el plazo de "Mascotas dadas de baja" (`purge_old_pet_notices()`, semanal).
 - **Fecas:** el texto dice "Vieron a Michi dejar fecas", y quien avisa marca que alguien la vio o hay cámara (`seen`): una sospecha no se le avisa a ninguna casa.
-- **Mudanza dentro del condominio:** la administración elige en "Cambiar de vivienda" qué mascotas se van con la persona (`move_pets()`, desde `move_person()`), con sus fotos y sus avisos anteriores.
+- **Mudanza dentro del condominio:** las mascotas se van con el titular que se muda (`move_belongings()`, desde `move_person()`), con sus fotos y sus avisos anteriores; no se eligen. Si una se queda, el titular o la administración la da de baja.
 - **Sin seguridad de cuál es,** no se avisa a ninguna casa: va al libro de novedades (hay un enlace en el formulario, que lleva la nota ya escrita al detalle del libro con `lib/logbook-draft.ts`, y bajo el censo). El filtro **Tipo** (Perros, Gatos, Otras) ayuda a comparar las fotos.
 
 **"Vi una mascota suelta"** (`pet_reports`; reglas y textos en `lib/pet-reports.ts`): cualquier residente le avisa a la caseta desde `/mascotas` o desde el inicio (`/mascotas?avisar=1`): anda suelta o dejó fecas, qué mascota es, dónde y una foto opcional. No ve el censo ni de quién es. A la caseta le llega a la campana y al celular (`pet-report`), y el personal (`pets:report-any`) lo ve en "Avisos de residentes", sobre el censo (`PetReportCard`).

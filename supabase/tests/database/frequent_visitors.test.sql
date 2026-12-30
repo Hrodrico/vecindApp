@@ -139,28 +139,27 @@ select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000
 select public.request_frequent_visitor('00000000-0000-0000-0000-0000000000a1', 'Eva', 'Díaz', '22222222-2', '', null, '{}');
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated"}', true);
 update public.community_settings set frequent_visitors_per_unit = 1 where community_id = 'test-condo';
-select public.request_frequent_visitor('00000000-0000-0000-0000-0000000000a2', 'Teo', 'Ruiz', '33333333-3', '', null, '{}');
+select public.request_frequent_visitor('00000000-0000-0000-0000-0000000000a2', 'Eva', 'Díaz', '22222222-2', '', null, '{}');
 select throws_ok(
   $$select public.move_person(
-    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2',
-    '{}', null, array[(select id from public.frequent_visitors where rut = '12345678-5')]
+    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2'
   )$$,
   '23514', null, 'no se lleva más visitas de las que caben en la vivienda nueva'
 );
 update public.community_settings set frequent_visitors_per_unit = 10 where community_id = 'test-condo';
 select lives_ok(
   $$select public.move_person(
-    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2',
-    '{}', null, array[(select id from public.frequent_visitors where rut = '12345678-5')]
+    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2'
   )$$,
-  'la administración muda a la propietaria con la visita elegida'
+  'la administración muda a la propietaria con sus visitas'
 );
 select results_eq(
-  $$select rut, unit_id, status::text from public.frequent_visitors where rut in ('12345678-5', '22222222-2') order by rut$$,
+  $$select rut, unit_id, status::text from public.frequent_visitors where rut in ('12345678-5', '22222222-2') order by rut, status::text$$,
   $$values
     ('12345678-5', '00000000-0000-0000-0000-0000000000a2'::uuid, 'approved'),
+    ('22222222-2', '00000000-0000-0000-0000-0000000000a2'::uuid, 'approved'),
     ('22222222-2', '00000000-0000-0000-0000-0000000000a1'::uuid, 'removed')$$,
-  'la elegida pasa aprobada a la vivienda nueva; la otra se da de baja'
+  'pasa aprobada a la vivienda nueva; la que allá ya tenían se da de baja'
 );
 
 -- * Quitar acceso es inmediato.

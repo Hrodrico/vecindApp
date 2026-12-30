@@ -577,32 +577,23 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     expect(await addVehicle(unitB.id, "ZZZZ99")).toMatchObject({ ok: false });
   });
 
-  it("la mudanza lleva a la persona y solo las patentes y mascotas elegidas", async () => {
-    const created = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+  it("en la mudanza, los vehículos y las mascotas se van con el titular; con el dueño de una casa arrendada, no", async () => {
+    const owner = await createPerson(base, { unitId: unitA.id, relation: "owner" });
+    const tenant = await createPerson({ ...base, name: "Arrendataria" }, { unitId: unitA.id, relation: "tenant" });
     await addVehicle(unitA.id, "ZZZZ98");
-    await addVehicle(unitA.id, "ZZZZ97");
-    const take = (await getVehicles()).find((v) => v.plate === "ZZZZ98");
-    const pet = { species: "cat" as const };
-    const michi = await createPet(unitA.id, { ...pet, name: "Michi" });
-    const luna = await createPet(unitA.id, { ...pet, name: "Luna" });
-    expect(
-      await movePerson(created.id ?? "", {
-        fromUnitId: unitA.id,
-        toUnitId: unitB.id,
-        vehicleIds: [take?.id ?? ""],
-        relation: "owner",
-        frequentVisitorIds: [],
-        petIds: [michi.ok && michi.id ? michi.id : ""],
-      }),
-    ).toEqual({ ok: true });
-    expect((await getPeople()).find((p) => p.id === created.id)?.memberships).toEqual([
+    const michi = await createPet(unitA.id, { species: "cat", name: "Michi" });
+    const where = async () => [
+      (await getVehicles()).find((v) => v.plate === "ZZZZ98")?.unitId,
+      (await getPet((michi.ok && michi.id) || ""))?.unitId,
+    ];
+    const move = { fromUnitId: unitA.id, toUnitId: unitB.id };
+    expect(await movePerson(owner.id ?? "", move)).toEqual({ ok: true });
+    expect(await where()).toEqual([unitA.id, unitA.id]);
+    expect(await movePerson(tenant.id ?? "", { ...move, relation: "owner" })).toEqual({ ok: true });
+    expect(await where()).toEqual([unitB.id, unitB.id]);
+    expect((await getPeople()).find((p) => p.id === tenant.id)?.memberships).toEqual([
       { unitId: unitB.id, relation: "owner" },
     ]);
-    const plates = await getVehicles();
-    expect(plates.find((v) => v.plate === "ZZZZ98")?.unitId).toBe(unitB.id);
-    expect(plates.find((v) => v.plate === "ZZZZ97")?.unitId).toBe(unitA.id);
-    expect((await getPet((michi.ok && michi.id) || ""))?.unitId).toBe(unitB.id);
-    expect((await getPet((luna.ok && luna.id) || ""))?.unitId).toBe(unitA.id);
   });
 });
 
@@ -833,7 +824,7 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
     expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
   });
 
-  it("en una mudanza se lleva las elegidas, sin nuevo visto bueno y si caben; el resto se da de baja", async () => {
+  it("en una mudanza se las lleva todas, sin nuevo visto bueno y si caben; la que ya está allá se da de baja", async () => {
     const tenant = await createPerson(
       { name: "Arrendatario", role: "resident" },
       { unitId: unitA.id, relation: "tenant" },
@@ -845,13 +836,10 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
     const move = {
       fromUnitId: unitA.id,
       toUnitId: unitB.id,
-      vehicleIds: [],
-      frequentVisitorIds: [take.id ?? ""],
-      petIds: [],
     };
 
     await setFrequentVisitorLimit(1);
-    await requestFrequentVisitor({ ...ana, rut: "22222222-2", unitId: unitB.id }, admin);
+    await requestFrequentVisitor({ ...ana, rut: "11111111-1", unitId: unitB.id }, admin);
     expect(await movePerson(tenant.id ?? "", move)).toMatchObject({
       ok: false,
       message: expect.stringContaining("máximo"),
@@ -861,9 +849,9 @@ describe("visitas frecuentes (almacenamiento en memoria)", () => {
     expect(await movePerson(tenant.id ?? "", move)).toEqual({ ok: true });
     expect(await getFrequentVisitors({ unitId: unitA.id, statuses: [...active] })).toEqual([]);
     const moved = await getFrequentVisitors({ unitId: unitB.id, statuses: [...active] });
-    expect(moved.map((v) => [v.rut, v.status])).toEqual([
+    expect(moved.map((v) => [v.rut, v.status]).toSorted()).toEqual([
+      ["11111111-1", "approved"],
       ["12345678-5", "approved"],
-      ["22222222-2", "approved"],
     ]);
   });
 });
