@@ -8,7 +8,8 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 
 ## Módulos
 
-- **Base:** navegación móvil, modo claro y oscuro, instalable (PWA) y guía de uso por perfil con preguntas frecuentes.
+- **Base:** navegación móvil, modo claro y oscuro, instalable (PWA) y guía de uso por perfil con preguntas frecuentes, también en PDF.
+- **Accesible:** contraste WCAG AA, uso con teclado y lector de pantalla, y letra grande: sigue el tamaño elegido en el teléfono (por ahora, Chrome y Edge).
 - **Ingreso:** código de 6 dígitos al correo, solo para correos habilitados; opcionales, huella o Face ID y app de códigos.
 - **Estacionamientos de visitas:** reservas por vivienda con sus reglas; ocupación para el personal, como un semáforo que se actualiza solo con la hora.
 - **Visitas:** ingresos y salidas, visitas frecuentes, acceso previo con QR y escaneo de la cédula o la licencia.
@@ -18,11 +19,11 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 - **Comunidad:** contactos, cuenta del condominio, documentos e información útil.
 - **Muro:** publicaciones con fotos, etiquetas, me gusta, comentarios y próximo evento.
 - **Solicitudes:** mantención y certificado de residencia (por correo o en PDF).
-- **Censo de mascotas:** fichas con fotos y aviso de mascota perdida.
+- **Censo de mascotas:** fichas con fotos, mascotas perdidas, avisos solo a la casa, "Vi una mascota suelta" y baja con autorización.
 - **Notificaciones:** la campana, los correos y los avisos al celular.
-- **Conserje de turno:** cada conserje se identifica en la cuenta de la caseta con su PIN o su huella.
+- **Conserje de turno:** cada conserje toca su nombre y se identifica en la cuenta de la caseta con su PIN o su huella; un reemplazo se registra ahí mismo.
 - **Indicadores:** 12 meses por área, resumen para la asamblea y CSV.
-- **Administración:** módulos, vecinos, equipo, conserjes, plazos de conservación, aviso de privacidad, auditoría, espacio en la nube y modo mantención.
+- **Administración:** módulos, vecinos (mudanzas y casas arrendadas), comité, equipo, conserjes, plazos de conservación, aviso de privacidad, auditoría, espacio en la nube y modo mantención.
 
 ## Formatos al escribir
 

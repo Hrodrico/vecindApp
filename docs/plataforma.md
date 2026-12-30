@@ -137,6 +137,8 @@ El servidor corre en UTC. Las reservas se guardan en ISO UTC y se convierten con
 
 ## Tema
 
+Los bordes, las etiquetas y la letra grande del teléfono se explican en [calidad.md](calidad.md).
+
 `config.theme`/`themeDark` → `themeToCssVars()` → variables `--brand-*` en `<html>` → `globals.css` → tokens de Tailwind. Un color nuevo requiere tocar `ThemeColors`, `theme.ts`, los dos bloques `--palette-*` de `globals.css` y cada `config.ts`.
 
 **Colores de gráficos** (`chart1` a `chart4`, clases `stroke-chart-1`…): solo para las partes de un gráfico de anillo, en un orden en que cada uno se distingue de sus vecinos, también el último del primero; al cambiarlos para otra comunidad, validarlos (modo claro y oscuro, sobre su `surface`) con un validador de paletas que mida la separación con daltonismo, y siempre con la leyenda que escribe cada número.
