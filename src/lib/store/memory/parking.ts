@@ -1,13 +1,12 @@
 import { validateReservations } from "@/lib/parking";
 import { permitActive, permitLimit, permitMessages, permitRanges, permitSpots } from "@/lib/work-permits";
 import { overstaySlots } from "@/lib/visitors";
-import { isUnitHolder } from "@/lib/residents";
 import type { ParkingReservation, WorkPermit } from "@/types/content";
 import { addDays, localDate } from "@/lib/datetime";
 import type { ChangeResult, ParkingStore } from "@/lib/store/types";
 import { config, demo } from "./demo-data";
 import { store } from "./state";
-import { demoActor, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
+import { demoActor, notifyPeople, peopleWithRole, residentsOf, unitLabelOf } from "./helpers";
 
 /** Como add_work_permit_slots(): ocupa el estacionamiento o, si choca con otra reserva, no hace nada. */
 function addPermitSlots(permit: WorkPermit & { requestedBy: string }, from: string, now: Date): ChangeResult {
@@ -49,11 +48,21 @@ export function closeWorkPermitsOf(personId: string, unitId?: string) {
       closePermit(permit, undefined, now);
 }
 
+/** Como clear_owner_household(): las futuras de la casa que se arrienda. Las de un permiso por obra se cierran con él. */
+export function cancelUpcomingReservationsOf(unitId: string) {
+  const now = new Date();
+  for (const reservation of store.reservations)
+    if (
+      reservation.unitId === unitId &&
+      !reservation.cancelledAt &&
+      !reservation.permitId &&
+      new Date(reservation.startsAt) > now
+    )
+      reservation.cancelledAt = now.toISOString();
+}
+
 /** Como unit_holders() en la base. */
-const unitHolders = (unitId: string) =>
-  store.people
-    .filter((p) => p.active && p.memberships.some((m) => m.unitId === unitId && isUnitHolder(m.relation)))
-    .map((p) => p.id);
+const unitHolders = (unitId: string) => residentsOf([unitId], true).map((p) => p.id);
 
 function current(options: { from: Date; unitId?: string }): ParkingReservation[] {
   return store.reservations

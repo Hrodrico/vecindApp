@@ -14,7 +14,7 @@ import {
   getEnabledFeatures,
   getExpectedParcels,
   getParcel,
-  getPeople,
+  getLivingPeople,
   getUnits,
   noteParcelDelivery,
   registerParcel,
@@ -119,7 +119,7 @@ async function email(
 export async function registerParcelAction(fields: ParcelFormFields): Promise<RegisterResult> {
   const { session, denied } = await staffSession();
   if (denied) return denied;
-  const [units, people] = await Promise.all([getUnits(), getPeople()]);
+  const [units, people] = await Promise.all([getUnits(), getLivingPeople()]);
   const parsed = parseParcel(fields, {
     unitIds: units.map((unit) => unit.id),
     people: parcelPeople(people),
@@ -168,7 +168,7 @@ export async function deliverParcelAction(_prev: ActionResult, formData: FormDat
   const personId = pickup === AUTHORIZED_PICKUP ? null : pickup;
   const result = await deliverParcel(parcel.id, personId);
   if (!result.ok) return error(result.message);
-  const people = await getPeople();
+  const people = await getLivingPeople();
   const name = shortName(
     (personId ? people.find((person) => person.id === personId)?.name : parcel.authorized?.name) ?? "",
   );
@@ -188,7 +188,7 @@ export async function correctParcelAction(_prev: ActionResult, formData: FormDat
   const viewer = parcelViewer(session);
   const before = await getParcel(field(formData, "id"), viewer);
   if (!before) return missing;
-  const [units, people] = await Promise.all([getUnits(), getPeople()]);
+  const [units, people] = await Promise.all([getUnits(), getLivingPeople()]);
   const parsed = parseRecipient(
     {
       unitId: field(formData, "unitId"),
@@ -225,7 +225,7 @@ export async function closeParcelAction(_prev: ActionResult, formData: FormData)
   if (!result.ok) return error(result.message);
   // * Quien dijo "No es mío" no recibe nada más de ella.
   if (!parcel.notMineAt)
-    await email(parcel, parcelRecipients(parcel, await getPeople()), {
+    await email(parcel, parcelRecipients(parcel, await getLivingPeople()), {
       kind: "closed",
       reason: parsed.note ?? closeReasonLabels[parsed.reason],
     });
@@ -339,7 +339,7 @@ export async function refuseParcelAction(_prev: ActionResult, formData: FormData
   if (!result.ok) return error(result.message);
   await email(
     { ...expected, packages: 1 },
-    (await getPeople()).filter((person) => person.id === expected.personId),
+    (await getLivingPeople()).filter((person) => person.id === expected.personId),
     { kind: "refused", note: expected.note },
   );
   changed();

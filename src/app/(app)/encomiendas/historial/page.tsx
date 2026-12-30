@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBoothTerm, getConciergeNames, getEnabledFeatures, getParcels, getPeople, getUnits } from "@/lib/data";
+import { getBoothTerm, getConciergeNames, getEnabledFeatures, getParcels, getLivingPeople, getUnits } from "@/lib/data";
 import { historyHref, parseHistorySearch } from "@/lib/history";
 import { PAGE_SIZE, pageCount, pageSlice, parsePage } from "@/lib/pagination";
 import { can } from "@/lib/roles";
@@ -60,7 +60,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
   const [parcels, units, people, term, conciergeNames] = await Promise.all([
     range ? getParcels({ viewer: parcelViewer(session), ...range }) : [],
     getUnits(),
-    getPeople(),
+    getLivingPeople(),
     getBoothTerm(),
     features.conciergeShift ? getConciergeNames() : undefined,
   ]);

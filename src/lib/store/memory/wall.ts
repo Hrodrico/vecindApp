@@ -1,8 +1,7 @@
-import { BLOCKED_MESSAGE } from "@/lib/residents";
 import type { WallPost } from "@/types/content";
 import type { WallStore } from "@/lib/store/types";
 import type { StoredPost } from "./state-types";
-import { storedPhoto, photoVersion, notifyPeople } from "./helpers";
+import { storedPhoto, photoVersion, mutedReason, notifyPeople } from "./helpers";
 import { config } from "./demo-data";
 import { store } from "./state";
 
@@ -138,14 +137,16 @@ export const wallStore: WallStore = {
   },
 
   async setWallLike(postId, personId, liked) {
-    if (liked && store.blocked.includes(personId)) throw new Error(BLOCKED_MESSAGE);
+    const muted = mutedReason(personId);
+    if (liked && muted) throw new Error(muted);
     const key = `${postId}:${personId}`;
     if (liked) store.wall.likes.add(key);
     else store.wall.likes.delete(key);
   },
 
   async addWallComment(postId, body, writer) {
-    if (store.blocked.includes(writer.author.id)) throw new Error(BLOCKED_MESSAGE);
+    const muted = mutedReason(writer.author.id);
+    if (muted) throw new Error(muted);
     store.wall.comments.push({
       id: crypto.randomUUID(),
       postId,

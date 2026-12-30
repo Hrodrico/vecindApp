@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getWallPost, getWallTags, getBoothTerm } from "@/lib/data";
+import { mutedMessage } from "@/lib/residents";
 import { moduleHrefs } from "@/lib/navigation";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { MAX_COMMENT } from "@/lib/wall";
@@ -61,8 +62,8 @@ async function PostContent({ params }: Pick<PageProps<"/muro/[id]">, "params">) 
       post={item}
       headingLevel={1}
       commentMaxLength={MAX_COMMENT}
-      likeAction={resident.blocked ? undefined : setWallLikeAction}
-      commentAction={resident.blocked ? undefined : addWallCommentAction}
+      likeAction={mutedMessage(resident) ? undefined : setWallLikeAction}
+      commentAction={mutedMessage(resident) ? undefined : addWallCommentAction}
       deleteCommentAction={deleteWallCommentAction}
       deletePostAction={deleteWallPostAction}
       deletePhotosAction={deleteWallPhotosAction}

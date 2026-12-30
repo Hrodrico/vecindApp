@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { getWallPosts, getWallTags } from "@/lib/data";
+import { mutedMessage } from "@/lib/residents";
 import { ADMIN_HREF, moduleHrefs, UPCOMING_EVENT_HREF, WALL_TAGS_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession, getVisibleModules } from "@/lib/session";
@@ -166,7 +167,7 @@ async function WallContent({ searchParams }: Pick<PageProps<"/muro">, "searchPar
                   <WallPostTile
                     item={item}
                     priority={index === 0}
-                    likeAction={resident.blocked ? undefined : setWallLikeAction}
+                    likeAction={mutedMessage(resident) ? undefined : setWallLikeAction}
                   />
                 </li>
               ))}

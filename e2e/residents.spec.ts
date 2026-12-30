@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
-import { demo, newPlateField, notification } from "./site";
+import { config, demo, newPlateField, notification, openNavigation } from "./site";
 
 /**
  * * Cada proyecto (móvil y escritorio) usa sus propias viviendas, patente y persona: corren en paralelo
@@ -106,6 +106,52 @@ test.describe("vecinos", () => {
       await expect(page.getByRole("button", { name: `Reactivar a ${newcomer}` })).toHaveCount(0);
     },
   );
+
+  test("el dueño que arrienda su casa ve lo de la comunidad, sin nada de la casa ni participar", async ({
+    page,
+  }, testInfo) => {
+    // * Viviendas con dueño que no usan los otros tests de este archivo.
+    const own = demo.residents.filter((r) => r.role === "resident" && r.unitId && (r.relation ?? "owner") === "owner");
+    const neighbor = own.filter((r) => demo.units.findIndex((u) => u.id === r.unitId) >= 40)[
+      testInfo.project.name === "mobile" ? 0 : 1
+    ];
+    if (!neighbor?.unitId) throw new Error("demo.ts no tiene un dueño para el test.");
+    const { unitId } = neighbor;
+    const rental = page.getByRole("region", { name: "Arriendo" });
+    const notice = page.getByText("Tu casa está arrendada.");
+
+    await actAs(page, { role: "admin" });
+    await page.goto(`/administracion/vecinos/${unitId}`);
+    await rental.getByRole("button", { name: "Marcar como arrendada" }).click();
+    await rental.getByRole("button", { name: /^Sí/ }).click();
+    await expect(rental).toContainText("sin arrendatario por ahora");
+
+    await actAs(page, { unitId });
+    await page.goto("/");
+    await expect(notice).toBeVisible();
+    await expect(page.getByRole("link", { name: /Vi una mascota suelta/ })).toHaveCount(0);
+    await openNavigation(page);
+    const menu = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
+    await expect(menu.getByRole("link", { name: config.labels.wall }).first()).toBeVisible();
+    for (const key of ["parking", "visitors", "parcels", "pets", "maintenance"] as const)
+      await expect(menu.getByRole("link", { name: config.labels[key] })).toHaveCount(0);
+    await page.goto("/estacionamientos");
+    await expect(page.getByRole("button", { name: /^Reservar/ })).toHaveCount(0);
+    await page.goto("/muro");
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: /me gusta/i })).toHaveCount(0);
+
+    // * Vuelve a vivir ahí: recupera todo.
+    await actAs(page, { role: "admin" });
+    await page.goto(`/administracion/vecinos/${unitId}`);
+    await rental.getByRole("button", { name: "Ya no se arrienda" }).click();
+    await rental.getByRole("button", { name: "Sí, ya no se arrienda" }).click();
+    await expect(rental).toContainText("Sin arrendar");
+    await actAs(page, { unitId });
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: /Vi una mascota suelta/ })).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  });
 
   test("el super administrador bloquea a un vecino: pierde la gestión, ve el aviso y nadie más lo sabe", async ({
     page,

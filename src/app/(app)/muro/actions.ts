@@ -1,6 +1,6 @@
 "use server";
 
-import { BLOCKED_MESSAGE } from "@/lib/residents";
+import { mutedMessage } from "@/lib/residents";
 import { cookies } from "next/headers";
 import { setFlash } from "@/lib/flash";
 import { redirect } from "next/navigation";
@@ -233,8 +233,8 @@ export async function deleteWallPostAction(formData: FormData): Promise<void> {
 
 export async function setWallLikeAction(formData: FormData): Promise<void> {
   const session = await wallSession();
-  // * Una cuenta bloqueada no da me gusta (la base también lo rechaza).
-  if (!session || session.resident.blocked) return;
+  // * Una cuenta bloqueada o el dueño que arrendó su casa no dan me gusta (la base también lo rechaza).
+  if (!session || mutedMessage(session.resident)) return;
   await setWallLike(String(formData.get("postId") ?? ""), session.resident.id, formData.get("liked") === "true");
   refresh();
 }
@@ -243,7 +243,8 @@ export async function setWallLikeAction(formData: FormData): Promise<void> {
 export async function addWallCommentAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await wallSession();
   if (!session) return off;
-  if (session.resident.blocked) return { status: "error", message: BLOCKED_MESSAGE };
+  const muted = mutedMessage(session.resident);
+  if (muted) return { status: "error", message: muted };
   const parsed = parseComment(String(formData.get("body") ?? ""));
   if (!parsed.ok) return { status: "error", message: parsed.message };
   const postId = String(formData.get("postId") ?? "");

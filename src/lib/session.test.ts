@@ -12,11 +12,13 @@ vi.mock("@/lib/data", () => ({
   getCurrentMember,
   getConciergeShift: conciergeShift,
   getEnabledFeatures: enabled,
+  getDowntime: async () => null,
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ has: skipped }) }));
+vi.mock("@/lib/demo-mode", () => ({ demoMode: false }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ has: skipped, get: () => undefined }) }));
 vi.mock("@/lib/auth", () => ({ secondFactorPending }));
 
-import { SECOND_FACTOR_PATH, pathAfterSignIn } from "./session";
+import { SECOND_FACTOR_PATH, getSession, pathAfterSignIn } from "./session";
 
 const member = (role: string, privacyNoticeRead: string | null) => ({
   resident: { role, privacyNoticeRead },
@@ -70,5 +72,26 @@ describe("pathAfterSignIn", () => {
     getCurrentMember.mockResolvedValue(null);
     secondFactorPending.mockResolvedValue(true);
     expect(await pathAfterSignIn()).toBe(SECOND_FACTOR_PATH);
+  });
+});
+
+describe("getSession del dueño de una casa arrendada", () => {
+  const signIn = (units: object[]) =>
+    getCurrentMember.mockResolvedValue({
+      resident: { id: "duena", role: "resident", privacyNoticeRead: PRIVACY_NOTICE_VERSION },
+      units,
+    });
+  const rented = { id: "u1", label: "Casa 1", relation: "owner", rented: true };
+
+  it("queda sin vivienda: no vive ahí", async () => {
+    signIn([rented]);
+    expect(await getSession()).toMatchObject({ resident: { absentOwner: true }, unit: null, units: [] });
+  });
+
+  it("si vive en otra casa, esa es la suya; el arrendatario conserva la que arrienda", async () => {
+    signIn([rented, { id: "u2", label: "Casa 2", relation: "owner", rented: false }]);
+    expect(await getSession()).toMatchObject({ resident: { absentOwner: false }, unit: { id: "u2" } });
+    signIn([{ ...rented, relation: "tenant" }]);
+    expect(await getSession()).toMatchObject({ resident: { absentOwner: false }, unit: { id: "u1" } });
   });
 });

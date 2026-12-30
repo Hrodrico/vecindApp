@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBoothTerm, getPeople, getPet, getPetNotices, getPetReports, getUnits } from "@/lib/data";
+import { getBoothTerm, getLivingPeople, getPet, getPetNotices, getPetReports, getUnits } from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { moduleHrefs } from "@/lib/navigation";
 import { petReportSpeciesOf } from "@/lib/pet-reports";
@@ -89,7 +89,7 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
   const notice = notices.find((item) => !item.closedAt);
   // * Los anteriores, solo la administración: para hablar con el dueño con fechas, sin marcar a nadie en la caseta.
   const pastNotices = can(resident, "pets:manage-any") ? notices.filter((item) => item.closedAt) : [];
-  const people = notice && can(resident, "pets:contact") ? await getPeople() : [];
+  const people = notice && can(resident, "pets:contact") ? await getLivingPeople() : [];
 
   const actions: MenuAction[] = [];
   if (access.manage && pet.active)

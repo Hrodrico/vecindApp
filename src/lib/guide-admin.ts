@@ -62,7 +62,7 @@ export const adminGuideSections: GuideSection[] = [
       { name: "Patente nueva", text: "Agrega un vehículo a la vivienda." },
       {
         name: "Arriendo",
-        text: "Marca la casa como arrendada apenas el dueño la deja, aunque aún no llegue nadie. El dueño sigue registrado, pero salen su familia, sus vehículos y sus mascotas. Si vuelve a vivir ahí, toca “Ya no se arrienda”.",
+        text: "Marca la casa como arrendada apenas el dueño la deja, aunque aún no llegue nadie. El dueño sigue registrado y ve el muro, los avisos y el directorio, pero nada de la casa; salen su familia, sus vehículos y sus mascotas. Si vuelve a vivir ahí, toca “Ya no se arrienda”.",
       },
       { name: "Ubicación", text: "Marca si la casa da al pasaje del condominio (interior) o a la calle (exterior)." },
       {

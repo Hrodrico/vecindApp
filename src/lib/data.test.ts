@@ -89,6 +89,8 @@ import {
   getWorkPermits,
   createVisitorPass,
   getNotifications,
+  getLivingPeople,
+  sendPetNotice,
   getVisitorPasses,
   requestFrequentVisitor,
   reviewFrequentVisitor,
@@ -646,6 +648,29 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     await createPerson({ ...base, name: "Arrendataria" }, { unitId: unitA.id, relation: "tenant" });
     expect(await where()).toEqual([undefined, undefined, undefined]);
     expect(await rented(unitA.id)).toBe(true);
+  });
+
+  it("arrendada, el dueño no recibe lo de la casa ni participa en el muro; al volver, sí", async () => {
+    const owner = (await createPerson(base, { unitId: unitA.id, relation: "owner" })).id ?? "";
+    await setUnitRented(unitA.id, true);
+    const tenant =
+      (await createPerson({ ...base, name: "Arrendataria" }, { unitId: unitA.id, relation: "tenant" })).id ?? "";
+    const { petIds } = await household();
+    await sendPetNotice(petIds[0], { reason: "loose" }, "caseta");
+    const kinds = async (id: string) => (await getNotifications(id)).map((item) => item.kind);
+    expect(await kinds(owner)).not.toContain("pet-notice");
+    expect(await kinds(tenant)).toContain("pet-notice");
+    const homes = async () => (await getLivingPeople()).find((p) => p.id === owner)?.memberships;
+    expect(await homes()).toEqual([]);
+    expect((await getHousehold(unitA.id)).map((p) => p.id)).not.toContain(owner);
+
+    const comment = () =>
+      addWallComment("post", "Hola", { author: { id: owner, name: base.name, role: "resident", unitLabel: "Casa" } });
+    await expect(comment()).rejects.toThrow("Tu casa está arrendada");
+    await setPersonActive(tenant, false);
+    expect(await setUnitRented(unitA.id, false)).toEqual({ ok: true });
+    await expect(comment()).resolves.toBeUndefined();
+    expect(await homes()).toHaveLength(1);
   });
 });
 

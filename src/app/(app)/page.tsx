@@ -289,6 +289,14 @@ async function HomeContent() {
         </Alert>
       )}
 
+      {/* * Lo mismo: sabe por qué ya no ve lo de su casa. */}
+      {resident.absentOwner && (
+        <Alert severity="info">
+          <span className="font-semibold">Tu casa está arrendada.</span> Aquí te enteras de lo que pasa en la comunidad.
+          Lo de la casa lo ve y lo maneja quien vive en ella. Si vuelves a vivir ahí, avísale a la administración.
+        </Alert>
+      )}
+
       {!booth && announcements.length > 0 && (
         <section aria-labelledby="avisos" className="space-y-3">
           <div className="flex items-center justify-between gap-3">

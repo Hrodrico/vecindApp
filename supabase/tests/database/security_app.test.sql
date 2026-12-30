@@ -16,7 +16,7 @@ insert into public.people (id, community_id, full_name, email, role, active) val
   ('00000000-0000-0000-0000-0000000000b7', 'test-condo', 'Conserjería Demo', 'sa-caseta@demo.invalid', 'concierge', true);
 insert into public.unit_members (community_id, unit_id, person_id, relation) values
   ('test-condo', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner'),
-  ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', 'owner'),
+  ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b2', 'tenant'),
   ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b3', 'tenant');
 -- * La vecina uno vive hace dos meses; la arrendataria llegó hace 5 días. El trigger de auditoría no deja cambiar
 -- * created_at (en la app es la fecha real de llegada): se apaga solo para fijar estas fechas.

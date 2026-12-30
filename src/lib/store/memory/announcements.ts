@@ -2,7 +2,8 @@ import type { AnnouncementTemplate, Announcement, AnnouncementPhoto, Person } fr
 import { canViewAnnouncement } from "@/lib/announcements";
 import { duplicateMessages, type ChangeResult, type AnnouncementsStore } from "@/lib/store/types";
 import type { StoredNotification, StoredAnnouncement } from "./state-types";
-import { storedPhoto, photoVersion, notifyPeople, unitLabelOf } from "./helpers";
+import { livingPeople } from "@/lib/residents";
+import { storedPhoto, photoVersion, notifyPeople, residentsOf, unitLabelOf } from "./helpers";
 import { config } from "./demo-data";
 import { store } from "./state";
 import { conciergesStore } from "./concierges";
@@ -84,15 +85,13 @@ export const announcementsStore: AnnouncementsStore = {
     if (!item) return announcementGone;
     if (item.publishedAt) return { ok: true };
     item.publishedAt = new Date().toISOString();
+    const homes = residentsOf(item.unitIds).map((person) => person.id);
     // * Como publish_announcement(): a todos o, si es para casas elegidas, a ellas y a la administración.
     notifyPeople(
       store.people
         .filter(
           (person) =>
-            person.active &&
-            (item.unitIds.length === 0 ||
-              person.role === "admin" ||
-              person.memberships.some((membership) => item.unitIds.includes(membership.unitId))),
+            person.active && (item.unitIds.length === 0 || person.role === "admin" || homes.includes(person.id)),
         )
         .map((person) => person.id),
       {
@@ -174,7 +173,7 @@ export const announcementsStore: AnnouncementsStore = {
             .flatMap((person) => person.memberships.map((membership) => membership.unitId))
             .filter((unitId) => item.unitIds.length === 0 || item.unitIds.includes(unitId)),
         ).size;
-      const active = store.people.filter((person) => person.active);
+      const active = livingPeople(store.people, store.units).filter((person) => person.active);
       const readers = store.announcements.reads.filter((read) => read.announcementId === id);
       counts[id] = {
         read: homes(active.filter((person) => readers.some((read) => read.personId === person.id))),
