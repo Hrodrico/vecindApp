@@ -102,7 +102,7 @@ function RequestCard({
         className="flex items-center gap-4 rounded-3xl border border-border bg-background p-5 transition hover:border-primary active:scale-[0.98] motion-reduce:active:scale-100"
       >
         {icon}
-        <span className="flex-1">
+        <span className="min-w-0 flex-1">
           <span className="block text-lg font-semibold">{title}</span>
           <span className="block text-sm text-muted">{description}</span>
         </span>

@@ -90,6 +90,15 @@
 }
 
 /* Clases de Tailwind: bg-primary, text-muted, border-border, etc. */
+/*
+ * * Con la letra del teléfono más grande, el texto crece todo lo pedido y el espaciado (márgenes, íconos, botones) solo
+ * * hasta 125 %: si se duplicara, al texto no le quedaría ancho y se cortarían las palabras. Por eso el interlineado va
+ * * en rem (`leading-[1.5rem]`) y no con `leading-6`, que sale de este valor.
+ */
+@theme {
+  --spacing: min(0.25rem, 5px);
+}
+
 @theme inline {
   --color-primary: var(--palette-primary);
   --color-primary-foreground: var(--palette-primary-foreground);
@@ -101,6 +110,8 @@
   --color-surface: var(--palette-surface);
   --color-muted: var(--palette-muted);
   --color-border: var(--palette-border);
+  /* * Borde de lo que se toca o se llena (campos, botones, filtros): 3:1 sobre el fondo y sobre un panel. */
+  --color-control: color-mix(in srgb, var(--palette-muted) 80%, transparent);
   --color-danger: var(--palette-danger);
   --color-danger-foreground: var(--palette-danger-foreground);
   --color-success: var(--palette-success);
@@ -249,6 +260,18 @@ body {
  * * señal de "no disponible" en lo deshabilitado: así se ve igual en toda la app.
  */
 @layer base {
+  /*
+   * * Con la letra del teléfono al 200 % nada se sale de la pantalla: una palabra larga se corta, y una grilla sin
+   * * columnas propias mide lo que su contenedor (por defecto crece hasta su palabra más larga).
+   */
+  body {
+    overflow-wrap: break-word;
+  }
+
+  :where(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   summary,

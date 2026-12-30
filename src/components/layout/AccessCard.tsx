@@ -30,13 +30,13 @@ export function AccessCard({
   return (
     <Link
       href={href}
-      className={`flex items-center gap-4 rounded-3xl p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] active:shadow-none motion-reduce:transform-none lg:odd:last:col-span-2 ${style.card}`}
+      className={`flex items-center gap-4 rounded-3xl p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] active:shadow-none motion-reduce:transform-none sm:p-5 lg:odd:last:col-span-2 ${style.card}`}
     >
       <span aria-hidden className={`shrink-0 [&>svg]:h-10 [&>svg]:w-10 ${style.icon}`}>
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-lg font-semibold">{title}</span>
+        <span className="block text-lg font-semibold hyphens-auto">{title}</span>
         <span className={`block text-sm ${style.detail}`}>{detail}</span>
         {extra && <span className={`block text-sm text-balance ${style.detail}`}>{extra}</span>}
       </span>

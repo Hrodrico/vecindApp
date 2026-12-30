@@ -33,7 +33,7 @@ export function LostPetNotice({ pet, dismissAction }: Props) {
   return (
     <article
       aria-labelledby={`perdida-${pet.id}`}
-      className="relative flex gap-4 rounded-2xl border border-accent-text/60 bg-[color-mix(in_oklab,var(--color-accent)_30%,var(--color-background))] p-4"
+      className="relative flex flex-wrap gap-4 rounded-2xl border border-accent-text/60 bg-[color-mix(in_oklab,var(--color-accent)_30%,var(--color-background))] p-4"
     >
       <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-background sm:h-28 sm:w-28">
         {pet.photo ? (
@@ -42,10 +42,11 @@ export function LostPetNotice({ pet, dismissAction }: Props) {
           <PawIcon aria-hidden="true" className="absolute inset-0 m-auto h-10 w-10 text-muted" />
         )}
       </span>
-      <div className="min-w-0 flex-1 space-y-1 pr-8">
+      {/* * Con letra muy grande no cabe junto a la foto: baja. */}
+      <div className="min-w-0 flex-1 basis-32 space-y-1 pr-8">
         <h2 id={`perdida-${pet.id}`} className="flex items-start gap-2 font-semibold">
           <WarningTriangleIcon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
-          <Link href={pet.href} className="underline-offset-2 hover:underline">
+          <Link href={pet.href} className="min-w-0 underline-offset-2 hover:underline">
             Se perdió {pet.name}
           </Link>
         </h2>

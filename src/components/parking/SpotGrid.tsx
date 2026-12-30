@@ -73,7 +73,7 @@ export function SpotGrid({ items }: Props) {
               </span>
               {item.accessible && <AccessibleIcon className="h-4 w-4 shrink-0 text-accent-text" />}
             </span>
-            <span className="text-sm leading-5">
+            <span className="text-sm leading-[1.25rem]">
               <span className="sr-only">{item.label}: </span>
               <span className="font-semibold">{states[item.state].text}</span>
               {item.accessible && <span className="sr-only"> (para personas con discapacidad)</span>}
@@ -83,7 +83,7 @@ export function SpotGrid({ items }: Props) {
                * * Dos líneas, cada una cortada con "…": la primera (la hora) sola y el resto juntos. El detalle
                * * completo está en la lista de abajo y lo lee el lector de pantalla (el corte es solo visual).
                */
-              <span className="text-xs leading-4 sm:text-sm sm:leading-5">
+              <span className="text-xs leading-[1rem] sm:text-sm sm:leading-[1.25rem]">
                 <span className="sr-only">, </span>
                 <span className="block truncate">{item.detail[0]}</span>
                 {item.detail.length > 1 && (

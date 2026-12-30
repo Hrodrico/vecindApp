@@ -80,7 +80,7 @@ export function VisitorPassForm({ action, unitId, days, hidePhone = false, term 
     <form onSubmit={submitTo(formAction)} noValidate className="space-y-4">
       <fieldset>
         <legend className="mb-1 block text-sm font-semibold">A quién esperas</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 sm:grid-cols-2">
           {[
             { value: "visit", label: "Visita", hint: "Familia o amigos" },
             { value: "company", label: "Empresa", hint: "Un trabajo en tu casa" },

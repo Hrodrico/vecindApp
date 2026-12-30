@@ -65,7 +65,7 @@ export function AnnouncementCard({ item, headingLevel = 2 }: Props) {
             <span className="rounded-full border border-border px-2 py-0.5 text-foreground">{item.closedLabel}</span>
           )}
         </p>
-        <Heading className="leading-6 font-semibold break-words group-hover:underline">
+        <Heading className="leading-[1.5rem] font-semibold break-words group-hover:underline">
           {/* * El enlace cubre toda la tarjeta (::after), pero su nombre accesible es solo el título. */}
           <Link href={item.href} className="after:absolute after:inset-0 after:rounded-2xl">
             {item.title}

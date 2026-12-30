@@ -25,7 +25,7 @@ export function KindOption({ idPrefix, option, checked, onSelect }: Props) {
         aria-describedby={`${idPrefix}-${option.value}`}
         className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
       />
-      <span aria-hidden>
+      <span aria-hidden className="min-w-0">
         <span className="block font-semibold">{option.label}</span>
         <span id={`${idPrefix}-${option.value}`} className="block text-sm text-muted">
           {option.hint}

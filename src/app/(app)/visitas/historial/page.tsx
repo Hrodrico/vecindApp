@@ -77,7 +77,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
     <>
       {/* * En el celular, las fechas lado a lado (caben) y el buscador y el botón a lo ancho. */}
       <search>
-        <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end sm:p-6">
+        <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 *:min-w-0 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end sm:p-6">
           <div className="col-span-2 sm:col-span-1">
             <label htmlFor="history-search" className="mb-1 block text-sm font-semibold">
               Qué buscas
@@ -89,7 +89,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/visitas/histori
               type="search"
               defaultValue={query}
               placeholder="Patente, nombre, RUT o vivienda"
-              className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
+              className="h-12 w-full rounded-xl border border-control bg-background px-3 text-base"
             />
           </div>
           <DateField
