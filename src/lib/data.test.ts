@@ -98,6 +98,7 @@ import {
   removeFrequentVisitorPlate,
   setFrequentVisitorLimit,
   removeMembership,
+  retirePerson,
   setPersonActive,
 } from "./data";
 
@@ -594,6 +595,22 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     expect((await getPeople()).find((p) => p.id === tenant.id)?.memberships).toEqual([
       { unitId: unitB.id, relation: "owner" },
     ]);
+  });
+
+  it("al irse del condominio, los vehículos y las mascotas salen solo si corresponde", async () => {
+    const son = await createPerson({ ...base, name: "Hijo" }, { unitId: unitA.id, relation: "other" });
+    const tenant = await createPerson(base, { unitId: unitA.id, relation: "tenant" });
+    await addVehicle(unitA.id, "ZZZZ98");
+    const michi = await createPet(unitA.id, { species: "cat", name: "Michi" });
+    const left = async () => [
+      (await getVehicles()).some((v) => v.plate === "ZZZZ98"),
+      (await getPet((michi.ok && michi.id) || ""))?.active,
+    ];
+    expect(await retirePerson(son.id ?? "", unitA.id, false)).toEqual({ ok: true });
+    expect(await left()).toEqual([true, true]);
+    expect(await retirePerson(tenant.id ?? "", unitA.id, true)).toEqual({ ok: true });
+    expect(await left()).toEqual([false, false]);
+    expect((await getPeople()).find((p) => p.id === tenant.id)?.active).toBe(false);
   });
 });
 

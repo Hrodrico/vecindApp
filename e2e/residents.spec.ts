@@ -17,6 +17,7 @@ function fixtureFor(projectName: string) {
     target: demo.units[15 + index],
     tag: projectName === "mobile" ? "Movil" : "Escritorio",
     newPlate: projectName === "mobile" ? "ZZMV10" : "ZZES10",
+    tenantPlate: projectName === "mobile" ? "ZZMV11" : "ZZES11",
   };
 }
 
@@ -27,7 +28,7 @@ test.describe("vecinos", () => {
     "administración agrega una patente y una persona, muda a un vecino y da de baja",
     { tag: CRITICAL },
     async ({ page }, testInfo) => {
-      const { unit, neighbor, plate, target, tag, newPlate } = fixtureFor(testInfo.project.name);
+      const { unit, neighbor, plate, target, tag, newPlate, tenantPlate } = fixtureFor(testInfo.project.name);
       if (!neighbor || !plate) throw new Error("demo.ts no tiene vecino o patente en la vivienda del test.");
       const newcomer = `Nuevo ${tag}`;
 
@@ -78,12 +79,17 @@ test.describe("vecinos", () => {
       await expect(page.getByRole("article", { name: newcomer })).toBeVisible();
       await expect(page.getByRole("banner").or(page.getByRole("main")).getByText("Arrendada").first()).toBeVisible();
 
-      // * El arrendatario se va: se da de baja y aparece para reactivarlo.
+      // * El arrendatario se va: sale también su vehículo, y la persona aparece para reactivarla.
+      await (await newPlateField(page)).fill(withDash(tenantPlate));
+      await page.getByRole("button", { name: "Agregar patente" }).click();
+      await expect(page.getByRole("list", { name: `Patentes de ${unit.label}` })).toContainText(withDash(tenantPlate));
       const newcomerCard = page.getByRole("article", { name: newcomer });
       await newcomerCard.getByRole("button", { name: `Opciones de ${newcomer}` }).click();
       await newcomerCard.getByRole("button", { name: "Dar de baja" }).click();
+      await expect(newcomerCard.getByText(/También salen de la casa 1 vehículo\./)).toBeVisible();
       await newcomerCard.getByRole("button", { name: "Sí, dar de baja" }).click();
       await expect(page.getByRole("article", { name: newcomer })).toHaveCount(0);
+      await expect(page.getByText("Sin patentes registradas.")).toBeVisible();
 
       await page.getByRole("link", { name: "Volver a Vecinos" }).click();
       await page.getByLabel("Buscar por casa, nombre, correo o patente").fill(target.label);

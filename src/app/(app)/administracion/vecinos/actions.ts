@@ -8,8 +8,10 @@ import {
   getPeople,
   getUnits,
   getVehicles,
+  getPets,
   movePerson,
   removeMembership,
+  retirePerson,
   setMembership,
   setPersonActive,
   setPersonBlocked,
@@ -19,10 +21,18 @@ import {
 } from "@/lib/data";
 import { plateSchema } from "@/lib/form-schemas";
 import { formatPlate } from "@/lib/plate";
-import { canAssignRole, canBlock, isValidMove, parsePerson, parseRelation } from "@/lib/residents";
+import {
+  canAssignRole,
+  canBlock,
+  householdDeparture,
+  householdText,
+  isValidMove,
+  parsePerson,
+  parseRelation,
+} from "@/lib/residents";
 import { can, isStaff, requiresUnit } from "@/lib/roles";
 import { getSession } from "@/lib/session";
-import type { Person, Resident } from "@/types/content";
+import type { Membership, Person, Resident } from "@/types/content";
 import type { ResidentFormState } from "@/components/residents/types";
 import { NEIGHBORS_HREF } from "./view";
 
@@ -157,6 +167,24 @@ export async function removeFromUnitAction(_prev: ResidentFormState, formData: F
   );
 }
 
+/** `answer`: "leaves" o "stays", si queda otro titular y la app no sabe de quién son (ver `householdDeparture()`). */
+async function retire(person: Person, membership: Membership, answer: string): Promise<ResidentFormState> {
+  const { unitId, relation } = membership;
+  const [people, vehicles, pets] = await Promise.all([getPeople(), getVehicles({ unitId }), getPets({ unitId })]);
+  const staying = people
+    .filter((p) => p.active && p.id !== person.id)
+    .flatMap((p) => p.memberships.filter((m) => m.unitId === unitId).map((m) => m.relation));
+  const things = householdText(vehicles.length, pets.length);
+  const departure = householdDeparture(relation, staying);
+  if (things && departure === "ask" && answer !== "leaves" && answer !== "stays")
+    return { status: "error", message: "Indica si los vehículos y las mascotas de la casa salen o se quedan." };
+  const household = Boolean(things) && (departure === "leaves" || (departure === "ask" && answer === "leaves"));
+  return done(
+    await retirePerson(person.id, unitId, household),
+    `${person.name} quedó dado de baja.${household ? ` También salieron ${things}.` : ""}`,
+  );
+}
+
 /** Da de baja (`active=false`) o reactiva a una persona. Nadie se da de baja a sí mismo. */
 export async function setPersonActiveAction(_prev: ResidentFormState, formData: FormData): Promise<ResidentFormState> {
   const actor = await manager();
@@ -165,6 +193,10 @@ export async function setPersonActiveAction(_prev: ResidentFormState, formData: 
   if (!person) return notFound;
   const active = field(formData, "active") === "true";
   if (!active && person.id === actor.id) return { status: "error", message: "No puedes darte de baja a ti mismo." };
+  // * Desde la ficha de su vivienda: los vehículos y las mascotas pueden salir con él.
+  const unitId = field(formData, "unitId");
+  const membership = person.memberships.find((m) => m.unitId === unitId);
+  if (!active && membership) return retire(person, membership, field(formData, "household"));
   return done(
     await setPersonActive(person.id, active),
     active ? `${person.name} está activo de nuevo.` : `${person.name} quedó dado de baja.`,

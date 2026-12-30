@@ -1,14 +1,25 @@
 import { ExteriorChip } from "@/components/residents/ExteriorChip";
 import { AddDisclosure } from "@/components/ui/AddDisclosure";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { getBlockedPeople, getFrequentVisitors, getPeople, getSecureLogins, getUnits, getVehicles } from "@/lib/data";
+import { Fragment, Suspense } from "react";
+import {
+  getBlockedPeople,
+  getFrequentVisitors,
+  getPeople,
+  getPets,
+  getSecureLogins,
+  getUnits,
+  getVehicles,
+} from "@/lib/data";
 import { frequentVisitorName, movableFrequentVisitors } from "@/lib/frequent-visitors";
 import { formatPlate } from "@/lib/plate";
 import {
   canBlock,
   canResetSecureLogin,
+  householdDeparture,
+  householdText,
   movesHousehold,
   neighborUnits,
   peopleWithoutUnit,
@@ -81,7 +92,11 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
   const plates = neighbor.vehicles.map((vehicle) => ({ value: vehicle.id, label: formatPlate(vehicle.plate) }));
   const withoutUnit = peopleWithoutUnit(people).map((person) => ({ value: person.id, label: person.name }));
   // * Aunque la sección esté apagada: quitar o mudar a alguien igual da de baja las que pidió.
-  const frequent = await getFrequentVisitors({ unitId: unit.id, statuses: ["pending", "approved"] });
+  const [frequent, pets] = await Promise.all([
+    getFrequentVisitors({ unitId: unit.id, statuses: ["pending", "approved"] }),
+    getPets({ unitId: unit.id }),
+  ]);
+  const householdLabel = householdText(plates.length, pets.length);
 
   return (
     <div className="space-y-8">
@@ -101,6 +116,7 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
         </h2>
         {neighbor.people.length ? (
           neighbor.people.map((person) => {
+            const staying = neighbor.people.filter((p) => p.id !== person.id).map((p) => p.relation);
             const memberships = people.find((p) => p.id === person.id)?.memberships.map((m) => m.unitId) ?? [];
             return (
               <UnitPersonCard
@@ -115,10 +131,8 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
                 roleOptions={roleOptions(resident, person.role)}
                 relationOptions={relationOptions}
                 moveOptions={moveOptions(units, memberships)}
-                takesHousehold={movesHousehold(
-                  person.relation,
-                  neighbor.people.filter((p) => p.id !== person.id).map((p) => p.relation),
-                )}
+                takesHousehold={movesHousehold(person.relation, staying)}
+                household={{ text: householdLabel, departure: householdDeparture(person.relation, staying) }}
                 frequentVisitors={movableFrequentVisitors(frequent, person.id, unit.id).map((visitor) => ({
                   value: visitor.id,
                   label: frequentVisitorName(visitor),
@@ -138,6 +152,26 @@ async function UnitContent({ params }: Pick<PageProps<"/administracion/vecinos/[
       </section>
 
       <AddDisclosure id="agregar-persona" label="Agregar persona" defaultOpen={neighbor.people.length === 0}>
+        {householdLabel && !neighbor.rented && (
+          <p className="text-sm text-muted">
+            Esta casa tiene {householdLabel}. Si eran de quien se fue, quítalos: las patentes, más abajo
+            {pets.length > 0 && (
+              <>
+                , y las mascotas, en su ficha (
+                {pets.map((pet, i) => (
+                  <Fragment key={pet.id}>
+                    {i > 0 && ", "}
+                    <Link href={`/mascotas/${pet.id}`} className="font-semibold text-primary underline">
+                      {pet.name}
+                    </Link>
+                  </Fragment>
+                ))}
+                )
+              </>
+            )}
+            .
+          </p>
+        )}
         <PersonForm
           action={savePersonAction}
           extra={{ intent: "create", unitId: unit.id }}

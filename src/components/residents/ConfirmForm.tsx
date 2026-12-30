@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Alert, type AlertSeverity } from "@/components/ui/Alert";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { useResultAction } from "@/components/ui/useNotifyResult";
@@ -16,13 +17,15 @@ type Props = {
   button: string;
   /** `warning` (por defecto) si quita o restringe algo; `info` si lo devuelve (reactivar, desbloquear). */
   severity?: AlertSeverity;
+  /** Algo que hay que responder antes de confirmar. */
+  children?: ReactNode;
 };
 
 /**
  * Confirmación de una acción sobre una persona con su resultado (ej: quitar de la vivienda, dar de baja): el aviso
  * como en toda la app (ícono, pregunta y detalle) y el botón aparte, fuera del aviso.
  */
-export function ConfirmForm({ action, fields, title, text, button, severity = "warning" }: Props) {
+export function ConfirmForm({ action, fields, title, text, button, severity = "warning", children }: Props) {
   // * La persona sale del listado con el éxito: se notifica al responder (ver useResultAction).
   const [state, formAction, pending] = useResultAction<ResidentFormState>(action, { status: "idle" });
   return (
@@ -34,6 +37,7 @@ export function ConfirmForm({ action, fields, title, text, button, severity = "w
         <p className="font-semibold">{title}</p>
         <p className="mt-0.5">{text}</p>
       </Alert>
+      {children}
       <FormMessage state={state} />
       <button
         type="submit"

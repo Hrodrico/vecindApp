@@ -190,6 +190,11 @@ export function removeMembership(personId: string, unitId: string): Promise<Chan
   return store.removeMembership(personId, unitId);
 }
 
+/** Se fue del condominio: lo da de baja y, con `household`, salen los vehículos y las mascotas de esa vivienda. */
+export function retirePerson(personId: string, unitId: string, household: boolean): Promise<ChangeResult> {
+  return store.retirePerson(personId, unitId, household);
+}
+
 export function movePerson(personId: string, move: PersonMove): Promise<ChangeResult> {
   return store.movePerson(personId, move);
 }

@@ -221,6 +221,16 @@ export const peopleStore: PeopleStore = {
     return data.length ? { ok: true } : notAllowed;
   },
 
+  async retirePerson(personId, unitId, household) {
+    const supabase = await createSupabaseClient();
+    const { error } = await supabase.rpc("retire_person", {
+      p_person_id: personId,
+      p_unit_id: unitId,
+      p_household: household,
+    });
+    return error ? changeError("dar de baja a la persona", error) : { ok: true };
+  },
+
   async movePerson(personId, move) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("move_person", {

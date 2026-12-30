@@ -235,6 +235,8 @@ export type PeopleStore = {
   /** Agrega a la persona a una vivienda o cambia su relación con ella. */
   setMembership(personId: string, membership: Membership): Promise<ChangeResult>;
   removeMembership(personId: string, unitId: string): Promise<ChangeResult>;
+  /** Se fue del condominio: lo da de baja y, con `household`, salen los vehículos y las mascotas de esa vivienda. */
+  retirePerson(personId: string, unitId: string, household: boolean): Promise<ChangeResult>;
   /** Mudanza: lleva a la persona y todo lo vigente a otra vivienda (ver `move_belongings()`) y, si se indica, cambia su relación. */
   movePerson(personId: string, move: PersonMove): Promise<ChangeResult>;
   addVehicle(unitId: string, plate: string): Promise<ChangeResult>;

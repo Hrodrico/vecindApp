@@ -2430,6 +2430,9 @@ isOneToOne: false
 "remind_parcels":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"retire_person":
+{ Args: { "p_household"?: boolean,"p_person_id": string,"p_unit_id": string }; Returns: undefined
+                           },
 "remove_concierge_passkey":
 { Args: { "p_id": string }; Returns: undefined
                            },

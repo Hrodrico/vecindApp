@@ -57,7 +57,7 @@ export const adminGuideSections: GuideSection[] = [
       },
       {
         name: "Dar de baja",
-        text: "Para quien se fue del condominio. Ya no puede entrar. Si vuelve, la reactivas en “Dados de baja”.",
+        text: "Para quien se fue del condominio. Ya no puede entrar, y la app te dice si también salen los vehículos y las mascotas de la casa. Si vuelve, la reactivas en “Dados de baja”.",
       },
       { name: "Patente nueva", text: "Agrega un vehículo a la vivienda." },
       { name: "Ubicación", text: "Marca si la casa da al pasaje del condominio (interior) o a la calle (exterior)." },
@@ -446,7 +446,7 @@ export const adminGuideFaqs: GuideFaq[] = [
     topic: "Vecinos",
     question: "Una familia se fue y llegó otra",
     answer:
-      "En la vivienda, da de baja a quienes se fueron y toca “Agregar persona” para cada persona nueva. Los nuevos no ven las visitas de los anteriores.",
+      "En la vivienda, da de baja a quienes se fueron apenas se vayan, aunque la casa quede vacía: con el arrendatario, o el dueño que vivía ahí, salen también los vehículos y las mascotas. Cuando llegue alguien, toca “Agregar persona”. Los nuevos no ven las visitas de los anteriores.",
     href: "/administracion/vecinos",
     linkText: "Ir a Vecinos",
   },

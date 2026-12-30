@@ -120,3 +120,40 @@ $$;
 
 revoke execute on function public.move_person from public, anon;
 grant execute on function public.move_person to authenticated;
+
+/**
+ * * Alguien se fue del condominio: además de darlo de baja, con `p_household` salen los vehículos y las mascotas de la
+ * * casa. Antes quedaban ahí (a veces meses, con la casa vacía) y quien llegaba los veía como suyos. Todo o nada.
+ * * Cuándo corresponde lo decide householdDeparture() en src/lib/residents.ts. Con security invoker, el RLS solo deja a
+ * * la administración.
+ */
+create function public.retire_person(p_person_id uuid, p_unit_id uuid, p_household boolean default false) returns void
+language plpgsql security invoker
+set search_path = ''
+as $$
+declare
+  v_relation public.unit_relation;
+begin
+  select relation into v_relation from public.unit_members where person_id = p_person_id and unit_id = p_unit_id;
+  if not found then
+    raise exception 'La persona no está en esa vivienda o no tienes permiso.' using errcode = '42501';
+  end if;
+  if p_household then
+    -- ! El dueño de una casa arrendada no se lleva lo del arrendatario que sigue ahí.
+    if v_relation <> 'tenant' and exists (
+      select 1 from public.unit_members m join public.people p on p.id = m.person_id and p.active
+      where m.unit_id = p_unit_id and m.relation = 'tenant' and m.person_id <> p_person_id
+    ) then
+      raise exception 'Los vehículos y las mascotas son del arrendatario, que sigue en la casa.' using errcode = '22023';
+    end if;
+    delete from public.vehicles where unit_id = p_unit_id;
+    update public.pets set active = false where unit_id = p_unit_id and active;
+  end if;
+  update public.people set active = false where id = p_person_id;
+  if not found then
+    raise exception 'No tienes permiso para dar de baja a esa persona.' using errcode = '42501';
+  end if;
+end;
+$$;
+revoke execute on function public.retire_person from public, anon;
+grant execute on function public.retire_person to authenticated;

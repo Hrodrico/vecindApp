@@ -1,6 +1,6 @@
 -- * Tests de la mantención de vecinos (pgTAP): perfiles protegidos, baja, cambio de correo y mudanza.
 begin;
-select plan(19);
+select plan(24);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -154,6 +154,40 @@ select throws_ok(
   $$select public.move_belongings('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2',
     '00000000-0000-0000-0000-0000000000a1')$$,
   '42501', null, 'ni lo suyo'
+);
+
+-- * Se van del condominio. La vecina b1 vive en la Casa 14 (propietaria) con sus vehículos y mascotas.
+select throws_ok(
+  $$select public.retire_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2', true)$$,
+  '42501', null, 'una vecina no da de baja a nadie'
+);
+reset role;
+insert into public.people (id, community_id, full_name, email, role) values
+  ('00000000-0000-0000-0000-0000000000b9', 'test-condo', 'Arrendataria Demo', 'arrendataria@demo.invalid', 'resident');
+insert into public.unit_members (community_id, unit_id, person_id, relation) values
+  ('test-condo', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b9', 'tenant');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c5", "role": "authenticated"}', true);
+select throws_ok(
+  $$select public.retire_person('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2', true)$$,
+  '22023', null, 'con el dueño no sale lo del arrendatario que sigue en la casa'
+);
+select lives_ok(
+  $$select public.retire_person('00000000-0000-0000-0000-0000000000b9', '00000000-0000-0000-0000-0000000000a2', true)$$,
+  'la administración da de baja a la arrendataria con lo de la casa'
+);
+select is(
+  (select array[
+    (select count(*) from public.vehicles where unit_id = '00000000-0000-0000-0000-0000000000a2'),
+    (select count(*) from public.pets where unit_id = '00000000-0000-0000-0000-0000000000a2' and active),
+    (select count(*) from public.pets where unit_id = '00000000-0000-0000-0000-0000000000a2' and not active)
+  ]::int[]),
+  array[0, 0, 2],
+  'la casa queda sin vehículos y sus mascotas, dadas de baja'
+);
+select is(
+  (select active from public.people where id = '00000000-0000-0000-0000-0000000000b9'), false,
+  'y la persona, dada de baja'
 );
 
 -- * Como super administrador: asigna perfiles de personal.

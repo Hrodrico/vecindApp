@@ -9,6 +9,7 @@ import { closeWorkPermitsOf } from "./parking";
 import { store } from "./state";
 import { findPerson, demoActor, notifyPeople, peopleWithRole, unitLabelOf } from "./helpers";
 import { dropCommitteeNotice } from "./directory";
+import { petsStore } from "./pets";
 
 /** Mismos mensajes que la base para un dato repetido (únicos por condominio). */
 function duplicateOf(input: PersonInput, exceptId?: string): ChangeResult | null {
@@ -192,6 +193,18 @@ export const peopleStore: PeopleStore = {
     cancelVisitorPassesOf(personId, unitId);
     closeWorkPermitsOf(personId, unitId);
     return { ok: true };
+  },
+
+  // * Como retire_person().
+  async retirePerson(personId, unitId, household) {
+    if (!findPerson(personId).memberships.some((m) => m.unitId === unitId))
+      return { ok: false, message: "La persona no está en esa vivienda." };
+    if (household) {
+      store.vehicles = store.vehicles.filter((v) => v.unitId !== unitId);
+      for (const pet of store.pets.pets.filter((p) => p.active && p.unitId === unitId))
+        await petsStore.setPetActive(pet.id, false);
+    }
+    return this.setPersonActive(personId, false);
   },
 
   async movePerson(personId, move) {

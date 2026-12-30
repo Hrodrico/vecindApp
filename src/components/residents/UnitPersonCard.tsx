@@ -1,6 +1,6 @@
 "use client";
 
-import type { PersonFormFields } from "@/lib/residents";
+import type { PersonFormFields, HouseholdDeparture } from "@/lib/residents";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { BlockedChip } from "./BlockedChip";
 import { resetLoginOption } from "./ResetLoginOption";
@@ -40,6 +40,8 @@ type Props = {
   moveOptions: Option[];
   /** Si se muda, los vehículos y las mascotas de la casa se van con esta persona. */
   takesHousehold: boolean;
+  /** Vehículos y mascotas de la casa ("1 vehículo y 2 mascotas"; vacío si no hay) y qué pasa con ellos si se va. */
+  household: { text: string; departure: HouseholdDeparture };
   /** Visitas frecuentes que esta persona pidió para la vivienda (`value`: id): se dan de baja si se va. */
   frequentVisitors?: Option[];
   saveAction: ResidentAction;
@@ -63,6 +65,7 @@ export function UnitPersonCard({
   relationOptions,
   moveOptions,
   takesHousehold,
+  household,
   frequentVisitors = [],
   saveAction,
   moveAction,
@@ -111,6 +114,8 @@ export function UnitPersonCard({
   const frequentNote = frequentVisitors.length
     ? ` Sus ${frequentVisitors.length === 1 ? "visita frecuente se da" : `${frequentVisitors.length} visitas frecuentes se dan`} de baja; si se cambia a otra vivienda del condominio, usa "Cambiar de vivienda" para llevárselas.`
     : "";
+  const leavingNote =
+    household.text && household.departure === "leaves" ? ` También salen de la casa ${household.text}.` : "";
   if (!person.isSelf) {
     actions.push(
       {
@@ -134,11 +139,32 @@ export function UnitPersonCard({
         panel: (
           <ConfirmForm
             action={setActiveAction}
-            fields={{ personId: person.id, active: "false" }}
+            fields={{ personId: person.id, unitId, active: "false" }}
             title={`¿Dar de baja a ${person.name}?`}
-            text={`${person.name} deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve.${frequentNote}`}
+            text={`${person.name} deja de poder ingresar y sale del listado. Se conserva su historial y se puede reactivar si vuelve.${leavingNote}${frequentNote}`}
             button="Sí, dar de baja"
-          />
+          >
+            {household.text && household.departure === "ask" && (
+              <fieldset>
+                <legend className="text-sm font-semibold">La casa tiene {household.text}. ¿Salen también?</legend>
+                {[
+                  { value: "leaves", label: "Sí, se van" },
+                  { value: "stays", label: "No, son de quienes siguen en la casa" },
+                ].map((option) => (
+                  <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      name="household"
+                      value={option.value}
+                      required
+                      className="h-5 w-5 shrink-0 accent-primary"
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          </ConfirmForm>
         ),
       },
     );

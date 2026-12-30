@@ -27,6 +27,7 @@ const props = {
   ],
   moveOptions: [{ value: "u14", label: "Casa 14" }],
   takesHousehold: true,
+  household: { text: "1 vehículo y 2 mascotas", departure: "leaves" as const },
   saveAction: ok,
   moveAction: ok,
   removeAction: ok,
@@ -53,6 +54,22 @@ describe("UnitPersonCard", () => {
 
     rerender(<UnitPersonCard {...props} takesHousehold={false} />);
     expect(screen.getByText(/Los vehículos y las mascotas se quedan en esta vivienda/)).toBeInTheDocument();
+  });
+
+  it("al dar de baja dice qué más sale de la casa y, si queda otro titular, lo pregunta", () => {
+    const { rerender } = render(<UnitPersonCard {...props} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Dar de baja" }));
+    expect(screen.getByText(/También salen de la casa 1 vehículo y 2 mascotas\./)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+
+    const text = props.household.text;
+    rerender(<UnitPersonCard {...props} household={{ text, departure: "ask" }} />);
+    expect(screen.getByRole("radio", { name: "Sí, se van" })).toBeRequired();
+    expect(screen.queryByText(/También salen/)).not.toBeInTheDocument();
+
+    rerender(<UnitPersonCard {...props} household={{ text: "", departure: "ask" }} />);
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("bloquear solo aparece con la acción (super administrador) y una bloqueada se marca y se desbloquea", () => {

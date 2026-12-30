@@ -21,6 +21,8 @@ import {
   parseOwnPhone,
   parsePerson,
   peopleWithoutUnit,
+  householdDeparture,
+  householdText,
   movesHousehold,
 } from "./residents";
 
@@ -301,5 +303,30 @@ describe("movesHousehold", () => {
     expect(movesHousehold("owner", ["owner_spouse", "other"])).toBe(true);
     expect(movesHousehold("owner", ["tenant"])).toBe(false);
     expect(movesHousehold("other", [])).toBe(false);
+  });
+});
+
+describe("householdDeparture", () => {
+  it("salen con el arrendatario, con el dueño que vivía ahí o con la última persona", () => {
+    expect(householdDeparture("tenant", ["owner", "other"])).toBe("leaves");
+    expect(householdDeparture("owner", ["other"])).toBe("leaves");
+    expect(householdDeparture("other", [])).toBe("leaves");
+  });
+
+  it("se quedan si se va un familiar, o el dueño de una casa que sigue arrendada", () => {
+    expect(householdDeparture("other", ["tenant"])).toBe("stays");
+    expect(householdDeparture("owner", ["tenant"])).toBe("stays");
+  });
+
+  it("con otro titular no se sabe si es su pareja o quien llega: se pregunta", () => {
+    expect(householdDeparture("tenant", ["tenant", "owner"])).toBe("ask");
+    expect(householdDeparture("owner", ["owner_spouse"])).toBe("ask");
+    expect(householdDeparture("owner", ["owner"])).toBe("ask");
+  });
+
+  it("cuenta lo que hay en la casa", () => {
+    expect(householdText(1, 2)).toBe("1 vehículo y 2 mascotas");
+    expect(householdText(0, 1)).toBe("1 mascota");
+    expect(householdText(0, 0)).toBe("");
   });
 });

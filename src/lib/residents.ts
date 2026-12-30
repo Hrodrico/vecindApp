@@ -160,6 +160,31 @@ export function movesHousehold(relation: UnitRelation, staying: UnitRelation[]):
   return relation === "tenant" || (isUnitHolder(relation) && !staying.includes("tenant"));
 }
 
+/**
+ * Al dar de baja a alguien, qué pasa con los vehículos y las mascotas de la casa:
+ * - `leaves`: salen también (era el arrendatario, el dueño que vivía ahí o la última persona).
+ * - `stays`: siguen siendo de quienes se quedan.
+ * - `ask`: queda otro titular y no se sabe si es su pareja o quien llega: lo dice la administración.
+ */
+export type HouseholdDeparture = "leaves" | "stays" | "ask";
+
+export function householdDeparture(relation: UnitRelation, staying: UnitRelation[]): HouseholdDeparture {
+  if (!staying.length) return "leaves";
+  if (relation === "tenant") return staying.includes("tenant") ? "ask" : "leaves";
+  if (!isUnitHolder(relation) || staying.includes("tenant")) return "stays";
+  return staying.some(isUnitHolder) ? "ask" : "leaves";
+}
+
+/** "1 vehículo y 2 mascotas"; vacío si la casa no tiene. */
+export function householdText(vehicles: number, pets: number): string {
+  return [
+    vehicles > 0 && (vehicles === 1 ? "1 vehículo" : `${vehicles} vehículos`),
+    pets > 0 && (pets === 1 ? "1 mascota" : `${pets} mascotas`),
+  ]
+    .filter(Boolean)
+    .join(" y ");
+}
+
 /** Qué ingreso seguro tiene una persona, para el aviso de restablecerlo: "app de códigos y 2 passkeys". */
 export function secureLoginText({ totp, passkeys }: { totp: boolean; passkeys: number }): string | undefined {
   const parts = [totp && "app de códigos", passkeys > 0 && (passkeys === 1 ? "1 passkey" : `${passkeys} passkeys`)];
