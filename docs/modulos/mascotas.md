@@ -12,7 +12,7 @@ Parte de la [documentación de arquitectura](../arquitectura.md). Fichas, fotos,
 
 **Baja con autorización** (`pets.managed` y `pet_removals`; reglas en `lib/pet-removals.ts`): para la mascota de quien no se hace cargo de ella. La que registra la administración en una casa que no es la suya queda marcada (`mark_managed_pet()`, lo decide la base) y a sus titulares les llega un aviso (`pet-managed`). Ellos corrigen la ficha, pero no la dan de baja (`guard_managed_pet()`): la piden desde el menú ⋮ con un motivo (murió, se fue a otro hogar, no es nuestra u otro) y la administración la autoriza o escribe por qué no (`request_pet_removal()`, `review_pet_removal()`, una abierta por mascota). Mientras tanto sigue en el censo.
 
-- **Las que registró la casa y las de la carga inicial** no la piden; la administración lo cambia en una ficha con "Exigir mi autorización para la baja" (`set_pet_managed()`).
+- **Las que registró la casa y las de la carga inicial** no la piden; la administración lo cambia en una ficha con "Impedir que la casa la elimine" (`set_pet_managed()`).
 - **Si la familia se va, se muda o arrienda la casa,** nada cambia: la mascota sale o se va con ella, y la solicitud abierta se cierra (`inactive`).
 - **Quién ve la solicitud:** los titulares y la administración; ni la caseta ni el comité. La casa la ve mientras viva ahí quien la pidió (`is_own_pet_removal()`): en una mudanza va con la familia y quien llega después no la lee. Se borra con el plazo de "Mascotas dadas de baja" (`purge_old_pet_notices()`).
 

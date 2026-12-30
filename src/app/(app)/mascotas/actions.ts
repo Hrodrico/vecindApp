@@ -373,7 +373,7 @@ export async function setPetManagedAction(_prev: ActionResult, formData: FormDat
   changed(found.pet.id);
   return {
     status: "success",
-    message: managed ? "La baja ahora pide tu autorización" : "La casa puede darla de baja",
+    message: managed ? "La casa ya no puede eliminarla sin pedírtelo" : "La casa puede eliminarla",
   };
 }
 

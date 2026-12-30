@@ -273,7 +273,7 @@ export const adminGuideSections: GuideSection[] = [
       },
       { name: "Avisar al condominio que se perdió", text: "Le llega a todos, con su foto." },
       {
-        name: "Exigir mi autorización para la baja",
+        name: "Impedir que la casa la elimine",
         text: "Si la casa no se hace cargo de la mascota: para darla de baja tendrá que pedírtelo.",
       },
       {

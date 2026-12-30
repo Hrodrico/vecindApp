@@ -156,23 +156,21 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
   if (manageAny && !livesThere && pet.active && !openRemoval)
     actions.push({
       id: pet.managed ? "no-exigir" : "exigir",
-      label: pet.managed ? "Permitir que la casa la dé de baja" : "Exigir mi autorización para la baja",
+      label: pet.managed ? "Permitir que la casa la elimine" : "Impedir que la casa la elimine",
       panel: (
         <ConfirmForm
           action={setPetManagedAction}
           fields={{ petId: pet.id, managed: String(!pet.managed) }}
           severity={pet.managed ? "warning" : "info"}
           title={
-            pet.managed
-              ? `¿Permitir que la casa dé de baja a ${pet.name}?`
-              : `¿Exigir tu autorización para dar de baja a ${pet.name}?`
+            pet.managed ? `¿Permitir que la casa elimine a ${pet.name}?` : `¿Impedir que la casa elimine a ${pet.name}?`
           }
           text={
             pet.managed
-              ? "Los titulares de la casa podrán darla de baja sin pedirte permiso."
-              : "Los titulares de la casa tendrán que pedirte la baja, y les avisamos. Ej: no se hacen cargo de ella."
+              ? "Los titulares de la casa podrán sacarla del censo sin pedírtelo."
+              : "Si la casa quiere sacarla del censo, tendrá que pedírtelo. Les avisamos a sus titulares."
           }
-          button={pet.managed ? "Sí, permitir" : "Sí, exigir"}
+          button={pet.managed ? "Sí, permitir" : "Sí, impedir"}
         />
       ),
     });
