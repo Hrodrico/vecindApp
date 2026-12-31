@@ -73,4 +73,36 @@ describe("PasskeyQrPanel", () => {
     expect(await screen.findByRole("img", { name: "QR para registrar tu huella: Ana Soto" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /modo demo/ })).toHaveAttribute("href", ready.url);
   });
+
+  it("anuncia cada paso una vez: la cuenta regresiva se ve, pero no se anuncia cada segundo", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<PasskeyQrPanel {...props({ start: vi.fn().mockResolvedValue({ ...ready, seconds: 5 }) })} />);
+    await screen.findByRole("img", { name: /QR para identificarte/ });
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("QR listo. Esperando tu huella.");
+    await act(() => vi.advanceTimersByTimeAsync(2100));
+    expect(screen.getByText(/vence en/)).toHaveTextContent("0:03");
+    expect(status).toHaveTextContent("QR listo. Esperando tu huella.");
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(status).toHaveTextContent("Se acabó el tiempo del QR.");
+  });
+
+  it("el foco queda en el panel cuando vence el QR o se pide otro", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(
+      <PasskeyQrPanel {...props({ start: vi.fn().mockResolvedValue({ ...ready, seconds: 3 }) })}>
+        <button type="button">Usar mi PIN</button>
+      </PasskeyQrPanel>,
+    );
+    await screen.findByRole("img", { name: /QR para identificarte/ });
+    const panel = screen.getByRole("region", { name: "QR para identificarte" });
+    screen.getByRole("button", { name: "Usar mi PIN" }).focus();
+    await act(() => vi.advanceTimersByTimeAsync(4100));
+    expect(panel).toHaveFocus();
+    const again = screen.getByRole("button", { name: "Generar otro QR" });
+    again.focus();
+    fireEvent.click(again);
+    await screen.findByRole("img", { name: /QR para identificarte/ });
+    expect(panel).toHaveFocus();
+  });
 });

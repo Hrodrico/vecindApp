@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/button-styles";
+import { keepFocus } from "@/components/ui/keep-focus";
 import { QrCode } from "@/components/ui/QrCode";
 import { Spinner } from "@/components/ui/Spinner";
 import type { ConciergePasskeyPurpose } from "@/types/content";
@@ -35,6 +36,17 @@ type State =
   | { step: "expired" }
   | { step: "error"; message: string };
 
+/** El panel del QR (hay uno a la vez): ahí sigue el foco al pasar del PIN a la huella. */
+export const PASSKEY_PANEL_ID = "qr-huella";
+
+/** Lo que oye quien usa lector de pantalla. El error se anuncia solo (`role="alert"`). */
+const announcements: Record<State["step"], string> = {
+  loading: "",
+  ready: "QR listo. Esperando tu huella.",
+  expired: "Se acabó el tiempo del QR.",
+  error: "",
+};
+
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 /**
@@ -47,24 +59,30 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
   const [, startTransition] = useTransition();
   const polling = useRef(false);
 
+  /** Cada paso reemplaza sus botones: si el foco estaba en uno (ej: "Usar mi PIN" al vencer), queda en el panel. */
+  const go = useCallback((next: State) => {
+    keepFocus()();
+    setState(next);
+  }, []);
+
   const load = useCallback(() => {
     startTransition(async () => {
       const result = await start(conciergeId, purpose);
       // * Una sola lectura de la hora: con dos, si pasa un milisegundo entre ambas, la cuenta parte en 2:01.
       const current = Date.now();
       setNow(current);
-      setState(
+      go(
         result.status === "ready"
           ? { step: "ready", id: result.id, url: result.url, deadline: current + result.seconds * 1000 }
           : { step: "error", message: result.message },
       );
     });
-  }, [conciergeId, purpose, start]);
+  }, [conciergeId, purpose, start, go]);
 
   // * Un QR nuevo al abrir el panel (el panel se monta de nuevo al cambiar de conserje: `key`).
   useEffect(load, [load]);
   const again = () => {
-    setState({ step: "loading" });
+    go({ step: "loading" });
     load();
   };
 
@@ -75,7 +93,7 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
     const tick = setInterval(() => {
       const current = Date.now();
       setNow(current);
-      if (current >= deadline) setState({ step: "expired" });
+      if (current >= deadline) go({ step: "expired" });
     }, 1000);
     const ask = () => {
       // * Una pregunta a la vez: si la red se demora, no se acumulan.
@@ -84,8 +102,8 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
       startTransition(async () => {
         try {
           const result = await poll(readyId);
-          if (result.status === "expired") setState({ step: "expired" });
-          else if (result.status === "error") setState({ step: "error", message: result.message });
+          if (result.status === "expired") go({ step: "expired" });
+          else if (result.status === "error") go({ step: "error", message: result.message });
         } finally {
           polling.current = false;
         }
@@ -104,26 +122,40 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
       clearInterval(check);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [readyId, deadline, poll, pollMs]);
+  }, [readyId, deadline, poll, pollMs, go]);
 
   const action = purpose === "register" ? "registrar tu huella" : "identificarte";
 
+  // * Región propia, siempre montada: recibe el foco si desaparece lo que se tocó, y el lector de pantalla anuncia
+  // * cada paso una vez (la cuenta regresiva, que cambia cada segundo, solo se ve).
+  const frame = (content: ReactNode) => (
+    <div role="region" aria-label={`QR para ${action}`} tabIndex={-1} id={PASSKEY_PANEL_ID}>
+      <p role="status" className="sr-only">
+        {announcements[state.step]}
+      </p>
+      {content}
+    </div>
+  );
+
   if (state.step === "loading")
-    return (
+    return frame(
       <div className="flex min-h-64 flex-col items-center justify-center gap-4 text-muted">
-        <p role="status" className="flex items-center gap-2">
+        <p className="flex items-center gap-2">
           <Spinner className="h-5 w-5" />
           Preparando el QR…
         </p>
         {children}
-      </div>
+      </div>,
     );
 
   if (state.step === "expired" || state.step === "error")
-    return (
+    return frame(
       // * Mismo alto que con el QR y los botones juntos al centro: al vencer, nada cambia de lugar.
       <div className="flex flex-col justify-center gap-4 sm:min-h-56">
-        <Alert severity={state.step === "error" ? "warning" : "info"}>
+        <Alert
+          role={state.step === "error" ? "alert" : undefined}
+          severity={state.step === "error" ? "warning" : "info"}
+        >
           {state.step === "error" ? state.message : "El QR venció. Pide otro y escanéalo de inmediato."}
         </Alert>
         <div className="flex flex-wrap justify-center gap-2">
@@ -132,11 +164,11 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
           </button>
           {children}
         </div>
-      </div>
+      </div>,
     );
 
   const seconds = Math.max(0, Math.ceil((state.deadline - now) / 1000));
-  return (
+  return frame(
     <div
       className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:justify-center"
       data-passkey-request={state.id}
@@ -148,7 +180,7 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
           <li>2. Pon tu huella o Face ID.</li>
           <li>3. Listo, esta pantalla sigue sola.</li>
         </ol>
-        <p className="flex items-center gap-2 text-base text-muted" role="status">
+        <p className="flex items-center gap-2 text-base text-muted">
           <Spinner className="h-4 w-4 shrink-0" />
           <span>
             Esperando tu huella · vence en <span className="font-mono tabular-nums">{clock(seconds)}</span>
@@ -166,6 +198,6 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
           </a>
         )}
       </div>
-    </div>
+    </div>,
   );
 }

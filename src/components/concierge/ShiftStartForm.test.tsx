@@ -99,10 +99,16 @@ describe("ShiftStartForm", () => {
       );
       expect(option.start).toHaveBeenCalledWith("c1", "verify");
       expect(screen.queryByLabelText("PIN")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Usar mi PIN" }));
-      expect(screen.getByLabelText("PIN")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Usar mi huella" }));
+      // * Cada botón desaparece al tocarlo: el foco sigue en lo que apareció.
+      const usePin = screen.getByRole("button", { name: "Usar mi PIN" });
+      usePin.focus();
+      fireEvent.click(usePin);
+      await waitFor(() => expect(screen.getByLabelText("PIN")).toHaveFocus());
+      const useFingerprint = screen.getByRole("button", { name: "Usar mi huella" });
+      useFingerprint.focus();
+      fireEvent.click(useFingerprint);
       expect(await screen.findByRole("img", { name: /QR para identificarte/ })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("region", { name: "QR para identificarte" })).toHaveFocus());
     });
 
     it("quien no la tiene sigue con su PIN, y un PIN bloqueado no impide usar la huella", () => {

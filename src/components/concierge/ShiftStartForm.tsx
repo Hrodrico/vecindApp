@@ -6,8 +6,9 @@ import { Alert } from "@/components/ui/Alert";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { buttonClass } from "@/components/ui/button-styles";
 import { BadgeIcon, FingerprintIcon, PlusIcon } from "@/components/ui/icons";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
 import { KeepScreen } from "@/components/ui/KeepScreen";
-import { PasskeyQrPanel, type PasskeyPoll, type PasskeyStart } from "./PasskeyQrPanel";
+import { PASSKEY_PANEL_ID, PasskeyQrPanel, type PasskeyPoll, type PasskeyStart } from "./PasskeyQrPanel";
 import { PinField } from "./PinField";
 import type { ConciergeAction } from "./types";
 import type { ConciergePasskeyPurpose } from "@/types/content";
@@ -49,6 +50,7 @@ type Props = {
 
 const FORM_ID = "turno-formulario";
 const PANEL_ID = "turno-panel";
+const PIN_ID = "turno-pin";
 /** Hasta aquí, un nombre por fila en computador; con más, dos por fila para que la lista quepa sin bajar. */
 const ONE_COLUMN_MAX = 4;
 
@@ -189,7 +191,14 @@ export function ShiftStartForm({ roster, pinLength, action, continueAsId, finger
                   pollMs={fingerprint.pollMs}
                   showLink={fingerprint.showLink}
                 >
-                  <button type="button" onClick={() => setWithPin(true)} className={buttonClass("secondary", "md")}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      moveFocusIfLost(() => document.getElementById(PIN_ID));
+                      setWithPin(true);
+                    }}
+                    className={buttonClass("secondary", "md")}
+                  >
                     Usar mi PIN
                   </button>
                 </PasskeyQrPanel>
@@ -222,7 +231,7 @@ export function ShiftStartForm({ roster, pinLength, action, continueAsId, finger
           </Alert>
         )}
         <PinField
-          id="turno-pin"
+          id={PIN_ID}
           name="pin"
           label="PIN"
           centered
@@ -246,7 +255,10 @@ export function ShiftStartForm({ roster, pinLength, action, continueAsId, finger
           {canUseFingerprint(person) && (
             <button
               type="button"
-              onClick={() => setWithPin(false)}
+              onClick={() => {
+                moveFocusIfLost(() => document.getElementById(PASSKEY_PANEL_ID));
+                setWithPin(false);
+              }}
               className={`${buttonClass("secondary", "md")} w-full sm:w-auto`}
             >
               <FingerprintIcon className="h-5 w-5" />
