@@ -79,7 +79,7 @@ export function ActionMenu({ label, actions, className = "absolute top-2 right-2
         <ul
           id={menuId}
           hidden={!open}
-          className="absolute top-full right-0 z-20 mt-1 min-w-56 overflow-hidden rounded-2xl border border-border bg-background py-1 shadow-lg"
+          className="absolute top-full right-0 z-20 mt-1 w-max max-w-[calc(100vw-2rem)] min-w-56 overflow-hidden rounded-2xl border border-border bg-background py-1 shadow-lg"
         >
           {actions.map((action, index) => {
             const className = action.destructive ? `${itemClass} text-danger` : itemClass;

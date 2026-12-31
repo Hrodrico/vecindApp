@@ -21,8 +21,10 @@ import {
   petNoticeText,
 } from "@/lib/pet-notices";
 import { householdName, isUnitHolder } from "@/lib/residents";
+import { petRemovalReasons } from "@/lib/pet-removals";
 import { petReportTitle } from "@/lib/pet-reports";
-import type { ImageAsset, Person, Pet, PetNotice, PetReport, Unit } from "@/types/content";
+import type { ImageAsset, Person, Pet, PetNotice, PetRemoval, PetReport, Unit } from "@/types/content";
+import type { PetRemovalItem } from "@/components/pets/PetRemovalReview";
 import type { PetReportItem } from "@/components/pets/PetReportCard";
 import type { PetNoticeItem } from "@/components/pets/PetNoticeCard";
 import type { PetCardItem } from "@/components/pets/PetCard";
@@ -220,6 +222,17 @@ export function petNoticeItem(notice: PetNotice, pet: Pet, context: NoticeContex
 /** El censo filtrado por un tipo, y el formulario de aviso ya abierto (desde el inicio). */
 export const censusHref = (kind: string) => `${PETS_HREF}?tipo=${kind}#censo`;
 export const PET_REPORT_HREF = `${PETS_HREF}?avisar=1#avisar-mascota`;
+
+/** Solicitud de baja → lo que ve la administración. */
+export function petRemovalItem(request: PetRemoval, now: Date): PetRemovalItem {
+  return {
+    id: request.id,
+    petId: request.petId,
+    reason: petRemovalReasons[request.reason],
+    note: request.note,
+    detail: `${request.requestedBy} · ${formatMoment(new Date(request.createdAt), now, site.locale, site.timeZone)}`,
+  };
+}
 
 /** Aviso de un vecino → tarjeta para el personal. */
 export function petReportItem(report: PetReport, now: Date): PetReportItem {

@@ -11,7 +11,7 @@ async function submit() {
   const action = () => new Promise<void>((resolve) => (finish = resolve));
   const view = render(
     <form action={action}>
-      <p>Tus datos en la app</p>
+      <p>Protección de datos personales</p>
       <button>Entendido</button>
       <KeepScreen />
     </form>,
@@ -32,7 +32,7 @@ describe("KeepScreen", () => {
 
     const first = render(<KeptScreen />);
     expect(cover(first.container)).toBeVisible();
-    expect(cover(first.container)).toHaveTextContent("Tus datos en la app");
+    expect(cover(first.container)).toHaveTextContent("Protección de datos personales");
     expect(cover(first.container)).toHaveAttribute("aria-hidden", "true");
     first.unmount();
 

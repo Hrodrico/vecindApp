@@ -400,15 +400,19 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "En {pets}, toca “Agregar mascota”. Bastan una foto, su nombre y qué animal es." },
       {
-        text: "Si se pierde, ábrela, toca los tres puntos (⋮) y “Reportar perdida”: todo el condominio recibe el aviso.",
+        text: "Si se pierde, ábrela, toca los tres puntos (⋮) y “Avisar al condominio que se perdió”: todos reciben el aviso.",
       },
       { text: "Cuando aparezca, abre su ficha y toca “Marcar como encontrada”." },
     ],
     options: [
       { name: "Editar datos y fotos", text: "Corrige la ficha o cambia su foto." },
-      { name: "Reportar perdida", text: "Avisa a todos con su foto y tu celular, para que te llamen." },
+      {
+        name: "Avisar al condominio que se perdió",
+        text: "Les llega a todos con su foto y tu celular, para que te llamen.",
+      },
       { name: "Marcar como encontrada", text: "Avisa que apareció y quita el aviso." },
       { name: "Dar de baja", text: "Cuando murió o ya no vive contigo." },
+      { name: "Pedir la baja", text: "Si la registró la administración, ella la autoriza. Cuéntale el motivo." },
       {
         name: "Vi una mascota suelta",
         text: "Avísale a la conserjería, con el lugar y una foto si puedes. Nadie ve tu nombre.",
@@ -648,13 +652,13 @@ export const guideSections: GuideSection[] = [
     audience: "booth",
     level: "basic",
     module: "pets",
-    title: "Avisa a la casa de una mascota",
+    title: "Avisa al responsable de una mascota",
     intro: "Para una mascota suelta, sin correa o que dejó fecas. El aviso le llega solo a su casa.",
     steps: [
       { text: "En {pets}, busca la mascota o elige Perros o Gatos, y compara las fotos." },
-      { text: "Ábrela, toca los tres puntos (⋮) y “Avisar a la casa”. Elige qué pasó y dónde." },
+      { text: "Ábrela, toca los tres puntos (⋮) y “Avisar al responsable”. Elige qué pasó y dónde." },
       { text: "Si nadie responde, llama o escribe por WhatsApp desde el mismo aviso." },
-      { text: "Si no aparece, toca “Reportar perdida”: ahí le avisas a todo el condominio." },
+      { text: "Si no aparece, toca “Avisar al condominio que se perdió”: ahí les llega a todos." },
     ],
     options: [
       {

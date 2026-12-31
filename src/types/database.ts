@@ -1259,6 +1259,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pet_removals": {
+                  Row: {
+                    "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"note": string | null,"outcome": string | null,"pet_id": string,"reason": string,"reply": string | null,"requested_by": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"outcome"?: string | null,"pet_id": string,"reason": string,"reply"?: string | null,"requested_by": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"outcome"?: string | null,"pet_id"?: string,"reason"?: string,"reply"?: string | null,"requested_by"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_removals_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_removals_pet_id_fkey"
+      columns: ["pet_id"]
+isOneToOne: false
+      referencedRelation: "pets"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pet_reports": {
                   Row: {
                     "closed_at": string | null,"community_id": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"outcome": string | null,"photo_path": string | null,"photo_thumb_path": string | null,"place": string,"species": string,"updated_at": string,"updated_by": string | null
@@ -1281,14 +1307,14 @@ isOneToOne: false
                   ]
                 },"pets": {
                   Row: {
-                    "active": boolean,"birth_month": string | null,"breed": string | null,"chip": string | null,"color": string | null,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"id": string,"last_vaccine_on": string | null,"lost_at": string | null,"lost_contact_name": string | null,"lost_contact_phone": string | null,"lost_note": string | null,"name": string,"national_registry": boolean | null,"sex": string | null,"size": string | null,"species": string,"species_other": string | null,"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "active": boolean,"birth_month": string | null,"breed": string | null,"chip": string | null,"color": string | null,"community_id": string,"created_at": string,"created_by": string | null,"deactivated_at": string | null,"id": string,"last_vaccine_on": string | null,"lost_at": string | null,"lost_contact_name": string | null,"lost_contact_phone": string | null,"lost_note": string | null,"managed": boolean,"name": string,"national_registry": boolean | null,"sex": string | null,"size": string | null,"species": string,"species_other": string | null,"unit_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"birth_month"?: string | null,"breed"?: string | null,"chip"?: string | null,"color"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"id"?: string,"last_vaccine_on"?: string | null,"lost_at"?: string | null,"lost_contact_name"?: string | null,"lost_contact_phone"?: string | null,"lost_note"?: string | null,"name": string,"national_registry"?: boolean | null,"sex"?: string | null,"size"?: string | null,"species": string,"species_other"?: string | null,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"birth_month"?: string | null,"breed"?: string | null,"chip"?: string | null,"color"?: string | null,"community_id": string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"id"?: string,"last_vaccine_on"?: string | null,"lost_at"?: string | null,"lost_contact_name"?: string | null,"lost_contact_phone"?: string | null,"lost_note"?: string | null,"managed"?: boolean,"name": string,"national_registry"?: boolean | null,"sex"?: string | null,"size"?: string | null,"species": string,"species_other"?: string | null,"unit_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "active"?: boolean,"birth_month"?: string | null,"breed"?: string | null,"chip"?: string | null,"color"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"id"?: string,"last_vaccine_on"?: string | null,"lost_at"?: string | null,"lost_contact_name"?: string | null,"lost_contact_phone"?: string | null,"lost_note"?: string | null,"name"?: string,"national_registry"?: boolean | null,"sex"?: string | null,"size"?: string | null,"species"?: string,"species_other"?: string | null,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"birth_month"?: string | null,"breed"?: string | null,"chip"?: string | null,"color"?: string | null,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"deactivated_at"?: string | null,"id"?: string,"last_vaccine_on"?: string | null,"lost_at"?: string | null,"lost_contact_name"?: string | null,"lost_contact_phone"?: string | null,"lost_note"?: string | null,"managed"?: boolean,"name"?: string,"national_registry"?: boolean | null,"sex"?: string | null,"size"?: string | null,"species"?: string,"species_other"?: string | null,"unit_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2553,6 +2579,18 @@ isOneToOne: false
                            },
 "send_pet_reminder":
 { Args: { "p_species": string }; Returns: number
+                           },
+"review_pet_removal":
+{ Args: { "p_approve": boolean,"p_id": string,"p_reply"?: string }; Returns: undefined
+                           },
+"request_pet_removal":
+{ Args: { "p_note"?: string,"p_pet_id": string,"p_reason": string }; Returns: undefined
+                           },
+"is_own_pet_removal":
+{ Args: { "p_pet_id": string,"p_requester": string }; Returns: boolean
+                           },
+"set_pet_managed":
+{ Args: { "p_managed": boolean,"p_pet_id": string }; Returns: undefined
                            },
 "session_verified":
 { Args: Record<PropertyKey, never>; Returns: boolean
