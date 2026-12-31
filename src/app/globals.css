@@ -301,6 +301,8 @@ body {
  * * - Lo elegido o actual (menú, paginador, filtros, días, tarjetas): borde de 3 px del color de selección del sistema.
  * *   `data-own-mark` es para lo que ya se distingue por su forma (los puntos del carrusel).
  * * - La opción que se recorre con las flechas en una lista con buscador: contorno.
+ * * - Íconos y barras de los gráficos: el color del texto. El sistema no cambia los SVG, y con un tema de fondo negro y la
+ * *   app fijada en claro quedaban oscuros sobre negro.
  * * Lo que se dibuja solo con fondo (puntos, barras, perillas, el logo) lleva `forced-colors:bg-[CanvasText]`.
  */
 @media (forced-colors: active) {
@@ -317,6 +319,13 @@ body {
     label.border:has(input:checked)
   ) {
     border: 3px solid Highlight;
+  }
+
+  svg {
+    color: inherit;
+    --palette-primary: CanvasText;
+    --palette-foreground: CanvasText;
+    --palette-muted: CanvasText;
   }
 
   [role="option"].bg-surface {

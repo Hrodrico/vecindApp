@@ -98,7 +98,7 @@ export function HelpTip({ about, text }: Props) {
         }}
         onPointerEnter={() => window.clearTimeout(timer.current)}
         onPointerLeave={hoverOut}
-        className="[inset:auto] m-0 max-w-[min(20rem,calc(100vw-1rem))] rounded-xl border-0 bg-foreground px-3.5 py-2.5 text-sm leading-relaxed text-background shadow-lg"
+        className="[inset:auto] m-0 max-w-[min(20rem,calc(100vw-1rem))] rounded-xl border-0 bg-foreground px-3.5 py-2.5 text-sm leading-relaxed text-background shadow-lg forced-colors:border"
       >
         {text}
       </div>

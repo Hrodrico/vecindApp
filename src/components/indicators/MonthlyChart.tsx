@@ -137,7 +137,7 @@ export function MonthlyChart({ id, title, description, points, currentLabel, sum
             ref={tipRef}
             aria-hidden
             data-placement={beside ? "beside" : "above"}
-            className={`pointer-events-none absolute z-10 w-max max-w-48 rounded-lg bg-foreground px-2.5 py-1.5 text-xs text-background shadow-lg ${
+            className={`pointer-events-none absolute z-10 w-max max-w-48 rounded-lg bg-foreground px-2.5 py-1.5 text-xs text-background shadow-lg forced-colors:border ${
               beside
                 ? leftHalf
                   ? ""
