@@ -582,7 +582,9 @@ export const guideSections: GuideSection[] = [
       {
         text: "Toca “Escanear” y acerca a la cámara la cédula, la licencia o el QR de la visita, o escribe el nombre y el RUT.",
       },
-      { text: "Agrega la patente y, si estaciona, el estacionamiento. Toca “Registrar ingreso”." },
+      {
+        text: "Agrega la patente y, si estaciona, el estacionamiento: la lista dice cuáles son para personas con discapacidad. Toca “Registrar ingreso”.",
+      },
       { text: "Cuando se va, búscala en “Dentro del condominio” y toca “Registrar salida”." },
     ],
     options: [

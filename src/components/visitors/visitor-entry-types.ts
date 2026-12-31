@@ -20,6 +20,8 @@ export type SpotOption = {
   busyUntil?: string;
   /** Ocupado por una visita pasada de plazo (sigue ahí hasta que se registre su salida). */
   overstayed?: boolean;
+  /** Para personas con discapacidad: solo se avisa, la caseta lo puede elegir igual. */
+  accessible?: boolean;
 };
 
 export type VisitorFormState =
