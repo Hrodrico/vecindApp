@@ -1,13 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { TotpCodeForm } from "@/components/auth/TotpCodeForm";
 import type { ResultAction } from "@/components/ui/action-result";
 import { FieldError } from "@/components/ui/FormField";
 import { buttonClass } from "@/components/ui/button-styles";
+import { QrCode } from "@/components/ui/QrCode";
+import type { QrLogo } from "@/lib/qr";
 
-export type TotpSetup = { ok: true; factorId: string; qrCode: string; secret: string } | { ok: false; message: string };
+export type TotpSetup = { ok: true; factorId: string; uri: string; secret: string } | { ok: false; message: string };
 
 type Props = {
   /** Si ya la tiene activa. */
@@ -18,6 +19,8 @@ type Props = {
   confirmAction: ResultAction;
   /** Recibe `code`: desactivarla pide un código de la app. */
   disableAction: ResultAction;
+  /** El símbolo de la comunidad, al centro del QR. */
+  logo?: QrLogo;
 };
 
 /** La clave en grupos de 4, para copiarla a mano sin perderse. */
@@ -29,7 +32,7 @@ export function groupSecret(secret: string): string {
  * App de códigos (Google Authenticator u otra): después del código del correo pide el de la app. Activarla:
  * escanear el QR (o copiar la clave) y escribir el primer código; desactivarla pide un código.
  */
-export function TotpManager({ active, startAction, confirmAction, disableAction }: Props) {
+export function TotpManager({ active, startAction, confirmAction, disableAction, logo }: Props) {
   const [setup, setSetup] = useState<TotpSetup>();
   const [pending, setPending] = useState(false);
 
@@ -78,15 +81,7 @@ export function TotpManager({ active, startAction, confirmAction, disableAction 
           <li>Escribe el código de 6 dígitos que aparece.</li>
         </ol>
         <div className="flex flex-wrap items-center gap-4">
-          {/* * El QR lo arma Supabase (SVG en data URL): sin optimizar, no sale del navegador. */}
-          <Image
-            src={setup.qrCode}
-            alt="Código QR para la app de códigos"
-            width={176}
-            height={176}
-            unoptimized
-            className="rounded-xl bg-white p-2"
-          />
+          <QrCode value={setup.uri} label="Código QR para la app de códigos" logo={logo} />
           <p className="min-w-0 text-sm">
             <span className="block text-muted">Clave</span>
             <span className="block font-mono font-semibold break-all select-all" data-totp-secret={setup.secret}>

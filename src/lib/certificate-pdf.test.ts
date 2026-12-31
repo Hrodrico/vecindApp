@@ -84,6 +84,21 @@ describe("certificatePdf", () => {
     expect(images?.keys()).toHaveLength(3);
   });
 
+  it("con el símbolo para el QR, lo lleva también al centro del código", async () => {
+    const bytes = await certificatePdf({
+      document,
+      rules,
+      verifyUrl: `https://app.example.com/certificado/${document.code}`,
+      qrLogo: { image: { pngBase64: PIXEL, width: 1, height: 1 }, color: "#0B4A58" },
+      locale: "es-CL",
+      timeZone: "America/Santiago",
+    });
+    const pdf = await PDFDocument.load(bytes);
+    // * Firma y símbolo del QR.
+    const images = pdf.getPage(0).node.Resources()?.lookup(PDFName.of("XObject"), PDFDict);
+    expect(images?.keys()).toHaveLength(2);
+  });
+
   it("acepta la firma con los saltos de línea que agrega el base64 de Postgres (antes se colgaba)", async () => {
     const png = noisyPng(500, 330).replace(/(.{76})/g, "$1\n");
     const bytes = await certificatePdf({

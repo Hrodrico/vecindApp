@@ -151,6 +151,15 @@ Solo si la comunidad define `themeDark`. `themeInitScript` aplica `.dark` antes 
 
 `manifest.ts` e íconos salen de la config: con `branding.mark` (PNG blanco con transparencia) el ícono muestra el símbolo; sin él, las iniciales. El header usa el mismo símbolo teñido con `bg-primary` vía `mask-image`. `publicFileAsDataUrl()` usa `"use cache"` para que los íconos se generen en el build. `viewportFit: "cover"` + `env(safe-area-inset-*)` en el header y al final del contenido para el notch y el indicador de inicio del iPhone. La app es privada: `robots.ts` y la metadata piden `noindex`.
 
+## Logo en los QR
+
+Todo QR de la app lleva al centro el símbolo de la comunidad (`branding.mark`, blanco sobre un cuadro del color principal): el acceso previo (en pantalla y como imagen para enviar), la huella del conserje, el cartel de privacidad, la app de códigos y el certificado en PDF. Sin símbolo en la config, van solos.
+
+- **Una sola regla:** `qrGrid()` (`lib/qr.ts`) deja vacíos los cuadros del centro (menos del 7 % del código) y sube la corrección de errores de M a H (recupera hasta el 30 %). `app/qr-logo.ts` arma el logo desde la config y llega a los componentes por props.
+- **Color fijo:** el del modo claro, porque un QR es siempre oscuro sobre blanco.
+- **App de códigos:** la app dibuja el QR desde el enlace `otpauth://` que entrega el proveedor, no usa su imagen.
+- **Un QR nuevo** usa `QrCode` con `logo` y, en su E2E, `expectReadableQr()` (`e2e/qr.ts`), que lo lee desde la pantalla.
+
 ## Imágenes
 
 `ImageGallery` muestra las fotos del muro y `Media` es la base de toda imagen con `next/image`.

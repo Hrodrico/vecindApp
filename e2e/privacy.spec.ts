@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectReadableQr } from "./qr";
 import { actAs } from "./session";
 import { config, notification } from "./site";
 
@@ -29,10 +30,9 @@ test("el ingreso abre el aviso de privacidad en otra pestaña", async ({ page })
 test("el cartel de la caseta lleva un QR al aviso", async ({ page }) => {
   await page.goto("/privacidad/cartel");
   await expect(page.getByRole("heading", { name: "Tus datos en la caseta" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "QR del aviso de privacidad" })).toHaveAttribute(
-    "data-code",
-    `${config.url}/privacidad`,
-  );
+  const qr = page.getByRole("img", { name: "QR del aviso de privacidad" });
+  await expect(qr).toHaveAttribute("data-code", `${config.url}/privacidad`);
+  await expectReadableQr(qr);
   await expect(page.getByRole("button", { name: "Imprimir cartel" })).toBeVisible();
 });
 

@@ -15,7 +15,7 @@ describe("TotpManager", () => {
     const startAction = vi.fn(async () => ({
       ok: true as const,
       factorId: "f1",
-      qrCode: "data:image/svg+xml;utf-8,<svg/>",
+      uri: "otpauth://totp/Demo:ana@example.com?secret=ABCDEFGH&issuer=Demo",
       secret: "ABCDEFGH",
     }));
     render(<TotpManager active={false} startAction={startAction} confirmAction={ok} disableAction={ok} />);

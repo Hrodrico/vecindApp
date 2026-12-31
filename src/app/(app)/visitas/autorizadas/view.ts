@@ -1,3 +1,4 @@
+import { qrLogo } from "@/app/qr-logo";
 import { PRIVACY_PATH } from "@/lib/privacy";
 import { telHref } from "@/lib/contact";
 import { dayLabel, formatMoment, localDate } from "@/lib/datetime";
@@ -46,7 +47,13 @@ export function visitorPassItem(pass: VisitorPass, now: Date): VisitorPassItem {
     qr: pass.company
       ? undefined
       : {
-          image: { code: passCode(pass.id), communityName: site.name, name: passName(pass), day: fullDay },
+          image: {
+            code: passCode(pass.id),
+            communityName: site.name,
+            name: passName(pass),
+            day: fullDay,
+            logo: qrLogo,
+          },
           message: passMessage({
             firstName: pass.firstName,
             day: fullDay,

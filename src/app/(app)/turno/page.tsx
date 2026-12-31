@@ -19,6 +19,7 @@ import { getNow, getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
 import { GoTo } from "@/components/layout/GoTo";
 import { ConciergeForm } from "@/components/concierge/ConciergeForm";
+import { qrLogo } from "@/app/qr-logo";
 import { ShiftStartForm, type FingerprintOption, type RosterItem } from "@/components/concierge/ShiftStartForm";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Alert } from "@/components/ui/Alert";
@@ -118,7 +119,7 @@ async function ShiftContent() {
   }));
   // * Huella encendida: quien la registró se identifica con el QR y el PIN queda de respaldo.
   const fingerprint: FingerprintOption | undefined = features.conciergeFingerprint
-    ? { start: startPasskeyAction, poll: pollPasskeyAction, pollMs: PASSKEY_POLL_MS, showLink: demoMode }
+    ? { start: startPasskeyAction, poll: pollPasskeyAction, pollMs: PASSKEY_POLL_MS, logo: qrLogo, showLink: demoMode }
     : undefined;
   // * "Sigo yo": quien trabajaba aquí y su turno se cerró por la hora (el relevo se atrasa) sigue con su PIN o su huella.
   const lastId = jar.get(CONCIERGE_LAST_COOKIE)?.value;

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
 import { documentFont } from "@/app/document-font";
+import { qrLogo } from "@/app/qr-logo";
 import { getPublicPrivacyNotice } from "@/lib/data";
 import { PRIVACY_PATH, controllerLabel } from "@/lib/privacy";
 import { monthsLabel } from "@/lib/retention";
@@ -82,7 +83,7 @@ async function Poster() {
           )}
         </p>
         <div className="flex w-full flex-col items-center gap-4 rounded-2xl bg-primary/12 p-6">
-          <QrCode value={url} label="QR del aviso de privacidad" className="max-w-56" />
+          <QrCode value={url} label="QR del aviso de privacidad" logo={qrLogo} className="max-w-56" />
           <p className="text-lg">
             Lee el aviso completo
             <br />

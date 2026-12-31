@@ -44,7 +44,7 @@ export type AuthProvider = {
   /** La app de códigos ya activa (verificada) de la sesión, si tiene. */
   getTotpFactorId(): Promise<string | undefined>;
   /** Empieza a activarla. Lo que quedó a medias antes se descarta. */
-  startTotp(issuer: string): Promise<AuthOutcome<{ factorId: string; qrCode: string; secret: string }>>;
+  startTotp(issuer: string): Promise<AuthOutcome<{ factorId: string; uri: string; secret: string }>>;
   /** Revisa un código: el primero termina de activarla y los demás suben el nivel de la sesión. */
   verifyTotp(factorId: string, code: string): Promise<AuthOutcome>;
   removeTotp(factorId: string): Promise<AuthOutcome>;

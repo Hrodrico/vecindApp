@@ -10,7 +10,7 @@ import {
   parseCertificateRequest,
 } from "@/lib/certificates";
 import { certificatePdf } from "@/lib/certificate-pdf";
-import { communitySymbol } from "@/lib/certificate-symbol";
+import { communitySymbols } from "@/lib/certificate-symbol";
 import { requestRelyingParty } from "@/lib/concierge-passkeys";
 import { demoMode } from "@/lib/demo-mode";
 import {
@@ -141,12 +141,14 @@ export async function redownloadResidenceCertificateAction(formData: FormData): 
 /** Arma el PDF con el símbolo del condominio y el QR a la verificación pública. */
 async function pdfDownload(document: CertificateDocument): Promise<CertificateDownload> {
   const { origin } = await requestRelyingParty();
+  const symbols = await communitySymbols(origin, site.branding.mark, site.theme.primary);
   const bytes = await certificatePdf({
     document,
     rules: site.residenceCertificate,
     communityKind: site.kind,
     verifyUrl: `${origin}${certificateVerifyHref(document.code)}`,
-    symbol: await communitySymbol(origin, site.branding.mark, site.theme.primary),
+    symbol: symbols?.primary,
+    qrLogo: symbols && { image: symbols.white, color: site.theme.primary },
     locale: site.locale,
     timeZone: site.timeZone,
   });

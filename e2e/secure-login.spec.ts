@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { backend, CRITICAL } from "./env";
+import { expectReadableQr } from "./qr";
 import { actAs, mailpit, readCode } from "./session";
 import { config, demo, notification } from "./site";
 
@@ -158,6 +159,7 @@ test.describe("ingreso seguro", () => {
       await page.goto("/perfil");
       await page.getByRole("button", { name: "Activar app de códigos" }).click();
       const secret = (await page.locator("[data-totp-secret]").getAttribute("data-totp-secret")) ?? "";
+      await expectReadableQr(page.getByRole("img", { name: "Código QR para la app de códigos" }));
       const first = totp(secret);
       await page.getByLabel("Código de la app").fill(first);
       await page.getByRole("button", { name: "Activar", exact: true }).click();

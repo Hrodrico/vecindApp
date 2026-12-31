@@ -117,6 +117,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("swipe"),
     lib("theme"),
     lib("images"),
+    lib("qr"),
     lib("image-compress"),
     lib("photos"),
     lib("pagination"),
