@@ -90,7 +90,7 @@ select is(
   1, 'la del comité sigue sin leer'
 );
 
--- * Muro: "Avisar a todos" llega a todos menos a quien publica y a quien silenció el muro.
+-- * Muro: "Avisar a todos" llega a todos, también a quien publica, menos a quien silenció el muro.
 delete from public.notifications;
 set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000c4');
@@ -101,8 +101,9 @@ insert into public.wall_posts (community_id, title, body, published_at, notify) 
 reset role;
 select results_eq(
   $$select person_id::text from public.notifications where kind = 'wall-post' order by person_id$$,
-  $$values ('00000000-0000-0000-0000-0000000000b1'), ('00000000-0000-0000-0000-0000000000b3'), ('00000000-0000-0000-0000-0000000000b5')$$,
-  'llega a todos salvo quien publica y quien silenció el muro; sin "Avisar a todos", a nadie'
+  $$values ('00000000-0000-0000-0000-0000000000b1'), ('00000000-0000-0000-0000-0000000000b2'),
+    ('00000000-0000-0000-0000-0000000000b3'), ('00000000-0000-0000-0000-0000000000b5')$$,
+  'llega a todos, también a quien publica, salvo quien silenció el muro; sin "Avisar a todos", a nadie'
 );
 
 -- * La caseta no ve el muro hasta que la administración lo enciende: tampoco recibe sus avisos.

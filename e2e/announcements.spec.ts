@@ -44,7 +44,19 @@ test.describe("avisos", () => {
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
       await expect(page.getByRole("article", { name: title }).getByText("Hoy, hasta las 18:00")).toBeVisible();
       await expect(page.getByRole("heading", { name: /Aún no lo lee nadie/ })).toBeVisible();
-      const url = page.url();
+      // * Se abre recién publicado (`?publicado=1`) y sigue sin leer.
+      const url = page.url().split("?")[0];
+
+      // * A quien lo publica también le llega, sin leer, para ver cómo lo reciben todos.
+      await page.goto("/notificaciones?estado=no-leidas");
+      await page
+        .getByRole("main")
+        .getByRole("link")
+        .or(page.getByRole("main").getByRole("button"))
+        .filter({ hasText: title })
+        .click();
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
       await actAs(page, { role: "resident", unitId: unit.id });
       await page.goto("/");

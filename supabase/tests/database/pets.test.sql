@@ -102,7 +102,7 @@ select is((select count(*) from public.pets)::int, 3, 'conserjería ve el censo 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c3", "role": "authenticated"}', true);
 select lives_ok($$select public.set_own_pet_notifications(false)$$, 'un vecino silencia los avisos de mascotas');
 
--- * La propietaria reporta perdida a Luna: la ven todos y les llega el aviso (salvo a ella y a quien lo silenció).
+-- * La propietaria reporta perdida a Luna: la ven todos y les llega el aviso (también a ella; no a quien lo silenció).
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated"}', true);
 select lives_ok(
   $$select public.report_lost_pet('00000000-0000-0000-0000-0000000000d1', 'Se escapó por el portón')$$,
@@ -117,11 +117,12 @@ reset role;
 select results_eq(
   $$select person_id from public.notifications where kind = 'pet-lost' order by person_id$$,
   $$values
+    ('00000000-0000-0000-0000-0000000000b1'::uuid),
     ('00000000-0000-0000-0000-0000000000b2'::uuid),
     ('00000000-0000-0000-0000-0000000000b4'::uuid),
     ('00000000-0000-0000-0000-0000000000b5'::uuid),
     ('00000000-0000-0000-0000-0000000000b6'::uuid)$$,
-  'el aviso llega a todos menos a quien la reportó y a quien lo silenció'
+  'el aviso llega a todos, también a quien la reportó, menos a quien lo silenció'
 );
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c3", "role": "authenticated"}', true);
@@ -141,9 +142,10 @@ select results_eq(
   $$values
     ('00000000-0000-0000-0000-0000000000b1'::uuid),
     ('00000000-0000-0000-0000-0000000000b2'::uuid),
+    ('00000000-0000-0000-0000-0000000000b4'::uuid),
     ('00000000-0000-0000-0000-0000000000b5'::uuid),
     ('00000000-0000-0000-0000-0000000000b6'::uuid)$$,
-  'el aviso de que apareció llega a todos menos a quien la marcó y a quien lo silenció'
+  'el aviso de que apareció llega a todos, también a quien la marcó, menos a quien lo silenció'
 );
 select is(
   (select count(*) from public.notifications where kind = 'pet-lost' and data ->> 'resolved' is distinct from 'found')::int,

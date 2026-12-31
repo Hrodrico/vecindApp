@@ -72,7 +72,7 @@ describe("AnnouncementComposer", () => {
     const props = setup();
     await userEvent.click(screen.getByRole("button", { name: "Luz" }));
     await publish();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/avisos/a1"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/avisos/a1?publicado=1"));
     expect(props.startAction).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: "works",

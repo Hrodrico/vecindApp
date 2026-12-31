@@ -6,6 +6,7 @@ import {
   defaultPush,
   defaultVisibleUntil,
   documentSize,
+  JUST_PUBLISHED,
   MAX_ANNOUNCEMENT_BODY,
   MAX_ANNOUNCEMENT_TITLE,
   parseAnnouncement,
@@ -192,7 +193,7 @@ export function AnnouncementComposer({
       return;
     }
     notify.success(result.message);
-    router.push(`${detailBase}/${result.id}`);
+    router.push(`${detailBase}/${result.id}?${JUST_PUBLISHED}=1`);
   }
 
   return (

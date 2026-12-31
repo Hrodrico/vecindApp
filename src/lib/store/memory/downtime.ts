@@ -53,9 +53,11 @@ export const downtimeStore: DowntimeStore = {
       return { ok: false, message: "La mantención debe empezar más adelante." };
     const downtime = { id: crypto.randomUUID(), ...input, accessKey: newAccessKey() };
     store.downtimes.push(downtime);
-    // * Como schedule_downtime(): a todos menos al super administrador.
+    // * Como schedule_downtime(): a todos menos a los otros super administradores.
     notifyPeople(
-      store.people.filter((person) => person.active && person.role !== "superadmin").map((person) => person.id),
+      store.people
+        .filter((person) => person.active && (person.role !== "superadmin" || person.id === actor?.id))
+        .map((person) => person.id),
       {
         kind: "downtime-scheduled",
         downtimeId: downtime.id,
@@ -63,7 +65,6 @@ export const downtimeStore: DowntimeStore = {
         endsAt: input.endsAt,
         reason: input.reason,
       },
-      actor?.id,
     );
     return { ok: true };
   },
