@@ -662,9 +662,10 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     await setUnitRented(unitA.id, true);
     const first = (await createPerson(base, { unitId: unitA.id, relation: "tenant" })).id ?? "";
     const second = (await createPerson({ ...base, name: "Pareja" }, { unitId: unitA.id, relation: "other" })).id ?? "";
-    // * Desde el reloj real: cancelar mira la hora actual.
-    const from = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    from.setUTCHours(15, 0, 0, 0);
+    // * Desde el reloj real, porque cancelar mira la hora actual. En una o dos horas más, a la hora en punto: "mañana" a
+    // * una hora fija se sale de la anticipación máxima (24 horas) según a qué hora corra el test.
+    const hour = 60 * 60 * 1000;
+    const from = new Date((Math.ceil(Date.now() / hour) + 1) * hour);
     const count = async () => (await getParkingReservations({ from, unitId: unitA.id })).length;
     const result = await reserveParkingSpots(
       {

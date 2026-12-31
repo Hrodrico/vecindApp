@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ExpectedPass } from "./PassNotice";
 import { VisitorEntryForm, type KnownVisitor, type PassLookup, type PassQuery } from "./VisitorEntryForm";
@@ -213,9 +213,13 @@ describe("VisitorEntryForm con visitas autorizadas", () => {
       chooseUnit("Casa 2");
       fireEvent.click(screen.getByRole("radio", { name: "Servicio" }));
       await act(async () => void fireEvent.change(screen.getByLabelText(/^Empresa/), { target: { value: "aires" } }));
-      fireEvent.click(screen.getByRole("button", { name: "Luis Rojas · Aires Sur · BBCC-12" }));
+      const known = screen.getByRole("button", { name: "Luis Rojas · Aires Sur · BBCC-12" });
+      known.focus();
+      fireEvent.click(known);
       expect(screen.getByLabelText(/^Empresa/)).toHaveValue("Aires Sur");
       expect(screen.getByLabelText("RUT")).toHaveValue("11.111.111-1");
+      // * La lista desaparece al elegir: el foco va a lo que hay que confirmar.
+      await waitFor(() => expect(screen.getByLabelText("RUT")).toHaveFocus());
     });
   });
 });

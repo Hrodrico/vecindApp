@@ -30,7 +30,7 @@ Si el QR se lee primero sin el nombre (cédula antigua), sigue buscándolo `NAME
 
 **Límite por vivienda:** la ocupación de una visita cuenta en `maxActivePerUnit`; la de un servicio, un repartidor o un transporte no (`parking_reservations.counts_toward_limit`, `visitorKindCountsTowardLimit`), porque a veces deja el vehículo afuera de la casa. Si la vivienda ya llegó al límite, el formulario lo advierte y la visita entra igual (que una o dos viviendas no ocupen todos los estacionamientos sin que conserjería lo sepa). El vecino ve las visitas de su vivienda de los últimos 30 días (y solo desde que vive ahí: las de ocupantes anteriores no son suyas), sin el RUT, el documento, el teléfono ni las notas: la tabla `visitor_entries` la lee solo el personal y la vivienda usa `unit_visitor_entries()` (`getUnitVisitorEntries()`), y el plazo de las que siguen dentro (con textos para él: si necesita más tiempo, lo pide a conserjería). El personal ve en el inicio cuántas visitas siguen dentro.
 
-**Inicio:** los accesos son tarjetas (`AccessCard` en `(app)/page.tsx`) en dos columnas en computador, que suben con sombra al pasar el mouse; para la caseta, Visitas va primero y destacada, y el saludo es al conserje de turno ("Hola, Ana") o, sin nadie, el título "Conserjería" (a una cuenta compartida no se le dice "Hola").
+**Inicio:** los accesos son tarjetas (`AccessCard`, que arma `HomeCards` en `(app)/_inicio/`) en dos columnas en computador, que suben con sombra al pasar el mouse; para la caseta, Visitas va primero y destacada, y el saludo es al conserje de turno ("Hola, Ana") o, sin nadie, el título "Conserjería" (a una cuenta compartida no se le dice "Hola").
 
 ## Visitas frecuentes
 

@@ -107,6 +107,26 @@ describe("AnnouncementComposer", () => {
     );
   });
 
+  it("al agregar o quitar viviendas y quitar el PDF, el foco sigue en el formulario", async () => {
+    setup();
+    await userEvent.click(screen.getByText("A quién y hasta cuándo"));
+    await userEvent.click(screen.getByRole("radio", { name: "Solo a algunas viviendas" }));
+    const unit = () => screen.getByRole("combobox", { name: "Agregar una vivienda" });
+    await userEvent.type(unit(), "1{Enter}");
+    await waitFor(() => expect(unit()).toHaveFocus());
+    await userEvent.type(unit(), "2{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Quitar Casa 1" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Quitar Casa 2" })).toHaveFocus());
+    await userEvent.click(screen.getByRole("button", { name: "Quitar Casa 2" }));
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Solo a algunas viviendas" })).toHaveFocus());
+
+    await userEvent.click(screen.getByRole("radio", { name: "Comunicado" }));
+    const file = new File(["x"], "acta.pdf", { type: "application/pdf" });
+    await userEvent.upload(screen.getByLabelText("Agregar imagen o PDF"), file);
+    await userEvent.click(screen.getByRole("button", { name: "Quitar el PDF" }));
+    await waitFor(() => expect(screen.getByLabelText("Agregar imagen o PDF")).toHaveFocus());
+  });
+
   it("otra frase reemplaza el detalle de la anterior, pero nunca uno escrito a mano", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Luz" }));
