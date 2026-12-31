@@ -90,6 +90,38 @@ test.describe("app de vecinos", () => {
     }
   });
 
+  test(
+    "el de personas con discapacidad pide aceptar mover el vehículo",
+    { tag: CRITICAL },
+    async ({ page }, testInfo) => {
+      const index = testInfo.project.name === "mobile" ? 0 : 1;
+      const unit = demo.units[28 + index];
+      const spot = config.parking.spots.filter((item) => item.accessible)[index];
+      await actAs(page, { unitId: unit.id });
+      await page.goto("/estacionamientos");
+      await page.getByLabel("Día", { exact: true }).selectOption({ label: "Mañana" });
+      await page.getByLabel("Duración").selectOption({ label: "1 h" });
+
+      // * Uno común no lo pide.
+      const terms = page.getByRole("checkbox", { name: /Me comprometo a mover mi vehículo/ });
+      const common = config.parking.spots.find((item) => !item.accessible)!;
+      const commonBox = page.getByRole("checkbox", { name: common.label, exact: true });
+      await commonBox.check({ force: true });
+      await expect(terms).toHaveCount(0);
+      await commonBox.uncheck({ force: true });
+
+      await page
+        .getByRole("checkbox", { name: `${spot.label} (para personas con discapacidad)`, exact: true })
+        .check({ force: true });
+      await terms.check();
+      await page.getByRole("button", { name: "Reservar" }).click();
+      await expect(notification(page, `Reservado: ${spot.label}`)).toBeVisible();
+      const cancel = page.getByRole("button", { name: new RegExp(`^Cancelar ${spot.label}, Mañana`) });
+      await cancel.click();
+      await expect(cancel).toHaveCount(0);
+    },
+  );
+
   test("el inicio anticipa lo reservado para más tarde hoy, sin decir quién", async ({ page }, testInfo) => {
     const index = testInfo.project.name === "mobile" ? 0 : 1;
     const unit = demo.units[18 + index];

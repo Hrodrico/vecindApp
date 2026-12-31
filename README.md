@@ -39,13 +39,13 @@ Los campos se corrigen mientras se escriben, con una sola regla por dato en `src
 
 Se configuran por condominio en `src/sites/<id>/config.ts` → `parking`:
 
-| Regla                                               | Santa Herminia IV                         |
-| --------------------------------------------------- | ----------------------------------------- |
-| Estacionamientos                                    | 13 (1 y 2 para personas con discapacidad) |
-| Duración máxima por reserva                         | 8 h                                       |
-| Reservas vigentes por **vivienda** (no por persona) | 3                                         |
-| Anticipación máxima                                 | 1 día                                     |
-| Bloques                                             | 1 h                                       |
+| Regla                                               | Santa Herminia IV                           |
+| --------------------------------------------------- | ------------------------------------------- |
+| Estacionamientos                                    | 13 (12 y 13 para personas con discapacidad) |
+| Duración máxima por reserva                         | 8 h                                         |
+| Reservas vigentes por **vivienda** (no por persona) | 3                                           |
+| Anticipación máxima                                 | 1 día                                       |
+| Bloques                                             | 1 h                                         |
 
 Los estacionamientos para personas con discapacidad los puede reservar cualquiera si acepta mover su vehículo cuando llegue alguien que lo necesite.
 

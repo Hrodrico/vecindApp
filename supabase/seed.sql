@@ -301,8 +301,8 @@ insert into public.logbook_phrases (community_id, text, notes) values
   ('santa-herminia-iv', 'Ronda perimetral sin novedades', 'Portones cerrados, sala de basura y estacionamientos revisados.');
 
 insert into public.parking_spots (community_id, id, label, accessible, sort_order) values
-  ('santa-herminia-iv', '1', 'Estacionamiento 1', true, 0),
-  ('santa-herminia-iv', '2', 'Estacionamiento 2', true, 1),
+  ('santa-herminia-iv', '1', 'Estacionamiento 1', false, 0),
+  ('santa-herminia-iv', '2', 'Estacionamiento 2', false, 1),
   ('santa-herminia-iv', '3', 'Estacionamiento 3', false, 2),
   ('santa-herminia-iv', '4', 'Estacionamiento 4', false, 3),
   ('santa-herminia-iv', '5', 'Estacionamiento 5', false, 4),
@@ -312,8 +312,8 @@ insert into public.parking_spots (community_id, id, label, accessible, sort_orde
   ('santa-herminia-iv', '9', 'Estacionamiento 9', false, 8),
   ('santa-herminia-iv', '10', 'Estacionamiento 10', false, 9),
   ('santa-herminia-iv', '11', 'Estacionamiento 11', false, 10),
-  ('santa-herminia-iv', '12', 'Estacionamiento 12', false, 11),
-  ('santa-herminia-iv', '13', 'Estacionamiento 13', false, 12);
+  ('santa-herminia-iv', '12', 'Estacionamiento 12', true, 11),
+  ('santa-herminia-iv', '13', 'Estacionamiento 13', true, 12);
 
 -- * Directorio de santa-herminia-iv
 delete from public.directory_groups where community_id = 'santa-herminia-iv';

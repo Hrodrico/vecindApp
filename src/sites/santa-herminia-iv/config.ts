@@ -1,10 +1,12 @@
 import type { ParkingSpot, SiteConfig } from "@/types/site";
 
-// * Los estacionamientos 1 y 2 son para personas con discapacidad; el resto, para visitas de todo el condominio.
+// * Los estacionamientos 12 y 13 son para personas con discapacidad; el resto, para visitas de todo el condominio.
+// ! La base guarda lo mismo (`parking_spots.accessible`) y lo valida al reservar: si cambian, va con una migración.
+const accessibleSpots = ["12", "13"];
 const spots: ParkingSpot[] = Array.from({ length: 13 }, (_, i) => ({
   id: String(i + 1),
   label: `Estacionamiento ${i + 1}`,
-  accessible: i < 2,
+  accessible: accessibleSpots.includes(String(i + 1)),
 }));
 
 // TODO: reemplazar la URL por el dominio real y agregar el contacto de la administración antes de publicar.
