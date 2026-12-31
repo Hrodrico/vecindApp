@@ -47,7 +47,7 @@ export function LostPetForm({ petId, name, note, suggestedNote, sharesContact, a
       />
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className={`${buttonClass("primary")} w-full sm:w-auto`}>
-        {note === undefined ? "Avisar a todos" : "Actualizar aviso"}
+        {note === undefined ? "Avisar al condominio" : "Actualizar aviso"}
       </button>
     </form>
   );

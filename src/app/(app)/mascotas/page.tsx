@@ -10,6 +10,7 @@ import {
   getLostPets,
   getLivingPeople,
   getPetNotices,
+  getPetRemovals,
   getPetReports,
   getPets,
   getRecentPetReports,
@@ -51,6 +52,7 @@ import {
   petCardItem,
   petCensusItem,
   petNoticeItem,
+  petRemovalItem,
   petReportItem,
   petViewer,
   registrableUnits,
@@ -176,12 +178,14 @@ async function UnitPets({ session, unit, units, now }: { session: Session; unit:
 type CensusProps = { session: Session; units: Unit[]; now: Date; kind: Kind };
 
 async function Census({ session, units, now, kind }: CensusProps) {
-  const [all, notices, term, modules, reports] = await Promise.all([
+  const manageAny = can(session.resident, "pets:manage-any");
+  const [all, notices, term, modules, reports, removals] = await Promise.all([
     getPets({}),
     getPetNotices({ open: true }),
     getBoothTerm(),
     getVisibleModules(),
     can(session.resident, "pets:report-any") ? getPetReports() : [],
+    manageAny ? getPetRemovals({ open: true }) : [],
   ]);
   const logbookHref = modules.logbook && can(session.resident, "logbook:write") ? moduleHrefs.logbook : undefined;
   const noticed = new Set(notices.map((notice) => notice.petId));
@@ -197,10 +201,36 @@ async function Census({ session, units, now, kind }: CensusProps) {
     const livesThere = session.units.some((unit) => unit.id === pet.unitId);
     return [petNoticeItem(notice, pet, { units, now, term, livesThere, staff: { people } })];
   });
-  const manageAny = can(session.resident, "pets:manage-any");
   const summary = censusSummary(pets);
   return (
     <>
+      {removals.length > 0 && (
+        <section aria-labelledby="solicitudes-baja" className="space-y-3">
+          <h2 id="solicitudes-baja" className="text-lg font-semibold">
+            Solicitudes de baja <span className="font-normal text-muted">({removals.length})</span>
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {removals.flatMap((request) => {
+              const pet = all.find((item) => item.id === request.petId);
+              if (!pet) return [];
+              const { reason, note, detail } = petRemovalItem(request, now);
+              return (
+                <li key={request.id} className="space-y-2">
+                  <PetCard pet={petCardItem(pet, units, now, true)} />
+                  <div className="px-3 text-sm">
+                    <p className="break-words">
+                      {reason}
+                      {note && `: ${note}`}
+                    </p>
+                    <p className="text-muted">{detail}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-sm text-muted">Abre su ficha para responder.</p>
+        </section>
+      )}
       {reports.length > 0 && (
         <section aria-labelledby="avisos-vecinos" className="space-y-3">
           <h2 id="avisos-vecinos" className="text-lg font-semibold">
@@ -223,7 +253,7 @@ async function Census({ session, units, now, kind }: CensusProps) {
       {openNotices.length > 0 && (
         <section aria-labelledby="avisos-casa" className="space-y-3">
           <h2 id="avisos-casa" className="text-lg font-semibold">
-            Avisos a la casa <span className="font-normal text-muted">({openNotices.length})</span>
+            Avisos a responsables <span className="font-normal text-muted">({openNotices.length})</span>
           </h2>
           {openNotices.map((notice) => (
             <PetNoticeCard

@@ -190,6 +190,7 @@ export const demoPets = (): Store["pets"] => ({
   photos: new Map(),
   muted: [],
   notices: [],
+  removals: [],
   reports: [],
   reminders: [],
 });

@@ -53,9 +53,9 @@ test.describe("censo de mascotas", () => {
 
       // * La reporta perdida: avisa a todo el condominio.
       await page.getByRole("button", { name: `Opciones de ${name}` }).click();
-      await page.getByRole("button", { name: "Reportar perdida" }).click();
+      await page.getByRole("button", { name: "Avisar al condominio que se perdió" }).click();
       await page.getByLabel(/¿Dónde y cuándo\?/).fill("Salió por el portón");
-      await page.getByRole("button", { name: "Avisar a todos" }).click();
+      await page.getByRole("button", { name: "Avisar al condominio", exact: true }).click();
       await expect(notification(page, `Avisamos a todo el condominio que se perdió ${name}`)).toBeVisible();
       await expect(page.getByText("Perdida", { exact: true }).filter({ visible: true })).toBeVisible();
 
@@ -117,12 +117,15 @@ test.describe("censo de mascotas", () => {
       }).toPass();
       await page.getByRole("link", { name: new RegExp(`^${pet.name}`) }).click();
       await page.getByRole("button", { name: `Opciones de ${pet.name}` }).click();
-      await page.getByRole("button", { name: "Avisar a la casa" }).click();
+      await page.getByRole("button", { name: "Avisar al responsable" }).click();
       await page.getByLabel("¿Qué pasó?").selectOption("loose");
+      // * Otra prueba en paralelo puede tener abierto el aviso de un vecino por un gato: no es este.
+      const which = page.getByLabel("¿Es la mascota que avisó un residente?");
+      if (await which.isVisible()) await which.selectOption("none");
       await page.getByLabel(/¿Dónde\?/).fill("En la plaza");
       await expect(page.getByText("La casa leerá:")).toBeVisible();
       await page
-        .getByRole("button", { name: /^(Avisar a la casa|Reemplazar el aviso)$/ })
+        .getByRole("button", { name: /^(Avisar al responsable|Reemplazar el aviso)$/ })
         .last()
         .click();
       await expect(notification(page, `Avisamos a la casa de ${pet.name}`)).toBeVisible();
@@ -165,6 +168,8 @@ test.describe("censo de mascotas", () => {
       await page.goto("/mascotas?avisar=1");
       const form = page.getByRole("form", { name: "Avisar de una mascota" });
       for (const where of [place, `${place} norte`]) {
+        // * Con el título a la vista ya llegó el formulario: antes, este toque cerraba el que venía abierto.
+        await expect(page.getByRole("heading", { name: "Vi una mascota suelta" })).toBeVisible();
         if (!(await form.isVisible())) await page.getByRole("heading", { name: "Vi una mascota suelta" }).click();
         await form.getByLabel("¿Qué mascota es?").selectOption("cat");
         await form.getByLabel("¿Dónde?").fill(where);
@@ -191,13 +196,13 @@ test.describe("censo de mascotas", () => {
       // * Al avisar a la casa, el aviso del vecino se cierra.
       await page.getByRole("link", { name: new RegExp(`^${pet.name}`) }).click();
       await page.getByRole("button", { name: `Opciones de ${pet.name}` }).click();
-      await page.getByRole("button", { name: "Avisar a la casa" }).click();
+      await page.getByRole("button", { name: "Avisar al responsable" }).click();
       const which = page.getByLabel("¿Es la mascota que avisó un residente?");
       const option = which.locator("option").filter({ hasText: new RegExp(`${place}$`) });
       await which.selectOption((await option.getAttribute("value")) ?? "");
       await page.getByLabel("¿Qué pasó?").selectOption("loose");
       await page
-        .getByRole("button", { name: /^(Avisar a la casa|Reemplazar el aviso)$/ })
+        .getByRole("button", { name: /^(Avisar al responsable|Reemplazar el aviso)$/ })
         .last()
         .click();
       await expect(notification(page, `Avisamos a la casa de ${pet.name}`)).toBeVisible();
@@ -249,4 +254,68 @@ test.describe("censo de mascotas", () => {
       await expect(notification(page, message)).toBeVisible();
     }
   });
+
+  test(
+    "la mascota que registra la administración no sale del censo sin su autorización",
+    { tag: CRITICAL },
+    async ({ page }, testInfo) => {
+      const mobile = testInfo.project.name === "mobile";
+      const unit = demo.units[mobile ? 40 : 41];
+      const name = `Gata ${testInfo.project.name}${testInfo.retry || ""}`;
+      const menu = (option: string) => async () => {
+        await page.getByRole("button", { name: `Opciones de ${name}` }).click();
+        await page.getByRole("button", { name: option, exact: true }).click();
+      };
+
+      // * La administración la registra en una casa ajena.
+      await actAs(page, { role: "admin" });
+      await page.goto("/mascotas");
+      await page.getByRole("heading", { name: "Agregar mascota" }).click();
+      await page.getByRole("combobox", { name: "Vivienda" }).selectOption({ label: unit.label });
+      await page.getByRole("textbox", { name: "Nombre" }).fill(name);
+      await page.getByRole("combobox", { name: "Tipo" }).selectOption("cat");
+      await page.getByLabel(/^Agregar fotos?$/).setInputFiles(photo);
+      await expect(page.getByRole("button", { name: "Quitar la foto 1" })).toBeVisible();
+      await page.getByRole("button", { name: "Registrar mascota" }).click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      const url = page.url();
+
+      // * La casa no puede darla de baja: la pide.
+      await actAs(page, { unitId: unit.id });
+      await page.goto(url);
+      await page.getByRole("button", { name: `Opciones de ${name}` }).click();
+      await expect(page.getByRole("button", { name: "Dar de baja", exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "Pedir la baja", exact: true }).click();
+      await page.getByLabel("¿Por qué?").selectOption("not-ours");
+      await page.getByRole("button", { name: "Pedir la baja", exact: true }).last().click();
+      await expect(notification(page, "Solicitud enviada a la administración")).toBeVisible();
+      await expect(page.getByText("La administración la está revisando").filter({ visible: true })).toBeVisible();
+
+      // * La administración no la autoriza y dice por qué.
+      await actAs(page, { role: "admin" });
+      await page.goto("/mascotas");
+      const requests = page.getByRole("region", { name: /Solicitudes de baja/ });
+      await expect(requests.getByRole("listitem").filter({ hasText: name })).toContainText("No es nuestra");
+      await requests.getByRole("link", { name: new RegExp(name) }).click();
+      await page.getByRole("button", { name: "No autorizar" }).click();
+      await page.getByLabel("¿Por qué no se autoriza?").fill("La vimos entrar a la casa");
+      await page.getByRole("button", { name: "Enviar respuesta" }).click();
+      await expect(notification(page, "Respuesta enviada a la casa")).toBeVisible();
+
+      // * La casa lee el motivo y la vuelve a pedir; esta vez se autoriza.
+      await actAs(page, { unitId: unit.id });
+      await page.goto(url);
+      await expect(page.getByText("La vimos entrar a la casa").filter({ visible: true })).toBeVisible();
+      await menu("Pedir la baja")();
+      await page.getByLabel("¿Por qué?").selectOption("rehomed");
+      await page.getByRole("button", { name: "Pedir la baja", exact: true }).last().click();
+      await expect(page.getByText("La administración la está revisando").filter({ visible: true })).toBeVisible();
+      await actAs(page, { role: "admin" });
+      await page.goto(url);
+      await page.getByRole("button", { name: "Autorizar la baja" }).click();
+      await page.getByRole("button", { name: "Sí, autorizar" }).click();
+      await expect(notification(page, "Baja autorizada: salió del censo")).toBeVisible();
+      await expect(page.getByText(`${name} fue dada de baja`).filter({ visible: true })).toBeVisible();
+    },
+  );
 });

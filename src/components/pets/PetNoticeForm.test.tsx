@@ -19,7 +19,7 @@ describe("PetNoticeForm", () => {
     await userEvent.selectOptions(screen.getByLabelText(/que avisó un residente/), "r1");
     await userEvent.selectOptions(screen.getByLabelText("¿Qué pasó?"), "waste");
     await userEvent.click(screen.getByRole("checkbox", { name: /Alguien vio a Michi/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Avisar a la casa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Avisar al responsable" }));
     expect(await screen.findByText("No se pudo enviar.")).toBeInTheDocument();
     expect(screen.getByLabelText(/que avisó un residente/)).toHaveValue("r1");
     expect(screen.getByLabelText("¿Qué pasó?")).toHaveValue("waste");

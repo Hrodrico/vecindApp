@@ -39,6 +39,14 @@ function closeNotice(petId: string, outcome: PetNoticeOutcome) {
     if (notification.kind === "pet-notice" && notification.noticeId === notice.id) notification.resolved = true;
 }
 
+/** A los titulares que viven en la casa (como pet_holders()). */
+const notifyHolders = (unitId: string, data: Parameters<typeof notifyPeople>[1], actorId?: string) =>
+  notifyPeople(
+    residentsOf([unitId], true).map((person) => person.id),
+    data,
+    actorId,
+  );
+
 /** Si pasaron menos de esas horas. */
 const within = (iso: string, hours: number) => Date.now() - Date.parse(iso) < hours * 3_600_000;
 
@@ -58,9 +66,21 @@ export const petsStore: PetsStore = {
       .toSorted((a, b) => (b.lostAt ?? "").localeCompare(a.lostAt ?? ""));
   },
 
-  async createPet(unitId, input) {
+  // * Como mark_managed_pet() y notify_managed_pet(): la que registra la administración pide autorización para la baja.
+  async createPet(unitId, input, managedBy) {
     const id = crypto.randomUUID();
-    store.pets.pets.push({ ...input, id, unitId, photos: [], active: true, createdAt: new Date().toISOString() });
+    const managed = Boolean(managedBy);
+    store.pets.pets.push({
+      ...input,
+      id,
+      unitId,
+      managed,
+      photos: [],
+      active: true,
+      createdAt: new Date().toISOString(),
+    });
+    if (managed)
+      notifyHolders(unitId, { kind: "pet-managed", petId: id, name: input.name, registered: true }, managedBy);
     return { ok: true, id };
   },
 
@@ -206,6 +226,67 @@ export const petsStore: PetsStore = {
   async closePetNotice(id) {
     const notice = store.pets.notices.find((item) => item.id === id && !item.closedAt);
     if (notice) closeNotice(notice.petId, "closed");
+    return { ok: true };
+  },
+
+  // * Si la mascota salió del censo por otro camino, la solicitud ya no corre (close_pet_removal_on_change()).
+  async getPetRemovals({ petId, open }) {
+    const active = new Set(store.pets.pets.filter((pet) => pet.active).map((pet) => pet.id));
+    return store.pets.removals
+      .filter((item) => (!petId || item.petId === petId) && (!open || (!item.closedAt && active.has(item.petId))))
+      .toReversed();
+  },
+
+  // * Como request_pet_removal().
+  async requestPetRemoval(petId, { reason, note }, person) {
+    const pet = store.pets.pets.find((p) => p.id === petId);
+    if (!pet || !pet.active) return PET_GONE;
+    if (store.pets.removals.some((item) => item.petId === petId && !item.closedAt))
+      return { ok: false, message: "Ya hay una solicitud: la administración la está revisando." };
+    store.pets.removals.push({
+      id: crypto.randomUUID(),
+      petId,
+      reason,
+      note,
+      requestedBy: shortName(person.name),
+      createdAt: new Date().toISOString(),
+    });
+    notifyPeople(
+      peopleWithRole("admin"),
+      { kind: "pet-removal-requested", petId, name: pet.name, reason, unitLabel: unitLabelOf(pet.unitId) },
+      person.id,
+    );
+    return { ok: true };
+  },
+
+  // * Como review_pet_removal().
+  async reviewPetRemoval(id, approve, reply, actorId) {
+    const request = store.pets.removals.find((item) => item.id === id && !item.closedAt);
+    const pet = store.pets.pets.find((p) => p.id === request?.petId);
+    if (!request || !pet?.active) return { ok: false, message: "Esta solicitud ya se respondió." };
+    Object.assign(request, {
+      closedAt: new Date().toISOString(),
+      outcome: approve ? "approved" : "rejected",
+      reply,
+    });
+    if (approve) await petsStore.setPetActive(pet.id, false);
+    notifyHolders(
+      pet.unitId,
+      { kind: "pet-removal-reviewed", petId: pet.id, name: pet.name, approved: approve, reply: reply ?? null },
+      actorId,
+    );
+    return { ok: true };
+  },
+
+  // * Como set_pet_managed().
+  async setPetManaged(petId, managed, actorId) {
+    const pet = store.pets.pets.find((p) => p.id === petId);
+    if (!pet || !pet.active) return PET_GONE;
+    if (!managed && store.pets.removals.some((item) => item.petId === petId && !item.closedAt))
+      return { ok: false, message: "Responde primero la solicitud de baja." };
+    if (managed && !pet.managed)
+      notifyHolders(pet.unitId, { kind: "pet-managed", petId, name: pet.name, registered: false }, actorId);
+    pet.managed = managed;
     return { ok: true };
   },
 

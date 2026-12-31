@@ -68,6 +68,7 @@ truncate table
   public.pet_notices,
   public.pet_reports,
   public.pet_reminders,
+  public.pet_removals,
   public.pets,
   public.frequent_visitor_plates,
   public.frequent_visitors,

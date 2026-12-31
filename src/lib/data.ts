@@ -1000,7 +1000,8 @@ export { resetMemoryStore as resetStoreForTests } from "./store/memory";
 export const getPets: DataStore["getPets"] = (query) => store.getPets(query);
 export const getPet: DataStore["getPet"] = (id) => store.getPet(id);
 export const getLostPets: DataStore["getLostPets"] = () => store.getLostPets();
-export const createPet: DataStore["createPet"] = (unitId, input) => store.createPet(unitId, input);
+export const createPet: DataStore["createPet"] = (unitId, input, managedBy) =>
+  store.createPet(unitId, input, managedBy);
 export const updatePet: DataStore["updatePet"] = (id, input) => store.updatePet(id, input);
 export const addPetPhoto: DataStore["addPetPhoto"] = (petId, photo) => store.addPetPhoto(petId, photo);
 export const deletePetPhoto: DataStore["deletePetPhoto"] = (petId, photoId) => store.deletePetPhoto(petId, photoId);
@@ -1016,6 +1017,14 @@ export const sendPetNotice: DataStore["sendPetNotice"] = (petId, input, senderId
 export const answerPetNotice: DataStore["answerPetNotice"] = (id, answer, person) =>
   store.answerPetNotice(id, answer, person);
 export const closePetNotice: DataStore["closePetNotice"] = (id) => store.closePetNotice(id);
+/** Baja con autorización de las mascotas que registró la administración. */
+export const getPetRemovals: DataStore["getPetRemovals"] = (query) => store.getPetRemovals(query);
+export const requestPetRemoval: DataStore["requestPetRemoval"] = (petId, input, person) =>
+  store.requestPetRemoval(petId, input, person);
+export const reviewPetRemoval: DataStore["reviewPetRemoval"] = (id, approve, reply, actorId) =>
+  store.reviewPetRemoval(id, approve, reply, actorId);
+export const setPetManaged: DataStore["setPetManaged"] = (petId, managed, actorId) =>
+  store.setPetManaged(petId, managed, actorId);
 export const getPetReports: DataStore["getPetReports"] = () => store.getPetReports();
 export const getRecentPetReports: DataStore["getRecentPetReports"] = () => store.getRecentPetReports();
 export const reportPet: DataStore["reportPet"] = (input, photo, reporterId) =>

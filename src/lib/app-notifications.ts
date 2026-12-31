@@ -2,6 +2,7 @@ import { announcementKindLabels, resolvedLabel } from "@/lib/announcements";
 import { statusLabels } from "@/lib/maintenance";
 import { closeReasonLabels, packagesLabel } from "@/lib/parcels";
 import { petNoticeText } from "@/lib/pet-notices";
+import { petRemovalReasons } from "@/lib/pet-removals";
 import { petReminderText, petReportReviewText, petReportTitle } from "@/lib/pet-reports";
 import { petSpeciesLabels } from "@/lib/pets";
 import { secureLoginText } from "@/lib/residents";
@@ -263,6 +264,30 @@ export function notificationView(notification: NotificationData, context: Notifi
       return { title: "Gracias por avisar", body: join(petReportReviewText[notification.outcome]), href: null };
     case "pet-reminder":
       return { ...petReminderText(notification.species), href: null };
+    case "pet-managed":
+      return {
+        title: notification.registered
+          ? `La administración registró a ${notification.name} en tu casa`
+          : `La baja de ${notification.name} la autoriza la administración`,
+        body: notification.registered
+          ? "Revisa su ficha y corrige lo que falte. Si no corresponde, pide la baja desde ahí."
+          : "Si ya no vive contigo, pide la baja desde su ficha.",
+        href: hrefs.pet(notification.petId),
+      };
+    case "pet-removal-requested":
+      return {
+        title: `Piden la baja de ${notification.name}`,
+        body: join(notification.unitLabel, petRemovalReasons[notification.reason]),
+        href: hrefs.pet(notification.petId),
+      };
+    case "pet-removal-reviewed":
+      return {
+        title: notification.approved
+          ? `${notification.name} salió del censo`
+          : `La administración no autorizó la baja de ${notification.name}`,
+        body: notification.approved ? "La administración autorizó la baja." : (notification.reply ?? ""),
+        href: notification.approved ? null : hrefs.pet(notification.petId),
+      };
     case "pet-notice-reply":
       return {
         title:
@@ -479,6 +504,9 @@ const kindRegistry: Record<NotificationData["kind"], true> = {
   "pet-report": true,
   "pet-report-reviewed": true,
   "pet-reminder": true,
+  "pet-managed": true,
+  "pet-removal-requested": true,
+  "pet-removal-reviewed": true,
   "parcel-arrived": true,
   "parcel-reminder": true,
   "parcel-picked-up": true,

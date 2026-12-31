@@ -134,6 +134,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `audit.ts`: Auditoría: áreas, filtros (?accion=cambios|borrados|todo, ?area=vecinos…) y cada cambio redactado ("borró la patente BBCC-12 · Casa 7") con sus campos antes → después
   - `parcels.ts`: Reglas de encomiendas: quién ve y quién retira, atrasadas, motivos para cerrar sin entregar, mensaje de WhatsApp y validar cada formulario
   - `pet-notices.ts`: Avisos a la casa de una mascota: motivos, textos, respuestas y validación
+  - `pet-removals.ts`: Baja con autorización: quién la pide, motivos y validación
   - `pet-reports.ts`: Lo que un vecino le avisa a la caseta de una mascota, y el recordatorio general: tipos, textos y validación
   - `pets.ts`: Reglas del censo de mascotas: validar la ficha, edad, resumen, búsqueda y quién ve, maneja o reporta cada mascota (`petAccess()`)
   - `announcements.ts`: Reglas de los avisos: validar, plazos por tipo, quién ve, corrige o cierra cada uno, orden del inicio, lecturas y avisos rápidos

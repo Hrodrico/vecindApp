@@ -157,6 +157,7 @@ export const privacyPurposes: PrivacyPurpose[] = [
       "Chip",
       "Celular de quien reporta una perdida",
       "Avisos a tu casa por tu mascota y quién respondió",
+      "Solicitud de baja de una mascota registrada por la administración: quién la pidió, el motivo y la respuesta",
       "Lo que avisas de una mascota suelta: lugar y foto",
     ],
     purpose:
@@ -165,7 +166,10 @@ export const privacyPurposes: PrivacyPurpose[] = [
     durations: [
       { text: "Mientras viva en el condominio." },
       { retention: "pets", text: (months) => `Dada de baja: ${months}.` },
-      { retention: "pets", text: (months) => `Avisos a tu casa: ${months} desde que se cierran.` },
+      {
+        retention: "pets",
+        text: (months) => `Avisos a tu casa y solicitudes de baja: ${months} desde que se cierran.`,
+      },
       { text: "Lo que avisas de una mascota suelta: cerca de un mes, y la foto hasta la limpieza mensual siguiente." },
     ],
   },

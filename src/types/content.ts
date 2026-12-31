@@ -746,6 +746,18 @@ export type NotificationData =
   | { kind: "pet-report-reviewed"; outcome: Exclude<PetReportOutcome, "expired"> }
   /** Recordatorio general a las casas con perros o gatos. */
   | { kind: "pet-reminder"; species: "dog" | "cat" }
+  /** A los titulares: la administración registró una mascota en su casa, o exige su autorización para la baja. */
+  | { kind: "pet-managed"; petId: string; name: string; registered: boolean }
+  /** A la administración: la casa pide la baja. */
+  | {
+      kind: "pet-removal-requested";
+      petId: string;
+      name: string;
+      reason: PetRemovalReason;
+      unitLabel: string | null;
+    }
+  /** A los titulares: lo que respondió la administración. */
+  | { kind: "pet-removal-reviewed"; petId: string; name: string; approved: boolean; reply: string | null }
   | ({
       kind: "parcel-arrived";
       /** Se corrigió: no era para quien recibió este aviso (ya no ve la encomienda). */
@@ -951,6 +963,8 @@ export type PetPhoto = { id: string; width: number; height: number; sortOrder: n
 export type Pet = PetInput & {
   id: string;
   unitId: string;
+  /** La baja la autoriza la administración: la registró ella o lo activó en la ficha. */
+  managed?: boolean;
   /** En orden: la primera es la principal. La carga inicial puede no traer fotos. */
   photos: PetPhoto[];
   active: boolean;
@@ -962,6 +976,28 @@ export type Pet = PetInput & {
   lostContactPhone?: string;
   /** ISO UTC; para ordenar. */
   createdAt: string;
+};
+
+/** Por qué la casa pide la baja (mismos valores que `pet_removals.reason`). */
+export type PetRemovalReason = "died" | "rehomed" | "not-ours" | "other";
+/** inactive: salió del censo por otro camino (ej: la familia se fue). */
+export type PetRemovalOutcome = "approved" | "rejected" | "inactive";
+
+/** Solicitud de baja de una mascota que necesita la autorización de la administración. */
+export type PetRemoval = {
+  id: string;
+  petId: string;
+  reason: PetRemovalReason;
+  note?: string;
+  /** Nombre corto de quien la pidió. */
+  requestedBy: string;
+  /** ISO UTC. */
+  createdAt: string;
+  /** ISO UTC; undefined mientras espera respuesta. */
+  closedAt?: string;
+  outcome?: PetRemovalOutcome;
+  /** Por qué no se autorizó. */
+  reply?: string;
 };
 
 /** Por qué se avisa a la casa de una mascota (mismos valores que `pet_notices.reason`). */

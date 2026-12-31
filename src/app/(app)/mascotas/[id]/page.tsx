@@ -2,9 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getBoothTerm, getLivingPeople, getPet, getPetNotices, getPetReports, getUnits } from "@/lib/data";
+import {
+  getBoothTerm,
+  getLivingPeople,
+  getPet,
+  getPetNotices,
+  getPetRemovals,
+  getPetReports,
+  getUnits,
+} from "@/lib/data";
 import { formatMoment } from "@/lib/datetime";
 import { moduleHrefs } from "@/lib/navigation";
+import { petRemovalMode } from "@/lib/pet-removals";
 import { petReportSpeciesOf } from "@/lib/pet-reports";
 import { petNoticeOutcomeLabels, petNoticeReasons } from "@/lib/pet-notices";
 import { boothText } from "@/lib/booth-terms";
@@ -17,6 +26,8 @@ import { LostPetForm } from "@/components/pets/LostPetForm";
 import { LostPetNotice } from "@/components/pets/LostPetNotice";
 import { PetNoticeCard } from "@/components/pets/PetNoticeCard";
 import { PetNoticeForm } from "@/components/pets/PetNoticeForm";
+import { PetRemovalForm } from "@/components/pets/PetRemovalForm";
+import { PetRemovalReview } from "@/components/pets/PetRemovalReview";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { Alert } from "@/components/ui/Alert";
@@ -30,7 +41,10 @@ import {
   deactivatePetAction,
   markPetFoundAction,
   reportLostPetAction,
+  requestPetRemovalAction,
+  reviewPetRemovalAction,
   sendPetNoticeAction,
+  setPetManagedAction,
 } from "../actions";
 import {
   PETS_HREF,
@@ -39,6 +53,7 @@ import {
   petEditHref,
   petImages,
   petNoticeItem,
+  petRemovalItem,
   petReportItem,
   petViewer,
   unitLabelOf,
@@ -81,14 +96,20 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
 
   const { resident } = session;
   const sendsNotices = can(resident, "pets:report-any");
-  const [notices, term, reports] = await Promise.all([
+  const manageAny = can(resident, "pets:manage-any");
+  const removal = petRemovalMode(petViewer(session), pet);
+  const [notices, term, reports, removals] = await Promise.all([
     livesThere || sendsNotices ? getPetNotices({ petId: pet.id }) : [],
     getBoothTerm(),
     sendsNotices && !livesThere ? getPetReports() : [],
+    access.manage && pet.managed ? getPetRemovals({ petId: pet.id }) : [],
   ]);
   const notice = notices.find((item) => !item.closedAt);
+  // * Lo último que se pidió: esperando respuesta, o que no se autorizó.
+  const [lastRemoval] = removals;
+  const openRemoval = pet.active && lastRemoval && !lastRemoval.closedAt ? lastRemoval : undefined;
   // * Los anteriores, solo la administración: para hablar con el dueño con fechas, sin marcar a nadie en la caseta.
-  const pastNotices = can(resident, "pets:manage-any") ? notices.filter((item) => item.closedAt) : [];
+  const pastNotices = manageAny ? notices.filter((item) => item.closedAt) : [];
   const people = notice && can(resident, "pets:contact") ? await getLivingPeople() : [];
 
   const actions: MenuAction[] = [];
@@ -98,7 +119,7 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
   if (sendsNotices && !livesThere && pet.active)
     actions.push({
       id: "avisar-casa",
-      label: "Avisar a la casa",
+      label: "Avisar al responsable",
       panel: (
         <PetNoticeForm
           petId={pet.id}
@@ -119,7 +140,7 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
     actions.push({
       // * Otro id al cambiar de estado: con el éxito, el panel abierto se cierra.
       id: pet.lostAt ? "actualizar-aviso" : "perdida",
-      label: pet.lostAt ? "Actualizar aviso de perdida" : "Reportar perdida",
+      label: pet.lostAt ? "Actualizar el aviso al condominio" : "Avisar al condominio que se perdió",
       panel: (
         <LostPetForm
           petId={pet.id}
@@ -131,7 +152,35 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
         />
       ),
     });
-  if (access.manage && pet.active)
+  // * Con una solicitud abierta se responde en su tarjeta.
+  if (manageAny && !livesThere && pet.active && !openRemoval)
+    actions.push({
+      id: pet.managed ? "no-exigir" : "exigir",
+      label: pet.managed ? "Permitir que la casa la elimine" : "Impedir que la casa la elimine",
+      panel: (
+        <ConfirmForm
+          action={setPetManagedAction}
+          fields={{ petId: pet.id, managed: String(!pet.managed) }}
+          severity={pet.managed ? "warning" : "info"}
+          title={
+            pet.managed ? `¿Permitir que la casa elimine a ${pet.name}?` : `¿Impedir que la casa elimine a ${pet.name}?`
+          }
+          text={
+            pet.managed
+              ? "Los titulares de la casa podrán sacarla del censo sin pedírtelo."
+              : "Si la casa quiere sacarla del censo, tendrá que pedírtelo. Les avisamos a sus titulares."
+          }
+          button={pet.managed ? "Sí, permitir" : "Sí, impedir"}
+        />
+      ),
+    });
+  if (removal === "request" && !openRemoval)
+    actions.push({
+      id: "pedir-baja",
+      label: "Pedir la baja",
+      panel: <PetRemovalForm petId={pet.id} name={pet.name} action={requestPetRemovalAction} />,
+    });
+  if (removal === "direct" && !openRemoval)
     actions.push({
       id: "baja",
       label: "Dar de baja",
@@ -171,6 +220,34 @@ async function PetContent({ params }: Pick<PageProps<"/mascotas/[id]">, "params"
           {pet.name} fue dada de baja: ya no está en el censo.
         </Alert>
       )}
+
+      {pet.managed && access.manage && pet.active && !openRemoval && (
+        <Alert severity="info">
+          <p>
+            {manageAny
+              ? "Si su casa quiere darla de baja, tiene que pedírtelo."
+              : `La baja de ${pet.name} la autoriza la administración: pídela en los tres puntos (⋮).`}
+          </p>
+          {lastRemoval?.outcome === "rejected" && (
+            <p className="mt-1 break-words">
+              <span className="font-semibold">No se autorizó la última solicitud:</span> {lastRemoval.reply}
+            </p>
+          )}
+        </Alert>
+      )}
+
+      {openRemoval &&
+        (manageAny ? (
+          <PetRemovalReview
+            name={pet.name}
+            request={petRemovalItem(openRemoval, now)}
+            action={reviewPetRemovalAction}
+          />
+        ) : (
+          <Alert severity="info">
+            {openRemoval.requestedBy} pidió la baja de {pet.name}. La administración la está revisando.
+          </Alert>
+        ))}
 
       {notice && (
         <PetNoticeCard

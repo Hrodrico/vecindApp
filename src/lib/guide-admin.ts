@@ -256,20 +256,30 @@ export const adminGuideSections: GuideSection[] = [
     steps: [
       { text: "En {pets} ves todas las mascotas del condominio. Las perdidas están primero." },
       { text: "Busca por nombre, tipo, color o número de casa." },
-      { text: "Si un vecino no usa la app, toca “Agregar mascota” y regístrala por él." },
+      {
+        text: "Si un vecino no usa la app, toca “Agregar mascota” y regístrala por él. Su casa recibe un aviso y, para darla de baja, tiene que pedírtelo.",
+      },
       { text: "Para cambiar una, ábrela y toca los tres puntos (⋮)." },
     ],
     options: [
       { name: "Editar datos y fotos", text: "Corrige la ficha o cambia sus fotos." },
       {
-        name: "Avisar a la casa",
+        name: "Avisar al responsable",
         text: "Ej: anda suelta o dejó fecas. Solo le llega a su casa, sin decir quién avisó.",
       },
       {
         name: "Recordatorio general por fecas",
         text: "Si no se sabe de quién son, les escribe a todas las casas con gatos o con perros, sin nombrar a nadie.",
       },
-      { name: "Reportar perdida", text: "Avisa a todo el condominio, con su foto." },
+      { name: "Avisar al condominio que se perdió", text: "Le llega a todos, con su foto." },
+      {
+        name: "Impedir que la casa la elimine",
+        text: "Si la casa no se hace cargo de la mascota: para darla de baja tendrá que pedírtelo.",
+      },
+      {
+        name: "Solicitudes de baja",
+        text: "Salen sobre el censo. En la ficha las autorizas, o escribes por qué no.",
+      },
       { name: "Dar de baja", text: "Cuando murió o ya no vive aquí. Sale del censo." },
     ],
     href: "/mascotas",
