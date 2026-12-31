@@ -1113,6 +1113,14 @@ describe("avisos (almacenamiento en memoria)", () => {
     expect(await getAnnouncement(id, neighbor)).not.toBeNull();
   });
 
+  it("a quien lo publica también le llega, aunque sea para otras casas", async () => {
+    const author = activeSite.demo.residents.find((resident) => resident.role === "concierge")!;
+    const created = await createAnnouncement({ ...base, unitIds: [other.id] }, { ...booth, id: author.id });
+    await publishAnnouncement(created.id!);
+    const mine = (await getNotifications(author.id)).filter((item) => "announcementId" in item);
+    expect(mine).toEqual([expect.objectContaining({ kind: "announcement", announcementId: created.id, readAt: null })]);
+  });
+
   it("cuenta viviendas, no personas, y dice quién lo leyó", async () => {
     const person = activeSite.demo.residents.find((resident) => resident.unitId === home.id)!;
     const id = await publish({ unitIds: [home.id, other.id] });

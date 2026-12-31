@@ -86,12 +86,16 @@ export const announcementsStore: AnnouncementsStore = {
     if (item.publishedAt) return { ok: true };
     item.publishedAt = new Date().toISOString();
     const homes = residentsOf(item.unitIds).map((person) => person.id);
-    // * Como publish_announcement(): a todos o, si es para casas elegidas, a ellas y a la administración.
+    // * Como publish_announcement(): a todos o, si es para casas elegidas, a ellas, a la administración y a quien publica.
     notifyPeople(
       store.people
         .filter(
           (person) =>
-            person.active && (item.unitIds.length === 0 || person.role === "admin" || homes.includes(person.id)),
+            person.active &&
+            (item.unitIds.length === 0 ||
+              person.role === "admin" ||
+              person.id === item.authorId ||
+              homes.includes(person.id)),
         )
         .map((person) => person.id),
       {
@@ -100,7 +104,6 @@ export const announcementsStore: AnnouncementsStore = {
         title: item.title,
         type: item.kind,
       },
-      item.authorId,
     );
     return { ok: true };
   },

@@ -1,7 +1,7 @@
 -- * Tests del modo mantención (pgTAP): solo el super administrador lo maneja, el aviso al programarla, una sola a la
 -- * vez, encender y apagar, y cancelar la programada con sus avisos.
 begin;
-select plan(23);
+select plan(24);
 
 insert into public.communities (id, name) values ('test-condo', 'Condominio de prueba');
 insert into public.community_settings (community_id) values ('test-condo');
@@ -58,16 +58,16 @@ select throws_ok(
   '23505', null, 'una sola a la vez'
 );
 
--- * El aviso de la campana: a todos menos al super administrador.
+-- * El aviso de la campana: a todos, también a quien la programa.
 reset role;
 select is(
-  (select count(*)::integer from public.notifications where kind = 'downtime-scheduled'), 3,
-  'avisa en la campana a vecinos, caseta y administración'
+  (select count(*)::integer from public.notifications where kind = 'downtime-scheduled'), 4,
+  'avisa en la campana a vecinos, caseta, administración y quien la programa'
 );
 select is(
   (select count(*)::integer from public.notifications
    where kind = 'downtime-scheduled' and person_id = '00000000-0000-0000-0000-0000000000b6'),
-  0, 'no se avisa al super administrador'
+  1, 'el super administrador que la programa recibe su copia'
 );
 set local role authenticated;
 
@@ -109,6 +109,27 @@ select public.end_downtime();
 select is(
   (select count(*)::integer from public.downtimes where ends_at is null or ends_at > now()), 0,
   'al apagarla queda terminada'
+);
+
+-- * El recordatorio del día antes, al celular: también a quien la programó. A mediodía en la zona del condominio.
+reset role;
+delete from public.downtimes where community_id = 'test-condo';
+update public.communities
+set time_zone = (
+  select name from pg_timezone_names
+  where name like 'Etc/GMT%' and extract(hour from now() at time zone name) = 12
+  limit 1
+)
+where id = 'test-condo';
+-- * `created_by` lo pone la auditoría con la persona de la sesión.
+select pg_temp.login('6');
+insert into public.downtimes (community_id, starts_at, ends_at, notice_days)
+values ('test-condo', now() + interval '1 day', now() + interval '25 hours', 2);
+select public.remind_downtimes();
+select is(
+  (select count(*)::integer from public.notifications n join public.people p on p.id = n.person_id
+   where n.kind = 'downtime-reminder' and n.community_id = 'test-condo' and p.role in ('resident', 'superadmin')),
+  2, 'el recordatorio llega a los vecinos y a quien la programó'
 );
 
 select * from finish();

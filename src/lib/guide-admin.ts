@@ -172,7 +172,7 @@ export const adminGuideSections: GuideSection[] = [
       { text: "Elige el tipo. Un Comunicado puede llevar imágenes o un PDF, como la citación a una asamblea." },
       { text: "Escribe el título y el detalle, con palabras simples." },
       { text: "Elige si es para todo el condominio o solo para algunas viviendas, y hasta qué día se muestra." },
-      { text: "Revisa todo y toca “Publicar aviso”." },
+      { text: "Revisa todo y toca “Publicar aviso”. También te llega a la campana, como lo reciben los vecinos." },
     ],
     options: [
       { name: "Avisos rápidos", text: "Deja escritos los avisos que se repiten, para publicarlos con un toque." },
@@ -296,7 +296,7 @@ export const adminGuideSections: GuideSection[] = [
     steps: [
       { text: "En {wall}, toca “Nueva publicación”." },
       { text: "Escribe el título y el texto, y agrega fotos si quieres." },
-      { text: "Toca “Publicar”. A los vecinos les llega un aviso en la campana." },
+      { text: "Toca “Publicar”. A los vecinos y a ti les llega un aviso en la campana." },
     ],
     options: [
       { name: "Etiquetas", text: "Los temas para ordenar las publicaciones. Ej: Navidad." },

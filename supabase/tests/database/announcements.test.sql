@@ -101,8 +101,8 @@ select throws_ok(
 );
 reset role;
 select is(
-  (select count(*)::integer from public.notifications where kind = 'announcement-alert'), 5,
-  'avisa a todos, menos a quien lo publicó, y llega al celular'
+  (select count(*)::integer from public.notifications where kind = 'announcement-alert'), 6,
+  'avisa a todos, también a quien lo publicó, y llega al celular'
 );
 select ok(public.is_push_kind('announcement-alert') and not public.is_push_kind('announcement'), 'sin la casilla, no llega al celular');
 set local role authenticated;
@@ -119,8 +119,8 @@ reset role;
 select results_eq(
   $$select p.role::text from public.notifications n join public.people p on p.id = n.person_id
     where n.kind = 'announcement' order by p.id$$,
-  $$values ('resident'), ('resident'), ('admin')$$,
-  'avisa a esas casas y a la administración'
+  $$values ('resident'), ('resident'), ('concierge'), ('admin')$$,
+  'avisa a esas casas, a la administración y a quien lo publicó'
 );
 set local role authenticated;
 select pg_temp.login('3');

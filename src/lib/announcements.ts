@@ -17,6 +17,9 @@ import type {
  * perdido, comunicados). A diferencia del muro, sin comentarios ni me gusta, y con un último día en que se muestran.
  */
 
+/** En la dirección del aviso recién publicado: su autor lo ve sin marcarlo leído, así su copia en la campana llega como a todos. */
+export const JUST_PUBLISHED = "publicado";
+
 export const MAX_ANNOUNCEMENT_TITLE = 100;
 export const MAX_ANNOUNCEMENT_BODY = 2000;
 /** Hasta cuándo se puede dejar a la vista, desde hoy. */

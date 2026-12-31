@@ -654,7 +654,9 @@ export const guideSections: GuideSection[] = [
     image: { alt: "El formulario para publicar un aviso" },
     steps: [
       { text: "En {announcements}, toca “Publicar aviso” o un aviso rápido ya escrito." },
-      { text: "Elige el tipo, a quién va y hasta cuándo se muestra, y publícalo." },
+      {
+        text: "Elige el tipo, a quién va y hasta cuándo se muestra, y publícalo. También te llega a la campana, para que veas cómo lo reciben.",
+      },
       { text: "Cuando termine (volvió la luz, apareció la mascota), ciérralo con “Ya terminó”." },
     ],
     options: [

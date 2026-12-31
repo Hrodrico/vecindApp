@@ -36,7 +36,10 @@ export async function demoActor(): Promise<Person | null> {
   }
 }
 
-/** Como notify_people(): a cada persona una vez, nunca a quien hizo el cambio. */
+/**
+ * Como notify_people(): a cada persona una vez, nunca a quien hizo el cambio (`actorId`). Sin él, como
+ * notify_audience(): lo que llega a todos también le llega a quien lo publica.
+ */
 export function notifyPeople(personIds: readonly (string | undefined)[], data: NotificationData, actorId?: string) {
   const createdAt = new Date().toISOString();
   for (const personId of new Set(personIds)) {

@@ -179,7 +179,6 @@ export async function reportLostPetAction(_prev: ActionResult, formData: FormDat
   // * Antes de guardar: en el modo demo, la ficha leída es la misma que se actualiza.
   const wasLost = Boolean(found.pet.lostAt);
   const result = await reportLostPet(found.pet.id, note.note, {
-    personId: resident.id,
     name: resident.name,
     phone: await getOwnPhone(resident.id),
     livesThere: units.some((unit) => unit.id === found.pet.unitId),
@@ -199,7 +198,7 @@ export async function markPetFoundAction(_prev: ActionResult, formData: FormData
   if (!found) return missing;
   if (!found.access.report) return forbidden;
   const { name } = found.pet;
-  const result = await markPetFound(found.pet.id, session.resident.id);
+  const result = await markPetFound(found.pet.id);
   if (!result.ok) return { status: "error", message: result.message };
   changed(found.pet.id);
   return { status: "success", message: `¡Qué bueno! ${name} quedó como encontrada` };

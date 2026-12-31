@@ -1009,7 +1009,7 @@ export const getPetPhoto: DataStore["getPetPhoto"] = (photoId, thumb) => store.g
 export const setPetActive: DataStore["setPetActive"] = (id, active) => store.setPetActive(id, active);
 export const reportLostPet: DataStore["reportLostPet"] = (id, note, reporter) =>
   store.reportLostPet(id, note, reporter);
-export const markPetFound: DataStore["markPetFound"] = (id, finderId) => store.markPetFound(id, finderId);
+export const markPetFound: DataStore["markPetFound"] = (id) => store.markPetFound(id);
 /** Avisos a la casa de una mascota. */
 export const getPetNotices: DataStore["getPetNotices"] = (query) => store.getPetNotices(query);
 export const sendPetNotice: DataStore["sendPetNotice"] = (petId, input, senderId) =>

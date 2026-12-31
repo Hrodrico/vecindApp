@@ -701,10 +701,9 @@ export type PetsStore = {
   reportLostPet(
     id: string,
     note: string | undefined,
-    reporter: { personId: string; name: string; phone?: string; livesThere: boolean },
+    reporter: { name: string; phone?: string; livesThere: boolean },
   ): Promise<ChangeResult>;
-  /** `finderId`: quien la marca, que no recibe el aviso (en la base lo sabe la sesión). */
-  markPetFound(id: string, finderId?: string): Promise<ChangeResult>;
+  markPetFound(id: string): Promise<ChangeResult>;
   /**
    * Avisos a la casa de una mascota, del más nuevo al más antiguo. Con Supabase, RLS: la casa y el personal ven los
    * abiertos y la administración, también los cerrados; en el modo demo filtran las páginas.

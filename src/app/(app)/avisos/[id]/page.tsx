@@ -7,6 +7,7 @@ import {
   canEditAnnouncement,
   documentSize,
   isCurrent,
+  JUST_PUBLISHED,
   readCountLabel,
   resolvedLabel,
   resolveLabel,
@@ -59,20 +60,26 @@ export function generateStaticParams() {
 }
 
 /** Un aviso completo: fotos, detalle, documento y, para quien publica, cuántos lo leyeron. */
-export default function AnnouncementPage({ params }: PageProps<"/avisos/[id]">) {
+export default function AnnouncementPage({ params, searchParams }: PageProps<"/avisos/[id]">) {
   if (!site.modules.announcements) notFound();
   return (
     <Container width="3xl" className="space-y-4 py-6 lg:py-10">
       <BackLink href={ANNOUNCEMENTS_HREF} to={site.labels.announcements} />
       <Suspense fallback={<AnnouncementSkeleton />}>
-        <AnnouncementContent params={params} />
+        <AnnouncementContent params={params} searchParams={searchParams} />
       </Suspense>
     </Container>
   );
 }
 
-async function AnnouncementContent({ params }: Pick<PageProps<"/avisos/[id]">, "params">) {
-  const [{ id }, session, now, modules] = await Promise.all([params, getSession(), getNow(), getVisibleModules()]);
+async function AnnouncementContent({ params, searchParams }: PageProps<"/avisos/[id]">) {
+  const [{ id }, query, session, now, modules] = await Promise.all([
+    params,
+    searchParams,
+    getSession(),
+    getNow(),
+    getVisibleModules(),
+  ]);
   if (!modules.announcements) notFound();
   const viewer = announcementViewer(session, now);
   const item = await getAnnouncement(id, viewer);
@@ -86,6 +93,7 @@ async function AnnouncementContent({ params }: Pick<PageProps<"/avisos/[id]">, "
       />
     );
 
+  const justPublished = query[JUST_PUBLISHED] !== undefined && item.authorId === session.resident.id;
   const readers = can(session.resident, "announcements:readers");
   const [term, features, units, counts, readBy] = await Promise.all([
     getBoothTerm(),
@@ -134,7 +142,7 @@ async function AnnouncementContent({ params }: Pick<PageProps<"/avisos/[id]">, "
 
   return (
     <article aria-labelledby="aviso" className="relative space-y-5">
-      {!item.read && <MarkAnnouncementRead id={item.id} action={markAnnouncementReadAction} />}
+      {!item.read && !justPublished && <MarkAnnouncementRead id={item.id} action={markAnnouncementReadAction} />}
       <header className="space-y-1 pr-12">
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted">
           <KindIcon kind={item.kind} className="h-4 w-4 text-primary" />

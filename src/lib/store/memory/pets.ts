@@ -156,26 +156,30 @@ export const petsStore: PetsStore = {
     });
     if (!wasLost) closeNotice(pet.id, "lost");
     if (!wasLost)
-      notifyPeople(
-        lostPetAudience(),
-        { kind: "pet-lost", petId: pet.id, name: pet.name, species: pet.species, unitLabel: unitLabelOf(pet.unitId) },
-        reporter.personId,
-      );
+      notifyPeople(lostPetAudience(), {
+        kind: "pet-lost",
+        petId: pet.id,
+        name: pet.name,
+        species: pet.species,
+        unitLabel: unitLabelOf(pet.unitId),
+      });
     return { ok: true };
   },
 
   // * Como mark_pet_found() y notify_pet_found(): cierra los avisos de perdida y avisa a todos que apareció.
-  async markPetFound(id, finderId) {
+  async markPetFound(id) {
     const pet = store.pets.pets.find((p) => p.id === id);
     if (!pet) return { ok: false, message: "La mascota ya no existe." };
     if (!pet.lostAt) return { ok: true };
     Object.assign(pet, lostCleared);
     resolveLostPetNotices(pet.id, "found");
-    notifyPeople(
-      lostPetAudience(),
-      { kind: "pet-found", petId: pet.id, name: pet.name, species: pet.species, unitLabel: unitLabelOf(pet.unitId) },
-      finderId,
-    );
+    notifyPeople(lostPetAudience(), {
+      kind: "pet-found",
+      petId: pet.id,
+      name: pet.name,
+      species: pet.species,
+      unitLabel: unitLabelOf(pet.unitId),
+    });
     return { ok: true };
   },
 
