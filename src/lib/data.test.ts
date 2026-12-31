@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { activeSite } from "@/sites";
+import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
 import { featureParents, isOptInToggle } from "@/lib/features";
 import type { FeatureKey } from "@/types/site";
 import {
@@ -663,8 +664,9 @@ describe("mantención de vecinos (almacenamiento en memoria)", () => {
     const first = (await createPerson(base, { unitId: unitA.id, relation: "tenant" })).id ?? "";
     const second = (await createPerson({ ...base, name: "Pareja" }, { unitId: unitA.id, relation: "other" })).id ?? "";
     // * Desde el reloj real: cancelar mira la hora actual.
-    const from = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    from.setUTCHours(15, 0, 0, 0);
+    // * Mañana según la hora del condominio: en UTC, desde las 21:00 de Chile ya es el día siguiente.
+    const tomorrow = addDays(localDate(new Date(), activeSite.config.timeZone), 1);
+    const from = zonedToUtc(tomorrow, "12:00", activeSite.config.timeZone) as Date;
     const count = async () => (await getParkingReservations({ from, unitId: unitA.id })).length;
     const result = await reserveParkingSpots(
       {
