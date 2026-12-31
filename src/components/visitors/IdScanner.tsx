@@ -126,7 +126,7 @@ function NameProgress({ value }: { value: number }) {
       className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"
     >
       <div
-        className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+        className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none forced-colors:bg-[CanvasText]"
         style={{ width: `${value * 100}%` }}
       />
     </div>

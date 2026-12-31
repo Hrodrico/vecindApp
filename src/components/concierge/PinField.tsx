@@ -82,7 +82,14 @@ export function PinField({
                 }`}
               >
                 {value[index] &&
-                  (revealed ? value[index] : <span data-masked className="h-3.5 w-3.5 rounded-full bg-foreground" />)}
+                  (revealed ? (
+                    value[index]
+                  ) : (
+                    <span
+                      data-masked
+                      className="h-3.5 w-3.5 rounded-full bg-foreground forced-colors:bg-[CanvasText]"
+                    />
+                  ))}
               </span>
             ))}
           </div>
@@ -103,7 +110,7 @@ export function PinField({
               onBlur?.();
             }}
             // * text-base: con menos de 16 px, Safari en iPhone acerca la página al tocar el campo.
-            className={`${styles.input} absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none selection:bg-transparent`}
+            className={`${styles.input} absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent forced-color-adjust-none outline-none selection:bg-transparent`}
           />
         </div>
         {/* * Nombre fijo y el estado en aria-pressed (cambiar ambos se lee doble); el globo dice qué hará. */}

@@ -58,7 +58,7 @@ export function ToggleSwitch({ item, type = "submit", ...props }: SwitchProps) {
     >
       <span
         aria-hidden
-        className={`h-6 w-6 rounded-full shadow transition-transform motion-reduce:transition-none ${
+        className={`h-6 w-6 rounded-full shadow transition-transform motion-reduce:transition-none forced-colors:bg-[CanvasText] ${
           item.enabled ? "translate-x-7 bg-primary-foreground" : "translate-x-1 bg-muted"
         }`}
       />

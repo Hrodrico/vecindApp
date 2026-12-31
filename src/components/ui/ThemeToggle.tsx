@@ -94,7 +94,7 @@ export function ThemeToggle() {
           aria-hidden
           className="relative inline-flex h-7 w-12 items-center rounded-full border border-control bg-surface transition dark:border-primary dark:bg-primary"
         >
-          <span className="flex h-5 w-5 translate-x-1 items-center justify-center rounded-full bg-muted text-background shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground dark:text-primary">
+          <span className="flex h-5 w-5 translate-x-1 items-center justify-center rounded-full bg-muted text-background shadow transition-transform motion-reduce:transition-none dark:translate-x-6 dark:bg-primary-foreground dark:text-primary forced-colors:bg-[CanvasText]">
             <SunIcon className="h-3.5 w-3.5 dark:hidden" />
             <MoonIcon className="hidden h-3.5 w-3.5 dark:block" />
           </span>

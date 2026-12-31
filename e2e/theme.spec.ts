@@ -32,3 +32,16 @@ test.describe("modo oscuro", () => {
     expect(background).not.toBe("rgb(255, 255, 255)");
   });
 });
+
+test.describe("alto contraste", () => {
+  // * El sistema iguala los fondos: lo relleno y lo elegido se distinguen por su borde (reglas de globals.css).
+  test("los botones principales y la sección actual del menú se distinguen por su borde", async ({ browser }) => {
+    const context = await browser.newContext({ forcedColors: "active" });
+    const page = await context.newPage();
+    await page.goto("/estacionamientos");
+    await expect(page.getByRole("button", { name: "Reservar", exact: true })).toHaveCSS("border-top-width", "2px");
+    const menu = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
+    await expect(menu.locator('[aria-current="page"]').first()).toHaveCSS("border-top-width", "3px");
+    await context.close();
+  });
+});

@@ -45,7 +45,7 @@ export function CloudUsageMeters({ items }: Props) {
               className="h-2 overflow-hidden rounded-full bg-surface"
             >
               <div
-                className={`h-full rounded-full ${item.warning ? "bg-accent" : "bg-primary"}`}
+                className={`h-full rounded-full forced-colors:bg-[CanvasText] ${item.warning ? "bg-accent" : "bg-primary"}`}
                 style={{ width: `${Math.min(item.percent, 100)}%` }}
               />
             </div>

@@ -133,7 +133,7 @@ export function CodeInput({ id, name, describedBy, invalid = false }: Props) {
               return () => form.removeEventListener("reset", onReset);
             }}
             // * text-base: con menos de 16 px, Safari en iPhone acerca la página al tocar el campo.
-            className={`${styles.input} absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none selection:bg-transparent`}
+            className={`${styles.input} absolute inset-0 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent forced-color-adjust-none outline-none selection:bg-transparent`}
           />
         </div>
         {pasteAvailable && (

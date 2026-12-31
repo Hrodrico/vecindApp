@@ -110,10 +110,11 @@ export function ImageCarousel({ images, label, sizes, priority, interval = 7000,
               onClick={() => setCurrent(index)}
               aria-label={`Ver imagen ${index + 1}`}
               aria-current={index === current}
+              data-own-mark
               className="group flex h-11 min-w-7 items-center justify-center px-1"
             >
               <span
-                className={`relative h-2.5 overflow-hidden rounded-full bg-background/85 shadow transition-all group-hover:bg-background group-active:scale-90 dark:bg-foreground/85 dark:group-hover:bg-foreground ${
+                className={`relative h-2.5 overflow-hidden rounded-full bg-background/85 shadow transition-all group-hover:bg-background group-active:scale-90 dark:bg-foreground/85 dark:group-hover:bg-foreground forced-colors:bg-[CanvasText] ${
                   index === current ? "w-10" : "w-2.5"
                 }`}
               >

@@ -34,7 +34,7 @@ export function BreakdownBars({ title, description, items, emptyText, action }: 
               <span className="truncate">{item.label}</span>
               <span aria-hidden className="h-2.5 rounded-full bg-primary/15">
                 <span
-                  className="block h-full rounded-full bg-primary"
+                  className="block h-full rounded-full bg-primary forced-colors:bg-[CanvasText]"
                   style={{ width: `${Math.max(2, (item.value / max) * 100)}%` }}
                 />
               </span>

@@ -295,11 +295,32 @@ body {
 }
 
 /*
- * * Alto contraste: el sistema iguala los fondos, y la opción elegida de un grupo de tarjetas (la casilla no se ve) se
- * * distinguía solo por el suyo. Va fuera de las capas para ganarle al borde de cada tarjeta.
+ * * Alto contraste: el sistema iguala los fondos, y con ellos se pierde lo que se distingue por estar relleno. Estas
+ * * reglas valen para toda la app y van fuera de las capas para ganarle al borde propio de cada componente:
+ * * - Botones principales: borde de 2 px (los secundarios ya tienen el suyo, de 1 px).
+ * * - Lo elegido o actual (menú, paginador, filtros, días, tarjetas): borde de 3 px del color de selección del sistema.
+ * *   `data-own-mark` es para lo que ya se distingue por su forma (los puntos del carrusel).
+ * * - La opción que se recorre con las flechas en una lista con buscador: contorno.
+ * * Lo que se dibuja solo con fondo (puntos, barras, perillas, el logo) lleva `forced-colors:bg-[CanvasText]`.
  */
 @media (forced-colors: active) {
-  label:has(> input.sr-only:checked) {
-    border: 4px solid Highlight;
+  :is(button, a).bg-primary,
+  :is(button, a).bg-danger {
+    border: 2px solid;
+  }
+
+  :is(
+    [aria-current]:not([aria-current="false"], [data-own-mark]),
+    [aria-pressed="true"],
+    [aria-selected="true"]:not(td),
+    td[aria-selected="true"] > button,
+    label.border:has(input:checked)
+  ) {
+    border: 3px solid Highlight;
+  }
+
+  [role="option"].bg-surface {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
