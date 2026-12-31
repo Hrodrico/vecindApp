@@ -66,13 +66,14 @@ export function SpotGrid({ items }: Props) {
         )}
         <strong className="font-semibold text-foreground">{occupied}</strong> {occupied === 1 ? "ocupado" : "ocupados"}
       </p>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
+      <ul className="grid auto-rows-fr grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
         {items.map((item) => (
           <li
             key={item.id}
             data-state={item.state}
-            // * Alto fijo: la grilla representa los lugares físicos y debe leerse en filas parejas.
-            className={`flex h-30 min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border p-2.5 sm:h-34 sm:p-3 ${lookOf(item).card}`}
+            // * Todas del mismo alto (`auto-rows-fr`): la grilla representa los lugares físicos y se lee en filas parejas.
+            // * Es un mínimo, no un alto fijo: con la letra grande del teléfono crecen y no cortan quién ocupa.
+            className={`flex min-h-30 min-w-0 flex-col gap-1.5 rounded-2xl border p-2.5 sm:min-h-34 sm:p-3 ${lookOf(item).card}`}
           >
             <span className="flex items-center justify-between gap-2">
               <span

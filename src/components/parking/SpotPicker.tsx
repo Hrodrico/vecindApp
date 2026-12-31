@@ -45,7 +45,7 @@ export function SpotPicker({ detail, spots, freeIds, selected, onToggle, max, hi
           return (
             <label
               key={spot.id}
-              className={`relative flex h-12 items-center justify-center rounded-xl border text-base font-bold transition has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary ${
+              className={`relative flex min-h-12 items-center justify-center rounded-xl border text-base font-bold transition has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary ${
                 !available
                   ? "cursor-not-allowed border-dashed border-border bg-surface text-muted line-through"
                   : blocked
