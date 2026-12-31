@@ -10,6 +10,7 @@ import { WallPostMenu } from "./WallPostMenu";
 import type { FormState } from "./types";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
+import { badgeClass } from "@/components/ui/badge-styles";
 
 export type WallCommentItem = { id: string; author: AuthorLineProps; body: string; canDelete: boolean };
 
@@ -88,11 +89,7 @@ export function WallPostCard({
         >
           {post.title}
         </Heading>
-        {post.tagLabel && (
-          <p className="inline-block rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-            {post.tagLabel}
-          </p>
-        )}
+        {post.tagLabel && <p className={`inline-block ${badgeClass("neutral")}`}>{post.tagLabel}</p>}
       </header>
 
       <WallPostMenu

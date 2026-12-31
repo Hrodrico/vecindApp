@@ -27,7 +27,7 @@ export default function AnnouncementTemplatesPage() {
     <Container width="2xl" className="space-y-6 py-6 lg:py-10">
       <header>
         <BackLink href={ANNOUNCEMENTS_HREF} to={site.labels.announcements} />
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Avisos rápidos</h1>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Avisos rápidos</h1>
         <p className="mt-1 text-muted">
           Lo que se avisa una y otra vez, ya escrito. Al tocarlo, el formulario se abre lleno: se agrega una foto o la
           hora y se publica.

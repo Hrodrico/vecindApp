@@ -32,9 +32,9 @@ export default function VisitorPassesPage() {
 
   return (
     <Container width="3xl" className="space-y-6 py-6 lg:py-10">
-      <BackLink href={moduleHrefs.visitors} to={site.labels.visitors} />
       <header>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas autorizadas</h1>
+        <BackLink href={moduleHrefs.visitors} to={site.labels.visitors} />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Visitas autorizadas</h1>
         <p className="mt-1 text-muted">
           <BoothText>
             Autoriza a quien esperas y envíale su QR: la conserjería lo escanea y entra más rápido. Las empresas que

@@ -35,8 +35,10 @@ export default function FrequentReviewPage() {
 
   return (
     <Container width="3xl" className="space-y-6 py-6 lg:py-10">
-      <BackLink href={ADMIN_HREF} to="Administración" />
-      <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
+      <header>
+        <BackLink href={ADMIN_HREF} to="Administración" />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
+      </header>
       <Suspense fallback={<ReviewSkeleton />}>
         <ReviewContent />
       </Suspense>

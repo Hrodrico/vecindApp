@@ -268,7 +268,7 @@ export function RichTextEditor({
           event.preventDefault();
           apply((text, start, end) => toggleMark(text, start, end, kind));
         }}
-        className={`block w-full rounded-xl border bg-background px-3 py-3 text-base ${invalid ? "border-danger" : "border-border"}`}
+        className={`block w-full rounded-xl border bg-background px-3 py-3 text-base ${invalid ? "border-danger" : "border-control"}`}
       />
       {preview && (
         <div aria-live="polite" className="min-h-28 rounded-xl border border-dashed border-border px-3 py-3">

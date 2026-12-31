@@ -26,7 +26,7 @@ test.describe("avisos", () => {
   test.skip(!config.modules.announcements, "El condominio no tiene avisos.");
 
   test(
-    "la caseta publica un corte con foto; el vecino lo ve en el inicio y al abrirlo queda leído",
+    "la caseta publica un corte con foto; el vecino llega desde el inicio y al abrirlo queda leído",
     { tag: CRITICAL },
     async ({ page }, testInfo) => {
       const { tag, unit } = fixtureFor(testInfo.project.name);
@@ -48,7 +48,11 @@ test.describe("avisos", () => {
 
       await actAs(page, { role: "resident", unitId: unit.id });
       await page.goto("/");
-      const card = page.getByRole("article").filter({ hasText: title });
+      // * El inicio muestra solo el más importante, que puede ser el de otro test en paralelo: se sigue a la lista.
+      const home = page.getByRole("region", { name: "Avisos" });
+      await expect(home.getByRole("article")).toHaveCount(1);
+      await home.getByRole("link", { name: /^Ver / }).click();
+      const card = page.getByRole("list", { name: "Avisos" }).getByRole("article").filter({ hasText: title });
       await expect(card.getByText("Nuevo")).toBeVisible();
       await card.getByRole("link", { name: title }).click();
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
@@ -59,10 +63,9 @@ test.describe("avisos", () => {
       await expect(page.getByRole("article", { name: title }).getByText(/viviendas$/)).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Ya terminó" })).toHaveCount(0);
       await expect(async () => {
-        await page.goto("/");
-        await expect(page.getByRole("article").filter({ hasText: title }).getByText("Nuevo")).toHaveCount(0, {
-          timeout: 1000,
-        });
+        await page.goto("/avisos");
+        await expect(card).toBeVisible();
+        await expect(card.getByText("Nuevo")).toHaveCount(0, { timeout: 1000 });
       }).toPass();
 
       // * La caseta ve solo cuántas viviendas; el super administrador, además quiénes.

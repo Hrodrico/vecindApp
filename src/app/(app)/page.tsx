@@ -85,6 +85,10 @@ async function HomeContent() {
     : `Hola, ${resident.name.split(" ")[0]}`;
   const eyebrow = unit?.label ?? (booth && !shift ? undefined : roleLabel(resident.role, term));
 
+  const lostPetNotices = lostPets.map((pet) => (
+    <LostPetNotice key={pet.id} pet={lostPetItem(pet, lostUnits, now)} dismissAction={dismissLostPetAction} />
+  ));
+
   return (
     <>
       <RefreshAt at={changes} />
@@ -115,6 +119,14 @@ async function HomeContent() {
 
       {!booth && <HomeAnnouncements home={home} />}
 
+      {/* * La caseta puede ver pasar a la mascota: para ella va antes de los accesos. */}
+      {booth && lostPetNotices}
+
+      {alerts && <StayAlert {...alerts} hint="Revísalas en Visitas." />}
+
+      {/* * Los accesos van antes que lo informativo: es a lo que se entra todos los días. */}
+      <HomeCards home={home} booth={booth} />
+
       {events.map((event) => (
         <UpcomingEventCard
           key={event.id}
@@ -123,15 +135,9 @@ async function HomeContent() {
         />
       ))}
 
-      {lostPets.map((pet) => (
-        <LostPetNotice key={pet.id} pet={lostPetItem(pet, lostUnits, now)} dismissAction={dismissLostPetAction} />
-      ))}
+      {!booth && lostPetNotices}
 
       {push && <PushInvite {...push} />}
-
-      {alerts && <StayAlert {...alerts} hint="Revísalas en Visitas." />}
-
-      <HomeCards home={home} booth={booth} />
 
       {/* * Sin favoritos no ocupa lugar: por eso sin esqueleto, que aparecería y se iría. */}
       {modules.indicators && (

@@ -72,7 +72,7 @@ export function GuideSectionCard({ id, title, intro, steps, options, tip, href, 
           fallback={null}
           sizes={image.device === "mobile" ? "16rem" : "(min-width: 48rem) 42rem, 100vw"}
           className={`rounded-xl border border-border print:hidden ${
-            image.device === "mobile" ? "mx-auto aspect-[824/1280] w-64" : "aspect-[1280/800] w-full"
+            image.device === "mobile" ? "mx-auto aspect-[824/1280] w-64 max-w-full" : "aspect-[1280/800] w-full"
           }`}
         />
       )}

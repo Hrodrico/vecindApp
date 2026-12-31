@@ -32,7 +32,7 @@ export function CommitteeFormChoice({ current, options, action }: Props) {
           {options.map((option) => (
             <label
               key={option.value || "neutral"}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-border px-4 py-2 transition hover:border-accent has-checked:border-primary has-checked:bg-primary/12"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-control px-4 py-2 transition hover:border-accent has-checked:border-primary has-checked:bg-primary/12"
             >
               <input
                 type="radio"

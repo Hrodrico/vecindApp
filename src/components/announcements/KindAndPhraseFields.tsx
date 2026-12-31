@@ -11,11 +11,11 @@ export function KindField({ kind, onChoose }: { kind: AnnouncementKind; onChoose
   return (
     <fieldset>
       <legend className="mb-1 text-sm font-semibold">¿Qué quieres avisar?</legend>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 sm:grid-cols-2">
         {announcementKinds.map((option) => (
           <label
             key={option}
-            className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl border border-border p-3 text-sm leading-tight font-semibold transition-colors hover:border-accent hover:bg-accent/15 has-checked:border-primary has-checked:bg-primary/12 has-focus-visible:outline-2 has-focus-visible:outline-primary"
+            className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl border border-control p-3 text-sm leading-tight font-semibold transition-colors hover:border-accent hover:bg-accent/15 has-checked:border-primary has-checked:bg-primary/12 has-focus-visible:outline-2 has-focus-visible:outline-primary"
           >
             <input
               type="radio"

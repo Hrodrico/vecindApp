@@ -97,7 +97,7 @@ export function PetReportForm({ action, recent, boothLabel, boothTelHref, rules 
           {petReportKinds.map((option) => (
             <label
               key={option.value}
-              className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-border p-3 text-sm font-semibold transition-colors hover:border-accent hover:bg-accent/15 has-checked:border-primary has-checked:bg-primary/12 has-focus-visible:outline-2 has-focus-visible:outline-primary"
+              className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-control p-3 text-sm font-semibold transition-colors hover:border-accent hover:bg-accent/15 has-checked:border-primary has-checked:bg-primary/12 has-focus-visible:outline-2 has-focus-visible:outline-primary"
             >
               <input
                 type="radio"

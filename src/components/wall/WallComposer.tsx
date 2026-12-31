@@ -37,7 +37,7 @@ type Props = {
 
 type Status = FormState | { status: "working"; message: string };
 
-const fieldClass = "w-full rounded-xl border border-border bg-background px-3 text-base";
+const fieldClass = "w-full rounded-xl border border-control bg-background px-3 text-base";
 const labelClass = "mb-1 block text-sm font-semibold";
 
 /**

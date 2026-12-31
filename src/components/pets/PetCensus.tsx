@@ -96,7 +96,7 @@ export function PetCensus({ items, initialKind = "all" }: Props) {
         <>
           <ul aria-label="Censo de mascotas" className="grid gap-3 sm:grid-cols-2">
             {shown.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className="min-w-0">
                 <PetCard pet={item} />
               </li>
             ))}

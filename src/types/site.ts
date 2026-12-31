@@ -27,6 +27,10 @@ export type ThemeColors = {
   success: string;
   /** Texto sobre un fondo success; 4.5:1 sobre success. */
   successForeground: string;
+  /** Azul del estacionamiento libre para personas con discapacidad, como se pintan en Chile; siempre con su texto. */
+  accessible: string;
+  /** Texto sobre un fondo accessible; 4.5:1 sobre accessible. */
+  accessibleForeground: string;
   /** Amarillo del semáforo (ej: libre, pero una reserva empieza pronto); siempre con su texto. */
   warning: string;
   /** Texto sobre un fondo warning; 4.5:1 sobre warning. */

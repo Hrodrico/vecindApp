@@ -6,7 +6,7 @@ import {
   type NotificationContext,
   type NotificationFilter,
 } from "@/lib/app-notifications";
-import { formatRange, localDate } from "@/lib/datetime";
+import { formatMoment, formatRange, localDate } from "@/lib/datetime";
 import {
   ADMIN_HREF,
   announcementHref,
@@ -69,7 +69,7 @@ export function notificationContext(actor: Actor, now: Date): NotificationContex
   };
 }
 
-/** "09/12/2026": la fecha de cada notificación, arriba a la derecha. */
+/** "09/12/2026": una fecha dentro del texto de una notificación. */
 export function notificationDate(iso: string): string {
   const [year, month, day] = localDate(new Date(iso), site.timeZone).split("-");
   return `${day}/${month}/${year}`;
@@ -80,6 +80,7 @@ export function notificationItems(
   notifications: AppNotification[],
   filter: NotificationFilter,
   context: NotificationContext,
+  now: Date,
   term: BoothTerm = DEFAULT_BOOTH_TERM,
 ): NotificationItem[] {
   return filterNotifications(notifications, filter).map((notification) => {
@@ -89,7 +90,7 @@ export function notificationItems(
       ...view,
       title: boothText(view.title, term),
       body: view.body && boothText(view.body, term),
-      dateLabel: notificationDate(notification.createdAt),
+      dateLabel: formatMoment(new Date(notification.createdAt), now, site.locale, site.timeZone),
       dateTime: notification.createdAt,
       unread: !notification.readAt,
     };

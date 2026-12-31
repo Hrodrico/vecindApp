@@ -56,13 +56,15 @@ const classNames: Partial<ClassNames> = {
   day: "p-0 text-center",
   /**
    * * El botón toca 44 px, pero el círculo que se ve mide 40: el borde transparente de 2 px deja aire entre días
-   * * vecinos (el elegido y hoy no se tocan) y el anillo de foco se dibuja dentro de ese borde, sin salirse.
+   * * vecinos (el elegido y hoy no se tocan) y el anillo de foco se dibuja dentro de ese borde, sin salirse. En alto
+   * * contraste un borde transparente se vería: va del color del fondo, y el de hoy, del texto.
    */
   day_button:
-    "mx-auto grid h-11 w-11 place-items-center rounded-full border-2 border-transparent bg-clip-padding text-base transition hover:bg-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+    "mx-auto grid h-11 w-11 place-items-center rounded-full border-2 border-transparent bg-clip-padding forced-colors:border-[Canvas] text-base transition hover:bg-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
   selected:
     "[&>button]:bg-primary [&>button]:font-semibold [&>button]:text-primary-foreground [&>button]:hover:bg-primary",
-  today: "[&>button]:font-bold [&>button]:inset-ring-1 [&>button]:inset-ring-primary",
+  today:
+    "[&>button]:font-bold [&>button]:inset-ring-1 [&>button]:inset-ring-primary forced-colors:[&>button]:border-[CanvasText]",
   outside: "[&>button]:text-muted [&>button]:opacity-70",
   disabled: "[&>button]:cursor-not-allowed [&>button]:opacity-30 [&>button]:hover:bg-transparent",
   hidden: "invisible",

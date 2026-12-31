@@ -121,6 +121,8 @@ export function BottomNavigation({ items }: Props) {
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
               aria-controls="more-navigation"
+              // * La sección actual está dentro: es donde está la persona, aunque la pestaña no lleve su nombre.
+              aria-current={moreActive || undefined}
               className={`${tabClass} ${tabStateClass(moreActive || open)}`}
             >
               <TabIcon icon={MoreHorizontalIcon} active={moreActive || open} />

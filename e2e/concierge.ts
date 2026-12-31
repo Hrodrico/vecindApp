@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { actAs } from "./session";
 import { config } from "./site";
 
@@ -35,4 +35,16 @@ export async function skipFingerprintOffer(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Registra tu huella" })).toBeVisible();
   await page.getByRole("link", { name: "Ahora no" }).click();
   await expect(page).not.toHaveURL(/\/turno/);
+}
+
+/**
+ * El registro de un reemplazo en `/turno`: con conserjes en la lista se abre con "No estoy en la lista"; sin ninguno
+ * (la base recién creada) ya está a la vista.
+ */
+export async function openReplacementForm(page: Page): Promise<Locator> {
+  const open = page.getByRole("button", { name: "No estoy en la lista" });
+  const form = page.getByRole("region", { name: "Regístrate como reemplazo" });
+  await expect(open.or(form)).toBeVisible();
+  if (await open.isVisible()) await open.click();
+  return form;
 }

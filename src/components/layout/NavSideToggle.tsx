@@ -21,7 +21,7 @@ export function NavSideToggle() {
         {options.map(({ value, label, Icon }) => (
           <label
             key={value}
-            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition hover:border-primary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary"
+            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-control px-4 text-sm font-semibold transition hover:border-primary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary"
           >
             <input
               type="radio"

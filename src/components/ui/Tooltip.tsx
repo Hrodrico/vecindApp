@@ -101,7 +101,7 @@ export function Tooltip({ label, side = "bottom", disabled = false, describes = 
         popover="manual"
         role={describes ? "tooltip" : undefined}
         aria-hidden={describes ? undefined : true}
-        className="[inset:auto] m-0 max-w-64 rounded-lg border-0 bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-lg"
+        className="[inset:auto] m-0 max-w-64 rounded-lg border-0 bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-lg forced-colors:border"
       >
         {label}
       </span>

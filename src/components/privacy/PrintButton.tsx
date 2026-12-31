@@ -32,7 +32,7 @@ export function PrintButton({ label, text }: Props) {
           type="button"
           onClick={() => window.print()}
           aria-label={label}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-muted/70 transition hover:border-accent hover:bg-accent/15"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-control transition hover:border-accent hover:bg-accent/15"
         >
           <PrinterIcon aria-hidden="true" className="h-5 w-5" />
         </button>

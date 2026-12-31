@@ -11,7 +11,7 @@ export function VisitorKindFields({ entry, kinds }: { entry: VisitorEntry; kinds
       <fieldset>
         <legend className="mb-1 block text-sm font-semibold">Tipo</legend>
         {/* * En 2 × 2 también en el celular: uno bajo otro ocupaban media pantalla. */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 sm:grid-cols-2">
           {kinds.map((kind) => (
             <KindOption
               key={kind.value}

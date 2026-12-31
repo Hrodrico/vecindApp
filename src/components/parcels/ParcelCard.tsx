@@ -20,6 +20,7 @@ import {
   type AuthorizeAction,
 } from "./ParcelPanels";
 import type { Option, ParcelItem, ParcelPersonOption } from "./types";
+import { badgeTone } from "@/components/ui/badge-styles";
 
 /** Acciones de la caseta y la administración. */
 export type ParcelStaffActions = {
@@ -138,7 +139,7 @@ export function ParcelCard({ item, staff, owner, term = DEFAULT_BOOTH_TERM }: Pr
               {staff ? "Revisar destinatario" : "En revisión"}
             </li>
           )}
-          {item.late && <li className={`${badge} bg-accent text-accent-foreground`}>Atrasada</li>}
+          {item.late && <li className={`${badge} ${badgeTone.warning}`}>Atrasada</li>}
           {item.important && (
             <li className={`${badge} bg-primary text-primary-foreground`}>
               {item.letter ? "Carta certificada" : "Importante"}

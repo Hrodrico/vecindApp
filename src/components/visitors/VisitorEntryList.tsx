@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BadgeIcon, ClockIcon, SearchIcon } from "@/components/ui/icons";
 import { buttonClass } from "@/components/ui/button-styles";
+import { badgeClass } from "@/components/ui/badge-styles";
 
 export type VisitorEntryItem = {
   id: string;
@@ -131,16 +132,8 @@ export function VisitorEntryList({
                       Sin identificar
                     </span>
                   )}
-                  {item.frequent && (
-                    <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-                      Frecuente
-                    </span>
-                  )}
-                  {item.authorized && (
-                    <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-                      Autorizada
-                    </span>
-                  )}
+                  {item.frequent && <span className={`ml-2 ${badgeClass("neutral")}`}>Frecuente</span>}
+                  {item.authorized && <span className={`ml-2 ${badgeClass("neutral")}`}>Autorizada</span>}
                   {item.rutLabel && <span className="text-muted"> · {item.rutLabel}</span>}
                 </p>
                 <p className="text-sm">{item.vehicleLabel}</p>
@@ -227,7 +220,7 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
               name="hours"
               defaultValue={options[0]?.value}
               wrapperClassName="inline-block"
-              className="h-11 rounded-xl border border-border bg-background px-3 text-base"
+              className="h-11 rounded-xl border border-control bg-background px-3 text-base"
             >
               {options.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -247,7 +240,7 @@ function ExtendStayForm({ id, name, action, options, maxNoteLength }: ExtendProp
               maxLength={maxNoteLength}
               autoComplete="off"
               placeholder="Ej: la administración autoriza 2 h más"
-              className="h-11 w-full rounded-xl border border-border bg-background px-3 text-base"
+              className="h-11 w-full rounded-xl border border-control bg-background px-3 text-base"
             />
           </div>
         </div>

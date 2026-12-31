@@ -8,8 +8,8 @@ const motion =
 
 const variants = {
   primary: "bg-primary text-primary-foreground not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground",
-  // * Borde `muted/70`: el de los campos (`border-border`) no llega a 3:1 y el botón no se distinguía del fondo.
-  secondary: "border border-muted/70 not-disabled:hover:border-accent not-disabled:hover:bg-accent/15",
+  // * Borde `control`, como los campos: `border-border` no llega a 3:1 y el botón no se distinguía del fondo.
+  secondary: "border border-control not-disabled:hover:border-accent not-disabled:hover:bg-accent/15",
   // * Quitar o borrar algo (ej: una passkey): borde y texto rojos; al pasar el mouse se invierte (rojo con letras blancas).
   danger: "border border-danger text-danger not-disabled:hover:bg-danger not-disabled:hover:text-danger-foreground",
   /**
@@ -23,7 +23,7 @@ const variants = {
 // * `sm`: accesos de página y botones junto a otros (texto chico); `md`: los de un formulario.
 const sizes = { sm: "px-4 text-sm", md: "px-6" } as const;
 
-const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-semibold";
+const base = "inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full font-semibold";
 
 export function buttonClass(variant: keyof typeof variants, size: keyof typeof sizes = "md"): string {
   return `${base} ${sizes[size]} ${variants[variant]} ${motion}`;
@@ -31,6 +31,6 @@ export function buttonClass(variant: keyof typeof variants, size: keyof typeof s
 
 /** El mismo botón apagado con `aria-disabled`, sin efectos al pasar el mouse (ver `SettingsButton`). */
 export function offButtonClass(variant: "primary" | "secondary"): string {
-  const look = variant === "primary" ? "bg-primary text-primary-foreground" : "border border-muted/70";
+  const look = variant === "primary" ? "bg-primary text-primary-foreground" : "border border-control";
   return `${base} ${sizes.md} ${look} cursor-not-allowed opacity-50 transition duration-200`;
 }

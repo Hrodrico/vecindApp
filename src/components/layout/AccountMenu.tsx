@@ -66,7 +66,7 @@ export function initials(name: string): string {
     .join("");
 }
 
-const selectClass = "h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
+const selectClass = "h-11 w-full rounded-xl border border-control bg-surface px-3 text-sm";
 const buttonClass =
   "min-h-11 w-full rounded-full px-4 text-sm font-semibold transition active:scale-95 motion-reduce:active:scale-100";
 
@@ -116,7 +116,7 @@ export function AccountMenu({
       ) : (
         <summary
           aria-label={`Cuenta de ${name}, ${subtitle}`}
-          className="flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface px-3 text-sm group-open/menu:border-transparent group-open/menu:bg-primary/12 group-open/menu:text-primary hover:border-primary [&::-webkit-details-marker]:hidden"
+          className="flex h-9 cursor-pointer list-none items-center rounded-full border border-control bg-surface px-3 text-sm group-open/menu:border-transparent group-open/menu:bg-primary/12 group-open/menu:text-primary hover:border-primary [&::-webkit-details-marker]:hidden"
         >
           <span className="max-w-32 truncate">{firstName}</span>
         </summary>
@@ -189,7 +189,7 @@ export function AccountMenu({
           <Link
             href={shift.fingerprintHref}
             onClick={close}
-            className={`${buttonClass} flex items-center justify-center gap-2 border border-border hover:bg-surface`}
+            className={`${buttonClass} flex items-center justify-center gap-2 border border-control hover:bg-surface`}
           >
             <FingerprintIcon className="h-5 w-5" />
             Registrar mi huella
@@ -207,7 +207,7 @@ export function AccountMenu({
         <Link
           href={helpHref}
           onClick={close}
-          className={`${buttonClass} flex items-center justify-center gap-2 border border-border hover:bg-surface`}
+          className={`${buttonClass} flex items-center justify-center gap-2 border border-control hover:bg-surface`}
         >
           <QuestionCircleFillIcon aria-hidden className="h-5 w-5" />
           Ayuda
@@ -236,7 +236,7 @@ export function AccountMenu({
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className={`${buttonClass} border border-border hover:bg-surface`}
+              className={`${buttonClass} border border-control hover:bg-surface`}
             >
               Cancelar
             </button>
@@ -253,7 +253,7 @@ export function AccountMenu({
               } else close();
             }}
           >
-            <button type="submit" className={`${buttonClass} border border-border hover:bg-surface`}>
+            <button type="submit" className={`${buttonClass} border border-control hover:bg-surface`}>
               Cerrar sesión
             </button>
           </form>
@@ -291,7 +291,7 @@ function BoothSummary({
       className={`flex h-11 cursor-pointer list-none items-center gap-2.5 rounded-full border pr-4 pl-3.5 text-left [&::-webkit-details-marker]:hidden ${
         warn
           ? "border-accent-text/60 bg-accent/30"
-          : "border-border bg-surface group-open/menu:border-transparent group-open/menu:bg-primary/12 group-open/menu:text-primary hover:border-primary"
+          : "border-control bg-surface group-open/menu:border-transparent group-open/menu:bg-primary/12 group-open/menu:text-primary hover:border-primary"
       }`}
     >
       {!shift.name ? (

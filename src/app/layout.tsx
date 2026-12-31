@@ -44,6 +44,8 @@ export const metadata: Metadata = {
   // * Instalada en la pantalla de inicio de iPhone, se abre a pantalla completa como una app.
   appleWebApp: { capable: true, title: site.shortName, statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // * La letra sigue el tamaño que cada persona eligió en su teléfono (hoy, Chrome y Edge; los demás lo ignoran).
+  other: { "text-scale": "scale" },
 };
 
 export const viewport: Viewport = {

@@ -239,6 +239,7 @@ async function Bell() {
     await getNotifications(resident.id),
     "unread",
     notificationContext(resident, now),
+    now,
     await getBoothTerm(),
   );
   return (

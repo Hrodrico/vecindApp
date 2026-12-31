@@ -43,9 +43,11 @@ async function EditContent({ params }: Pick<PageProps<"/muro/[id]/editar">, "par
 
   return (
     <>
-      <BackLink href={wallPostHref(post.id)} to="la publicación" />
-      <h1 className="text-2xl font-bold tracking-tight">Editar publicación</h1>
-      <p className="text-muted">Puedes cambiar el título, el texto y la etiqueta. Las fotos se mantienen.</p>
+      <header>
+        <BackLink href={wallPostHref(post.id)} to="la publicación" />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Editar publicación</h1>
+        <p className="mt-1 text-muted">Puedes cambiar el título, el texto y la etiqueta. Las fotos se mantienen.</p>
+      </header>
       <WallPostEditForm
         post={{ id: post.id, title: post.title, body: post.body, tagId: post.tagId }}
         // * La etiqueta que ya tiene se ofrece aunque esté desactivada.

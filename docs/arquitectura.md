@@ -35,6 +35,7 @@ Este archivo tiene lo que hay que saber siempre (qué es el repo, comandos, regl
 
 ### Dónde está cada tema
 
+- **Alto contraste, foco y lector de pantalla:** [calidad.md](calidad.md)
 - **Antes de cerrar una pantalla nueva:** [calidad.md](calidad.md)
 - **Aviso de privacidad:** [seguridad.md](seguridad.md)
 - **AWS (evaluación):** [aws-amplify.md](aws-amplify.md)
@@ -57,12 +58,14 @@ Este archivo tiene lo que hay que saber siempre (qué es el repo, comandos, regl
 - **Equipo:** [modulos/administracion.md](modulos/administracion.md)
 - **Espacio en la nube:** [datos.md](datos.md)
 - **Estructura del código:** [estructura.md](estructura.md)
+- **Etiquetas de estado y bordes:** [calidad.md](calidad.md)
 - **Formularios y notificaciones:** [plataforma.md](plataforma.md)
 - **Guía de uso:** [modulos/perfil-y-ayuda.md](modulos/perfil-y-ayuda.md)
 - **Horas:** [plataforma.md](plataforma.md)
 - **Imágenes:** [plataforma.md](plataforma.md)
 - **Indicadores:** [modulos/indicadores.md](modulos/indicadores.md)
 - **Ingreso seguro:** [plataforma.md](plataforma.md)
+- **Letra grande del teléfono:** [calidad.md](calidad.md)
 - **Libro de novedades:** [modulos/libro-de-novedades.md](modulos/libro-de-novedades.md)
 - **Limpieza de la base:** [datos.md](datos.md)
 - **Llevar la app a otra comunidad:** [este archivo](#llevar-la-app-a-otra-comunidad)
@@ -151,7 +154,7 @@ Toda tarea termina con `npm run format`, `npm run lint`, `npm test` y `npm run b
 2. **Contenido solo vía `src/lib/data.ts`.** Páginas y Server Actions llaman a `getParkingReservations()`, `reserveParkingSpots()`, `getUnits()`, etc. Para pasar a la base de datos se reescribe el cuerpo de esas funciones manteniendo la firma (o se agregan nuevas), no se lee la base de datos desde componentes.
 3. **Una sola fuente por dato.** Identidad, colores, módulos activos, etiquetas y reglas viven en `config.ts`; las reglas de negocio, en `lib/parking.ts` (y equivalentes por módulo). No duplicar entre ambos ni escribir textos de negocio en componentes.
 4. **Vocabulario en inglés en código, etiquetas en config.** En código: `parking`, `units`, `residents`. Lo visible sale de `config.labels` o de textos en español en `src/app/`.
-5. **Colores por tokens.** Usa las clases del tema (`bg-primary`, `text-primary-foreground`, `bg-danger`, `text-danger-foreground`, `bg-success` y `bg-warning` (solo el semáforo, con su `-foreground`), `stroke-chart-1` a `stroke-chart-4` (solo las partes de un gráfico), `bg-accent`, `bg-surface`, `text-muted`, `border-border`, `bg-background`, `text-foreground`). Nunca colores hex ni paletas de Tailwind fijas (`bg-gray-100`) en componentes; el mismo componente debe verse bien en modo claro y oscuro y con la paleta de cualquier condominio.
+5. **Colores por tokens.** Usa las clases del tema (`bg-primary`, `text-primary-foreground`, `bg-danger`, `text-danger-foreground`, `bg-success` (solo el semáforo), `bg-accessible` (solo el estacionamiento libre para personas con discapacidad, en la ocupación y al reservar) y `bg-warning` (el semáforo y las etiquetas de lo pendiente o atrasado), con su `-foreground`, `stroke-chart-1` a `stroke-chart-4` (solo las partes de un gráfico), `bg-accent`, `bg-surface`, `text-muted`, `border-border` (separar o enmarcar), `border-control` (lo que se toca o se escribe), `bg-background`, `text-foreground`). Nunca colores hex ni paletas de Tailwind fijas (`bg-gray-100`) en componentes; el mismo componente debe verse bien en modo claro y oscuro y con la paleta de cualquier condominio.
 6. **Tipos primero.** Un campo nuevo se agrega en `src/types/` antes de usarlo; si es obligatorio, actualiza todos los condominios de `src/sites/`.
 7. **Reutilizar antes de crear, solo código vigente.** Antes de crear un componente, util o icono, buscar en `components/ui/`, `components/sections/`, `components/ui/icons.tsx` y `lib/`. Reutilizar solo lo que está en uso por rutas activas y no es una versión antigua de algo que ya tiene reemplazo.
 8. **Estilos sin forzar.** Sin `!important` ni el modificador `!` de Tailwind: si una clase no aplica, resolverlo con el orden, la composición de props o la especificidad. No crear alias de tokens (`--mi-azul: var(--color-primary)`) ni clases con `@apply` para un solo componente; un estilo compartido solo se justifica si se repite en varios componentes y no existe ya como token o componente. Sin Sass/SCSS: Tailwind 4 no está pensado para preprocesadores; para CSS que no cabe en clases (keyframes, selectores complejos) usar un `.module.css` junto al componente con las `var(--…)` del tema.

@@ -76,7 +76,7 @@ async function HistoryContent({ searchParams }: Pick<PageProps<"/encomiendas/his
     <>
       {/* * En el celular, las fechas lado a lado (caben) y el buscador y el botón a lo ancho. */}
       <search>
-        <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 sm:p-6">
+        <form className="grid grid-cols-2 gap-3 rounded-3xl bg-surface p-4 *:min-w-0 sm:p-6">
           <TextField
             id="parcel-history-search"
             name="buscar"

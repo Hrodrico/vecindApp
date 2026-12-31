@@ -50,9 +50,9 @@ async function EditContent({ params }: Pick<PageProps<"/avisos/[id]/editar">, "p
 
   return (
     <>
-      <BackLink href={announcementHref(item.id)} to="el aviso" />
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">Editar aviso</h1>
+        <BackLink href={announcementHref(item.id)} to="el aviso" />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Editar aviso</h1>
         <p className="mt-1 text-muted">
           Las fotos y a quién le llegó no cambian, y no se vuelve a avisar. Si cambió todo, publica uno nuevo.
         </p>

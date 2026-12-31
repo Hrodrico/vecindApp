@@ -24,7 +24,7 @@ export function EmojiPanel({ onSelect }: Props) {
       <EmojiPicker.Search
         aria-label="Buscar emoji"
         placeholder="Buscar emoji"
-        className="mb-2 h-11 w-full rounded-xl border border-border bg-surface px-3 text-base sm:h-10"
+        className="mb-2 h-11 w-full rounded-xl border border-control bg-surface px-3 text-base sm:h-10"
       />
       <EmojiPicker.Viewport className="relative flex-1 overflow-y-auto outline-none">
         <EmojiPicker.Loading className="absolute inset-0 flex items-center justify-center text-sm text-muted">

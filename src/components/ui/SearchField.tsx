@@ -36,7 +36,7 @@ export function SearchField({ id, label, placeholder, value, onChange }: Props) 
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder ?? shortPlaceholder(label)}
         autoComplete="off"
-        className="h-12 w-full rounded-xl border border-border bg-background pl-10 text-base"
+        className="h-12 w-full rounded-xl border border-control bg-background pl-10 text-base"
       />
     </div>
   );

@@ -23,6 +23,8 @@
   --brand-danger-foreground: #ffffff;
   --brand-success: #15803d;
   --brand-success-foreground: #ffffff;
+  --brand-accessible: #1d5fbf;
+  --brand-accessible-foreground: #ffffff;
   --brand-warning: #f2b01e;
   --brand-warning-foreground: #111111;
 }
@@ -46,6 +48,8 @@
   --palette-danger-foreground: var(--brand-danger-foreground);
   --palette-success: var(--brand-success);
   --palette-success-foreground: var(--brand-success-foreground);
+  --palette-accessible: var(--brand-accessible);
+  --palette-accessible-foreground: var(--brand-accessible-foreground);
   --palette-warning: var(--brand-warning);
   --palette-warning-foreground: var(--brand-warning-foreground);
   --palette-chart-1: var(--brand-chart-1);
@@ -71,6 +75,8 @@
     --palette-danger-foreground: var(--brand-dark-danger-foreground, var(--brand-danger-foreground));
     --palette-success: var(--brand-dark-success, var(--brand-success));
     --palette-success-foreground: var(--brand-dark-success-foreground, var(--brand-success-foreground));
+    --palette-accessible: var(--brand-dark-accessible, var(--brand-accessible));
+    --palette-accessible-foreground: var(--brand-dark-accessible-foreground, var(--brand-accessible-foreground));
     --palette-warning: var(--brand-dark-warning, var(--brand-warning));
     --palette-warning-foreground: var(--brand-dark-warning-foreground, var(--brand-warning-foreground));
     --palette-chart-1: var(--brand-dark-chart-1, var(--brand-chart-1));
@@ -90,6 +96,15 @@
 }
 
 /* Clases de Tailwind: bg-primary, text-muted, border-border, etc. */
+/*
+ * * Con la letra del teléfono más grande, el texto crece todo lo pedido y el espaciado (márgenes, íconos, botones) solo
+ * * hasta 125 %: si se duplicara, al texto no le quedaría ancho y se cortarían las palabras. Por eso el interlineado va
+ * * en rem (`leading-[1.5rem]`) y no con `leading-6`, que sale de este valor.
+ */
+@theme {
+  --spacing: min(0.25rem, 5px);
+}
+
 @theme inline {
   --color-primary: var(--palette-primary);
   --color-primary-foreground: var(--palette-primary-foreground);
@@ -101,10 +116,14 @@
   --color-surface: var(--palette-surface);
   --color-muted: var(--palette-muted);
   --color-border: var(--palette-border);
+  /* * Borde de lo que se toca o se llena (campos, botones, filtros): 3:1 sobre el fondo y sobre un panel. */
+  --color-control: color-mix(in srgb, var(--palette-muted) 80%, transparent);
   --color-danger: var(--palette-danger);
   --color-danger-foreground: var(--palette-danger-foreground);
   --color-success: var(--palette-success);
   --color-success-foreground: var(--palette-success-foreground);
+  --color-accessible: var(--palette-accessible);
+  --color-accessible-foreground: var(--palette-accessible-foreground);
   --color-warning: var(--palette-warning);
   --color-warning-foreground: var(--palette-warning-foreground);
   --color-chart-1: var(--palette-chart-1);
@@ -249,6 +268,18 @@ body {
  * * señal de "no disponible" en lo deshabilitado: así se ve igual en toda la app.
  */
 @layer base {
+  /*
+   * * Con la letra del teléfono al 200 % nada se sale de la pantalla: una palabra larga se corta, y una grilla sin
+   * * columnas propias mide lo que su contenedor (por defecto crece hasta su palabra más larga).
+   */
+  body {
+    overflow-wrap: break-word;
+  }
+
+  :where(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   summary,
@@ -260,5 +291,45 @@ body {
 
   :disabled {
     cursor: not-allowed;
+  }
+}
+
+/*
+ * * Alto contraste: el sistema iguala los fondos, y con ellos se pierde lo que se distingue por estar relleno. Estas
+ * * reglas valen para toda la app y van fuera de las capas para ganarle al borde propio de cada componente:
+ * * - Botones principales: borde de 2 px (los secundarios ya tienen el suyo, de 1 px).
+ * * - Lo elegido o actual (menú, paginador, filtros, días, tarjetas): borde de 3 px del color de selección del sistema.
+ * *   `data-own-mark` es para lo que ya se distingue por su forma (los puntos del carrusel).
+ * * - La opción que se recorre con las flechas en una lista con buscador: contorno.
+ * * - Íconos y barras de los gráficos: el color del texto. El sistema no cambia los SVG, y con un tema de fondo negro y la
+ * *   app fijada en claro quedaban oscuros sobre negro.
+ * * Lo que se dibuja solo con fondo (puntos, barras, perillas, el logo) lleva `forced-colors:bg-[CanvasText]`.
+ */
+@media (forced-colors: active) {
+  :is(button, a).bg-primary,
+  :is(button, a).bg-danger {
+    border: 2px solid;
+  }
+
+  :is(
+    [aria-current]:not([aria-current="false"], [data-own-mark]),
+    [aria-pressed="true"],
+    [aria-selected="true"]:not(td),
+    td[aria-selected="true"] > button,
+    label.border:has(input:checked)
+  ) {
+    border: 3px solid Highlight;
+  }
+
+  svg {
+    color: inherit;
+    --palette-primary: CanvasText;
+    --palette-foreground: CanvasText;
+    --palette-muted: CanvasText;
+  }
+
+  [role="option"].bg-surface {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

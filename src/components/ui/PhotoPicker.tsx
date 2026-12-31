@@ -72,7 +72,7 @@ export function PhotoPicker({
       )}
       {(files.length < max || onPdf) && (
         // * Recuadro punteado con el ícono, como "+ Agregar…": un botón chico pasaba inadvertido.
-        <label className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-semibold transition-colors duration-200 hover:border-accent hover:bg-accent/15 has-focus-visible:outline-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-50">
+        <label className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-control px-4 text-sm font-semibold transition-colors duration-200 hover:border-accent hover:bg-accent/15 has-focus-visible:outline-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-50">
           <WallIcon className="h-5 w-5 shrink-0 text-primary" />
           {label}
           <input

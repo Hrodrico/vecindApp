@@ -181,7 +181,7 @@ export const guideSections: GuideSection[] = [
       { name: "Equis (X)", text: "Cierra una ventana u oculta un aviso." },
       { name: "Signo de pregunta (?)", text: "Explica para qué sirve una opción." },
     ],
-    tip: "¿La letra es muy chica? En el celular, separa dos dedos sobre la pantalla para acercarla. En el computador, aprieta Ctrl y + (en Mac, Cmd y +).",
+    tip: "¿La letra es muy chica? En el celular, separa dos dedos sobre la pantalla para acercarla. En Android, agrándala en Ajustes, Pantalla, y la app en Chrome también la usa. En el computador, aprieta Ctrl y + (en Mac, Cmd y +).",
   },
   {
     id: "perfil",
@@ -222,7 +222,9 @@ export const guideSections: GuideSection[] = [
     steps: [
       { text: "Abre {parking} y lee “Antes de reservar”: son las normas del condominio." },
       { text: "Elige el día, la hora de inicio y la duración. Solo aparecen los horarios disponibles." },
-      { text: "Toca los estacionamientos que necesites, uno por visita, y luego “Reservar”. Otro toque lo desmarca." },
+      {
+        text: "Toca los estacionamientos que necesites, uno por visita, y luego “Reservar”. Otro toque lo desmarca. Los azules son para personas con discapacidad.",
+      },
       { text: "Para anularla, toca “Cancelar” en tu reserva. Si ya empezó, “Liberar” la deja libre desde ahora." },
     ],
     options: [
@@ -451,7 +453,9 @@ export const guideSections: GuideSection[] = [
     image: { alt: "La lista de avisos" },
     steps: [
       { text: "En {announcements} están los cortes, trabajos, objetos perdidos y comunicados oficiales." },
-      { text: "Los vigentes también salen en el inicio. Abrir uno lo marca como leído." },
+      {
+        text: "El más importante sale también en tu inicio; “Ver los…” te lleva al resto. Abrir uno lo marca como leído.",
+      },
     ],
     options: [
       { name: "Vigentes", text: "Lo que está pasando ahora." },
@@ -539,18 +543,30 @@ export const guideSections: GuideSection[] = [
     title: "Empieza tu turno",
     steps: [
       {
-        text: "Al abrir la app, elige tu nombre y escribe tu PIN. La primera vez, el PIN que escribas queda como el tuyo.",
+        text: "Al abrir la app, toca tu nombre y escribe tu PIN, que es tu clave de números. La primera vez, el PIN que escribas queda como el tuyo.",
       },
       { text: "En tu primer turno, lee el aviso de privacidad, marca la casilla y toca “Entendido”." },
-      { text: "Si tienes la huella registrada, escanea el QR con tu celular y pon tu huella." },
+      {
+        text: "Si tienes la huella registrada, al tocar tu nombre aparece un QR, que es un cuadro para leer con la cámara. Escanéalo con tu celular y pon tu huella.",
+      },
       { text: "Al irte, toca tu nombre arriba y “Terminar mi turno”." },
     ],
     options: [
+      {
+        name: "Generar otro QR",
+        text: "El QR dura 2 minutos. Si vence, toca aquí y escanea el nuevo.",
+        feature: "conciergeFingerprint",
+      },
+      {
+        name: "Usar mi PIN",
+        text: "Si no tienes el celular a mano o la huella falla.",
+        feature: "conciergeFingerprint",
+      },
       { name: "Terminar mi turno", text: "Úsalo siempre al irte. La cuenta queda abierta para quien sigue." },
       { name: "Seguir con mi turno", text: "Si tu relevo no llega, sigues con tu nombre." },
       { name: "Seguir sin identificarme", text: "Solo si hay apuro. Lo que registres queda sin tu nombre." },
     ],
-    tip: "¿Estás de reemplazo y no apareces en la lista? Regístrate como reemplazo: trabajas de inmediato mientras la administración te aprueba.",
+    tip: "¿Estás de reemplazo y no apareces? Toca “No estoy en la lista” y regístrate: trabajas de inmediato mientras la administración te aprueba.",
     href: "/turno",
     linkText: "Ir al turno",
   },
@@ -588,7 +604,7 @@ export const guideSections: GuideSection[] = [
     image: { alt: "La ocupación de los estacionamientos como semáforo" },
     steps: [
       {
-        text: "En {parking} ves cada uno como un semáforo: verde libre, amarillo se ocupa pronto y rojo ocupado.",
+        text: "En {parking} ves cada uno como un semáforo: verde libre, amarillo se ocupa pronto y rojo ocupado. Los de personas con discapacidad, libres, van en azul.",
       },
       { text: "Si una visita se fue antes, toca “Liberar” en su reserva." },
       {
@@ -853,7 +869,8 @@ export const guideFaqs: GuideFaq[] = [
     topic: "Turno",
     feature: "conciergeShift",
     question: "Mi relevo no llegó",
-    answer: "Al cambio de turno, escribe tu PIN y toca “Seguir con mi turno” para seguir con tu nombre.",
+    answer:
+      "Al cambio de turno, tu nombre ya sale elegido. Escribe tu PIN y toca “Seguir con mi turno”, o usa tu huella, para seguir con tu nombre.",
   },
   {
     id: "caseta-sin-cedula",

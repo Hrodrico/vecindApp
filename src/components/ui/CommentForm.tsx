@@ -45,7 +45,7 @@ export function CommentForm({
         maxLength={maxLength}
         placeholder={placeholder}
         autoComplete="off"
-        inputClassName="h-11 w-full rounded-full border border-border bg-background px-4 text-base"
+        inputClassName="h-11 w-full rounded-full border border-control bg-background px-4 text-base"
       >
         <button
           type="submit"

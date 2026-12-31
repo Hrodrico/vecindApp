@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
-import { readConciergeNotice, skipFingerprintOffer, turnOnConciergeShift } from "./concierge";
+import { openReplacementForm, readConciergeNotice, skipFingerprintOffer, turnOnConciergeShift } from "./concierge";
 import { actAs } from "./session";
 import { config, demo, notification } from "./site";
 
@@ -66,7 +66,7 @@ test("el conserje se identifica con su PIN y luego cambia de conserje", async ({
   await page.getByRole("button", { name: "Terminar mi turno" }).click();
   await expect(notification(page, "Turno terminado")).toBeVisible();
   await expect(page).toHaveURL(/\/turno$/);
-  await expect(page.getByRole("button", { name: "Empezar turno", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "¿Quién eres?" })).toBeVisible();
 });
 
 /**
@@ -84,8 +84,7 @@ test(
 
     await actAs(page, { role: "concierge" });
     await page.goto("/turno");
-    const form = page.getByRole("region", { name: "¿No estás en la lista?" });
-    await form.getByText("¿No estás en la lista?").click();
+    const form = await openReplacementForm(page);
     await form.getByLabel("RUT").fill(rut);
     await form.getByLabel("Nombre").fill("reemplazo");
     await form.getByLabel("Apellido").fill(lastName);

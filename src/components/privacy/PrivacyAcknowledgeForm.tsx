@@ -25,7 +25,7 @@ export function PrivacyAcknowledgeForm({ action, secondary }: Props) {
     <ActionForm action={action} className="flex flex-col gap-5">
       {/* * El aviso sigue en pantalla hasta que el inicio está listo. */}
       <KeepScreen />
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface p-4">
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-control bg-surface p-4">
         <input
           type="checkbox"
           name={PRIVACY_ACKNOWLEDGE_FIELD}

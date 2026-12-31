@@ -132,7 +132,7 @@ export function AllReservationsList({ items, emptyText, emptyHint, action }: Pro
                       name="reason"
                       rows={2}
                       maxLength={300}
-                      className="w-full rounded-xl border border-border bg-background p-3 text-base"
+                      className="w-full rounded-xl border border-control bg-background p-3 text-base"
                     />
                   </label>
                   <div className="flex flex-wrap gap-2">

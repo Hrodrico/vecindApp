@@ -22,9 +22,9 @@ export const metadata: Metadata = {
 export default function FullGuidePage() {
   return (
     <Container width="3xl" className="space-y-6 py-6 lg:py-10">
-      <BackLink href={GUIDE_PATH} to="Ayuda" />
       <header>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Guía completa</h1>
+        <BackLink href={GUIDE_PATH} to="Ayuda" />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Guía completa</h1>
         <p className="mt-1 text-muted">Todo lo que puedes hacer en la app, parte por parte.</p>
       </header>
       <Suspense

@@ -29,7 +29,7 @@ const SLOTS = [
   { stroke: "stroke-chart-3", swatch: "bg-chart-3" },
   { stroke: "stroke-chart-4", swatch: "bg-chart-4" },
 ];
-const OTHER = { stroke: "stroke-muted/50", swatch: "bg-muted/50" };
+const OTHER = { stroke: "stroke-muted/50", swatch: "bg-muted/50 forced-colors:bg-[GrayText]" };
 export const OTHER_KEY = "otras";
 
 const RADIUS = 46;
@@ -59,7 +59,7 @@ export function DonutChart({ id, title, description, items, emptyText, totalDisp
       className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4"
     >
       <header className="flex items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h3 id={`${id}-titulo`} className="font-semibold">
             {title}
           </h3>
@@ -130,7 +130,10 @@ export function DonutChart({ id, title, description, items, emptyText, totalDisp
                 }`}
                 {...mark(index)}
               >
-                <span aria-hidden className={`size-3 rounded-full ${shade(item, index).swatch}`} />
+                <span
+                  aria-hidden
+                  className={`size-3 rounded-full forced-color-adjust-none ${shade(item, index).swatch}`}
+                />
                 <span className="truncate">{item.label}</span>
                 <span className="text-right tabular-nums">{item.display}</span>
                 <span className="text-right text-muted tabular-nums">{percent(item.value)} %</span>

@@ -30,7 +30,7 @@ const base =
 
 /** Clases del control: borde y anillo rojos (token danger) si hay error. */
 export function controlClass(error?: string): string {
-  return `${base} ${error ? "border-danger ring-1 ring-danger focus-visible:outline-danger" : "border-border focus-visible:outline-primary"}`;
+  return `${base} ${error ? "border-danger ring-1 ring-danger focus-visible:outline-danger" : "border-control focus-visible:outline-primary"}`;
 }
 
 export function describedBy(id: string, error?: string, hint?: ReactNode) {

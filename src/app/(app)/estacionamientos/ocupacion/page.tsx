@@ -153,7 +153,7 @@ function OccupancySkeleton() {
     <SkeletonPage>
       <SkeletonSection>
         <Skeleton className="h-4 w-36" />
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
           {Array.from({ length: 12 }, (_, i) => (
             <Skeleton key={i} className="h-30 rounded-2xl sm:h-34" />
           ))}

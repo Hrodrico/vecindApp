@@ -69,7 +69,7 @@ export function NotificationList({
                     {item.unread && (
                       <span
                         aria-hidden
-                        className={`${compact ? "mt-1.5" : "mt-2"} h-2 w-2 shrink-0 rounded-full bg-primary`}
+                        className={`${compact ? "mt-1.5" : "mt-2"} h-2 w-2 shrink-0 rounded-full bg-primary forced-colors:bg-[CanvasText]`}
                       />
                     )}
                     <span className={compact ? "line-clamp-2" : ""}>

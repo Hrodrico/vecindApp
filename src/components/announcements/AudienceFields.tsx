@@ -96,7 +96,7 @@ export function AudienceFields({
             ).map(([value, label]) => (
               <label
                 key={value}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold has-checked:border-primary has-checked:bg-primary/12"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-control px-3 text-sm font-semibold has-checked:border-primary has-checked:bg-primary/12"
               >
                 <input
                   type="radio"

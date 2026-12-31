@@ -14,7 +14,7 @@ export function BrandMark({ src, className }: Props) {
     <span
       aria-hidden
       data-brand-mark
-      className={`shrink-0 ${className}`}
+      className={`shrink-0 forced-colors:bg-[CanvasText] ${className}`}
       style={{ maskImage: `url(${src})`, maskSize: "contain", maskRepeat: "no-repeat", maskPosition: "center" }}
     />
   );

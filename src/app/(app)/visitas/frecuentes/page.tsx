@@ -45,9 +45,9 @@ export default function FrequentVisitorsPage() {
 
   return (
     <Container width="3xl" className="space-y-6 py-6 lg:py-10">
-      <BackLink href={moduleHrefs.visitors} to={site.labels.visitors} />
       <header>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
+        <BackLink href={moduleHrefs.visitors} to={site.labels.visitors} />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Visitas frecuentes</h1>
         <p className="mt-1 text-muted">
           <BoothText>
             Personas que entran sin que la conserjería las anuncie: familia, trabajadora de casa particular o amistades.

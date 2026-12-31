@@ -64,6 +64,19 @@ describe("ReservationForm", () => {
     expect(screen.getByLabelText("Duración")).toHaveDisplayValue("2 h");
   });
 
+  it("el libre para personas con discapacidad va en azul; ocupado, se ve como los demás ocupados", () => {
+    const box = () => screen.getByRole("checkbox", { name: /Estacionamiento 1 \(para personas/ }).closest("label");
+    const { unmount } = renderForm();
+    expect(box()).toHaveClass("text-accessible");
+    expect(screen.getByRole("checkbox", { name: "Estacionamiento 2" }).closest("label")).not.toHaveClass(
+      "text-accessible",
+    );
+    unmount();
+    renderForm([{ spotId: "1", startsAt: "2026-12-01T15:00:00.000Z", endsAt: "2026-12-01T18:00:00.000Z" }]);
+    expect(box()).toHaveClass("line-through");
+    expect(box()).not.toHaveClass("text-accessible");
+  });
+
   it("ninguno viene elegido, y sin elegir no se envía: lo dice y lleva el foco al primero libre", async () => {
     renderForm();
     for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();

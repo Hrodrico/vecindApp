@@ -39,7 +39,7 @@ export default function MaintenancePage({ searchParams }: PageProps<"/solicitude
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <BackLink href={REQUESTS_HREF} to={site.labels.maintenance} />
-          <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{MAINTENANCE_TITLE}</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">{MAINTENANCE_TITLE}</h1>
           <p className="mt-1 text-muted">Reporta un problema y sigue su avance.</p>
         </div>
         <Link

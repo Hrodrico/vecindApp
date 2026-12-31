@@ -51,9 +51,9 @@ async function EditContent({ params }: Pick<PageProps<"/mascotas/[id]/editar">, 
 
   return (
     <>
-      <BackLink href={petHref(pet.id)} to={pet.name} />
       <header>
-        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Editar a {pet.name}</h1>
+        <BackLink href={petHref(pet.id)} to={pet.name} />
+        <h1 className="mt-2 text-2xl font-bold tracking-tight lg:text-3xl">Editar a {pet.name}</h1>
         <p className="mt-1 text-muted">{unitLabel}</p>
       </header>
 

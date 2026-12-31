@@ -42,7 +42,7 @@ export default function WallPostPage({ params }: PageProps<"/muro/[id]">) {
 
   return (
     <Container width="3xl" className="space-y-4 py-6 lg:py-10">
-      <BackLink href={moduleHrefs.wall} to={site.labels.wall} />
+      <BackLink href={moduleHrefs.wall} to={`el ${site.labels.wall.toLowerCase()}`} />
       <Suspense fallback={<PostSkeleton />}>
         <PostContent params={params} />
       </Suspense>

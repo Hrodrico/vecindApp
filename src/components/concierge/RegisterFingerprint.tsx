@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button-styles";
 import { QrIcon } from "@/components/ui/icons";
-import { PasskeyQrPanel } from "./PasskeyQrPanel";
+import { moveFocusIfLost } from "@/components/ui/keep-focus";
+import { PASSKEY_PANEL_ID, PasskeyQrPanel } from "./PasskeyQrPanel";
 import type { FingerprintOption } from "./ShiftStartForm";
 
 type Props = FingerprintOption & {
@@ -28,7 +29,10 @@ export function RegisterFingerprint({ conciergeId, name, skipHref, ...fingerprin
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setStarted(true)}
+            onClick={() => {
+              moveFocusIfLost(() => document.getElementById(PASSKEY_PANEL_ID));
+              setStarted(true);
+            }}
             className={`${buttonClass("primary", "md")} w-full sm:w-auto`}
           >
             <QrIcon className="h-5 w-5" />

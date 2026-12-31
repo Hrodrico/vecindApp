@@ -20,7 +20,8 @@ type Props = {
 
 /**
  * Elegir uno o varios estacionamientos libres (campo `spotId`); los ocupados se ven tachados. Al llegar a `max`, los
- * demás se bloquean sin tachar: están libres, pero no se pueden sumar.
+ * demás se bloquean sin tachar: están libres, pero no se pueden sumar. Los de personas con discapacidad van en azul
+ * mientras se pueden elegir, igual que en la ocupación (`SpotGrid`).
  */
 export function SpotPicker({ detail, spots, freeIds, selected, onToggle, max, hint, error }: Props) {
   const id = useId();
@@ -44,12 +45,16 @@ export function SpotPicker({ detail, spots, freeIds, selected, onToggle, max, hi
           return (
             <label
               key={spot.id}
-              className={`relative flex h-12 items-center justify-center rounded-xl border text-base font-bold transition has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary ${
+              className={`relative flex min-h-12 items-center justify-center rounded-xl border text-base font-bold transition has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary ${
                 !available
                   ? "cursor-not-allowed border-dashed border-border bg-surface text-muted line-through"
                   : blocked
                     ? "cursor-not-allowed border-border bg-surface text-muted"
-                    : "cursor-pointer border-border bg-background active:scale-95"
+                    : `cursor-pointer active:scale-95 ${
+                        spot.accessible
+                          ? "border-accessible bg-[color-mix(in_oklab,var(--color-accessible)_12%,var(--color-background))] text-accessible"
+                          : "border-control bg-background"
+                      }`
               }`}
             >
               <input

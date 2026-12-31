@@ -33,7 +33,7 @@ export function CollapsiblePanel({ id, title, description, size = "group", icon,
         <summary
           className={`flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-4 sm:px-6 [&::-webkit-details-marker]:hidden ${group ? "min-h-16" : "min-h-14"}`}
         >
-          <span className="flex items-center gap-3">
+          <span className="flex min-w-0 items-center gap-3">
             {icon && (
               <span
                 aria-hidden
@@ -42,7 +42,7 @@ export function CollapsiblePanel({ id, title, description, size = "group", icon,
                 {icon}
               </span>
             )}
-            <span>
+            <span className="min-w-0">
               <h2 id={id} className={group ? "text-xl font-bold tracking-tight" : "text-lg font-semibold"}>
                 {title}
               </h2>
