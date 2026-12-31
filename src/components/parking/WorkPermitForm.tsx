@@ -196,7 +196,7 @@ export function WorkPermitForm({
           {(Object.keys(permitScheduleLabels) as WorkPermitSchedule[]).map((value) => (
             <label
               key={value}
-              className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-border bg-background p-3 transition has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-primary"
+              className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-control bg-background p-3 transition has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-primary"
             >
               <input
                 type="radio"

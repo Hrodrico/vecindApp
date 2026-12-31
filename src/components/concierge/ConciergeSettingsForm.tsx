@@ -54,7 +54,7 @@ export function ConciergeSettingsForm({
           {shiftCounts.map((option) => (
             <label
               key={option}
-              className="flex min-h-14 cursor-pointer flex-col justify-center rounded-2xl border border-border px-4 py-2 transition hover:border-accent has-checked:border-primary has-checked:bg-primary/12"
+              className="flex min-h-14 cursor-pointer flex-col justify-center rounded-2xl border border-control px-4 py-2 transition hover:border-accent has-checked:border-primary has-checked:bg-primary/12"
             >
               <span className="flex items-center gap-2 font-semibold">
                 <input
