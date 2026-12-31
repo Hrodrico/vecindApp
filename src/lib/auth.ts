@@ -124,7 +124,7 @@ export async function passkeysNeedTotp(): Promise<boolean> {
  */
 
 export type TotpEnrollment =
-  { ok: true; factorId: string; qrCode: string; secret: string } | { ok: false; message: string };
+  { ok: true; factorId: string; uri: string; secret: string } | { ok: false; message: string };
 
 const codeError = { ok: false, message: "El código tiene 6 dígitos." } as const;
 const wrongCode = "El código no es correcto o ya cambió. Escribe el que muestra ahora la app.";
@@ -134,7 +134,7 @@ export function getTotpFactorId(): Promise<string | undefined> {
   return auth.getTotpFactorId();
 }
 
-/** Empieza a activarla: entrega el QR y la clave para la app. */
+/** Empieza a activarla: entrega el enlace del QR y la clave para la app. */
 export async function startTotpEnrollment(): Promise<TotpEnrollment> {
   const result = await auth.startTotp(site.shortName);
   return result.ok ? result : { ok: false, message: "No pudimos preparar la app de códigos. Inténtalo de nuevo." };

@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { keepFocus } from "@/components/ui/keep-focus";
 import { QrCode } from "@/components/ui/QrCode";
 import { Spinner } from "@/components/ui/Spinner";
+import type { QrLogo } from "@/lib/qr";
 import type { ConciergePasskeyPurpose } from "@/types/content";
 
 /** El QR listo: su id, el enlace que abre el celular y cuántos segundos dura. */
@@ -24,6 +25,8 @@ type Props = {
   poll: (id: string) => Promise<PasskeyPoll>;
   /** Cada cuánto pregunta (ms). */
   pollMs: number;
+  /** El símbolo de la comunidad, al centro del QR. */
+  logo?: QrLogo;
   /** Modo demo: el enlace se abre en este equipo (un celular no llega a la app local). */
   showLink?: boolean;
   /** Otra forma de seguir, junto a los pasos (ej: "Usar mi PIN"): sirve también si el QR falla o vence. */
@@ -53,7 +56,17 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * La caseta muestra un QR que el conserje escanea con la cámara de su celular: ahí pone su huella o Face ID y esta
  * pantalla sigue sola (pregunta cada pocos segundos). El QR sirve una vez y vence en 2 minutos; vencido, se pide otro.
  */
-export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs, showLink = false, children }: Props) {
+export function PasskeyQrPanel({
+  conciergeId,
+  name,
+  purpose,
+  start,
+  poll,
+  pollMs,
+  logo,
+  showLink = false,
+  children,
+}: Props) {
   const [state, setState] = useState<State>({ step: "loading" });
   const [now, setNow] = useState(() => Date.now());
   const [, startTransition] = useTransition();
@@ -173,7 +186,7 @@ export function PasskeyQrPanel({ conciergeId, name, purpose, start, poll, pollMs
       className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:justify-center"
       data-passkey-request={state.id}
     >
-      <QrCode value={state.url} label={`QR para ${action}: ${name}`} className="shrink-0 sm:w-56" />
+      <QrCode value={state.url} label={`QR para ${action}: ${name}`} logo={logo} className="shrink-0 sm:w-56" />
       <div className="flex min-w-0 flex-col items-center gap-3 sm:items-start">
         <ol className="space-y-2 text-lg leading-[1.5rem]">
           <li>1. Escanea este QR con tu celular.</li>

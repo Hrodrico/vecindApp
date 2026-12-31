@@ -7,6 +7,7 @@ import { demoMode } from "@/lib/demo-mode";
 import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { getSession } from "@/lib/session";
 import { Container } from "@/components/layout/Container";
+import { qrLogo } from "@/app/qr-logo";
 import { RegisterFingerprint } from "@/components/concierge/RegisterFingerprint";
 import { Alert } from "@/components/ui/Alert";
 import { FingerprintIcon } from "@/components/ui/icons";
@@ -72,6 +73,7 @@ async function FingerprintContent() {
         start={startPasskeyAction}
         poll={pollPasskeyAction}
         pollMs={PASSKEY_POLL_MS}
+        logo={qrLogo}
         showLink={demoMode}
       />
     </div>

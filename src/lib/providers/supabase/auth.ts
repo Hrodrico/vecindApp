@@ -147,7 +147,7 @@ export const supabaseAuth: AuthProvider = {
     }
     const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", issuer });
     if (error) return unknown;
-    return { ok: true, factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+    return { ok: true, factorId: data.id, uri: data.totp.uri, secret: data.totp.secret };
   },
 
   async verifyTotp(factorId, code) {

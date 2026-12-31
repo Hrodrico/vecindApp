@@ -29,6 +29,7 @@ import { ModuleToggleList } from "@/components/admin/ModuleToggleList";
 import { PhoneForm } from "@/components/profile/PhoneForm";
 import { CommitteeFormChoice } from "@/components/profile/CommitteeFormChoice";
 import { PasskeyManager } from "@/components/security/PasskeyManager";
+import { qrLogo } from "@/app/qr-logo";
 import { TotpManager } from "@/components/security/TotpManager";
 import { VehicleList } from "@/components/residents/VehicleList";
 import {
@@ -398,6 +399,7 @@ async function SecurityOptions({ passkey, totp }: { passkey: boolean; totp: bool
             startAction={startTotpAction}
             confirmAction={confirmTotpAction}
             disableAction={disableTotpAction}
+            logo={qrLogo}
           />
         </section>
       )}

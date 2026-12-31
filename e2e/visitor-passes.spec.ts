@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
+import { expectReadableQr, readQr } from "./qr";
 import { actAs } from "./session";
 import { config, demo, notification } from "./site";
 
@@ -38,10 +39,13 @@ test.describe("visitas autorizadas con QR", () => {
       // * El QR lleva solo un código: ni el nombre ni el RUT.
       const card = page.getByRole("article", { name: fullName });
       await card.getByText("Ver QR").click();
-      await expect(card.getByRole("img", { name: `QR de ${fullName}` })).toHaveAttribute(
-        "data-code",
-        /^acceso-previo:[0-9a-f-]{36}$/,
-      );
+      const qr = card.getByRole("img", { name: `QR de ${fullName}` });
+      await expect(qr).toHaveAttribute("data-code", /^acceso-previo:[0-9a-f-]{36}$/);
+      await expectReadableQr(qr);
+      // * La imagen que se envía por WhatsApp se dibuja aparte: también se lee y dice lo mismo.
+      const downloading = page.waitForEvent("download");
+      await card.getByRole("button", { name: "Descargar QR" }).click();
+      expect(await readQr(await (await downloading).path())).toBe(await qr.getAttribute("data-code"));
 
       // * La caseta la elige en la lista de esperadas: no hay que escribir nada.
       await actAs(page, { role: "concierge" });

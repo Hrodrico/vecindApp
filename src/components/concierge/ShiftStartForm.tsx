@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 import { pinError } from "@/lib/concierges";
+import type { QrLogo } from "@/lib/qr";
 import { Alert } from "@/components/ui/Alert";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { buttonClass } from "@/components/ui/button-styles";
@@ -29,6 +30,8 @@ export type FingerprintOption = {
   start: (conciergeId: string, purpose: ConciergePasskeyPurpose) => Promise<PasskeyStart>;
   poll: (id: string) => Promise<PasskeyPoll>;
   pollMs: number;
+  /** El símbolo de la comunidad, al centro del QR. */
+  logo?: QrLogo;
   /** Modo demo: el enlace del QR se puede abrir en este equipo. */
   showLink?: boolean;
 };
@@ -189,6 +192,7 @@ export function ShiftStartForm({ roster, pinLength, action, continueAsId, finger
                   start={fingerprint.start}
                   poll={fingerprint.poll}
                   pollMs={fingerprint.pollMs}
+                  logo={fingerprint.logo}
                   showLink={fingerprint.showLink}
                 >
                   <button

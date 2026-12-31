@@ -49,6 +49,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
 - `src/proxy.ts`: Renueva la sesión en cada petición (no protege rutas: eso lo hace getSession()).
   - `manifest.ts`, `icon.tsx`, `apple-icon.tsx`: PWA instalable (ícono generado con los colores del tema).
   - `opengraph-image.tsx`: Vista previa al compartir el enlace (símbolo y nombre del condominio).
+  - `qr-logo.ts`: El símbolo de la comunidad para el centro de los QR (ver Logo en los QR en [plataforma.md](plataforma.md)).
 - `src/components/`
   - `layout/`: GoTo (lleva a otra pantalla una sola vez, para las páginas que a veces redirigen), AppHeader (con HeaderName: el nombre más largo que cabe, "Santa Herminia IV", "SH IV" de `compactName()` en `lib/site-name.ts` o solo el símbolo), NotificationBell (campana con las no leídas y su ventana), AppNavigation (barra lateral en computador, que se comprime con NavCollapseToggle y cambia de lado con NavSideToggle / `BottomNavigation` en celular: `BOTTOM_TABS` pestañas y, si hay más destinos, "Más" con el resto, `splitNavigation()` en `lib/navigation.ts`; íconos en `navIcons`), NavigationSkeleton (su esqueleto mientras se sabe el perfil), DemoProfileSwitcher, AccountMenu, Container, AccessCard (acceso a un módulo desde el inicio)
   - `auth/`: LoginForm, CodeInput (código en 6 casillas: un solo campo transparente encima, para pegar y autocompletar; con el botón de pegar al lado de la última casilla, solo el ícono, como el ojo de una contraseña, que lee lo copiado)
@@ -101,7 +102,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
     - useReorderAnimation y ReorderList (subir y bajar: el elemento se desliza a su lugar y queda resaltado, sin notificación; orden de fotos y directorio, donde `ReorderList` guarda cada toque en el servidor y mueve el elemento sin esperar la respuesta con `useOptimistic`, con un círculo de carga en la flecha y sin dejar tocar otra mientras guarda; con un solo elemento no muestra flechas; cada fila muestra primero el contenido, luego las flechas y al final el botón de editar, si lo hay; igual en el orden de las fotos)
     - **Tooltip** (todo globo con el nombre de un botón de solo ícono, igual en toda la app: redondeado, con los colores invertidos del tema, en la capa superior con `popover` para que no lo recorte la barra lateral; sale con el mouse tras una pausa o con el teclado, se cierra con Esc y no aparece en pantallas táctiles; nunca el `title` del navegador)
     - Spinner (círculo de carga)
-    - QrCode (todo código QR que muestra la app: el acceso previo de una visita y la huella del conserje)
+    - QrCode (todo código QR que muestra la app, con el símbolo de la comunidad al centro: el acceso previo de una visita, la huella del conserje, el cartel de privacidad y la app de códigos)
     - PendingNavigation (esqueleto al filtrar o paginar)
     - RefreshAt y RefreshOnReturn (volver a leer la página cuando la hora cambia lo que muestra, cada tanto y al volver a la pestaña, para las pantallas que la caseta deja abiertas; ver Estacionamientos)
     - PhotoPicker y AddPhotosForm (elegir y agregar fotos comprimidas)
@@ -119,7 +120,7 @@ Parte de la [documentación de arquitectura](arquitectura.md). Qué hay en cada 
   - `auth.ts`: Pedir y verificar el código de ingreso, passkeys (entrar y registrar), app de códigos (activar, verificar, desactivar), cerrar sesión: validaciones y mensajes; las cuentas las lleva el proveedor
   - `webauthn.ts`: Passkeys en el navegador: JSON de WebAuthn ↔ binario, sin dependencias
   - `concierge-passkeys.ts`: Huella de cada conserje: dominio (`relyingParty()`), opciones y verificación con @simplewebauthn/server, enlace del QR
-  - `qr.ts`: Módulos de un código QR (`qrModules`), para `QrCode`
+  - `qr.ts`: Cuadrícula de un código QR y el lugar del logo (`qrGrid`), para `QrCode`, la imagen del acceso previo y el PDF del certificado
   - `demo-mode.ts`: `demoMode`: cuándo se usa el modo demo
   - `parking.ts`: Reglas de reserva (funciones puras, sin I/O)
   - `roles.ts`: Perfiles y permisos (`can(role, permission)`)

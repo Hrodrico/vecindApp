@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { openReplacementForm, readConciergeNotice, turnOnConciergeShift } from "./concierge";
 import { CRITICAL } from "./env";
+import { expectReadableQr } from "./qr";
 import { actAs } from "./session";
 import { config, notification } from "./site";
 
@@ -35,6 +36,7 @@ async function qrLink(booth: Page, name: RegExp): Promise<string> {
   await expect(qr).toBeVisible();
   const url = await qr.getAttribute("data-code");
   expect(url).toMatch(/\/huella\/[0-9a-f-]{36}$/);
+  await expectReadableQr(qr);
   return url!;
 }
 

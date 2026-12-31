@@ -26,15 +26,17 @@ export function tintPng(png: Uint8Array, hex: string): CertificateImage {
 }
 
 /**
- * El símbolo del condominio para el PDF, en su color. Se pide al propio sitio como cualquier archivo de /public
+ * El símbolo del condominio para el PDF: en su color (encabezado) y en blanco (al centro del QR).
+ * Se pide al propio sitio como cualquier archivo de /public
  * (en Vercel esa carpeta no viaja con las funciones). Null si no hay símbolo o no se pudo leer: el PDF sale sin él.
  */
-export async function communitySymbol(origin: string, markPath: string | undefined, color: string) {
+export async function communitySymbols(origin: string, markPath: string | undefined, color: string) {
   if (!markPath) return null;
   try {
     const response = await fetch(new URL(markPath, origin), { signal: AbortSignal.timeout(5000) });
     if (!response.ok) return null;
-    return tintPng(new Uint8Array(await response.arrayBuffer()), color);
+    const png = new Uint8Array(await response.arrayBuffer());
+    return { primary: tintPng(png, color), white: tintPng(png, "#FFFFFF") };
   } catch {
     return null;
   }

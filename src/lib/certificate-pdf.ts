@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import type { CertificateDocument, CertificateImage } from "@/types/content";
 import type { ResidenceCertificateRules } from "@/types/site";
 import {
@@ -10,7 +10,7 @@ import {
   longDate,
 } from "@/lib/certificates";
 import { INK, safe, wrap, writer } from "@/lib/pdf-text";
-import { qrModules } from "@/lib/qr";
+import { qrGrid } from "@/lib/qr";
 import { fullCommunityName } from "@/lib/site-name";
 
 /**
@@ -48,8 +48,10 @@ export type CertificatePdfInput = {
   communityKind?: string;
   /** Dirección completa de la verificación, ej: "https://…/certificado/<código>". */
   verifyUrl: string;
-  /** El símbolo del condominio, ya en su color (`communitySymbol()`); sin él, solo su nombre. */
+  /** El símbolo del condominio, ya en su color (`communitySymbols()`); sin él, solo su nombre. */
   symbol?: CertificateImage | null;
+  /** Para el centro del QR: el símbolo en blanco y el color de su cuadro; sin él, el QR va solo. */
+  qrLogo?: { image: CertificateImage; color: string } | null;
   locale: string;
   timeZone: string;
 };
@@ -60,6 +62,7 @@ export async function certificatePdf({
   communityKind,
   verifyUrl,
   symbol,
+  qrLogo,
   locale,
   timeZone,
 }: CertificatePdfInput) {
@@ -220,7 +223,11 @@ export async function certificatePdf({
   const qrSize = 92;
   const qrX = MARGIN;
   const qrY = MARGIN - 8;
-  drawQr(page, verifyUrl, qrX, qrY, qrSize);
+  const qrMark = qrLogo && {
+    image: await pdf.embedPng(compactBase64(qrLogo.image.pngBase64)),
+    color: hexColor(qrLogo.color),
+  };
+  drawQr(page, verifyUrl, qrX, qrY, qrSize, qrMark);
   const textX = qrX + qrSize + 18;
   const textWidth = PAGE.width - MARGIN - textX;
   let footerY = qrY + qrSize - 10;
@@ -277,9 +284,22 @@ function wrapUrl(font: PDFFont, url: string, size: number, maxWidth: number): st
   return lines;
 }
 
-/** El QR como cuadros: queda nítido a cualquier tamaño y no necesita una imagen. */
-function drawQr(page: PDFPage, text: string, x: number, y: number, size: number) {
-  const modules = qrModules(text);
+/** "#0B4A58" → color del PDF. */
+function hexColor(hex: string): RGB {
+  const [r, g, b] = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255);
+  return rgb(r, g, b);
+}
+
+/** El QR como cuadros: queda nítido a cualquier tamaño. Solo el símbolo del centro es una imagen. */
+function drawQr(
+  page: PDFPage,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  mark?: { image: PDFImage; color: RGB } | null,
+) {
+  const { modules, logo } = qrGrid(text, Boolean(mark));
   const cell = size / modules.length;
   modules.forEach((row, rowIndex) =>
     row.forEach((dark, colIndex) => {
@@ -293,4 +313,22 @@ function drawQr(page: PDFPage, text: string, x: number, y: number, size: number)
       });
     }),
   );
+  if (!mark || !logo) return;
+  // * Centrados, así que sirve el mismo margen por abajo que por arriba.
+  const square = ({ start, size: side }: { start: number; size: number }) => ({
+    x: x + start * cell,
+    y: y + start * cell,
+    width: side * cell,
+    height: side * cell,
+  });
+  // * pdf-lib no dibuja rectángulos redondeados: va como trazo, desde la esquina de arriba y con la "y" hacia abajo.
+  const box = square(logo.box);
+  const side = box.width;
+  const r = logo.radius * cell;
+  const straight = side - r * 2;
+  page.drawSvgPath(
+    `M${r} 0h${straight}a${r} ${r} 0 0 1 ${r} ${r}v${straight}a${r} ${r} 0 0 1 ${-r} ${r}h${-straight}a${r} ${r} 0 0 1 ${-r} ${-r}v${-straight}a${r} ${r} 0 0 1 ${r} ${-r}z`,
+    { x: box.x, y: box.y + side, color: mark.color },
+  );
+  page.drawImage(mark.image, square(logo.mark));
 }

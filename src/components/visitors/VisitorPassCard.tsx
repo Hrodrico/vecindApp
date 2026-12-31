@@ -124,7 +124,7 @@ export function VisitorPassCard({ item, cancelAction }: Props) {
                     className="h-5 w-5 transition-transform group-open/qr:rotate-180 motion-reduce:transition-none"
                   />
                 </summary>
-                <QrCode value={qr.image.code} label={`QR de ${qr.image.name}`} className="mt-2" />
+                <QrCode value={qr.image.code} label={`QR de ${qr.image.name}`} logo={qr.image.logo} className="mt-2" />
               </details>
             </>
           )}
