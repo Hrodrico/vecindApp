@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { readConciergeNotice, turnOnConciergeShift } from "./concierge";
+import { openReplacementForm, readConciergeNotice, turnOnConciergeShift } from "./concierge";
 import { CRITICAL } from "./env";
 import { actAs } from "./session";
 import { config, notification } from "./site";
@@ -56,8 +56,7 @@ test(
     // * Un reemplazo nuevo entra con su PIN, lee el aviso de privacidad y la app le ofrece registrar su huella.
     await actAs(page, { role: "concierge" });
     await page.goto("/turno");
-    await page.getByRole("button", { name: "No estoy en la lista" }).click();
-    const form = page.getByRole("region", { name: "Regístrate como reemplazo" });
+    const form = await openReplacementForm(page);
     await form.getByLabel("RUT").fill(rut);
     await form.getByLabel("Nombre").fill("reemplazo");
     await form.getByLabel("Apellido").fill(lastName);

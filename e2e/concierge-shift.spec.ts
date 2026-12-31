@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CRITICAL } from "./env";
-import { readConciergeNotice, skipFingerprintOffer, turnOnConciergeShift } from "./concierge";
+import { openReplacementForm, readConciergeNotice, skipFingerprintOffer, turnOnConciergeShift } from "./concierge";
 import { actAs } from "./session";
 import { config, demo, notification } from "./site";
 
@@ -84,8 +84,7 @@ test(
 
     await actAs(page, { role: "concierge" });
     await page.goto("/turno");
-    await page.getByRole("button", { name: "No estoy en la lista" }).click();
-    const form = page.getByRole("region", { name: "Regístrate como reemplazo" });
+    const form = await openReplacementForm(page);
     await form.getByLabel("RUT").fill(rut);
     await form.getByLabel("Nombre").fill("reemplazo");
     await form.getByLabel("Apellido").fill(lastName);
