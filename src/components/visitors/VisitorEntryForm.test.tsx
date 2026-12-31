@@ -125,6 +125,20 @@ describe("VisitorEntryForm", () => {
     expect(screen.getByRole("option", { name: "Estacionamiento 9 · ocupado (plazo vencido)" })).toBeDisabled();
   });
 
+  it("avisa cuáles son para personas con discapacidad, y se pueden elegir igual", () => {
+    const spots = [{ value: "12", label: "Estacionamiento 12", reservedFor: ["u2"], accessible: true }];
+    render(<VisitorEntryForm {...props} spots={spots} action={vi.fn()} />);
+    expect(
+      screen.getByRole("option", { name: "Estacionamiento 12 · libre · personas con discapacidad" }),
+    ).toBeEnabled();
+    chooseUnit("Casa 2");
+    expect(
+      screen.getByRole("option", {
+        name: "Estacionamiento 12 · reservado por esta vivienda · personas con discapacidad",
+      }),
+    ).toBeEnabled();
+  });
+
   it("muestra el tipo con su explicación", () => {
     render(<VisitorEntryForm {...props} action={vi.fn()} />);
     expect(screen.getByRole("radio", { name: "Servicio" })).toHaveAccessibleDescription("Maestro, técnico o empresa");

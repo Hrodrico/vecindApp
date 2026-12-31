@@ -5,6 +5,10 @@ import type { VisitorEntry } from "./useVisitorEntry";
 import type { Option, SpotOption } from "./visitor-entry-types";
 
 function spotLabel(spot: SpotOption, unitId: string) {
+  return `${spotState(spot, unitId)}${spot.accessible ? " · personas con discapacidad" : ""}`;
+}
+
+function spotState(spot: SpotOption, unitId: string) {
   if (unitId && spot.reservedFor.includes(unitId)) return `${spot.label} · reservado por esta vivienda`;
   if (spot.overstayed) return `${spot.label} · ocupado (plazo vencido)`;
   if (spot.busyUntil) return `${spot.label} · ocupado hasta ${spot.busyUntil}`;

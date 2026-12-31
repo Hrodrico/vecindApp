@@ -202,7 +202,13 @@ test.describe("visitas: mejoras", () => {
     await page.getByLabel("Apellido", { exact: true }).fill("Prueba");
     await page.getByLabel("RUT", { exact: true }).fill("11.111.111-1");
     await page.getByLabel("Patente", { exact: true }).fill("BBCC12");
-    await page.getByLabel("Estacionamiento que ocupa").selectOption({ label: `${spot.label} · libre` });
+    const spotField = page.getByLabel("Estacionamiento que ocupa");
+    // * La caseta ve cuáles son para personas con discapacidad.
+    const accessible = config.parking.spots.filter((item) => item.accessible);
+    await expect(spotField.locator("option", { hasText: "· personas con discapacidad" })).toHaveCount(
+      accessible.length,
+    );
+    await spotField.selectOption({ label: `${spot.label} · libre` });
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
     await expect(notification(page, "Ingreso registrado")).toContainText(`Ocupa el ${spot.label} hasta las`);
 

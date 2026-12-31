@@ -199,6 +199,7 @@ export function spotOptions(reservations: ParkingReservation[], now: Date, insid
       reservedFor: active.filter((r) => !r.permitId && new Date(r.startsAt).getTime() <= soon).map((r) => r.unitId),
       busyUntil: current && busyUntil(current),
       overstayed: overstayed.has(spot.id),
+      accessible: spot.accessible,
     };
   });
 }

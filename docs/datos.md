@@ -12,7 +12,7 @@ El esquema vive en `supabase/migrations/` y sus tests (pgTAP) en `supabase/tests
 
 **Historial con plazo:** `purge_old_parking_reservations()` (pg_cron, semanal) resume por vivienda y mes en `parking_usage_monthly` y borra las reservas con más de `community_settings.reservation_retention_months` meses.
 
-**Estacionamientos:** `parking_spots` (con `active` e `inactive_note` para mantenciones); toda reserva apunta a uno existente y solo se reserva uno activo.
+**Estacionamientos:** `parking_spots` (con `active` e `inactive_note` para mantenciones y `accessible` para los de personas con discapacidad, igual que en `config.ts`: ver [Estacionamientos](modulos/estacionamientos.md)); toda reserva apunta a uno existente y solo se reserva uno activo.
 
 **Auditoría:** cada tabla editable tiene `created_at/created_by` y `updated_at/updated_by` (más `cancelled_by` en reservas), completados por trigger con la persona de la sesión (null = sistema); además `audit_log` guarda cada alta, cambio y borrado con los datos antes y después. Solo la lee el super administrador (en `/administracion/auditoria`, permiso `audit:view`), y se borra pasado `audit_retention_months`. No registra las ediciones que solo tocan las marcas de auditoría ni el vínculo de la cuenta al primer ingreso (`auth_user_id`). Las tablas nuevas llevan las mismas columnas y triggers de auditoría (ver `visitor_entries` en la migración de visitas).
 
