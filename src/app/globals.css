@@ -293,3 +293,13 @@ body {
     cursor: not-allowed;
   }
 }
+
+/*
+ * * Alto contraste: el sistema iguala los fondos, y la opción elegida de un grupo de tarjetas (la casilla no se ve) se
+ * * distinguía solo por el suyo. Va fuera de las capas para ganarle al borde de cada tarjeta.
+ */
+@media (forced-colors: active) {
+  label:has(> input.sr-only:checked) {
+    border: 4px solid Highlight;
+  }
+}
