@@ -35,6 +35,7 @@ Este archivo tiene lo que hay que saber siempre (qué es el repo, comandos, regl
 
 ### Dónde está cada tema
 
+- **Alto contraste, foco y lector de pantalla:** [calidad.md](calidad.md)
 - **Antes de cerrar una pantalla nueva:** [calidad.md](calidad.md)
 - **Aviso de privacidad:** [seguridad.md](seguridad.md)
 - **AWS (evaluación):** [aws-amplify.md](aws-amplify.md)

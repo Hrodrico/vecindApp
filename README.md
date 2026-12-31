@@ -9,7 +9,7 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 ## Módulos
 
 - **Base:** navegación móvil, modo claro y oscuro, instalable (PWA) y guía de uso por perfil con preguntas frecuentes, también en PDF.
-- **Accesible:** contraste WCAG AA, uso con teclado y lector de pantalla, y letra grande: sigue el tamaño elegido en el teléfono (por ahora, Chrome y Edge).
+- **Accesible:** contraste WCAG AA, modo de alto contraste del sistema, uso con teclado y lector de pantalla, y letra grande: sigue el tamaño elegido en el teléfono (por ahora, Chrome y Edge).
 - **Ingreso:** código de 6 dígitos al correo, solo para correos habilitados; opcionales, huella o Face ID y app de códigos.
 - **Estacionamientos de visitas:** reservas por vivienda con sus reglas; ocupación para el personal, como un semáforo que se actualiza solo con la hora.
 - **Visitas:** ingresos y salidas, visitas frecuentes, acceso previo con QR y escaneo de la cédula o la licencia.
