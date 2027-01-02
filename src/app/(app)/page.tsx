@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { roleLabel } from "@/lib/booth-terms";
-import { getBoothTerm, getConciergeShift, getEnabledFeatures } from "@/lib/data";
+import { getBoothTerm, getConciergesOnDuty, getConciergeShift, getEnabledFeatures } from "@/lib/data";
 import { CONCIERGE_SHIFT_HREF } from "@/lib/navigation";
 import { getNow, getSession, getVisibleModules, mustStartShift } from "@/lib/session";
 import { LeafDecoration } from "@/components/brand/LeafDecoration";
+import { OnDutyCard } from "@/components/concierge/OnDutyCard";
 import { Container } from "@/components/layout/Container";
 import { GoTo } from "@/components/layout/GoTo";
 import { ReservationList } from "@/components/parking/ReservationList";
@@ -20,6 +21,7 @@ import { FavoriteIndicators } from "./_inicio/FavoriteIndicators";
 import { HomeAnnouncements } from "./_inicio/HomeAnnouncements";
 import { HomeCards } from "./_inicio/HomeCards";
 import { loadHome } from "./_inicio/load";
+import { onDutyChanges, onDutyItems } from "./conserjes/view";
 import { activePermits, permitListItem, reservationListItems } from "./estacionamientos/view";
 import { answerPetNoticeAction, dismissLostPetAction } from "./mascotas/actions";
 import { lostPetItem } from "./mascotas/view";
@@ -68,10 +70,12 @@ async function HomeContent() {
       </GoTo>
     );
   const booth = resident.role === "concierge";
-  const [home, shift, push] = await Promise.all([
+  const [home, shift, push, onDuty] = await Promise.all([
     loadHome({ session, now, modules, features, term }),
     booth && features.conciergeShift ? getConciergeShift() : null,
     pushDeviceProps(),
+    // * La caseta ya sabe quién está de turno: lo dice su header.
+    !booth && features.conciergeOnDuty ? getConciergesOnDuty() : null,
   ]);
   const { mine, permits, alerts, changes, events, lostPets, lostUnits, petNotices } = home;
   /**
@@ -91,7 +95,7 @@ async function HomeContent() {
 
   return (
     <>
-      <RefreshAt at={changes} />
+      <RefreshAt at={onDuty ? [...changes, ...onDutyChanges(onDuty)] : changes} />
       <header>
         {eyebrow && <p className="text-sm font-semibold text-accent-text">{eyebrow}</p>}
         <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">{greeting}</h1>
@@ -126,6 +130,8 @@ async function HomeContent() {
 
       {/* * Los accesos van antes que lo informativo: es a lo que se entra todos los días. */}
       <HomeCards home={home} booth={booth} />
+
+      {onDuty && <OnDutyCard items={onDutyItems(onDuty, term)} headingClass="text-base" />}
 
       {events.map((event) => (
         <UpcomingEventCard

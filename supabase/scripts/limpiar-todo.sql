@@ -4,7 +4,7 @@
 --
 -- * Uso: al clonar el proyecto para otra comunidad (repo y base), para empezar sin los datos de la anterior.
 -- * Las fotos de Storage no se borran por SQL (quedarían archivos huérfanos): vacía los buckets `wall`,
--- * `maintenance`, `parcels`, `announcements` y `logbook` en el panel de Supabase (Storage → bucket → Empty bucket).
+-- * `maintenance`, `parcels`, `announcements`, `logbook`, `pets` y `concierges` en el panel de Supabase (Storage → bucket → Empty bucket).
 -- * Después, en este orden: crear la comunidad (private/<id>/community.sql), la carga inicial
 -- * (npm run db:residents) y el directorio (npm run db:directory). Ver docs/arquitectura.md.
 

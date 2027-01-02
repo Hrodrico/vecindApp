@@ -51,7 +51,8 @@ export function cloudMeters(usage: CloudUsage, limits = CLOUD_LIMITS): CloudMete
         usage.petsBytes +
         usage.parcelsBytes +
         usage.announcementsBytes +
-        usage.logbookBytes,
+        usage.logbookBytes +
+        usage.conciergesBytes,
       limits.storageBytes,
       [
         `Muro: ${formatCloudBytes(usage.wallBytes)}`,
@@ -60,6 +61,7 @@ export function cloudMeters(usage: CloudUsage, limits = CLOUD_LIMITS): CloudMete
         usage.parcelsBytes > 0 && `Encomiendas: ${formatCloudBytes(usage.parcelsBytes)}`,
         usage.announcementsBytes > 0 && `Avisos: ${formatCloudBytes(usage.announcementsBytes)}`,
         usage.logbookBytes > 0 && `Libro de novedades: ${formatCloudBytes(usage.logbookBytes)}`,
+        usage.conciergesBytes > 0 && `Conserjes: ${formatCloudBytes(usage.conciergesBytes)}`,
       ]
         .filter(Boolean)
         .join(" · "),

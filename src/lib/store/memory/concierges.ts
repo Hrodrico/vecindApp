@@ -1,4 +1,5 @@
 import type { Concierge, ConciergePasskeyPurpose } from "@/types/content";
+import { localDate } from "@/lib/datetime";
 import { CONCIERGE_SHIFT_COOKIE, conciergeName, nextShiftChange, pinError } from "@/lib/concierges";
 import {
   duplicateMessages,
@@ -9,7 +10,7 @@ import {
 import type { StoredConcierge, StoredShift, StoredPasskeyRequest } from "./state-types";
 import { config } from "./demo-data";
 import { store } from "./state";
-import { notifyPeople, peopleWithRole } from "./helpers";
+import { notifyPeople, peopleWithRole, photoVersion, storedPhoto } from "./helpers";
 
 /** Como concierge_shift_enabled(): contratado y encendido en Administración. */
 export const conciergeShiftEnabled = () =>
@@ -76,6 +77,7 @@ export function openShift(concierge: StoredConcierge): ConciergeShiftResult {
   const shift: StoredShift = {
     id: crypto.randomUUID(),
     conciergeId: concierge.id,
+    startedAt: now.toISOString(),
     endsAt: nextShiftChange(now, store.conciergeSettings.shiftTimes, config.timeZone).toISOString(),
   };
   store.conciergeShifts.push(shift);
@@ -171,6 +173,7 @@ export const conciergesStore: ConciergesStore = {
       ...input,
       id: crypto.randomUUID(),
       status: "pending",
+      kind: "replacement",
       pin,
       failedAttempts: 0,
       lockedUntil: null,
@@ -209,15 +212,18 @@ export const conciergesStore: ConciergesStore = {
       lockedUntil: c.lockedUntil && new Date(c.lockedUntil) > now ? c.lockedUntil : null,
       createdAt: c.createdAt,
       hasPasskey: Boolean(c.passkey),
+      kind: c.kind,
+      photo: c.photo?.version ?? null,
     }));
   },
 
-  async createConcierge(input) {
+  async createConcierge(input, kind) {
     if (store.concierges.some((c) => c.rut === input.rut)) return { ok: false, message: duplicateMessages.concierge };
     store.concierges.push({
       ...input,
       id: crypto.randomUUID(),
       status: "approved",
+      kind,
       failedAttempts: 0,
       lockedUntil: null,
       createdAt: new Date().toISOString(),
@@ -225,13 +231,57 @@ export const conciergesStore: ConciergesStore = {
     return { ok: true };
   },
 
-  async updateConcierge(id, input) {
+  async updateConcierge(id, input, kind) {
     const concierge = findConcierge(id);
     if (!concierge) return conciergeGone;
     if (store.concierges.some((c) => c.id !== id && c.rut === input.rut))
       return { ok: false, message: duplicateMessages.concierge };
-    Object.assign(concierge, input);
+    Object.assign(concierge, input, { kind });
     return { ok: true };
+  },
+
+  async setConciergePhoto(id, photo) {
+    const concierge = findConcierge(id);
+    if (!concierge) return conciergeGone;
+    concierge.photo = photo && { ...storedPhoto({ ...photo, sortOrder: 0 }), version: crypto.randomUUID() };
+    return { ok: true };
+  },
+
+  async getConciergePhoto(id, manager) {
+    const visible = manager || (await conciergesStore.getConciergesOnDuty()).some((item) => item.id === id);
+    const photo = visible && findConcierge(id)?.photo;
+    return photo ? photoVersion(photo) : null;
+  },
+
+  // * Como concierges_on_duty(): de turno ahora o con un turno que empezó hoy; solo el primer nombre.
+  async getConciergesOnDuty() {
+    if (
+      !conciergeShiftEnabled() ||
+      !config.features.conciergeOnDuty ||
+      !store.enabledToggles.includes("conciergeOnDuty")
+    )
+      return [];
+    const now = await demoNow();
+    const today = localDate(now, config.timeZone);
+    return store.concierges
+      .filter((c) => c.status === "approved" || c.status === "pending")
+      .flatMap((c) => {
+        const shifts = store.conciergeShifts.filter((shift) => shift.conciergeId === c.id);
+        const until = shifts
+          .filter((shift) => !shift.endedAt && new Date(shift.endsAt) > now)
+          .map((shift) => shift.endsAt)
+          .toSorted()
+          .at(-1);
+        const cameToday = shifts.some((shift) => localDate(new Date(shift.startedAt), config.timeZone) === today);
+        if (!until && !cameToday) return [];
+        const startedAt = shifts.at(-1)!.startedAt;
+        const item = { id: c.id, firstName: c.firstName.split(" ")[0], kind: c.kind, photo: c.photo?.version ?? null };
+        return [{ startedAt, item: { ...item, until: until ?? null } }];
+      })
+      .toSorted(
+        (a, b) => (b.item.until ?? "").localeCompare(a.item.until ?? "") || b.startedAt.localeCompare(a.startedAt),
+      )
+      .map(({ item }) => item);
   },
 
   async reviewConcierge(id, approve) {

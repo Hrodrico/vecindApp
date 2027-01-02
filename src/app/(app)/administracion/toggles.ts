@@ -143,6 +143,12 @@ export const features: Record<FeatureKey, ToggleInfo> = {
     description: "Cada conserje usa la huella o el Face ID de su celular.",
     help: "La caseta muestra un QR que el conserje escanea con su celular. Registra su huella la primera vez, después de su PIN, y el PIN sigue sirviendo de respaldo. La huella nunca sale de su celular. Necesita el conserje de turno encendido.",
   },
+  conciergeOnDuty: {
+    label: "Mostrar a los vecinos quién está de turno",
+    subtitle: "En la caseta",
+    description: "Ven su primer nombre y su foto en el inicio.",
+    help: "Aparece quien se identificó en la caseta y quienes ingresaron hoy. Nunca el apellido, el RUT ni los turnos de otros días. Antes de encenderlo, avísales a los conserjes y carga su foto en Conserjes de la caseta. Necesita el conserje de turno encendido.",
+  },
   conciergeCommitteeManage: {
     label: "Gestionar a los conserjes",
     description: "Agrega conserjes y aprueba los reemplazos.",

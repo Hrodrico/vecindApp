@@ -669,6 +669,7 @@ export type CloudUsage = {
   parcelsBytes: number;
   announcementsBytes: number;
   logbookBytes: number;
+  conciergesBytes: number;
 };
 
 /**
@@ -845,6 +846,9 @@ export type AppNotification = NotificationData & {
  */
 export type ConciergeStatus = "approved" | "pending" | "rejected" | "inactive";
 
+/** Titular (trabaja siempre aquí) o reemplazo (quien se registra en la caseta queda así). */
+export type ConciergeKind = "regular" | "replacement";
+
 /**
  * Conserje de la caseta (no tiene cuenta: usa la compartida de conserjería y se identifica con su PIN).
  * Lo ve la gestión, nunca su PIN.
@@ -861,6 +865,20 @@ export type Concierge = {
   createdAt: string;
   /** Registró su huella (una passkey en su celular). */
   hasPasskey: boolean;
+  kind: ConciergeKind;
+  /** Versión de su foto (cambia con cada foto: va en la URL); null sin foto. */
+  photo: string | null;
+};
+
+/** Quien está de turno o ingresó hoy, para los vecinos: solo su primer nombre y su foto. */
+export type ConciergeOnDuty = {
+  id: string;
+  firstName: string;
+  kind: ConciergeKind;
+  /** Versión de su foto; null sin foto. */
+  photo: string | null;
+  /** ISO UTC: hasta cuándo está de turno; null si ya terminó. */
+  until: string | null;
 };
 
 /** Lo que se pide al cargar o editar un conserje (ya validado y normalizado). */

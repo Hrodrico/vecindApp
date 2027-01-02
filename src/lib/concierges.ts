@@ -1,7 +1,7 @@
 import { MAX_NAME, personNameSchema, REQUIRED_MESSAGE, rutSchema } from "@/lib/form-schemas";
 import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
 import { can, type Permission, committeeCan, type Actor } from "@/lib/roles";
-import type { Concierge, ConciergeInput, ConciergeSettings, ConciergeStatus } from "@/types/content";
+import type { Concierge, ConciergeInput, ConciergeKind, ConciergeSettings, ConciergeStatus } from "@/types/content";
 
 /**
  * * Conserje de turno: la cuenta de conserjería es compartida (el correo de la caseta), así que cada conserje
@@ -33,6 +33,10 @@ export const conciergeStatusLabels: Record<ConciergeStatus, string> = {
   rejected: "Rechazado",
   inactive: "Dado de baja",
 };
+
+export const conciergeKindLabels: Record<ConciergeKind, string> = { regular: "Titular", replacement: "Reemplazo" };
+
+export const isConciergeKind = (value: string): value is ConciergeKind => Object.hasOwn(conciergeKindLabels, value);
 
 /** Un id de turno bien formado (la base además revisa que sea de la cuenta y siga abierto). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

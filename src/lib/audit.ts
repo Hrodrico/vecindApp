@@ -1,4 +1,4 @@
-import { conciergeStatusLabels } from "@/lib/concierges";
+import { conciergeKindLabels, conciergeStatusLabels } from "@/lib/concierges";
 import { formatMoment } from "@/lib/datetime";
 import { frequentRelationLabels, frequentStatusLabels } from "@/lib/frequent-visitors";
 import { closeReasonLabels, instructionLabels, parcelStatusLabels } from "@/lib/parcels";
@@ -578,6 +578,7 @@ const valueRules: Record<string, ValueRule> = {
   relation: labelOf({ ...frequentRelationLabels, ...relationLabels }),
   status: labelOf(frequentStatusLabels),
   "concierges.status": labelOf(conciergeStatusLabels),
+  "concierges.kind": labelOf(conciergeKindLabels),
   "parcels.status": labelOf(parcelStatusLabels),
   "logbook_entries.status": labelOf(logbookStatusLabels),
   close_reason: labelOf(closeReasonLabels),

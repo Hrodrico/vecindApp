@@ -90,6 +90,7 @@ export type FeatureKey =
   | "committeeLogbook"
   | "conciergeShift"
   | "conciergeFingerprint"
+  | "conciergeOnDuty"
   | "conciergeCommitteeManage"
   | "conciergeWall"
   | "conciergeMaintenance";
@@ -315,6 +316,8 @@ export type SiteConfig = {
   pets: PetRules;
   parcels: ParcelRules;
   announcements: AnnouncementRules;
+  /** Foto de cada conserje (una sola versión, sin miniatura). */
+  concierges: PhotoRules;
   logbook: LogbookRules;
   committee: CommitteeRules;
   residenceCertificate: ResidenceCertificateRules;

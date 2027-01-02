@@ -10,6 +10,8 @@ const item = (over: Partial<ConciergeItem>): ConciergeItem => ({
   fields: { rut: "11.111.111-1", firstName: "Ana", lastName: "Soto" },
   status: "approved",
   statusLabel: "Aprobado",
+  kind: "regular",
+  kindLabel: "Titular",
   pinLabel: "Tiene PIN",
   hasPin: true,
   hasPasskey: false,
@@ -22,6 +24,15 @@ const actions = {
   setActiveAction: vi.fn(),
   resetPinAction: vi.fn(),
   removePasskeyAction: vi.fn(),
+  uploadPhotoAction: vi.fn(),
+  removePhotoAction: vi.fn(),
+  photoRules: {
+    maxPhotoDimension: 640,
+    maxPhotoBytes: 90_000,
+    photoQuality: 0.75,
+    thumbDimension: 160,
+    thumbMaxBytes: 20_000,
+  },
 };
 
 describe("ConciergeCard", () => {
@@ -48,6 +59,16 @@ describe("ConciergeCard", () => {
     expect(screen.getByRole("article", { name: "Ana Soto" })).toHaveTextContent("Con huella");
     await userEvent.click(screen.getByRole("button", { name: "Opciones de Ana Soto" }));
     expect(screen.getByRole("button", { name: "Quitar huella" })).toBeInTheDocument();
+  });
+
+  it("dice si es titular o reemplazo y su foto se agrega, se cambia o se quita desde el menú", async () => {
+    const { rerender } = render(<ConciergeCard concierge={item({})} {...actions} />);
+    expect(screen.getByRole("article", { name: "Ana Soto" })).toHaveTextContent("Titular");
+    await userEvent.click(screen.getByRole("button", { name: "Opciones de Ana Soto" }));
+    await userEvent.click(screen.getByRole("button", { name: "Agregar foto" }));
+    expect(screen.queryByRole("button", { name: "Quitar foto" })).not.toBeInTheDocument();
+    rerender(<ConciergeCard concierge={item({ photoSrc: "/conserjes/fotos/c1?v=1" })} {...actions} />);
+    expect(screen.getByRole("button", { name: "Quitar foto" })).toBeInTheDocument();
   });
 
   it("sin huella no ofrece quitarla", async () => {

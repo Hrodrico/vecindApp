@@ -53,6 +53,7 @@ import type {
   CloudUsage,
   Concierge,
   ConciergeInput,
+  ConciergeKind,
   ConciergePasskeyCredential,
   ConciergePasskeyPurpose,
   ConciergePasskeyRequest,
@@ -918,13 +919,17 @@ export function getConcierges(): Promise<Concierge[]> {
   return store.getConcierges();
 }
 
-export function createConcierge(input: ConciergeInput): Promise<ChangeResult> {
-  return store.createConcierge(input);
+export function createConcierge(input: ConciergeInput, kind: ConciergeKind): Promise<ChangeResult> {
+  return store.createConcierge(input, kind);
 }
 
-export function updateConcierge(id: string, input: ConciergeInput): Promise<ChangeResult> {
-  return store.updateConcierge(id, input);
+export function updateConcierge(id: string, input: ConciergeInput, kind: ConciergeKind): Promise<ChangeResult> {
+  return store.updateConcierge(id, input, kind);
 }
+
+export const setConciergePhoto: DataStore["setConciergePhoto"] = (id, photo) => store.setConciergePhoto(id, photo);
+export const getConciergePhoto: DataStore["getConciergePhoto"] = (id, manager) => store.getConciergePhoto(id, manager);
+export const getConciergesOnDuty: DataStore["getConciergesOnDuty"] = () => store.getConciergesOnDuty();
 
 export function reviewConcierge(id: string, approve: boolean): Promise<ChangeResult> {
   return store.reviewConcierge(id, approve);

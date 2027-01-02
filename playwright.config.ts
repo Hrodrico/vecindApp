@@ -68,7 +68,19 @@ export default defineConfig({
   projects: guideShots
     ? [{ name: "guide", testMatch: notTests, use: { ...devices["Desktop Chrome"] } }]
     : supabase
-      ? [{ name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: notTests }]
+      ? [
+          { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [/concierge-fingerprint\.spec/, notTests] },
+          /**
+           * * Después de los demás, no a la vez: la cuenta de la caseta tiene un solo conserje de turno y la base cierra
+           * * el turno del anterior, así que dos tests que se identifican se lo cerrarían entre ellos.
+           */
+          {
+            name: "fingerprint",
+            testMatch: /concierge-fingerprint\.spec/,
+            use: { ...devices["Pixel 7"] },
+            dependencies: ["mobile"],
+          },
+        ]
       : [
           { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: [/id-scan\.spec/, notTests] },
           { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: [/id-scan\.spec/, notTests] },

@@ -115,7 +115,13 @@ export const adminGuideSections: GuideSection[] = [
       { text: "Si un reemplazo se registró en la caseta, revisa sus datos y toca “Aprobar” o “Rechazar”." },
     ],
     options: [
-      { name: "Editar datos", text: "Corrige su nombre o su RUT." },
+      { name: "Editar datos", text: "Corrige su nombre o su RUT, o si es titular o reemplazo." },
+      { name: "Agregar foto", text: "Una sola, de frente. También puedes cambiarla o quitarla." },
+      {
+        name: "Mostrar a los vecinos quién está de turno",
+        text: "Se enciende en Administración. Los vecinos ven el primer nombre y la foto. Avísales antes a los conserjes.",
+        feature: "conciergeOnDuty",
+      },
       { name: "Restablecer PIN", text: "Para quien lo olvidó. En su próximo turno crea uno nuevo." },
       {
         name: "Quitar huella",

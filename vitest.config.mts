@@ -71,6 +71,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     lib("booth-terms"),
     dir("components/concierge"),
     "src/app/(app)/turno/next.test.ts",
+    "src/app/(app)/conserjes/view.test.ts",
   ],
   "modulo:notificaciones": [
     lib("app-notifications"),

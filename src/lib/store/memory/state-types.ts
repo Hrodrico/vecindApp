@@ -171,7 +171,8 @@ export type Store = {
   downtimes: (Downtime & { accessKey: string })[];
 };
 
-export type StoredConcierge = Omit<Concierge, "hasPin" | "hasPasskey"> & {
+export type StoredConcierge = Omit<Concierge, "hasPin" | "hasPasskey" | "photo"> & {
+  photo?: StoredPhoto & { version: string };
   pin?: string;
   failedAttempts: number;
   passkey?: ConciergePasskeyCredential;
@@ -179,7 +180,7 @@ export type StoredConcierge = Omit<Concierge, "hasPin" | "hasPasskey"> & {
   privacyNoticeRead?: string;
 };
 
-export type StoredShift = { id: string; conciergeId: string; endsAt: string; endedAt?: string };
+export type StoredShift = { id: string; conciergeId: string; startedAt: string; endsAt: string; endedAt?: string };
 
 /** Como concierge_passkey_requests: el QR de la huella, de un solo uso y por 2 minutos. */
 export type StoredPasskeyRequest = {

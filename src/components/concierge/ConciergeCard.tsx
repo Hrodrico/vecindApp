@@ -4,7 +4,12 @@ import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { ActionForm } from "@/components/ui/ActionForm";
 import type { ResultAction } from "@/components/ui/action-result";
 import { ConfirmForm } from "@/components/residents/ConfirmForm";
+import type { ConciergeKind } from "@/types/content";
+import type { PhotoRules } from "@/types/site";
+import type { ActionResult } from "@/components/ui/action-result";
 import { ConciergeForm } from "./ConciergeForm";
+import { ConciergePhoto } from "./ConciergePhoto";
+import { ConciergePhotoForm } from "./ConciergePhotoForm";
 import type { ConciergeAction } from "./types";
 import { buttonClass } from "@/components/ui/button-styles";
 import { badgeTone } from "@/components/ui/badge-styles";
@@ -17,6 +22,10 @@ export type ConciergeItem = {
   fields: { rut: string; firstName: string; lastName: string };
   status: "approved" | "pending" | "rejected" | "inactive";
   statusLabel: string;
+  kind: ConciergeKind;
+  /** "Titular" o "Reemplazo". */
+  kindLabel: string;
+  photoSrc?: string;
   /** Ej: "Sin PIN: lo crea en su primer turno" o "PIN bloqueado hasta las 10:15". */
   pinLabel: string;
   hasPin: boolean;
@@ -33,6 +42,10 @@ type Props = {
   setActiveAction: ResultAction;
   resetPinAction: ResultAction;
   removePasskeyAction: ResultAction;
+  /** Recibe `id` y `photo`. */
+  uploadPhotoAction: (formData: FormData) => Promise<ActionResult>;
+  removePhotoAction: ResultAction;
+  photoRules: PhotoRules;
 };
 
 const outlineButton = buttonClass("secondary", "sm");
@@ -59,6 +72,9 @@ export function ConciergeCard({
   setActiveAction,
   resetPinAction,
   removePasskeyAction,
+  uploadPhotoAction,
+  removePhotoAction,
+  photoRules,
 }: Props) {
   const active = concierge.status === "approved" || concierge.status === "pending";
   const actions: MenuAction[] = [
@@ -70,8 +86,23 @@ export function ConciergeCard({
           action={saveAction}
           extra={{ intent: "update", id: concierge.id }}
           initial={concierge.fields}
+          kind={concierge.kind}
           submitLabel="Guardar cambios"
           idPrefix={`edit-${concierge.id}`}
+        />
+      ),
+    },
+    {
+      id: "photo",
+      label: concierge.photoSrc ? "Cambiar foto" : "Agregar foto",
+      panel: (
+        <ConciergePhotoForm
+          id={concierge.id}
+          name={concierge.name}
+          hasPhoto={Boolean(concierge.photoSrc)}
+          rules={photoRules}
+          uploadAction={uploadPhotoAction}
+          removeAction={removePhotoAction}
         />
       ),
     },
@@ -141,19 +172,23 @@ export function ConciergeCard({
       aria-label={concierge.name}
       className="relative space-y-3 rounded-2xl border border-border bg-background p-4"
     >
-      <div className="space-y-1 pr-12">
-        <p className="font-semibold">{concierge.name}</p>
-        <p className="text-sm">
-          <span
-            data-status={concierge.status}
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClass[concierge.status]}`}
-          >
-            {concierge.statusLabel}
-          </span>
-        </p>
-        <p className="text-sm text-muted">RUT {concierge.rutLabel}</p>
-        <p className="text-sm text-muted">{concierge.pinLabel}</p>
-        {concierge.passkeyLabel && <p className="text-sm text-muted">{concierge.passkeyLabel}</p>}
+      <div className="flex flex-wrap gap-4 pr-12">
+        <ConciergePhoto name={concierge.name} src={concierge.photoSrc} />
+        <div className="min-w-0 flex-1 basis-32 space-y-1">
+          <p className="font-semibold">{concierge.name}</p>
+          <p className="text-sm">
+            <span
+              data-status={concierge.status}
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClass[concierge.status]}`}
+            >
+              {concierge.statusLabel}
+            </span>{" "}
+            <span className="text-muted">{concierge.kindLabel}</span>
+          </p>
+          <p className="text-sm text-muted">RUT {concierge.rutLabel}</p>
+          <p className="text-sm text-muted">{concierge.pinLabel}</p>
+          {concierge.passkeyLabel && <p className="text-sm text-muted">{concierge.passkeyLabel}</p>}
+        </div>
       </div>
       {concierge.status === "pending" && (
         <div className="flex flex-wrap gap-2">
