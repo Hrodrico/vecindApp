@@ -95,7 +95,7 @@ jobs:
       DEMO_MODE: "false"
     steps:
       - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
       # ! Los puertos de Supabase local (54320-54329) caen en el rango que Linux reparte a las conexiones
@@ -151,7 +151,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
       # Solo Postgres: aplica supabase/migrations sin levantar Auth, API ni Studio.
