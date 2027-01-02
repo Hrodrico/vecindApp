@@ -115,6 +115,8 @@ describe("AnnouncementComposer", () => {
     await userEvent.type(unit(), "1{Enter}");
     await waitFor(() => expect(unit()).toHaveFocus());
     await userEvent.type(unit(), "2{Enter}");
+    // * El foco vuelve al campo en el cuadro siguiente: sin esperarlo, en un equipo lento le ganaba al de "Quitar".
+    await waitFor(() => expect(unit()).toHaveFocus());
     await userEvent.click(await screen.findByRole("button", { name: "Quitar Casa 1" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Quitar Casa 2" })).toHaveFocus());
     await userEvent.click(screen.getByRole("button", { name: "Quitar Casa 2" }));

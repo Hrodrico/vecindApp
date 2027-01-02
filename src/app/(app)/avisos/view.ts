@@ -207,5 +207,10 @@ export const announcementPhrases: Record<AnnouncementKind, AnnouncementPhrase[]>
       title: "Asamblea de copropietarios",
       body: "Te esperamos. Si no puedes ir, deja un poder a otro copropietario.",
     },
+    {
+      label: "Reemplazo en la conserjería",
+      title: "Reemplazo en la conserjería",
+      body: "Una persona de reemplazo atiende la caseta. En la ficha adjunta puedes ver su nombre y su foto.",
+    },
   ],
 };
