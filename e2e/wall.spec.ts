@@ -221,7 +221,8 @@ test.describe("muro", () => {
 
   test("el comité mantiene las etiquetas: crea, renombra, desactiva y elimina", async ({ page }, testInfo) => {
     const { tag } = fixtureFor(testInfo.project.name);
-    const name = `Fiestas ${tag}`;
+    // * Un nombre por intento: si uno falla a medias, su etiqueta queda en memoria y el reintento chocaría con ella.
+    const name = `Fiestas ${tag} ${testInfo.retry}`;
     await actAs(page, { role: "committee" });
     await page.goto("/muro/etiquetas");
     await page.getByLabel("Nueva etiqueta").fill(name);
