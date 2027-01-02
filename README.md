@@ -21,7 +21,7 @@ App privada para los residentes de un condominio: estacionamientos de visitas, r
 - **Solicitudes:** mantención y certificado de residencia (por correo o en PDF).
 - **Censo de mascotas:** fichas con fotos, mascotas perdidas, avisos solo a la casa, "Vi una mascota suelta" y baja con autorización.
 - **Notificaciones:** la campana, los correos y los avisos al celular.
-- **Conserje de turno:** cada conserje toca su nombre y se identifica en la cuenta de la caseta con su PIN o su huella; un reemplazo se registra ahí mismo.
+- **Conserje de turno:** cada conserje toca su nombre y se identifica en la cuenta de la caseta con su PIN o su huella; un reemplazo se registra ahí mismo. Opcional, "En la caseta": los vecinos ven el primer nombre y la foto de quien atiende.
 - **Indicadores:** 12 meses por área, resumen para la asamblea y CSV.
 - **Administración:** módulos, vecinos (mudanzas y casas arrendadas), comité, equipo, conserjes, plazos de conservación, aviso de privacidad, auditoría, espacio en la nube y modo mantención.
 
@@ -125,7 +125,7 @@ Dos scripts en `supabase/scripts/`, para ejecutar a mano en el SQL Editor (cada 
 - `limpiar-movimientos.sql`: borra reservas y su resumen mensual, visitas, muro, solicitudes, encomiendas, avisos, libro de novedades, certificados de residencia emitidos, notificaciones, indicadores, turnos, mantenciones de la app y auditoría; conserva viviendas, personas, patentes, estacionamientos, directorio, conserjes y sus huellas, mascotas, avisos rápidos, frases del libro y los datos, la firma y el logo del certificado.
 - `limpiar-todo.sql`: deja la base vacía, solo con el esquema, para cargar otra comunidad.
 
-Las fotos se borran vaciando los buckets `wall`, `maintenance`, `parcels`, `announcements` y `logbook` (y `pets`, si se borra todo) en el panel de Supabase. Al agregar una tabla, súmala a los scripts (un test lo exige).
+Las fotos se borran vaciando los buckets `wall`, `maintenance`, `parcels`, `announcements` y `logbook` (y `pets` y `concierges`, si se borra todo) en el panel de Supabase. Al agregar una tabla, súmala a los scripts (un test lo exige).
 
 ## Respaldos
 
@@ -156,6 +156,6 @@ Si cambia el dominio, se actualiza `push_url` (`vault.update_secret`) y cada per
 
 - Producción se publica desde `main`; cada PR genera una vista previa. Vercel no corre tests: los corre el CI de GitHub Actions.
 - Variables de entorno (documentadas en `.env.example`): `SITE_ID` (por defecto `santa-herminia-iv`), `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, las `SMTP_*` y `EMAIL_FROM_ADDRESS` para los correos de la app, `SUPABASE_SECRET_KEY` (borrar las fotos vencidas, avisos al celular y huella de los conserjes) y `CRON_SECRET` para el cron de fotos, y `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `PUSH_SECRET` para los avisos al celular. Producción va **sin** `DEMO_MODE`. Cambiar una variable requiere volver a desplegar, porque se lee al compilar.
-- Al mergear un PR con migraciones, aplicarlas enseguida al remoto (`supabase db push --remote`): Vercel publica el código nuevo apenas se mergea.
+- PR con migraciones: aplicarlas al remoto (`supabase db push --remote`, desde la rama del PR) **antes** de mergear, porque Vercel publica el código nuevo apenas se mergea. Si la versión publicada no funciona con la migración (ej: borra una columna), aplicarla justo después de mergear.
 - Las passkeys (de los vecinos y la huella de cada conserje) valen solo en su dominio: al cambiarlo (ej: al `.cl`), cada persona las registra de nuevo (ver "Cambio de dominio" en [`docs/plataforma.md`](docs/plataforma.md)).
 - La URL pública del condominio (`url` en su `config.ts`) debe coincidir con el dominio del proyecto en Vercel: se usa en la metadata, la vista previa al compartir el enlace y los enlaces de los correos. La app es privada (`noindex`): no tiene canonical ni sitemap.

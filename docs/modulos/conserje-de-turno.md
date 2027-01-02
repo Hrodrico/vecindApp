@@ -1,6 +1,6 @@
 # Conserje de turno
 
-Parte de la [documentación de arquitectura](../arquitectura.md). Quién trabaja en la cuenta compartida de la caseta: PIN, relevos, reemplazos y huella.
+Parte de la [documentación de arquitectura](../arquitectura.md). Quién trabaja en la cuenta compartida de la caseta: PIN, relevos, reemplazos, huella y "En la caseta", lo que ven los vecinos.
 
 **Conserje de turno** (sección `conciergeShift`, sin módulo padre, parte apagada; la encienden la administración y el super administrador en Administración → Día a día → Conserjes): la cuenta de conserjería es compartida (el correo de la caseta, nunca uno personal), así que cada conserje se identifica al empezar su turno en `/turno` con su nombre y su **PIN** (4 o 6 dígitos, `community_settings.concierge_pin_length`; la primera vez, o tras "Restablecer PIN", el que escribe queda como el suyo; 5 intentos fallidos lo bloquean 15 minutos). El turno dura hasta el próximo cambio de turno (`concierge_shift_times`, de 1 a 4 turnos que duran lo mismo: se elige cuántos y a qué hora empieza el primero, y el resto se calcula, así las horas siempre cuadran; en la zona del condominio; `nextShiftChange()` y `next_shift_change()` en la base) o hasta "Cambiar de conserje".
 

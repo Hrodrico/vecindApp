@@ -119,8 +119,7 @@ export const adminGuideSections: GuideSection[] = [
       { name: "Agregar foto", text: "Una sola, de frente. También puedes cambiarla o quitarla." },
       {
         name: "Mostrar a los vecinos quién está de turno",
-        text: "Se enciende en Administración. Los vecinos ven el primer nombre y la foto. Avísales antes a los conserjes.",
-        feature: "conciergeOnDuty",
+        text: "Enciéndelo en Administración, en las secciones de Conserje de turno. Los vecinos ven su primer nombre, su foto y hasta qué hora está. Antes, sube las fotos y avisa a los conserjes.",
       },
       { name: "Restablecer PIN", text: "Para quien lo olvidó. En su próximo turno crea uno nuevo." },
       {
@@ -503,6 +502,17 @@ export const adminGuideFaqs: GuideFaq[] = [
       "Se registra en la caseta con su RUT y empieza a trabajar de inmediato. A ti te llega un aviso para aprobarlo o rechazarlo.",
     href: "/administracion/conserjes",
     linkText: "Ir a los conserjes",
+  },
+  {
+    id: "admin-presentar-reemplazo",
+    audiences: ["admin"],
+    topic: "Conserjes",
+    module: "announcements",
+    question: "¿Cómo aviso a los vecinos de un reemplazo?",
+    answer:
+      "Publica un aviso de tipo Comunicado y toca la frase “Reemplazo en la conserjería”: el texto ya viene escrito. Agrega la fecha y adjunta su ficha en PDF, sin el RUT. Si no la adjuntas, borra esa parte del texto.",
+    href: "/avisos/nuevo",
+    linkText: "Publicar un aviso",
   },
   {
     id: "admin-capacitar",
