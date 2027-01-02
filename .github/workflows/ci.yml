@@ -48,7 +48,7 @@ jobs:
     # * dependía del servidor de paquetes de Ubuntu, que a veces se queda pegado y bota el job sin probar nada.
     # ! Su versión va junto con la de @playwright/test (package-lock.json): al subir una, subir la otra.
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-resolute
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
       options: --init --ipc=host
     env:
       SITE_ID: ${{ matrix.site }}
