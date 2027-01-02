@@ -6,13 +6,13 @@ import { CloseOnSuccess } from "./CloseOnSuccess";
 import { CloseIcon, MoreVerticalIcon } from "@/components/ui/icons";
 import { useDismiss } from "@/components/ui/useDismiss";
 
-/** Opción del menú: un enlace (ej: Editar, otra página) o un panel que se abre en la tarjeta. */
+/** Opción del menú: un enlace (ej: Editar, otra página; con `download`, un archivo) o un panel que se abre en la tarjeta. */
 export type MenuAction = {
   id: string;
   label: string;
   /** Quita o borra algo (ej: Borrar publicación, Dar de baja): va en rojo y separada de las demás por una línea. */
   destructive?: boolean;
-} & ({ href: string; panel?: never } | { panel: ReactNode; href?: never });
+} & ({ href: string; download?: boolean; panel?: never } | { panel: ReactNode; href?: never; download?: never });
 
 type Props = {
   /** Nombre accesible del botón, ej: 'Opciones de la publicación "Navidad"'. */
@@ -87,7 +87,12 @@ export function ActionMenu({ label, actions, className = "absolute top-2 right-2
             const separated = index > 0 && Boolean(action.destructive) !== Boolean(actions[index - 1]?.destructive);
             return (
               <li key={action.id} className={separated ? "mt-1 border-t border-border pt-1" : undefined}>
-                {action.href ? (
+                {action.download ? (
+                  // * Un enlace común: el de Next precargaría el archivo.
+                  <a href={action.href} download onClick={() => setOpen(false)} className={className}>
+                    {action.label}
+                  </a>
+                ) : action.href ? (
                   <Link
                     href={action.href}
                     // * Next conserva la página al salir: sin cerrarlo, al volver (ej: de Editar) seguía abierto.

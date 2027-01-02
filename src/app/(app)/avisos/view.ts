@@ -8,16 +8,28 @@ import {
   whenLabel,
   type AnnouncementViewer,
 } from "@/lib/announcements";
-import { DEFAULT_BOOTH_TERM, roleLabel, type BoothTerm } from "@/lib/booth-terms";
+import { boothText, DEFAULT_BOOTH_TERM, roleLabel, type BoothTerm } from "@/lib/booth-terms";
+import { conciergeName } from "@/lib/concierges";
 import { formatMoment, localDate } from "@/lib/datetime";
 import { announcementHref, moduleHrefs } from "@/lib/navigation";
+import { introductionText, replacementVisibleDays, type ReplacementPeriod } from "@/lib/replacement";
 import { stripRichText } from "@/lib/rich-text";
 import { can } from "@/lib/roles";
 import type { Session } from "@/lib/session";
 import { excerpt } from "@/lib/wall";
-import type { Announcement, AnnouncementKind, AnnouncementReadCount, ImageAsset, Unit } from "@/types/content";
+import type {
+  Announcement,
+  AnnouncementKind,
+  AnnouncementReadCount,
+  AnnouncementTemplateInput,
+  Concierge,
+  ImageAsset,
+  Unit,
+} from "@/types/content";
+import type { AttachedFile } from "@/components/announcements/useAttachedFile";
 import type { AnnouncementPhrase } from "@/components/announcements/AnnouncementComposer";
 import type { AnnouncementItem } from "@/components/announcements/AnnouncementCard";
+import { conciergeCardHref, conciergePhotoSrc, replacementCardHref } from "../conserjes/view";
 
 /** Convierte los avisos en lo que muestran los componentes. */
 
@@ -214,3 +226,45 @@ export const announcementPhrases: Record<AnnouncementKind, AnnouncementPhrase[]>
     },
   ],
 };
+
+/**
+ * El aviso que presenta a un conserje (en Conserjes, "Avisar a la comunidad"): el texto ya escrito, su foto y su ficha
+ * para vecinos, sin el RUN. Quien publica lo revisa y lo publica. El de un reemplazo se ve hasta que termina.
+ */
+export function conciergeIntroduction({
+  concierge,
+  period,
+  ...context
+}: {
+  concierge: Pick<Concierge, "id" | "firstName" | "lastName" | "kind" | "photo">;
+  period: ReplacementPeriod | null;
+  term: BoothTerm;
+  signature: string[];
+  today: string;
+  shiftTimes: string[];
+}): { template: AnnouncementTemplateInput; attachment: AttachedFile; photo?: AttachedFile } {
+  const { id, kind, photo } = concierge;
+  const { term, signature, today, shiftTimes } = context;
+  const name = conciergeName(concierge);
+  const dates = kind === "replacement" ? period : null;
+  const photoSrc = conciergePhotoSrc(id, photo);
+  return {
+    template: {
+      kind: "notice",
+      ...introductionText({
+        concierge,
+        period: dates,
+        signature,
+        t: (text) => boothText(text, term),
+        today,
+        shiftTimes,
+        locale: site.locale,
+        timeZone: site.timeZone,
+      }),
+      visibleDays: dates ? replacementVisibleDays(dates, today, shiftTimes) : 7,
+      push: false,
+    },
+    attachment: { href: dates ? replacementCardHref(id, dates) : conciergeCardHref(id), name: `Ficha ${name}.pdf` },
+    photo: photoSrc ? { href: photoSrc, name: `Foto ${name}` } : undefined,
+  };
+}

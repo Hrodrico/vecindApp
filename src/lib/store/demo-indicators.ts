@@ -16,8 +16,8 @@ type DemoContext = {
   timeZone: string;
   unitIds: string[];
   categories: string[];
-  /** Los conserjes de demo.ts, para las horas por conserje. */
-  concierges?: { id: string; name: string }[];
+  /** Las horas por conserje: a diferencia del resto, salen de los turnos del demo, como en la base. */
+  concierges?: IndicatorConciergeRow[];
 };
 
 /** Generador con semilla (mulberry32). */
@@ -152,22 +152,6 @@ export function demoIndicators({
     // * Como en la base: sin detalle en los meses que ya perdieron datos por el plazo de conservación.
     units: units.filter((row) => row.month >= detailFrom[row.metric.split(".")[0] as keyof typeof detailFrom]),
     detailFrom,
-    concierges: demoConciergeHours(months.slice(-2), concierges),
+    concierges,
   };
-}
-
-/**
- * * Horas y turnos de ejemplo del último mes cerrado y del en curso (a medias): turnos de 12 horas, algunos cortados
- * * con "Cambiar de conserje", y el primero de la lista con más turnos, para que el gráfico tenga un primero claro.
- */
-function demoConciergeHours(months: string[], concierges: { id: string; name: string }[]): IndicatorConciergeRow[] {
-  return months.flatMap((month, monthIndex) => {
-    const partial = monthIndex === months.length - 1 ? 0.6 : 1;
-    return concierges.map((concierge, index) => {
-      const random = seeded(200 + monthIndex * 10 + index);
-      const shifts = Math.max(1, Math.round((index === 0 ? 14 : 6 + random() * 6) * partial));
-      const minutes = Math.round(shifts * 12 * 60 * (0.85 + random() * 0.15));
-      return { month, conciergeId: concierge.id, name: concierge.name, shifts, minutes };
-    });
-  });
 }

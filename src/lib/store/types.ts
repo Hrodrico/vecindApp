@@ -98,6 +98,7 @@ import type {
   ConciergeRosterEntry,
   ConciergeSettings,
   ConciergeShift,
+  ConciergeShiftHistory,
   ExpectedParcel,
   ExpectedParcelInput,
   Parcel,
@@ -107,6 +108,7 @@ import type {
   ParcelRecipient,
   ParcelStatus,
   RetentionSettings,
+  WorkInsurance,
 } from "@/types/content";
 import type { BoothTerm } from "@/lib/booth-terms";
 
@@ -811,6 +813,8 @@ export type ConciergesStore = {
   getConciergePhoto(id: string, manager: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
   /** Para los vecinos: quién está de turno y quiénes ingresaron hoy. Vacío con la sección apagada. */
   getConciergesOnDuty(): Promise<ConciergeOnDuty[]>;
+  /** Los turnos que empezaron en el período, del más antiguo al más reciente. Solo la administración: vacío para el resto. */
+  getConciergeShiftHistory(range: { from: string; to: string }): Promise<ConciergeShiftHistory>;
   /** Aprueba o rechaza un reemplazo pendiente (rechazado, su turno se cierra). */
   reviewConcierge(id: string, approve: boolean): Promise<ChangeResult>;
   setConciergeActive(id: string, active: boolean): Promise<ChangeResult>;
@@ -823,6 +827,9 @@ export type ConciergesStore = {
   getBoothTerm(): Promise<BoothTerm>;
   /** Lo cambian la administración y el super administrador. */
   setBoothTerm(term: BoothTerm): Promise<ChangeResult>;
+  getWorkInsurance(): Promise<WorkInsurance>;
+  /** La cambian la administración y el super administrador. */
+  setWorkInsurance(insurance: WorkInsurance): Promise<ChangeResult>;
   /** Acciones de la cuenta de conserjería sin conserje identificado en los últimos `days` días. */
   getUnidentifiedConciergeActions(days: number): Promise<number>;
   /**

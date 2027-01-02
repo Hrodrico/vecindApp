@@ -71,6 +71,8 @@ const nextConfig: NextConfig = {
   // * Las capturas, la fuente y los logos de los PDF se leen del disco: van junto a su función (en Vercel, `public` no viaja con ellas).
   outputFileTracingIncludes: {
     "/ayuda/pdf": ["./src/assets/guia-pdf/*.jpg", "./src/assets/fuentes-pdf/*.ttf", "./public/logos/*.png"],
+    // ! Con `*`: en estos patrones, los corchetes de `[id]` son un grupo de letras y la ruta no calzaría.
+    "/conserjes/ficha/*": ["./src/assets/fuentes-pdf/*.ttf", "./public/logos/*.png"],
     "/indicadores/asamblea/pdf": ["./src/assets/fuentes-pdf/*.ttf", "./public/logos/*.png"],
   },
   cacheComponents: true,

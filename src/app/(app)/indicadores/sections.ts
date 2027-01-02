@@ -12,6 +12,7 @@ import {
   type IndicatorMetric,
   type IndicatorMineMetric,
 } from "@/lib/indicators";
+import { CONCIERGE_SHIFTS_HREF } from "@/lib/navigation";
 import { petSpeciesLabels } from "@/lib/pets";
 import { can } from "@/lib/roles";
 import { visitorKindLabels } from "@/lib/visitors";
@@ -521,6 +522,7 @@ function boothSection(reader: Reader): SectionView | null {
         ]
       : [],
     rankings: [],
+    ...(detail && { link: { href: CONCIERGE_SHIFTS_HREF, label: "Ver los turnos día por día" } }),
   };
 }
 

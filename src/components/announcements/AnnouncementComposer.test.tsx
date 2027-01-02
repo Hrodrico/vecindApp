@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AnnouncementRules } from "@/types/site";
 import { AnnouncementComposer } from "./AnnouncementComposer";
 import type { AnnouncementFormState } from "./types";
@@ -105,6 +105,64 @@ describe("AnnouncementComposer", () => {
         }),
       ),
     );
+  });
+
+  describe("con un documento adjunto", () => {
+    const introduction = {
+      template: { kind: "notice", title: "Reemplazo", body: "Ana Soto.", visibleDays: 7, push: false },
+      attachment: { href: "/conserjes/ficha/c1", name: "Ficha Ana Soto.pdf" },
+    } as const;
+    const respond = (body: string, type: string) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(body, { headers: { "Content-Type": type } })),
+      );
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("lo descarga solo, no deja publicar antes de que llegue y lo publica con el aviso", async () => {
+      respond("%PDF-1.7", "application/pdf");
+      const props = setup(introduction);
+      expect(screen.getByRole("button", { name: "Publicar aviso" })).toBeDisabled();
+      expect(await screen.findByText("Ficha Ana Soto.pdf")).toBeInTheDocument();
+      await publish();
+      await waitFor(() => expect(props.documentAction).toHaveBeenCalled());
+      const [sent] = vi.mocked(props.documentAction).mock.calls[0] as unknown as [FormData];
+      expect((sent.get("document") as File).name).toBe("Ficha Ana Soto.pdf");
+    });
+
+    it("si no llega un PDF (ej: la sesión venció), lo dice y se puede publicar igual", async () => {
+      respond("<html>", "text/html");
+      const props = setup(introduction);
+      expect(await screen.findByText(/No se pudo adjuntar la ficha/)).toBeInTheDocument();
+      await publish();
+      await waitFor(() => expect(props.publishAction).toHaveBeenCalled());
+      expect(props.documentAction).not.toHaveBeenCalled();
+    });
+
+    it("la foto llega como una elegida, y si falla se puede publicar igual", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (href: string) =>
+          href.includes("fotos")
+            ? new Response("no", { status: 404 })
+            : new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } }),
+        ),
+      );
+      const props = setup({ ...introduction, attachedPhoto: { href: "/conserjes/fotos/c1", name: "Foto Ana Soto" } });
+      expect(await screen.findByText(/No se pudo adjuntar la foto/)).toBeInTheDocument();
+      await publish();
+      await waitFor(() => expect(props.publishAction).toHaveBeenCalled());
+    });
+
+    it("no lo envía si el aviso deja de ser un comunicado", async () => {
+      respond("%PDF-1.7", "application/pdf");
+      const props = setup(introduction);
+      await screen.findByText("Ficha Ana Soto.pdf");
+      await userEvent.click(screen.getByRole("radio", { name: "Cortes y seguridad" }));
+      await publish();
+      await waitFor(() => expect(props.publishAction).toHaveBeenCalled());
+      expect(props.documentAction).not.toHaveBeenCalled();
+    });
   });
 
   it("al agregar o quitar viviendas y quitar el PDF, el foco sigue en el formulario", async () => {

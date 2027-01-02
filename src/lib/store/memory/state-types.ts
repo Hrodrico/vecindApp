@@ -37,6 +37,7 @@ import type {
   PrivacyContact,
   RetentionSettings,
   Unit,
+  WorkInsurance,
 } from "@/types/content";
 import type { ToggleKey } from "@/types/site";
 import type { PlanKey } from "@/lib/features";
@@ -125,6 +126,7 @@ export type Store = {
   conciergePasskeyRequests: StoredPasskeyRequest[];
   conciergeSettings: ConciergeSettings;
   boothTerm: BoothTerm;
+  workInsurance: WorkInsurance;
   /** Personas bloqueadas por el super administrador (en la base, blocked_people). */
   blocked: string[];
   /** Viviendas (copia de demo.ts: la administración marca cuáles son exteriores). */

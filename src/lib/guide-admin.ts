@@ -121,6 +121,19 @@ export const adminGuideSections: GuideSection[] = [
         name: "Mostrar a los vecinos quién está de turno",
         text: "Enciéndelo en Administración, en las secciones de Conserje de turno. Los vecinos ven su primer nombre, su foto y hasta qué hora está. Antes, sube las fotos y avisa a los conserjes.",
       },
+      {
+        name: "Ver turnos",
+        text: "Cómo se repartieron los turnos del mes y quién cubrió cada uno. Solo lo ve la administración.",
+      },
+      {
+        name: "Avisar a la comunidad",
+        text: "Si es un reemplazo, eliges los días y el turno. El aviso se abre escrito, con su foto y su ficha; lo revisas y lo publicas.",
+        module: "announcements",
+      },
+      {
+        name: "Ficha para vecinos o completa",
+        text: "Un PDF con su foto, su nombre y su cargo. Solo la completa lleva el RUT y sus turnos: no la compartas.",
+      },
       { name: "Restablecer PIN", text: "Para quien lo olvidó. En su próximo turno crea uno nuevo." },
       {
         name: "Quitar huella",
@@ -510,9 +523,20 @@ export const adminGuideFaqs: GuideFaq[] = [
     module: "announcements",
     question: "¿Cómo aviso a los vecinos de un reemplazo?",
     answer:
-      "Publica un aviso de tipo Comunicado y toca la frase “Reemplazo en la conserjería”: el texto ya viene escrito. Agrega la fecha y adjunta su ficha en PDF, sin el RUT. Si no la adjuntas, borra esa parte del texto.",
-    href: "/avisos/nuevo",
-    linkText: "Publicar un aviso",
+      "En la lista de conserjes, toca los tres puntos (⋮) junto a su nombre y “Avisar a la comunidad”. Elige los días y el turno, y el aviso se abre ya escrito, con su foto y su ficha en PDF, sin el RUT. Revísalo y publícalo. Antes, apruébalo y sube su foto.",
+    href: "/administracion/conserjes",
+    linkText: "Ir a los conserjes",
+  },
+  {
+    id: "admin-turnos",
+    audiences: ["admin"],
+    topic: "Conserjes",
+    feature: "conciergeShift",
+    question: "¿Cómo sé quién trabajó cada turno?",
+    answer:
+      "En la lista de conserjes, toca “Ver turnos”. Ves cuántos turnos y horas hizo cada uno en el mes, y quién cubrió cada turno. “Sin identificar” es un turno en que nadie puso su PIN: no significa que la caseta estuviera sola.",
+    href: "/administracion/conserjes/turnos",
+    linkText: "Ver los turnos",
   },
   {
     id: "admin-capacitar",

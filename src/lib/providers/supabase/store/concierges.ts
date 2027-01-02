@@ -3,7 +3,7 @@ import { supabaseFiles } from "../files";
 import { createSupabaseClient } from "../server";
 import { changeError, fail, passkeyError } from "../errors";
 import type { Concierge, ConciergeKind, ConciergePasskeyRequestStatus } from "@/types/content";
-import { DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
+import { conciergeName, DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
 import { DEFAULT_BOOTH_TERM, isBoothTerm } from "@/lib/booth-terms";
 import {
   duplicateMessages,
@@ -198,6 +198,28 @@ export const conciergesStore: ConciergesStore = {
     }));
   },
 
+  async getConciergeShiftHistory({ from, to }) {
+    const supabase = await createSupabaseClient();
+    const [history, first] = await Promise.all([
+      supabase.rpc("concierge_shift_history", { p_from: from, p_to: to }),
+      supabase.rpc("first_concierge_shift_at"),
+    ]);
+    if (history.error) fail("leer los turnos de la caseta", history.error);
+    if (first.error) fail("leer desde cuándo hay turnos", first.error);
+    return {
+      shifts: history.data.map((row) => ({
+        id: row.id,
+        conciergeId: row.concierge_id,
+        name: conciergeName({ firstName: row.first_name, lastName: row.last_name }),
+        kind: row.kind as ConciergeKind,
+        startedAt: iso(row.started_at),
+        endsAt: iso(row.ends_at),
+        endedAt: row.ended_at ? iso(row.ended_at) : null,
+      })),
+      firstShiftAt: first.data ? iso(first.data) : null,
+    };
+  },
+
   async reviewConcierge(id, approve) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("review_concierge", { p_id: id, p_approved: approve });
@@ -263,6 +285,33 @@ export const conciergesStore: ConciergesStore = {
       .eq("community_id", communityId)
       .select("community_id");
     if (error) return changeError("cambiar el nombre del personal de la caseta", error);
+    return data?.length ? { ok: true } : { ok: false, message: "No tienes permiso para cambiarlo." };
+  },
+
+  async getWorkInsurance() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .select("work_insurance_name, work_insurance_emergency, work_insurance_phone")
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer la mutual", error);
+    return {
+      name: data?.work_insurance_name ?? null,
+      emergency: data?.work_insurance_emergency ?? null,
+      phone: data?.work_insurance_phone ?? null,
+    };
+  },
+
+  async setWorkInsurance({ name, emergency, phone }) {
+    const supabase = await createSupabaseClient();
+    // * RLS: solo la administración y el super administrador editan la configuración (si no, 0 filas).
+    const { data, error } = await supabase
+      .from("community_settings")
+      .update({ work_insurance_name: name, work_insurance_emergency: emergency, work_insurance_phone: phone })
+      .eq("community_id", communityId)
+      .select("community_id");
+    if (error) return changeError("guardar la mutual", error);
     return data?.length ? { ok: true } : { ok: false, message: "No tienes permiso para cambiarlo." };
   },
 

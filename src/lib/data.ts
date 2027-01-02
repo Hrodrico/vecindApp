@@ -931,6 +931,9 @@ export const setConciergePhoto: DataStore["setConciergePhoto"] = (id, photo) => 
 export const getConciergePhoto: DataStore["getConciergePhoto"] = (id, manager) => store.getConciergePhoto(id, manager);
 export const getConciergesOnDuty: DataStore["getConciergesOnDuty"] = () => store.getConciergesOnDuty();
 
+export const getConciergeShiftHistory: DataStore["getConciergeShiftHistory"] = (range) =>
+  store.getConciergeShiftHistory(range);
+
 export function reviewConcierge(id: string, approve: boolean): Promise<ChangeResult> {
   return store.reviewConcierge(id, approve);
 }
@@ -948,6 +951,9 @@ export const getConciergeSettings = cache((): Promise<ConciergeSettings> => stor
 export function setConciergeSettings(settings: ConciergeSettings): Promise<ChangeResult> {
   return store.setConciergeSettings(settings);
 }
+
+export const getWorkInsurance: DataStore["getWorkInsurance"] = () => store.getWorkInsurance();
+export const setWorkInsurance: DataStore["setWorkInsurance"] = (insurance) => store.setWorkInsurance(insurance);
 
 /** Cómo llama el condominio al personal de la caseta: una vez por petición (lo usan muchos textos). */
 export const getBoothTerm = cache((): Promise<BoothTerm> => store.getBoothTerm());

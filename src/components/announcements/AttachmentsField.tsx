@@ -64,7 +64,7 @@ export function AttachmentsField({
         onPdf={kind === "notice" && !pdf ? onPickPdf : undefined}
         disabled={disabled}
       />
-      {pdf && (
+      {pdf && kind === "notice" && (
         <p className="flex min-h-14 items-center gap-3 rounded-2xl border border-border pr-1.5 pl-4 text-sm">
           <FileTextIcon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
           <span className="min-w-0 flex-1 truncate font-semibold">{pdf.name}</span>

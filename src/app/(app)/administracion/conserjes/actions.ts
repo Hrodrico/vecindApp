@@ -11,6 +11,7 @@ import {
   setConciergePhoto,
   getBoothTerm,
   setBoothTerm,
+  setWorkInsurance,
   setConciergeSettings,
   updateConcierge,
   type ChangeResult,
@@ -170,4 +171,19 @@ export async function setBoothTermAction(_prev: ActionResult, formData: FormData
     status: "success",
     message: term === "guard" ? "Listo: la app dice guardia" : "Listo: la app dice conserje",
   };
+}
+
+/** La mutual del personal, para la ficha completa. Recibe `name`, `emergency` y `phone`; lo vacío se quita. */
+export async function setWorkInsuranceAction(_state: ActionResult, formData: FormData): Promise<ActionResult> {
+  const { resident } = await getSession();
+  if (!can(resident, CONCIERGE_SETTINGS_PERMISSION)) return forbidden();
+  const value = (name: string) => field(formData, name).trim().replace(/\s+/g, " ") || null;
+  const insurance = { name: value("name"), emergency: value("emergency"), phone: value("phone") };
+  if ((insurance.name?.length ?? 0) > 80) return failure("El nombre de la mutual puede tener hasta 80 caracteres.");
+  for (const phone of [insurance.emergency, insurance.phone])
+    if (phone && !/^[\d+\s()-]{3,30}$/.test(phone)) return failure("Escribe los teléfonos solo con números.");
+  const result = await setWorkInsurance(insurance);
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath(CONCIERGES_HREF);
+  return { status: "success", message: "Mutual guardada" };
 }

@@ -8,14 +8,28 @@ import {
   isFavoriteKey,
   MAX_INDICATOR_FAVORITES,
   monthOf,
+  type IndicatorConciergeRow,
   type IndicatorMineMetric,
   type IndicatorMineRow,
 } from "@/lib/indicators";
 import { can } from "@/lib/roles";
 import { demoIndicators } from "@/lib/store/demo-indicators";
-import { conciergeName } from "@/lib/concierges";
+import { shiftsOfMonth, totalsByConcierge } from "@/lib/concierge-shifts";
 import type { IndicatorsStore } from "@/lib/store/types";
+import { shiftRecords } from "./concierges";
 import { store } from "./state";
+
+/** Como indicator_concierges(): el último mes cerrado y el en curso, desde los mismos turnos que ve la administración. */
+function conciergeHours(now: Date): IndicatorConciergeRow[] {
+  const { timeZone } = activeSite.config;
+  const { shiftTimes } = store.conciergeSettings;
+  const records = shiftRecords();
+  return indicatorMonths(now, timeZone, 2).flatMap((month) =>
+    totalsByConcierge(shiftsOfMonth(records, month.slice(0, 7), timeZone), { shiftTimes, timeZone, now }).map(
+      ({ conciergeId, name, shifts, minutes }) => ({ month, conciergeId, name, shifts, minutes }),
+    ),
+  );
+}
 
 /** Indicadores y favoritos. */
 export const indicatorsStore: IndicatorsStore = {
@@ -25,9 +39,7 @@ export const indicatorsStore: IndicatorsStore = {
       timeZone: activeSite.config.timeZone,
       unitIds: store.units.map((unit) => unit.id),
       categories: activeSite.config.maintenance.categories.map((category) => category.id),
-      concierges: store.concierges
-        .filter((concierge) => concierge.status !== "rejected")
-        .map((concierge) => ({ id: concierge.id, name: conciergeName(concierge) })),
+      concierges: conciergeHours(now),
     });
     // * Las mismas reglas que la base: can_view_indicator(), indicator_snapshot() e indicator_units().
     const detail = can(actor, "indicators:detail");

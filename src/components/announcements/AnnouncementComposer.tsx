@@ -25,6 +25,7 @@ import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import { AttachmentsField } from "./AttachmentsField";
 import { AudienceFields, type Audience } from "./AudienceFields";
 import { KindField, PhraseButtons, type AnnouncementPhrase } from "./KindAndPhraseFields";
+import { useAttachedFile, type AttachedFile } from "./useAttachedFile";
 import { publishAnnouncement, type PublishActions } from "./publish-announcement";
 import { PushField } from "./PushField";
 import { WhenFields } from "./WhenFields";
@@ -39,6 +40,10 @@ type Props = PublishActions & {
   phrases: Record<AnnouncementKind, AnnouncementPhrase[]>;
   /** Aviso rápido elegido: el formulario parte con su tipo, su texto y hasta cuándo se ve. */
   template?: AnnouncementTemplateInput;
+  /** Documento de la app que parte adjunto (ej: la ficha de un conserje). */
+  attachment?: AttachedFile;
+  /** Y una foto, para verla sin abrir el documento. */
+  attachedPhoto?: AttachedFile;
   rules: AnnouncementRules;
   /** Día actual en el condominio. */
   today: string;
@@ -78,6 +83,8 @@ export function AnnouncementComposer({
   units,
   phrases,
   template,
+  attachment,
+  attachedPhoto,
   rules,
   today,
   night,
@@ -163,6 +170,17 @@ export function AnnouncementComposer({
     setPdf(file);
   }
 
+  const { loading: attachingDocument } = useAttachedFile(attachment, "application/pdf", pickDocument, () =>
+    setPdfError("No se pudo adjuntar la ficha. Descárgala desde su menú en Conserjes y agrégala aquí."),
+  );
+  const { loading: attachingPhoto } = useAttachedFile(
+    attachedPhoto,
+    "image/",
+    (file) => setFiles((current) => [file, ...current].slice(0, rules.maxPhotos)),
+    () => setStatus({ status: "error", message: "No se pudo adjuntar la foto. Puedes agregarla o publicar sin ella." }),
+  );
+  const attaching = attachingDocument || attachingPhoto;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -182,7 +200,8 @@ export function AnnouncementComposer({
     const result = await publishAnnouncement({
       draft: draftOf(values),
       files,
-      pdf,
+      // * Un documento que llegó después de cambiar el tipo no se envía: solo lo llevan los comunicados.
+      pdf: kind === "notice" ? pdf : null,
       rules,
       actions: { startAction, uploadAction, documentAction, publishAction, discardAction },
       onStep: (message) => setStatus({ status: "working", message }),
@@ -217,7 +236,8 @@ export function AnnouncementComposer({
         <RichTextEditor
           id="announcement-body"
           name="body"
-          rows={3}
+          // * Con un archivo adjunto el texto llega escrito (ej: el de un reemplazo): se ve entero para revisarlo.
+          rows={attachment ? 12 : 3}
           maxLength={MAX_ANNOUNCEMENT_BODY}
           emojis={false}
           value={values.body}
@@ -248,6 +268,11 @@ export function AnnouncementComposer({
         rules={rules}
         disabled={working}
       />
+      {attaching && (
+        <p role="status" className="text-sm text-muted">
+          Adjuntando la ficha…
+        </p>
+      )}
 
       <AudienceFields
         units={units}
@@ -278,7 +303,7 @@ export function AnnouncementComposer({
       {canPush && <PushField checked={push} onChange={setOwnPush} night={night} />}
 
       <FormMessage state={status} reserveSpace />
-      <button type="submit" disabled={working} className={`${buttonClass("primary")} w-full sm:w-auto`}>
+      <button type="submit" disabled={working || attaching} className={`${buttonClass("primary")} w-full sm:w-auto`}>
         {working ? "Publicando…" : "Publicar aviso"}
       </button>
     </form>

@@ -48,4 +48,6 @@ export type SectionView = {
   charts: ChartView[];
   breakdowns: BreakdownView[];
   rankings: RankingView[];
+  /** Dónde ver el detalle. */
+  link?: { href: string; label: string };
 };

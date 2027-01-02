@@ -57,7 +57,7 @@ const projects: Record<`${Group}:${string}`, string[]> = {
     dir("components/pets"),
     "src/app/(app)/mascotas/view.test.ts",
   ],
-  "modulo:avisos": [lib("announcements"), dir("components/announcements")],
+  "modulo:avisos": [lib("announcements"), dir("components/announcements"), "src/app/(app)/avisos/view.test.ts"],
   "modulo:libro": [lib("logbook"), dir("components/logbook")],
   "modulo:indicadores": [
     lib("indicators"),
@@ -67,11 +67,16 @@ const projects: Record<`${Group}:${string}`, string[]> = {
   ],
   "modulo:conserjeria": [
     lib("concierges"),
+    lib("concierge-shifts"),
+    lib("concierge-card-pdf"),
+    lib("replacement"),
     lib("concierge-passkeys"),
     lib("booth-terms"),
     dir("components/concierge"),
     "src/app/(app)/turno/next.test.ts",
     "src/app/(app)/conserjes/view.test.ts",
+    "src/app/(app)/administracion/conserjes/view.test.ts",
+    "src/app/(app)/administracion/conserjes/turnos/view.test.ts",
   ],
   "modulo:notificaciones": [
     lib("app-notifications"),

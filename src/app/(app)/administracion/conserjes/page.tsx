@@ -9,8 +9,10 @@ import {
   getContractedToggles,
   getEnabledFeatures,
   getUnidentifiedConciergeActions,
+  getWorkInsurance,
 } from "@/lib/data";
 import { BOOTH_TERMS, boothTermLabels, boothText } from "@/lib/booth-terms";
+import { CONCIERGE_SHIFTS_PERMISSION } from "@/lib/concierge-shifts";
 import {
   canManageConcierges,
   CONCIERGE_SETTINGS_PERMISSION,
@@ -19,19 +21,23 @@ import {
   SHIFT_COUNTS,
   UNIDENTIFIED_DAYS,
 } from "@/lib/concierges";
-import { ADMIN_HREF } from "@/lib/navigation";
+import { ADMIN_HREF, CONCIERGE_SHIFTS_HREF } from "@/lib/navigation";
+import { shiftOptions } from "@/lib/replacement";
+import { localDate } from "@/lib/datetime";
 import { can } from "@/lib/roles";
-import { getNow, getSession } from "@/lib/session";
+import { getNow, getSession, getVisibleModules } from "@/lib/session";
 import { site } from "@/lib/site";
 import { Container } from "@/components/layout/Container";
 import { ConciergeCard } from "@/components/concierge/ConciergeCard";
 import { ConciergeForm } from "@/components/concierge/ConciergeForm";
 import { ConciergeSettingsForm } from "@/components/concierge/ConciergeSettingsForm";
+import { WorkInsuranceForm } from "@/components/concierge/WorkInsuranceForm";
 import { BoothTermForm } from "@/components/concierge/BoothTermForm";
 import { Alert } from "@/components/ui/Alert";
 import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { BadgeIcon } from "@/components/ui/icons";
+import { BadgeIcon, ClockIcon } from "@/components/ui/icons";
+import { PageTools } from "@/components/ui/PageTools";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import {
   removeConciergePasskeyAction,
@@ -42,6 +48,7 @@ import {
   setConciergeActiveAction,
   setBoothTermAction,
   setConciergeSettingsAction,
+  setWorkInsuranceAction,
   uploadConciergePhotoAction,
 } from "./actions";
 import { conciergeItems } from "./view";
@@ -69,20 +76,36 @@ export default function ConciergesPage() {
 }
 
 async function ConciergesContent() {
-  const [{ resident }, features, contracted, now] = await Promise.all([
+  const [{ resident }, features, contracted, now, modules] = await Promise.all([
     getSession(),
     getEnabledFeatures(),
     getContractedToggles(),
     getNow(),
+    getVisibleModules(),
   ]);
   if (!contracted.features.conciergeShift || !canManageConcierges(resident)) notFound();
-  const [concierges, settings, unidentified, term] = await Promise.all([
+  const [concierges, settings, unidentified, term, insurance] = await Promise.all([
     getConcierges(),
     getConciergeSettings(),
     features.conciergeShift ? getUnidentifiedConciergeActions(UNIDENTIFIED_DAYS) : 0,
     getBoothTerm(),
+    getWorkInsurance(),
   ]);
-  const items = conciergeItems(concierges, now, features.conciergeFingerprint);
+  const seesShifts = can(resident, CONCIERGE_SHIFTS_PERMISSION);
+  const items = conciergeItems(concierges, now, {
+    fingerprint: features.conciergeFingerprint,
+    shifts: seesShifts,
+    announce:
+      modules.announcements && can(resident, "announcements:publish")
+        ? {
+            today: localDate(now, site.timeZone),
+            shifts: shiftOptions(settings.shiftTimes, site.timeZone).map(({ value, name, hours }) => ({
+              value,
+              label: name.endsWith(hours) ? hours : `${name.charAt(0).toUpperCase()}${name.slice(1)} (${hours})`,
+            })),
+          }
+        : undefined,
+  });
   // * Los textos se escriben con "conserje" y se pasan al nombre que usa el condominio.
   const t = (text: string) => boothText(text, term);
 
@@ -98,6 +121,12 @@ async function ConciergesContent() {
           )}
         </p>
       </div>
+      {seesShifts && (
+        <PageTools
+          label="Herramientas de la caseta"
+          items={[{ href: CONCIERGE_SHIFTS_HREF, label: "Ver turnos", icon: <ClockIcon /> }]}
+        />
+      )}
       {!features.conciergeShift && (
         <Alert severity="info">
           {t(
@@ -183,6 +212,20 @@ async function ConciergesContent() {
             action={setConciergeSettingsAction}
             term={term}
           />
+        </section>
+      )}
+
+      {can(resident, CONCIERGE_SETTINGS_PERMISSION) && (
+        <section aria-labelledby="mutual" className="space-y-4">
+          <div>
+            <h2 id="mutual" className="text-lg font-semibold">
+              Mutual del personal
+            </h2>
+            <p className="text-sm text-muted">
+              Aparece solo en la ficha completa, por si alguien se accidenta en su turno.
+            </p>
+          </div>
+          <WorkInsuranceForm current={insurance} action={setWorkInsuranceAction} />
         </section>
       )}
     </div>

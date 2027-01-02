@@ -5,6 +5,7 @@ import { DEFAULT_BOOTH_TERM } from "@/lib/booth-terms";
 import {
   emptyCertificates,
   demoConcierges,
+  demoConciergeShifts,
   emptyPrivacy,
   demoPeople,
   demoVehicles,
@@ -47,10 +48,11 @@ export const store: Store = (globalStore.__comunitaraStore ??= {
   wallMuted: [],
   indicatorFavorites: {},
   concierges: demoConcierges(),
-  conciergeShifts: [],
+  conciergeShifts: demoConciergeShifts(),
   conciergePasskeyRequests: [],
   conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
   boothTerm: DEFAULT_BOOTH_TERM,
+  workInsurance: { name: null, emergency: null, phone: null },
   blocked: [],
   units: demoUnits(),
   pets: demoPets(),
@@ -97,13 +99,15 @@ store.indicatorFavorites ??= {};
 
 store.concierges ??= demoConcierges();
 
-store.conciergeShifts ??= [];
+store.conciergeShifts ??= demoConciergeShifts();
 
 store.conciergePasskeyRequests ??= [];
 
 store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
 
 store.boothTerm ??= DEFAULT_BOOTH_TERM;
+
+store.workInsurance ??= { name: null, emergency: null, phone: null };
 
 store.blocked ??= [];
 

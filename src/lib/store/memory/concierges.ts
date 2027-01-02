@@ -1,4 +1,4 @@
-import type { Concierge, ConciergePasskeyPurpose } from "@/types/content";
+import type { Concierge, ConciergePasskeyPurpose, ConciergeShiftRecord } from "@/types/content";
 import { localDate } from "@/lib/datetime";
 import { CONCIERGE_SHIFT_COOKIE, conciergeName, nextShiftChange, pinError } from "@/lib/concierges";
 import {
@@ -82,6 +82,19 @@ export function openShift(concierge: StoredConcierge): ConciergeShiftResult {
   };
   store.conciergeShifts.push(shift);
   return { ok: true, shiftId: shift.id, name: conciergeName(concierge) };
+}
+
+/** Como concierge_shift_history(): los turnos que empezaron en el período, en orden. */
+export function shiftRecords({ from = "", to = "9999" } = {}): ConciergeShiftRecord[] {
+  return store.conciergeShifts
+    .filter(({ startedAt }) => startedAt >= from && startedAt < to)
+    .flatMap(({ id, conciergeId, startedAt, endsAt, endedAt }) => {
+      const concierge = findConcierge(conciergeId);
+      if (!concierge) return [];
+      const { kind } = concierge;
+      return [{ id, conciergeId, name: conciergeName(concierge), kind, startedAt, endsAt, endedAt: endedAt ?? null }];
+    })
+    .toSorted((a, b) => a.startedAt.localeCompare(b.startedAt));
 }
 
 function pinLengthError(pin: string): ConciergeShiftResult | null {
@@ -284,6 +297,10 @@ export const conciergesStore: ConciergesStore = {
       .map(({ item }) => item);
   },
 
+  async getConciergeShiftHistory({ from, to }) {
+    return { shifts: shiftRecords({ from, to }), firstShiftAt: shiftRecords()[0]?.startedAt ?? null };
+  },
+
   async reviewConcierge(id, approve) {
     const concierge = findConcierge(id);
     if (!concierge || concierge.status !== "pending") return { ok: false, message: "Ese reemplazo ya fue revisado." };
@@ -327,6 +344,15 @@ export const conciergesStore: ConciergesStore = {
 
   async setBoothTerm(term) {
     store.boothTerm = term;
+    return { ok: true };
+  },
+
+  async getWorkInsurance() {
+    return { ...store.workInsurance };
+  },
+
+  async setWorkInsurance(insurance) {
+    store.workInsurance = { ...insurance };
     return { ok: true };
   },
 
