@@ -952,6 +952,9 @@ export function setConciergeSettings(settings: ConciergeSettings): Promise<Chang
   return store.setConciergeSettings(settings);
 }
 
+export const getWorkInsurance: DataStore["getWorkInsurance"] = () => store.getWorkInsurance();
+export const setWorkInsurance: DataStore["setWorkInsurance"] = (insurance) => store.setWorkInsurance(insurance);
+
 /** Cómo llama el condominio al personal de la caseta: una vez por petición (lo usan muchos textos). */
 export const getBoothTerm = cache((): Promise<BoothTerm> => store.getBoothTerm());
 

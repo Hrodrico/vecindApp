@@ -52,6 +52,7 @@ export const store: Store = (globalStore.__comunitaraStore ??= {
   conciergePasskeyRequests: [],
   conciergeSettings: { ...DEFAULT_CONCIERGE_SETTINGS },
   boothTerm: DEFAULT_BOOTH_TERM,
+  workInsurance: { name: null, emergency: null, phone: null },
   blocked: [],
   units: demoUnits(),
   pets: demoPets(),
@@ -105,6 +106,8 @@ store.conciergePasskeyRequests ??= [];
 store.conciergeSettings ??= { ...DEFAULT_CONCIERGE_SETTINGS };
 
 store.boothTerm ??= DEFAULT_BOOTH_TERM;
+
+store.workInsurance ??= { name: null, emergency: null, phone: null };
 
 store.blocked ??= [];
 

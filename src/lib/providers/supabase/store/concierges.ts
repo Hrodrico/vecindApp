@@ -288,6 +288,33 @@ export const conciergesStore: ConciergesStore = {
     return data?.length ? { ok: true } : { ok: false, message: "No tienes permiso para cambiarlo." };
   },
 
+  async getWorkInsurance() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase
+      .from("community_settings")
+      .select("work_insurance_name, work_insurance_emergency, work_insurance_phone")
+      .eq("community_id", communityId)
+      .maybeSingle();
+    if (error) fail("leer la mutual", error);
+    return {
+      name: data?.work_insurance_name ?? null,
+      emergency: data?.work_insurance_emergency ?? null,
+      phone: data?.work_insurance_phone ?? null,
+    };
+  },
+
+  async setWorkInsurance({ name, emergency, phone }) {
+    const supabase = await createSupabaseClient();
+    // * RLS: solo la administración y el super administrador editan la configuración (si no, 0 filas).
+    const { data, error } = await supabase
+      .from("community_settings")
+      .update({ work_insurance_name: name, work_insurance_emergency: emergency, work_insurance_phone: phone })
+      .eq("community_id", communityId)
+      .select("community_id");
+    if (error) return changeError("guardar la mutual", error);
+    return data?.length ? { ok: true } : { ok: false, message: "No tienes permiso para cambiarlo." };
+  },
+
   async getUnidentifiedConciergeActions(days) {
     const supabase = await createSupabaseClient();
     const { data, error } = await supabase.rpc("unidentified_concierge_actions", { p_days: days });

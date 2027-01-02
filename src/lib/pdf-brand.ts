@@ -129,7 +129,7 @@ export function roundedBox(
 }
 
 /** Dibuja dentro de un rectángulo redondeado: lo que se sale de él no se ve. */
-function clipped(page: PDFPage, { x, y, width, height }: Box, radius: number, draw: () => void) {
+export function clipped(page: PDFPage, { x, y, width, height }: Box, radius: number, draw: () => void) {
   const k = radius * (1 - CURVE);
   const [right, top] = [x + width, y + height];
   page.pushOperators(

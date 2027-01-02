@@ -965,6 +965,9 @@ export type ConciergePasskeyRequestStatus =
 /** Largo del PIN y horarios de cambio de turno ("08:00"), en la zona horaria del condominio. */
 export type ConciergeSettings = { pinLength: 4 | 6; shiftTimes: string[] };
 
+/** La mutual del personal de la caseta (nombre, número de emergencias y teléfono), para su ficha. */
+export type WorkInsurance = { name: string | null; emergency: string | null; phone: string | null };
+
 /** Especies del censo de mascotas (mismos valores que `pets.species`). */
 export type PetSpecies = "dog" | "cat" | "hamster" | "rabbit" | "turtle" | "ferret" | "other";
 export type PetSex = "male" | "female";

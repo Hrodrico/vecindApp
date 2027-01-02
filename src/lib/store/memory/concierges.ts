@@ -347,6 +347,15 @@ export const conciergesStore: ConciergesStore = {
     return { ok: true };
   },
 
+  async getWorkInsurance() {
+    return { ...store.workInsurance };
+  },
+
+  async setWorkInsurance(insurance) {
+    store.workInsurance = { ...insurance };
+    return { ok: true };
+  },
+
   async getUnidentifiedConciergeActions() {
     // * En el modo demo no hay auditoría de la cuenta de conserjería.
     return 0;
