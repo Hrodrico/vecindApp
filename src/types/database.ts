@@ -1956,6 +1956,11 @@ isOneToOne: false
 "concierge_shift_enabled":
 { Args: { "p_community": string }; Returns: boolean
                            },
+"concierge_shift_history":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "concierge_id": string,"ended_at": string,"ends_at": string,"first_name": string,"id": string,"kind": string,"last_name": string,"started_at": string
+            }[]
+                           },
 "concierges_on_duty":
 { Args: Record<PropertyKey, never>; Returns: {
               "first_name": string,"id": string,"kind": string,"on_duty_until": string,"photo_path": string
@@ -2111,6 +2116,9 @@ isOneToOne: false
                            },
 "extend_work_permit":
 { Args: { "p_id": string,"p_until": string }; Returns: undefined
+                           },
+"first_concierge_shift_at":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "forget_maintenance_photos":
 { Args: { "p_ids": (string)[] }; Returns: number

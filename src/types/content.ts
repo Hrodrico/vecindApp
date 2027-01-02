@@ -881,6 +881,23 @@ export type ConciergeOnDuty = {
   until: string | null;
 };
 
+/** Un turno de la caseta ya registrado, para la administración. */
+export type ConciergeShiftRecord = {
+  id: string;
+  conciergeId: string;
+  name: string;
+  kind: ConciergeKind;
+  /** ISO UTC: cuándo se identificó. */
+  startedAt: string;
+  /** ISO UTC: el cambio de turno en que vencía. */
+  endsAt: string;
+  /** ISO UTC: cuándo lo cerró; null si siguió hasta el cambio de turno (o sigue de turno). */
+  endedAt: string | null;
+};
+
+/** Los turnos de un período y desde cuándo hay registro (null si nunca hubo uno). */
+export type ConciergeShiftHistory = { shifts: ConciergeShiftRecord[]; firstShiftAt: string | null };
+
 /** Lo que se pide al cargar o editar un conserje (ya validado y normalizado). */
 export type ConciergeInput = { rut: string; firstName: string; lastName: string };
 

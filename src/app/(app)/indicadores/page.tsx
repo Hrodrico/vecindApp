@@ -189,6 +189,11 @@ function IndicatorSection({ section, star }: { section: SectionView; star: Star 
           {section.rankings.map((item) => (
             <UnitRanking key={item.id} {...item} emptyText="Sin datos en estos meses." />
           ))}
+          {section.link && (
+            <Link href={section.link.href} className="font-semibold text-primary underline">
+              {section.link.label}
+            </Link>
+          )}
         </div>
       </div>
     </CollapsiblePanel>

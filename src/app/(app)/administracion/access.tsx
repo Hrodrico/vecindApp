@@ -12,6 +12,7 @@ import {
   getSecureLoginUsage,
 } from "@/lib/data";
 import { boothText } from "@/lib/booth-terms";
+import { CONCIERGE_SHIFTS_PERMISSION } from "@/lib/concierge-shifts";
 import { canManageConcierges } from "@/lib/concierges";
 import { directoryAccess } from "@/lib/directory";
 import { togglePermission } from "@/lib/features";
@@ -84,6 +85,7 @@ export async function loadAdminAccess() {
    * * Los interruptores los ve solo quien puede encenderlos.
    */
   const showConcierges = contracted.features.conciergeShift && canManageConcierges(resident);
+  const showShifts = contracted.features.conciergeShift && can(resident, CONCIERGE_SHIFTS_PERMISSION);
   const conciergeToggles = (["conciergeShift"] as const)
     .filter((key) => contracted.features[key] && can(resident, togglePermission(key)))
     .map((key) => ({
@@ -146,6 +148,7 @@ export async function loadAdminAccess() {
     parcelSettings,
     securityToggles,
     showConcierges,
+    showShifts,
     conciergeToggles,
     pendingConcierges,
     missingCommitteeEmail,

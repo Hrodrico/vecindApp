@@ -5,6 +5,7 @@ import {
   CERTIFICATE_ADMIN_HREF,
   COMMITTEE_HREF,
   CONCIERGES_HREF,
+  CONCIERGE_SHIFTS_HREF,
   FREQUENT_REVIEW_HREF,
   PLAN_HREF,
 } from "@/lib/navigation";
@@ -52,6 +53,7 @@ export function adminSearchEntries(access: AdminAccess): AdminSearchEntry[] {
     parcelSettings,
     securityToggles,
     showConcierges,
+    showShifts,
     conciergeToggles,
     showFrequent,
     showNeighbors,
@@ -86,6 +88,13 @@ export function adminSearchEntries(access: AdminAccess): AdminSearchEntry[] {
       description: t("Agregar conserjes, aprobar reemplazos y restablecer su PIN."),
       keywords: "horarios de turno largo del pin nombre del personal guardia conserje caseta",
       href: CONCIERGES_HREF,
+    },
+    showShifts && {
+      label: "Turnos de la caseta",
+      path: adminGroups.daily,
+      description: t("Cómo se repartieron y quién cubrió cada uno, mes a mes."),
+      keywords: "historial horas trabajadas conserje guardia reemplazo noche",
+      href: CONCIERGE_SHIFTS_HREF,
     },
     ...toggleEntries(`${adminGroups.daily} › ${t("Conserjes")}`, [
       ...conciergeToggles,

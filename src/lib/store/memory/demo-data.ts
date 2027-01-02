@@ -9,10 +9,12 @@ import type {
   Vehicle,
   PrivacyContact,
 } from "@/types/content";
-import { addDays, localDate } from "@/lib/datetime";
+import { addMonths } from "@/lib/concierge-shifts";
+import { DEFAULT_CONCIERGE_SETTINGS, nextShiftChange } from "@/lib/concierges";
+import { addDays, localDate, zonedToUtc } from "@/lib/datetime";
 import { shortName } from "@/lib/wall";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
-import type { StoredNotification, CertificateStore, Store, StoredConcierge } from "./state-types";
+import type { StoredNotification, CertificateStore, Store, StoredConcierge, StoredShift } from "./state-types";
 
 export const emptyCertificates = (): CertificateStore => ({
   issuer: null,
@@ -36,6 +38,37 @@ export const demoConcierges = (): StoredConcierge[] =>
   }));
 
 export const { config, demo } = activeSite;
+
+/**
+ * Turnos de ejemplo del mes pasado y de lo que va de este, hasta ayer (hoy lo escribe quien se identifique en la
+ * demo): los conserjes se alternan cada dos días y se reparten día y noche, con algún relevo anticipado y un turno en
+ * que nadie se identificó.
+ */
+export function demoConciergeShifts(now = new Date()): StoredShift[] {
+  const concierges = demoConcierges();
+  if (concierges.length === 0) return [];
+  const today = localDate(now, config.timeZone);
+  const times = DEFAULT_CONCIERGE_SETTINGS.shiftTimes;
+  const shifts: StoredShift[] = [];
+  const first = `${addMonths(today.slice(0, 7), -1)}-01`;
+  for (let day = first, index = 0; day < today; day = addDays(day, 1), index++)
+    times.forEach((time, position) => {
+      const slot = zonedToUtc(day, time, config.timeZone);
+      if (!slot || (index % 11 === 6 && position === 1)) return;
+      const startedAt = new Date(slot.getTime() + ((index * 7 + position * 3) % 9) * 60_000);
+      const endsAt = nextShiftChange(startedAt, times, config.timeZone);
+      if (endsAt > now) return;
+      const early = index % 9 === 4 && position === 0 ? 90 * 60_000 : 0;
+      shifts.push({
+        id: `turno-demo-${day}-${position}`,
+        conciergeId: concierges[(Math.floor(index / 2) + position) % concierges.length].id,
+        startedAt: startedAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        endedAt: new Date(endsAt.getTime() - early).toISOString(),
+      });
+    });
+  return shifts;
+}
 
 export const emptyPrivacy = () => ({
   contact: { controllerName: null, contactEmail: null } as PrivacyContact,

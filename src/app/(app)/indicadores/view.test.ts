@@ -33,14 +33,17 @@ const categories = [
   { id: "lighting", label: "Iluminación" },
   { id: "gates", label: "Portones" },
 ];
+const [lastMonth, thisMonth] = indicatorMonths(now, timeZone, 2);
 const full = demoIndicators({
   now,
   timeZone,
   unitIds: ["u1", "u2", "u3", "u4"],
   categories: ["lighting", "gates"],
   concierges: [
-    { id: "c1", name: "Rosa María Pérez Soto" },
-    { id: "c2", name: "Luis Soto" },
+    { month: lastMonth, conciergeId: "c1", name: "Rosa María Pérez Soto", shifts: 14, minutes: 10_080 },
+    { month: lastMonth, conciergeId: "c2", name: "Luis Soto", shifts: 8, minutes: 5_400 },
+    { month: thisMonth, conciergeId: "c1", name: "Rosa María Pérez Soto", shifts: 7, minutes: 4_800 },
+    { month: thisMonth, conciergeId: "c2", name: "Luis Soto", shifts: 5, minutes: 3_600 },
   ],
 });
 

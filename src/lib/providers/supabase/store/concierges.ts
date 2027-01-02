@@ -3,7 +3,7 @@ import { supabaseFiles } from "../files";
 import { createSupabaseClient } from "../server";
 import { changeError, fail, passkeyError } from "../errors";
 import type { Concierge, ConciergeKind, ConciergePasskeyRequestStatus } from "@/types/content";
-import { DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
+import { conciergeName, DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
 import { DEFAULT_BOOTH_TERM, isBoothTerm } from "@/lib/booth-terms";
 import {
   duplicateMessages,
@@ -196,6 +196,28 @@ export const conciergesStore: ConciergesStore = {
       photo: photoVersion(row.photo_path),
       until: row.on_duty_until ? iso(row.on_duty_until) : null,
     }));
+  },
+
+  async getConciergeShiftHistory({ from, to }) {
+    const supabase = await createSupabaseClient();
+    const [history, first] = await Promise.all([
+      supabase.rpc("concierge_shift_history", { p_from: from, p_to: to }),
+      supabase.rpc("first_concierge_shift_at"),
+    ]);
+    if (history.error) fail("leer los turnos de la caseta", history.error);
+    if (first.error) fail("leer desde cuándo hay turnos", first.error);
+    return {
+      shifts: history.data.map((row) => ({
+        id: row.id,
+        conciergeId: row.concierge_id,
+        name: conciergeName({ firstName: row.first_name, lastName: row.last_name }),
+        kind: row.kind as ConciergeKind,
+        startedAt: iso(row.started_at),
+        endsAt: iso(row.ends_at),
+        endedAt: row.ended_at ? iso(row.ended_at) : null,
+      })),
+      firstShiftAt: first.data ? iso(first.data) : null,
+    };
   },
 
   async reviewConcierge(id, approve) {

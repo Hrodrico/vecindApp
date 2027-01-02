@@ -98,6 +98,7 @@ import type {
   ConciergeRosterEntry,
   ConciergeSettings,
   ConciergeShift,
+  ConciergeShiftHistory,
   ExpectedParcel,
   ExpectedParcelInput,
   Parcel,
@@ -812,6 +813,8 @@ export type ConciergesStore = {
   /** Para los vecinos: quién está de turno y quiénes ingresaron hoy. Vacío con la sección apagada. */
   getConciergesOnDuty(): Promise<ConciergeOnDuty[]>;
   /** Aprueba o rechaza un reemplazo pendiente (rechazado, su turno se cierra). */
+  /** Los turnos que empezaron en el período, del más antiguo al más reciente. Solo la administración: vacío para el resto. */
+  getConciergeShiftHistory(range: { from: string; to: string }): Promise<ConciergeShiftHistory>;
   reviewConcierge(id: string, approve: boolean): Promise<ChangeResult>;
   setConciergeActive(id: string, active: boolean): Promise<ChangeResult>;
   /** Borra su PIN: el próximo que escriba en la caseta queda como el suyo. */

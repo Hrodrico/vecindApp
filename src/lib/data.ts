@@ -931,6 +931,9 @@ export const setConciergePhoto: DataStore["setConciergePhoto"] = (id, photo) => 
 export const getConciergePhoto: DataStore["getConciergePhoto"] = (id, manager) => store.getConciergePhoto(id, manager);
 export const getConciergesOnDuty: DataStore["getConciergesOnDuty"] = () => store.getConciergesOnDuty();
 
+export const getConciergeShiftHistory: DataStore["getConciergeShiftHistory"] = (range) =>
+  store.getConciergeShiftHistory(range);
+
 export function reviewConcierge(id: string, approve: boolean): Promise<ChangeResult> {
   return store.reviewConcierge(id, approve);
 }
