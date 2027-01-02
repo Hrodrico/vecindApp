@@ -18,7 +18,7 @@ import { togglePermission } from "@/lib/features";
 import { secureLoginOffNotice } from "@/lib/residents";
 import { can, committeeCan, committeeFeatures } from "@/lib/roles";
 import { getSession } from "@/lib/session";
-import { ClockIcon, FingerprintIcon } from "@/components/ui/icons";
+import { BadgeIcon, ClockIcon, FingerprintIcon } from "@/components/ui/icons";
 import type { FeatureKey, ModuleKey } from "@/types/site";
 import { boothFeatures, boothModules } from "./toggles";
 
@@ -90,13 +90,18 @@ export async function loadAdminAccess() {
       key,
       ...features[key],
       enabled: enabledFeatures[key],
-      // * La huella de cada conserje es una sección del conserje de turno: apagado, queda bloqueada.
-      sections: (["conciergeFingerprint"] as const)
+      // * La huella y lo que ven los vecinos son secciones del conserje de turno: apagado, queda bloqueada.
+      sections: (["conciergeFingerprint", "conciergeOnDuty"] as const)
         .filter((section) => featureKeys.includes(section))
         .map((section) => ({
           key: section,
           ...features[section],
-          icon: <FingerprintIcon className="h-7 w-7" />,
+          icon:
+            section === "conciergeFingerprint" ? (
+              <FingerprintIcon className="h-7 w-7" />
+            ) : (
+              <BadgeIcon className="h-6 w-6" />
+            ),
           enabled: enabledFeatures[section],
           parentLabel: features[key].label,
           locked: !enabledFeatures[key],

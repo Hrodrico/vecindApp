@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { parseConcierge, pinError, type ConciergeField } from "@/lib/concierges";
+import { conciergeKindLabels, parseConcierge, pinError, type ConciergeField } from "@/lib/concierges";
+import type { ConciergeKind } from "@/types/content";
+import { SelectField } from "@/components/ui/FormField";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { NameFields } from "@/components/ui/NameFields";
 import { RutField } from "@/components/ui/RutField";
@@ -9,14 +11,16 @@ import { useValidatedFields } from "@/components/ui/useValidatedFields";
 import type { ConciergeAction } from "./types";
 import { PinField } from "./PinField";
 
-type Fields = { rut: string; firstName: string; lastName: string; pin: string; pinRepeat: string };
-type Field = ConciergeField | "pinRepeat";
+type Fields = { rut: string; firstName: string; lastName: string; pin: string; pinRepeat: string; kind: string };
+type Field = ConciergeField | "pinRepeat" | "kind";
 
 type Props = {
   action: ConciergeAction;
   /** Datos fijos, ej: `{ intent: "update", id }`. */
   extra?: Record<string, string>;
   initial?: Pick<Fields, "rut" | "firstName" | "lastName">;
+  /** Con él se elige si es titular o reemplazo (en la caseta no se pregunta: quien se registra es reemplazo). */
+  kind?: ConciergeKind;
   /** Con PIN: el reemplazo que se registra en la caseta elige el suyo (y lo repite). */
   pinLength?: number;
   submitLabel: string;
@@ -34,6 +38,7 @@ export function ConciergeForm({
   action,
   extra = {},
   initial = empty,
+  kind,
   pinLength,
   submitLabel,
   pendingLabel = "Guardando…",
@@ -50,7 +55,7 @@ export function ConciergeForm({
     return errors;
   };
   const { values, errors, validate, change, submitTo } = useValidatedFields<Fields, Field>(
-    { ...initial, pin: "", pinRepeat: "" },
+    { ...initial, pin: "", pinRepeat: "", kind: kind ?? "" },
     check,
     state,
   );
@@ -71,6 +76,22 @@ export function ConciergeForm({
         className="max-w-xs"
       />
       <NameFields id={id} values={values} errors={errors} onChange={change} onBlur={(field) => validate(field)} />
+      {kind && (
+        <SelectField
+          id={id("kind")}
+          name="kind"
+          label="Tipo"
+          value={values.kind}
+          onChange={(event) => change("kind", event.target.value)}
+          className="max-w-xs"
+        >
+          {Object.entries(conciergeKindLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      )}
       {pinLength && (
         <div className="space-y-4">
           <PinField

@@ -8,6 +8,7 @@ import {
   resetConciergePin,
   reviewConcierge,
   setConciergeActive,
+  setConciergePhoto,
   getBoothTerm,
   setBoothTerm,
   setConciergeSettings,
@@ -18,14 +19,17 @@ import {
   canManageConcierges,
   CONCIERGE_SETTINGS_PERMISSION,
   conciergeName,
+  isConciergeKind,
   isPinLength,
   parseConcierge,
   parseShifts,
 } from "@/lib/concierges";
 import { ADMIN_HREF, CONCIERGES_HREF } from "@/lib/navigation";
 import { boothText, isBoothTerm } from "@/lib/booth-terms";
+import { readPhotoUpload } from "@/lib/photos";
 import { can } from "@/lib/roles";
 import { getSession } from "@/lib/session";
+import { site } from "@/lib/site";
 import type { Concierge } from "@/types/content";
 import type { ActionResult } from "@/components/ui/action-result";
 import type { ConciergeFormState } from "@/components/concierge/types";
@@ -72,12 +76,31 @@ export async function saveConciergeAction(_prev: ConciergeFormState, formData: F
     lastName: field(formData, "lastName"),
   });
   if (!parsed.ok) return { status: "error", message: parsed.message, fieldErrors: parsed.fieldErrors };
+  const kind = field(formData, "kind");
+  if (!isConciergeKind(kind)) return { status: "error", message: "Elige si es titular o reemplazo." };
   const name = conciergeName(parsed.input);
   if (field(formData, "intent") === "create")
-    return done(await createConcierge(parsed.input), `${name} quedó en la lista de la caseta.`);
+    return done(await createConcierge(parsed.input, kind), `${name} quedó en la lista de la caseta.`);
   const concierge = await findConcierge(field(formData, "id"));
   if (!concierge) return gone();
-  return done(await updateConcierge(concierge.id, parsed.input), `Datos de ${name} guardados.`);
+  return done(await updateConcierge(concierge.id, parsed.input, kind), `Datos de ${name} guardados.`);
+}
+
+/** Pone o cambia su foto, ya comprimida: se vuelve a validar por su contenido. Sin miniatura: es una sola versión. */
+export async function uploadConciergePhotoAction(formData: FormData): Promise<ActionResult> {
+  if (!(await allowed())) return forbidden();
+  const concierge = await findConcierge(field(formData, "id"));
+  if (!concierge) return gone();
+  const upload = await readPhotoUpload(formData.get("photo"), null, site.concierges);
+  if (!upload.ok) return { status: "error", message: upload.message };
+  return done(await setConciergePhoto(concierge.id, upload.photo), `Foto de ${conciergeName(concierge)} guardada.`);
+}
+
+export async function removeConciergePhotoAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  if (!(await allowed())) return forbidden();
+  const concierge = await findConcierge(field(formData, "id"));
+  if (!concierge) return gone();
+  return done(await setConciergePhoto(concierge.id), `Foto de ${conciergeName(concierge)} quitada.`);
 }
 
 /** Aprueba (`approve=true`) o rechaza un reemplazo pendiente. Rechazado, su turno se cierra. */

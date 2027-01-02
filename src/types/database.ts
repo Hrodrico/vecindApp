@@ -419,14 +419,14 @@ isOneToOne: false
                   ]
                 },"concierges": {
                   Row: {
-                    "community_id": string,"created_at": string,"created_by": string | null,"first_name": string,"id": string,"last_name": string,"rut": string,"status": string,"updated_at": string,"updated_by": string | null,"concierge_name": string | null
+                    "community_id": string,"created_at": string,"created_by": string | null,"first_name": string,"id": string,"kind": string,"last_name": string,"photo_path": string | null,"rut": string,"status": string,"updated_at": string,"updated_by": string | null,"concierge_name": string | null
                   }
                   ComputedFields: "concierge_name"
                   Insert: {
-                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"id"?: string,"last_name": string,"rut": string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"id"?: string,"kind"?: string,"last_name": string,"photo_path"?: string | null,"rut": string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"id"?: string,"last_name"?: string,"rut"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "community_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"id"?: string,"kind"?: string,"last_name"?: string,"photo_path"?: string | null,"rut"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1015,7 +1015,7 @@ isOneToOne: false
                   ]
                 },"parcels": {
                   Row: {
-                    "admin_alerted_at": string | null,"authorized_foreign_id": string | null,"authorized_name": string | null,"authorized_rut": string | null,"close_note": string | null,"close_reason": string | null,"closed_at": string | null,"community_id": string,"courier": string,"courier_other": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"delivered_concierge_id": string | null,"delivered_to_id": string | null,"delivered_to_name": string | null,"delivery_note": string | null,"description": string | null,"for_holders": boolean,"fragile": boolean,"id": string,"important": boolean,"letter": boolean,"moved_at": string | null,"not_mine_at": string | null,"packages": number,"parcel_notice": Json | null,"parcel_recipients": (string)[] | null,"photo_height": number | null,"photo_path": string | null,"photo_thumb_path": string | null,"photo_width": number | null,"received_at": string,"received_concierge_id": string | null,"recipient_id": string | null,"recipient_name": string,"refrigerated": boolean,"reminded_at": string | null,"status": string,"unit_id": string,"updated_at": string,"updated_by": string | null
+                    "admin_alerted_at": string | null,"authorized_foreign_id": string | null,"authorized_name": string | null,"authorized_rut": string | null,"close_note": string | null,"close_reason": string | null,"closed_at": string | null,"community_id": string,"courier": string,"courier_other": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"delivered_concierge_id": string | null,"delivered_to_id": string | null,"delivered_to_name": string | null,"delivery_note": string | null,"description": string | null,"for_holders": boolean,"fragile": boolean,"id": string,"important": boolean,"letter": boolean,"moved_at": string | null,"not_mine_at": string | null,"packages": number,"photo_height": number | null,"photo_path": string | null,"photo_thumb_path": string | null,"photo_width": number | null,"received_at": string,"received_concierge_id": string | null,"recipient_id": string | null,"recipient_name": string,"refrigerated": boolean,"reminded_at": string | null,"status": string,"unit_id": string,"updated_at": string,"updated_by": string | null,"parcel_notice": Json | null,"parcel_recipients": (string)[] | null
                   }
                   ComputedFields: "parcel_notice" | "parcel_recipients"
                   Insert: {
@@ -1415,6 +1415,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"unit_arrivals": {
+                  Row: {
+                    "arrived_at": string,"unit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrived_at"?: string,"unit_id": string
+                  }
+                  Update: {
+                    "arrived_at"?: string,"unit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unit_arrivals_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: true
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"unit_members": {
                   Row: {
                     "community_id": string,"created_at": string,"created_by": string | null,"living_since": string | null,"person_id": string,"relation": Database["public"]['Enums']["unit_relation"],"unit_id": string,"updated_at": string,"updated_by": string | null
@@ -1443,14 +1463,14 @@ isOneToOne: false
                   ]
                 },"units": {
                   Row: {
-                    "code": string,"community_id": string,"created_at": string,"created_by": string | null,"exterior": boolean,"rented": boolean,"id": string,"label": string,"ownership_share": number | null,"updated_at": string,"updated_by": string | null
+                    "code": string,"community_id": string,"created_at": string,"created_by": string | null,"exterior": boolean,"id": string,"label": string,"ownership_share": number | null,"rented": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"rented"?: boolean,"id"?: string,"label": string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "code": string,"community_id": string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"id"?: string,"label": string,"ownership_share"?: number | null,"rented"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "code"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"rented"?: boolean,"id"?: string,"label"?: string,"ownership_share"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "code"?: string,"community_id"?: string,"created_at"?: string,"created_by"?: string | null,"exterior"?: boolean,"id"?: string,"label"?: string,"ownership_share"?: number | null,"rented"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1807,6 +1827,9 @@ isOneToOne: false
 "can_see_certificate":
 { Args: { "p_issued_at": string,"p_requested_by": string,"p_unit_id": string }; Returns: boolean
                            },
+"can_see_concierge_file":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "can_see_maintenance":
 { Args: { "p_community": string,"p_reporter_id": string,"p_scope": Database["public"]['Enums']["maintenance_scope"],"p_unit_id": string }; Returns: boolean
                            },
@@ -1856,6 +1879,15 @@ isOneToOne: false
 "check_logbook_unit":
 { Args: { "p_kind": string,"p_unit_id": string }; Returns: undefined
                            },
+"clear_empty_unit":
+{ Args: { "p_unit_id": string }; Returns: undefined
+                           },
+"clear_owner_household":
+{ Args: { "p_unit_id": string }; Returns: undefined
+                           },
+"close_booth_shifts":
+{ Args: { "p_person_id": string }; Returns: undefined
+                           },
 "close_parcel":
 { Args: { "p_id": string,"p_note"?: string,"p_reason": string }; Returns: undefined
                            },
@@ -1873,7 +1905,7 @@ isOneToOne: false
                            },
 "cloud_usage":
 { Args: Record<PropertyKey, never>; Returns: {
-              "announcements_bytes": number,"database_bytes": number,"logbook_bytes": number,"maintenance_bytes": number,"parcels_bytes": number,"pets_bytes": number,"wall_bytes": number
+              "announcements_bytes": number,"concierges_bytes": number,"database_bytes": number,"logbook_bytes": number,"maintenance_bytes": number,"parcels_bytes": number,"pets_bytes": number,"wall_bytes": number
             }[]
                            },
 "committee_can":
@@ -1913,6 +1945,9 @@ isOneToOne: false
 "concierge_passkey_request_status":
 { Args: { "p_id": string }; Returns: Json
                            },
+"concierge_photo_path":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "concierge_roster":
 { Args: Record<PropertyKey, never>; Returns: {
               "has_passkey": boolean,"has_pin": boolean,"id": string,"locked_until": string,"name": string,"pending": boolean,"privacy_version": string
@@ -1920,6 +1955,11 @@ isOneToOne: false
                            },
 "concierge_shift_enabled":
 { Args: { "p_community": string }; Returns: boolean
+                           },
+"concierges_on_duty":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "first_name": string,"id": string,"kind": string,"on_duty_until": string,"photo_path": string
+            }[]
                            },
 "confirm_maintenance":
 { Args: { "p_id": string,"p_note"?: string,"p_ok": boolean }; Returns: undefined
@@ -1937,7 +1977,7 @@ isOneToOne: false
 { Args: { "p_body": string,"p_event_on": string,"p_from_time": string,"p_kind": string,"p_push": boolean,"p_title": string,"p_to_time": string,"p_unit_ids": (string)[],"p_visible_until": string }; Returns: string
                            },
 "create_concierge":
-{ Args: { "p_first_name": string,"p_last_name": string,"p_rut": string }; Returns: string
+{ Args: { "p_first_name": string,"p_kind"?: string,"p_last_name": string,"p_rut": string }; Returns: string
                            },
 "create_concierge_passkey_request":
 { Args: { "p_concierge_id": string,"p_purpose": string }; Returns: Json
@@ -1983,6 +2023,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"current_person_absent":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "current_person_blocked":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1991,6 +2034,9 @@ isOneToOne: false
                            },
 "current_unit_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"current_unit_returns":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "delete_push_subscription":
 { Args: { "p_id": string }; Returns: undefined
@@ -2084,6 +2130,9 @@ isOneToOne: false
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
+"household_since":
+{ Args: { "p_person_id": string,"p_relation": Database["public"]['Enums']["unit_relation"],"p_unit_id": string }; Returns: string
+                           },
 "indicator_concierges":
 { Args: Record<PropertyKey, never>; Returns: {
               "concierge_id": string,"first_name": string,"last_name": string,"minutes": number,"month": string,"shifts": number
@@ -2120,6 +2169,9 @@ isOneToOne: false
 "is_maintenance_reporter":
 { Args: { "p_request_id": string }; Returns: boolean
                            },
+"is_own_pet_removal":
+{ Args: { "p_pet_id": string,"p_requester": string }; Returns: boolean
+                           },
 "is_push_kind":
 { Args: { "p_kind": string }; Returns: boolean
                            },
@@ -2134,10 +2186,19 @@ isOneToOne: false
               "address": string,"code": string,"commune": string,"community_name": string,"community_rut": string,"company_name": string,"company_rut": string,"expires_at": string,"folio": number,"id": string,"issued_at": string,"logo_base64": string,"logo_height": number,"logo_width": number,"people": Json,"representative_name": string,"representative_rut": string,"signature_base64": string,"signature_height": number,"signature_width": number,"unit_label": string,"validity_days": number
             }[]
                            },
+"leave_unit":
+{ Args: { "p_person_id": string,"p_pet_ids"?: (string)[],"p_unit_id": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
+                           },
 "list_concierges":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"first_name": string,"has_passkey": boolean,"has_pin": boolean,"id": string,"last_name": string,"locked_until": string,"rut": string,"status": string
+              "created_at": string,"first_name": string,"has_passkey": boolean,"has_pin": boolean,"id": string,"kind": string,"last_name": string,"locked_until": string,"photo_path": string,"rut": string,"status": string
             }[]
+                           },
+"lives_elsewhere":
+{ Args: { "p_person_id": string }; Returns: boolean
+                           },
+"lives_in_unit":
+{ Args: { "p_relation": Database["public"]['Enums']["unit_relation"],"p_unit_id": string }; Returns: boolean
                            },
 "local_month":
 { Args: { "p_at": string,"p_time_zone": string }; Returns: string
@@ -2175,20 +2236,23 @@ isOneToOne: false
 "mark_pet_found":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"move_belongings":
+{ Args: { "p_from_unit": string,"p_person_id": string,"p_pet_ids": (string)[],"p_to_unit": string,"p_vehicle_ids": (string)[] }; Returns: undefined
+                           },
 "move_directory_contact":
 { Args: { "p_id": string,"p_offset": number }; Returns: undefined
                            },
 "move_person":
 { Args: { "p_from_unit": string,"p_person_id": string,"p_pet_ids"?: (string)[],"p_relation"?: Database["public"]['Enums']["unit_relation"],"p_to_unit": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
                            },
-"move_belongings":
-{ Args: { "p_from_unit": string,"p_person_id": string,"p_pet_ids": (string)[],"p_to_unit": string,"p_vehicle_ids": (string)[] }; Returns: undefined
-                           },
 "next_shift_change":
 { Args: { "p_community": string }; Returns: string
                            },
 "note_parcel_delivery":
 { Args: { "p_id": string,"p_note": string }; Returns: undefined
+                           },
+"notify_audience":
+{ Args: { "p_community": string,"p_data": Json,"p_kind": string,"p_people": (string)[] }; Returns: undefined
                            },
 "notify_contact_change":
 { Args: { "p_change": string,"p_community": string,"p_person": string,"p_unit": string,"p_value": string }; Returns: undefined
@@ -2248,6 +2312,7 @@ isOneToOne: false
 "id": string,
 "important": boolean,
 "letter": boolean,
+"moved_at": string | null,
 "not_mine_at": string | null,
 "packages": number,
 "photo_height": number | null,
@@ -2310,6 +2375,7 @@ isOneToOne: false
 "id": string,
 "important": boolean,
 "letter": boolean,
+"moved_at": string | null,
 "not_mine_at": string | null,
 "packages": number,
 "photo_height": number | null,
@@ -2342,6 +2408,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "passkeys": number,"person_id": string,"totp": boolean
             }[]
+                           },
+"pet_holders":
+{ Args: { "p_unit_id": string }; Returns: (string)[]
                            },
 "plan_keys":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -2422,8 +2491,7 @@ isOneToOne: false
                            },
 "recent_pet_reports":
 { Args: Record<PropertyKey, never>; Returns: {
-              "kind": string,
-"species": string
+              "kind": string,"species": string
             }[]
                            },
 "refresh_all_indicators":
@@ -2456,15 +2524,6 @@ isOneToOne: false
 "remind_parcels":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"set_unit_rented":
-{ Args: { "p_rented": boolean,"p_unit_id": string }; Returns: undefined
-                           },
-"leave_unit":
-{ Args: { "p_person_id": string,"p_pet_ids"?: (string)[],"p_unit_id": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
-                           },
-"retire_person":
-{ Args: { "p_person_id": string,"p_pet_ids"?: (string)[],"p_unit_id": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
-                           },
 "remove_concierge_passkey":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -2489,6 +2548,9 @@ isOneToOne: false
 "request_frequent_visitor":
 { Args: { "p_first_name": string,"p_foreign_id": string,"p_last_name": string,"p_plates"?: (string)[],"p_relation"?: Database["public"]['Enums']["frequent_visitor_relation"],"p_rut": string,"p_unit_id": string }; Returns: string
                            },
+"request_pet_removal":
+{ Args: { "p_note"?: string,"p_pet_id": string,"p_reason": string }; Returns: undefined
+                           },
 "require_superadmin":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -2502,6 +2564,7 @@ isOneToOne: false
 "created_by": string | null,
 "ends_at": string,
 "id": string,
+"moved_at": string | null,
 "permit_id": string | null,
 "person_id": string | null,
 "spot_id": string,
@@ -2526,6 +2589,7 @@ isOneToOne: false
 "created_by": string | null,
 "ends_at": string,
 "id": string,
+"moved_at": string | null,
 "permit_id": string | null,
 "person_id": string | null,
 "spot_id": string,
@@ -2554,11 +2618,17 @@ isOneToOne: false
 "resolve_announcement":
 { Args: { "p_id": string,"p_resolved": boolean }; Returns: undefined
                            },
+"retire_person":
+{ Args: { "p_person_id": string,"p_pet_ids"?: (string)[],"p_unit_id": string,"p_vehicle_ids"?: (string)[] }; Returns: undefined
+                           },
 "review_concierge":
 { Args: { "p_approved": boolean,"p_id": string }; Returns: undefined
                            },
 "review_frequent_visitor":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"review_pet_removal":
+{ Args: { "p_approve": boolean,"p_id": string,"p_reply"?: string }; Returns: undefined
                            },
 "save_certificate_settings":
 { Args: { "p_address": string,"p_commune": string,"p_community_rut": string,"p_company_name": string,"p_company_rut": string,"p_representative_name": string,"p_representative_rut": string,"p_validity_days": number }; Returns: undefined
@@ -2580,18 +2650,6 @@ isOneToOne: false
 "send_pet_reminder":
 { Args: { "p_species": string }; Returns: number
                            },
-"review_pet_removal":
-{ Args: { "p_approve": boolean,"p_id": string,"p_reply"?: string }; Returns: undefined
-                           },
-"request_pet_removal":
-{ Args: { "p_note"?: string,"p_pet_id": string,"p_reason": string }; Returns: undefined
-                           },
-"is_own_pet_removal":
-{ Args: { "p_pet_id": string,"p_requester": string }; Returns: boolean
-                           },
-"set_pet_managed":
-{ Args: { "p_managed": boolean,"p_pet_id": string }; Returns: undefined
-                           },
 "session_verified":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -2609,6 +2667,9 @@ isOneToOne: false
                            },
 "set_concierge_active":
 { Args: { "p_active": boolean,"p_id": string }; Returns: undefined
+                           },
+"set_concierge_photo":
+{ Args: { "p_id": string,"p_path"?: string }; Returns: string
                            },
 "set_concierge_settings":
 { Args: { "p_pin_length": number,"p_shift_times": (string)[] }; Returns: undefined
@@ -2631,11 +2692,17 @@ isOneToOne: false
 "set_parcel_photo":
 { Args: { "p_height": number,"p_id": string,"p_path": string,"p_thumb_path": string,"p_width": number }; Returns: undefined
                            },
+"set_pet_managed":
+{ Args: { "p_managed": boolean,"p_pet_id": string }; Returns: undefined
+                           },
 "set_plan_toggle":
 { Args: { "p_included": boolean,"p_key": string }; Returns: undefined
                            },
 "set_toggle_enabled":
 { Args: { "p_enabled": boolean,"p_key": string }; Returns: undefined
+                           },
+"set_unit_rented":
+{ Args: { "p_rented": boolean,"p_unit_id": string }; Returns: undefined
                            },
 "shift_end_after":
 { Args: { "p_at": string,"p_community": string }; Returns: string
@@ -2671,6 +2738,9 @@ isOneToOne: false
               "expires_at": string,"folio": number,"id": string,"issued_at": string,"people": Json,"purpose": string,"unit_label": string
             }[]
                            },
+"unit_residents":
+{ Args: { "p_unit_ids": (string)[] }; Returns: (string)[]
+                           },
 "unit_short_names":
 { Args: Record<PropertyKey, never>; Returns: {
               "short_name": string,"unit_id": string
@@ -2685,7 +2755,7 @@ isOneToOne: false
 { Args: { "p_body": string,"p_event_on": string,"p_from_time": string,"p_id": string,"p_title": string,"p_to_time": string,"p_visible_until": string }; Returns: undefined
                            },
 "update_concierge":
-{ Args: { "p_first_name": string,"p_id": string,"p_last_name": string,"p_rut": string }; Returns: undefined
+{ Args: { "p_first_name": string,"p_id": string,"p_kind"?: string,"p_last_name": string,"p_rut": string }; Returns: undefined
                            },
 "update_directory_contact_basics":
 { Args: { "p_id": string,"p_phone": string,"p_role_title": string,"p_unit_label": string }; Returns: undefined

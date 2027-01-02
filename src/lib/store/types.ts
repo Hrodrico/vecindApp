@@ -91,6 +91,8 @@ import type {
   CloudUsage,
   Concierge,
   ConciergeInput,
+  ConciergeKind,
+  ConciergeOnDuty,
   ConciergePasskeyPurpose,
   ConciergePasskeyRequestStatus,
   ConciergeRosterEntry,
@@ -801,8 +803,14 @@ export type ConciergesStore = {
   getConciergeNames(): Promise<Record<string, string>>;
   /** Gestión (administración, super administrador y el comité habilitado): vacía para el resto. */
   getConcierges(): Promise<Concierge[]>;
-  createConcierge(input: ConciergeInput): Promise<ChangeResult>;
-  updateConcierge(id: string, input: ConciergeInput): Promise<ChangeResult>;
+  createConcierge(input: ConciergeInput, kind: ConciergeKind): Promise<ChangeResult>;
+  updateConcierge(id: string, input: ConciergeInput, kind: ConciergeKind): Promise<ChangeResult>;
+  /** Pone o cambia su foto; sin `photo`, la quita. */
+  setConciergePhoto(id: string, photo?: UploadedPhoto): Promise<ChangeResult>;
+  /** La gestión ve cualquiera (`manager`); los demás, solo la de quien aparece en `getConciergesOnDuty()`. */
+  getConciergePhoto(id: string, manager: boolean): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /** Para los vecinos: quién está de turno y quiénes ingresaron hoy. Vacío con la sección apagada. */
+  getConciergesOnDuty(): Promise<ConciergeOnDuty[]>;
   /** Aprueba o rechaza un reemplazo pendiente (rechazado, su turno se cierra). */
   reviewConcierge(id: string, approve: boolean): Promise<ChangeResult>;
   setConciergeActive(id: string, active: boolean): Promise<ChangeResult>;

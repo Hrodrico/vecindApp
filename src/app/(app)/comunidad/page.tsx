@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { site } from "@/lib/site";
-import { getCommunityDirectory, getEnabledFeatures } from "@/lib/data";
+import { getBoothTerm, getCommunityDirectory, getConciergesOnDuty, getEnabledFeatures } from "@/lib/data";
 import { directoryAccess } from "@/lib/directory";
 import { getSession, getVisibleModules } from "@/lib/session";
 import { DIRECTORY_HREF } from "../administracion/directorio/view";
+import { onDutyChanges, onDutyItems } from "../conserjes/view";
+import { OnDutyCard } from "@/components/concierge/OnDutyCard";
+import { RefreshAt } from "@/components/ui/RefreshAt";
 import { Container } from "@/components/layout/Container";
 import { BankAccountCard } from "@/components/community/BankAccountCard";
 import { ContactGroupList } from "@/components/community/ContactGroupList";
@@ -52,6 +55,10 @@ async function CommunityContent() {
     );
   }
 
+  const [onDuty, term] = await Promise.all([
+    features.conciergeOnDuty && resident.role !== "concierge" ? getConciergesOnDuty() : null,
+    getBoothTerm(),
+  ]);
   const canEdit = directoryAccess(resident) !== null;
 
   return (
@@ -61,6 +68,12 @@ async function CommunityContent() {
           label="Herramientas de comunidad"
           items={[{ href: DIRECTORY_HREF, label: "Editar directorio", icon: <PencilIcon /> }]}
         />
+      )}
+      {onDuty && (
+        <>
+          <RefreshAt at={onDutyChanges(onDuty)} />
+          <OnDutyCard items={onDutyItems(onDuty, term)} />
+        </>
       )}
       <section aria-labelledby="contactos" className="space-y-3">
         <h2 id="contactos" className="text-lg font-semibold">

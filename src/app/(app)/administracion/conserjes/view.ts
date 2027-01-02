@@ -1,9 +1,10 @@
-import { conciergeName, conciergeStatusLabels, sortConcierges } from "@/lib/concierges";
+import { conciergeKindLabels, conciergeName, conciergeStatusLabels, sortConcierges } from "@/lib/concierges";
 import { formatMoment } from "@/lib/datetime";
 import { formatRut } from "@/lib/rut";
 import { site } from "@/lib/site";
 import type { Concierge } from "@/types/content";
 import type { ConciergeItem } from "@/components/concierge/ConciergeCard";
+import { conciergePhotoSrc } from "../../conserjes/view";
 
 /** Convierte los conserjes en lo que muestran las tarjetas de la gestión. */
 
@@ -21,6 +22,9 @@ export function conciergeItems(concierges: Concierge[], now: Date, fingerprint =
     fields: { rut: formatRut(concierge.rut), firstName: concierge.firstName, lastName: concierge.lastName },
     status: concierge.status,
     statusLabel: conciergeStatusLabels[concierge.status],
+    kind: concierge.kind,
+    kindLabel: conciergeKindLabels[concierge.kind],
+    photoSrc: conciergePhotoSrc(concierge.id, concierge.photo),
     pinLabel: pinLabel(concierge, now),
     hasPin: concierge.hasPin,
     // * La huella solo se menciona con la sección encendida o si la tiene (se puede quitar aunque esté apagada).

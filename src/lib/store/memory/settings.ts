@@ -41,6 +41,7 @@ export const settingsStore: SettingsStore = {
         size(store.announcements.photos) +
         [...store.announcements.documents.values()].reduce((total, bytes) => total + bytes.length, 0),
       logbookBytes: size(store.logbook.photos),
+      conciergesBytes: store.concierges.reduce((total, { photo }) => total + (photo?.bytes.length ?? 0), 0),
     };
   },
 

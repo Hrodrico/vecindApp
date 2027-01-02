@@ -42,6 +42,8 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
   conciergeShift: null,
   // * La huella depende del conserje de turno, no de un módulo (ver featureRequires).
   conciergeFingerprint: null,
+  // * Que los vecinos vean quién está de turno: también depende del conserje de turno.
+  conciergeOnDuty: null,
   conciergeCommitteeManage: null,
   // * Que la caseta vea el muro y las solicitudes: dependen de su módulo.
   conciergeWall: "wall",
@@ -54,6 +56,7 @@ export const featureParents: Record<FeatureKey, ModuleKey | null> = {
  */
 export const featureRequires: Partial<Record<FeatureKey, FeatureKey>> = {
   conciergeFingerprint: "conciergeShift",
+  conciergeOnDuty: "conciergeShift",
   // * El PDF es otra forma de pedir el certificado: sin la solicitud no hay PDF.
   residenceCertificatePdf: "residenceCertificate",
 };
@@ -80,6 +83,7 @@ export const optInFeatures: readonly FeatureKey[] = [
   "loginTotp",
   "conciergeShift",
   "conciergeFingerprint",
+  "conciergeOnDuty",
   "conciergeCommitteeManage",
   "conciergeWall",
   "conciergeMaintenance",
@@ -118,6 +122,7 @@ const togglePermissions: Partial<Record<ToggleKey, Permission>> = {
   // * Conserje de turno: lo deciden la administración y el super administrador; el comité, solo si lo habilitan.
   conciergeShift: "residents:manage",
   conciergeFingerprint: "residents:manage",
+  conciergeOnDuty: "residents:manage",
   conciergeCommitteeManage: "committee:manage",
   // * Lo que ve la caseta lo decide la administración.
   conciergeWall: "residents:manage",

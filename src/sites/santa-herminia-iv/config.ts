@@ -135,6 +135,8 @@ export const config: SiteConfig = {
     conciergeShift: true,
     // * Huella de cada conserje en su celular, en vez del PIN (el PIN queda de respaldo); parte apagado.
     conciergeFingerprint: true,
+    // * Los vecinos ven quién está de turno en la caseta (primer nombre y foto); parte apagado.
+    conciergeOnDuty: true,
     conciergeCommitteeManage: true,
     // * La caseta ve el muro y las solicitudes solo si la administración lo enciende; parten apagados.
     conciergeWall: true,
@@ -269,6 +271,14 @@ export const config: SiteConfig = {
     thumbMaxBytes: 30_000,
   },
   // * Avisos: fotos livianas como las del muro y un PDF (ej: la citación a una asamblea).
+  // * Foto de cada conserje: una sola versión, sirve para la tarjeta del inicio y para imprimir su ficha.
+  concierges: {
+    maxPhotoDimension: 640,
+    maxPhotoBytes: 90_000,
+    photoQuality: 0.75,
+    thumbDimension: 160,
+    thumbMaxBytes: 20_000,
+  },
   announcements: {
     maxPhotos: 3,
     maxPhotoDimension: 1280,

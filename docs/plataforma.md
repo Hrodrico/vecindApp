@@ -91,7 +91,7 @@ Un módulo se usa solo si está en `config.modules` (contratado, lo cambia quien
 
 Partes que una comunidad puede no tener (hoy, en Comunidad: documentos e información útil) son `FeatureKey` con el mismo esquema: contratadas en `config.features` y encendidas con `getEnabledFeatures()`. Cada una depende de su módulo (`featureParents` en `lib/features.ts`): apagar el módulo las apaga y bloquea su interruptor, pero cada sección recuerda su propio estado. La regla vive solo en `resolveToggles()`; las Server Actions validan la clave con `isContractedToggle()`. Una sección que además necesita otra encendida (sin ser su padre) va en `featureRequires`: hoy, la huella de cada conserje necesita al conserje de turno.
 
-**Secciones que parten apagadas** (`optInFeatures`, hoy `communityCommitteeEdits`, `committeeVehicles`, `contactChangeConcierge`, `conciergeShift`, `conciergeCommitteeManage`, `conciergeWall` y `conciergeMaintenance`): aunque estén contratadas, se encienden a propósito y se guardan en `community_settings.enabled_toggles` (la base repite la lista en `set_toggle_enabled()`).
+**Secciones que parten apagadas** (`optInFeatures`, hoy `communityCommitteeEdits`, `committeeVehicles`, `contactChangeConcierge`, `conciergeShift`, `conciergeOnDuty`, `conciergeCommitteeManage`, `conciergeWall` y `conciergeMaintenance`): aunque estén contratadas, se encienden a propósito y se guardan en `community_settings.enabled_toggles` (la base repite la lista en `set_toggle_enabled()`).
 
 **Quién enciende cada interruptor:** `togglePermission()`; por defecto la gestión (`modules:manage`), pero lo que da permisos al comité solo la administración (`directory:manage`), y el comité ni lo ve.
 

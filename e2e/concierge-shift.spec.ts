@@ -121,6 +121,60 @@ test(
   },
 );
 
+/** El vecino sabe quién lo atiende: la administración carga la foto, el conserje se identifica y aparece en el inicio. */
+test("los vecinos ven en el inicio quién está en la caseta, solo con su primer nombre y su foto", async ({
+  page,
+}, testInfo) => {
+  test.skip(!config.features.conciergeOnDuty, "El condominio no muestra quién está de turno.");
+  const mobile = testInfo.project.name === "mobile";
+  const [first, rut] = mobile ? ["Mauricio", "23.000.011-5"] : ["Esteban", "23.000.012-3"];
+  const name = `${first} Andrés Visible`;
+  await turnOn(page);
+  const visible = page.getByRole("switch", { name: "Mostrar a los vecinos quién está de turno" });
+  if (!(await visible.isVisible())) await page.getByLabel(/^Secciones de Conserje de turno/).click();
+  if ((await visible.getAttribute("aria-checked")) === "false") await visible.click();
+  await expect(visible).toHaveAttribute("aria-checked", "true");
+
+  await page.goto("/administracion/conserjes");
+  await page.getByText("Agregar conserje", { exact: true }).first().click();
+  await page.locator("#new-concierge-rut").fill(rut);
+  await page.locator("#new-concierge-firstName").fill(`${first} Andrés`);
+  await page.locator("#new-concierge-lastName").fill("Visible");
+  await page.locator("#new-concierge-kind").selectOption("replacement");
+  await page
+    .locator("form", { has: page.locator("#new-concierge-rut") })
+    .getByRole("button", { name: "Agregar conserje" })
+    .click();
+  const card = page.getByRole("article", { name });
+  await expect(card).toContainText("Reemplazo");
+  await card.getByRole("button", { name: `Opciones de ${name}` }).click();
+  await page.getByRole("button", { name: "Agregar foto" }).click();
+  await page.getByLabel("Elegir foto").setInputFiles("public/logos/santa-herminia-mark.png");
+  await page.getByRole("button", { name: "Guardar foto" }).click();
+  await expect(notification(page, `Foto de ${name} guardada`)).toBeVisible();
+  await expect(card.locator("img")).toBeVisible();
+
+  await actAs(page, { role: "concierge" });
+  await page.goto("/turno");
+  await page.getByRole("radio", { name }).check();
+  await page.getByLabel("PIN", { exact: true }).fill(PIN);
+  await page.getByRole("button", { name: "Empezar turno", exact: true }).click();
+  await readConciergeNotice(page, name);
+
+  await actAs(page, { role: "resident" });
+  for (const path of ["/", "/comunidad"]) {
+    await page.goto(path);
+    const item = page.getByRole("region", { name: "En la caseta" }).getByRole("listitem").filter({ hasText: first });
+    await expect(item).toContainText("de reemplazo");
+    await expect(item).toContainText(/De turno hasta las \d{2}:\d{2}/);
+    await expect(item).not.toContainText("Visible");
+    // * La foto llega de verdad (no un 404 con su recuadro).
+    await expect
+      .poll(() => item.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+});
+
 test("un vecino no entra al turno ni a la gestión de conserjes", async ({ page }) => {
   await actAs(page, { role: "resident" });
   await page.goto("/turno");

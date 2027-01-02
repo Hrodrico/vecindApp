@@ -22,6 +22,7 @@ import {
 import { ADMIN_HREF } from "@/lib/navigation";
 import { can } from "@/lib/roles";
 import { getNow, getSession } from "@/lib/session";
+import { site } from "@/lib/site";
 import { Container } from "@/components/layout/Container";
 import { ConciergeCard } from "@/components/concierge/ConciergeCard";
 import { ConciergeForm } from "@/components/concierge/ConciergeForm";
@@ -34,12 +35,14 @@ import { BadgeIcon } from "@/components/ui/icons";
 import { Skeleton, SkeletonList, SkeletonPage } from "@/components/ui/Skeleton";
 import {
   removeConciergePasskeyAction,
+  removeConciergePhotoAction,
   resetConciergePinAction,
   reviewConciergeAction,
   saveConciergeAction,
   setConciergeActiveAction,
   setBoothTermAction,
   setConciergeSettingsAction,
+  uploadConciergePhotoAction,
 } from "./actions";
 import { conciergeItems } from "./view";
 
@@ -125,6 +128,9 @@ async function ConciergesContent() {
                   setActiveAction={setConciergeActiveAction}
                   resetPinAction={resetConciergePinAction}
                   removePasskeyAction={removeConciergePasskeyAction}
+                  uploadPhotoAction={uploadConciergePhotoAction}
+                  removePhotoAction={removeConciergePhotoAction}
+                  photoRules={site.concierges}
                 />
               </li>
             ))}
@@ -145,6 +151,7 @@ async function ConciergesContent() {
         <ConciergeForm
           action={saveConciergeAction}
           extra={{ intent: "create" }}
+          kind="regular"
           submitLabel={t("Agregar conserje")}
           idPrefix="new-concierge"
         />

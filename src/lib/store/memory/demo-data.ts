@@ -27,6 +27,7 @@ export const demoConcierges = (): StoredConcierge[] =>
     ...input,
     id: `conserje-${i + 1}`,
     status: "approved",
+    kind: "regular",
     lockedUntil: null,
     failedAttempts: 0,
     createdAt: new Date(0).toISOString(),

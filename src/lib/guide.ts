@@ -797,6 +797,17 @@ export const guideFaqs: GuideFaq[] = [
     answer: "No: para evitar conflictos, solo ves los horarios ocupados. La conserjería sabe quién lo ocupa.",
   },
   {
+    id: "quien-esta-en-la-caseta",
+    audiences: ["residents"],
+    topic: "Caseta",
+    feature: "conciergeOnDuty",
+    question: "¿Quién está en la caseta?",
+    answer:
+      "En tu inicio, “En la caseta” muestra el nombre y la foto del conserje de turno y de quienes trabajaron hoy. Si tuviste un problema otro día, pregunta a la administración.",
+    href: "/",
+    linkText: "Ir al inicio",
+  },
+  {
     id: "encomienda-otro",
     audiences: ["residents"],
     topic: "{parcels}",

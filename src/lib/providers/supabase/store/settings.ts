@@ -84,6 +84,7 @@ export const settingsStore: SettingsStore = {
           parcelsBytes: row.parcels_bytes,
           announcementsBytes: row.announcements_bytes,
           logbookBytes: row.logbook_bytes,
+          conciergesBytes: row.concierges_bytes,
         }
       : null;
   },

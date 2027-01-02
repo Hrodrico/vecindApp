@@ -1,6 +1,8 @@
+import { downloadPhoto, removePhotoFiles, storePhoto } from "@/lib/photo-files";
+import { supabaseFiles } from "../files";
 import { createSupabaseClient } from "../server";
 import { changeError, fail, passkeyError } from "../errors";
-import type { Concierge, ConciergePasskeyRequestStatus } from "@/types/content";
+import type { Concierge, ConciergeKind, ConciergePasskeyRequestStatus } from "@/types/content";
 import { DEFAULT_CONCIERGE_SETTINGS, isPinLength } from "@/lib/concierges";
 import { DEFAULT_BOOTH_TERM, isBoothTerm } from "@/lib/booth-terms";
 import {
@@ -10,6 +12,11 @@ import {
   type ConciergesStore,
 } from "@/lib/store/types";
 import { communityId, iso } from "./shared";
+
+const CONCIERGES_BUCKET = "concierges";
+
+/** Versión de la foto para la URL: el nombre del archivo, único en cada subida. */
+const photoVersion = (path: string | null) => path?.split("/")[2]?.split(".")[0] ?? null;
 
 /** Lo que responde concierge_passkey_request_status() (jsonb). */
 function toPasskeyStatus(data: unknown): ConciergePasskeyRequestStatus {
@@ -118,28 +125,77 @@ export const conciergesStore: ConciergesStore = {
       lockedUntil: row.locked_until ? iso(row.locked_until) : null,
       createdAt: iso(row.created_at),
       hasPasskey: row.has_passkey,
+      kind: row.kind as ConciergeKind,
+      photo: photoVersion(row.photo_path),
     }));
   },
 
-  async createConcierge(input) {
+  async createConcierge(input, kind) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("create_concierge", {
       p_rut: input.rut,
       p_first_name: input.firstName,
       p_last_name: input.lastName,
+      p_kind: kind,
     });
     return error ? conciergeError("agregar al conserje", error) : { ok: true };
   },
 
-  async updateConcierge(id, input) {
+  async updateConcierge(id, input, kind) {
     const supabase = await createSupabaseClient();
     const { error } = await supabase.rpc("update_concierge", {
       p_id: id,
       p_rut: input.rut,
       p_first_name: input.firstName,
       p_last_name: input.lastName,
+      p_kind: kind,
     });
     return error ? conciergeError("editar al conserje", error) : { ok: true };
+  },
+
+  async setConciergePhoto(id, photo) {
+    const supabase = await createSupabaseClient();
+    const files = supabaseFiles(supabase);
+    let previous: string | null = null;
+    if (photo) {
+      try {
+        await storePhoto(files, CONCIERGES_BUCKET, id, { ...photo, sortOrder: 0 }, async ({ path }) => {
+          const { data, error } = await supabase.rpc("set_concierge_photo", { p_id: id, p_path: path });
+          previous = data;
+          return { error };
+        });
+      } catch (error) {
+        return { ok: false, message: error instanceof Error ? error.message : "No se pudo subir la foto." };
+      }
+    } else {
+      const { data, error } = await supabase.rpc("set_concierge_photo", { p_id: id });
+      if (error) return changeError("quitar la foto", error);
+      previous = data;
+    }
+    await removePhotoFiles(files, CONCIERGES_BUCKET, previous ? [previous] : []);
+    return { ok: true };
+  },
+
+  // * La base decide quién la ve (concierge_photo_path() y la política del bucket): `manager` es para el modo demo.
+  async getConciergePhoto(id) {
+    const supabase = await createSupabaseClient();
+    const { data } = await supabase.rpc("concierge_photo_path", { p_id: id });
+    return data
+      ? downloadPhoto(supabaseFiles(supabase), CONCIERGES_BUCKET, { storage_path: data, thumb_path: null })
+      : null;
+  },
+
+  async getConciergesOnDuty() {
+    const supabase = await createSupabaseClient();
+    const { data, error } = await supabase.rpc("concierges_on_duty");
+    if (error) fail("leer quién está en la caseta", error);
+    return data.map((row) => ({
+      id: row.id,
+      firstName: row.first_name,
+      kind: row.kind as ConciergeKind,
+      photo: photoVersion(row.photo_path),
+      until: row.on_duty_until ? iso(row.on_duty_until) : null,
+    }));
   },
 
   async reviewConcierge(id, approve) {
