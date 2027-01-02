@@ -69,7 +69,11 @@ async function NewAnnouncementContent({ searchParams }: Pick<PageProps<"/avisos/
   const phrases = Object.fromEntries(
     Object.entries(announcementPhrases).map(([kind, list]) => [
       kind,
-      list.map((phrase) => ({ ...phrase, body: boothText(phrase.body, term) })),
+      list.map(({ label, title, body }) => ({
+        label: boothText(label, term),
+        title: boothText(title, term),
+        body: boothText(body, term),
+      })),
     ]),
   ) as Record<AnnouncementKind, AnnouncementPhrase[]>;
 
