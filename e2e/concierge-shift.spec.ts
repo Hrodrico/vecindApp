@@ -159,6 +159,17 @@ test("los vecinos ven en el inicio quién está en la caseta, solo con su primer
   await expect(notification(page, `Foto de ${name} guardada`)).toBeVisible();
   await expect(card.locator("img")).toBeVisible();
 
+  // * Su aviso pide los días y el turno, y se abre escrito, con su ficha y su foto.
+  await card.getByRole("button", { name: `Opciones de ${name}` }).click();
+  await page.getByRole("button", { name: "Avisar a la comunidad" }).click();
+  await card.getByLabel("Turno", { exact: true }).selectOption({ index: 2 });
+  await card.getByRole("button", { name: "Preparar el aviso" }).click();
+  await expect(page).toHaveURL(/conserje=.+desde=.+turno=/);
+  await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue(/^Reemplazo en la conserjería: .+ de .+/);
+  await expect(page.getByText(`Ficha ${name}.pdf`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quitar la foto 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publicar aviso" })).toBeEnabled();
+
   await actAs(page, { role: "concierge" });
   await page.goto("/turno");
   await page.getByRole("radio", { name }).check();
@@ -186,4 +197,51 @@ test("un vecino no entra al turno ni a la gestión de conserjes", async ({ page 
   await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   await page.goto("/administracion/conserjes");
   await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+});
+
+/** Con los turnos de ejemplo del mes pasado, que no cambian mientras corren los demás tests. */
+test("la administración ve cómo se repartieron los turnos, los de cada conserje y su ficha", async ({ page }) => {
+  const concierge = demo.concierges?.[0];
+  test.skip(!concierge, "Faltan conserjes en los datos demo.");
+  const name = `${concierge!.firstName} ${concierge!.lastName}`;
+  await actAs(page, { role: "admin" });
+  await page.goto("/administracion/conserjes");
+  await page.getByRole("link", { name: "Ver turnos" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Turnos de la caseta" })).toBeVisible();
+  await page.getByRole("link", { name: "Mes anterior" }).click();
+  await expect(page).toHaveURL(/mes=\d{4}-\d{2}/);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row")).toHaveCount(1 + demo.concierges!.length);
+  await expect(page.getByText("Sin identificar").first()).toBeVisible();
+
+  await table.getByRole("link", { name }).click();
+  await expect(page).toHaveURL(/conserje=/);
+  await expect(page.getByLabel("Conserje", { exact: true })).toHaveValue(/.+/);
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(page.getByText("Sin identificar")).toHaveCount(0);
+
+  // * Su menú: las dos fichas son PDF y el aviso se abre escrito, con la ficha adjunta.
+  await page.goto("/administracion/conserjes");
+  const card = page.getByRole("article", { name });
+  await card.getByRole("button", { name: `Opciones de ${name}` }).click();
+  for (const label of ["Ficha para vecinos (PDF)", "Ficha completa (PDF)"]) {
+    const href = await card.getByRole("link", { name: label }).getAttribute("href");
+    const response = await page.request.get(href!);
+    expect(response.headers()["content-type"]).toBe("application/pdf");
+  }
+  await card.getByRole("link", { name: "Avisar a la comunidad" }).click();
+  await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue("Quién atiende la conserjería");
+  await expect(page.getByText(`Ficha ${name}.pdf`)).toBeVisible();
+  await expect(page.getByText(/no tiene foto/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publicar aviso" })).toBeEnabled();
+});
+
+test("los turnos y las fichas no se abren sin permiso", async ({ page }) => {
+  for (const role of ["resident", "concierge"] as const) {
+    await actAs(page, { role });
+    await page.goto("/administracion/conserjes/turnos");
+    await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+    for (const path of ["/conserjes/ficha/conserje-1", "/conserjes/ficha/conserje-1?completa=1"])
+      expect((await page.request.get(path)).status()).toBe(404);
+  }
 });

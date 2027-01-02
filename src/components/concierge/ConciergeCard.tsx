@@ -10,6 +10,7 @@ import type { ActionResult } from "@/components/ui/action-result";
 import { ConciergeForm } from "./ConciergeForm";
 import { ConciergePhoto } from "./ConciergePhoto";
 import { ConciergePhotoForm } from "./ConciergePhotoForm";
+import { ReplacementNoticeForm, type ReplacementNotice } from "./ReplacementNoticeForm";
 import type { ConciergeAction } from "./types";
 import { buttonClass } from "@/components/ui/button-styles";
 import { badgeTone } from "@/components/ui/badge-styles";
@@ -32,6 +33,10 @@ export type ConciergeItem = {
   /** "Con huella" o "Sin huella: …"; sin valor, no se menciona (la huella está apagada y no tiene). */
   passkeyLabel?: string;
   hasPasskey: boolean;
+  /** Con un reemplazo aprobado: elegir cuándo atiende y abrir el aviso a la comunidad. */
+  replacementNotice?: ReplacementNotice;
+  /** Lo que se abre o descarga desde su menú y este perfil puede ver: sus turnos, su ficha en PDF, avisar… */
+  links?: { id: string; label: string; href: string; download?: boolean }[];
 };
 
 type Props = {
@@ -78,6 +83,16 @@ export function ConciergeCard({
 }: Props) {
   const active = concierge.status === "approved" || concierge.status === "pending";
   const actions: MenuAction[] = [
+    ...(concierge.links ?? []),
+    ...(concierge.replacementNotice
+      ? [
+          {
+            id: "announce",
+            label: "Avisar a la comunidad",
+            panel: <ReplacementNoticeForm id={concierge.id} {...concierge.replacementNotice} />,
+          },
+        ]
+      : []),
     {
       id: "edit",
       label: "Editar datos",

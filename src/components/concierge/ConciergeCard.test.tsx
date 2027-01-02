@@ -71,6 +71,19 @@ describe("ConciergeCard", () => {
     expect(screen.getByRole("button", { name: "Quitar foto" })).toBeInTheDocument();
   });
 
+  it("lleva a sus turnos y descarga su ficha, solo si el perfil puede", async () => {
+    const links = [
+      { id: "shifts", label: "Ver turnos", href: "/turnos?conserje=c1" },
+      { id: "card", label: "Ficha para vecinos (PDF)", href: "/conserjes/ficha/c1", download: true },
+    ];
+    const { rerender } = render(<ConciergeCard concierge={item({ links })} {...actions} />);
+    await userEvent.click(screen.getByRole("button", { name: "Opciones de Ana Soto" }));
+    expect(screen.getByRole("link", { name: "Ver turnos" })).toHaveAttribute("href", "/turnos?conserje=c1");
+    expect(screen.getByRole("link", { name: "Ficha para vecinos (PDF)" })).toHaveAttribute("download");
+    rerender(<ConciergeCard concierge={item({})} {...actions} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("sin huella no ofrece quitarla", async () => {
     render(<ConciergeCard concierge={item({})} {...actions} />);
     await userEvent.click(screen.getByRole("button", { name: "Opciones de Ana Soto" }));
