@@ -562,7 +562,10 @@ export const guideSections: GuideSection[] = [
         text: "Si no tienes el celular a mano o la huella falla.",
         feature: "conciergeFingerprint",
       },
-      { name: "Terminar mi turno", text: "Úsalo siempre al irte. La cuenta queda abierta para quien sigue." },
+      {
+        name: "Terminar mi turno",
+        text: "Úsalo siempre al irte. Si se te olvida, se cierra solo en el cambio de turno o cuando otro conserje se identifica. La cuenta queda abierta para quien sigue.",
+      },
       { name: "Seguir con mi turno", text: "Si tu relevo no llega, sigues con tu nombre." },
       { name: "Seguir sin identificarme", text: "Solo si hay apuro. Lo que registres queda sin tu nombre." },
     ],
@@ -803,7 +806,7 @@ export const guideFaqs: GuideFaq[] = [
     feature: "conciergeOnDuty",
     question: "¿Quién está en la caseta?",
     answer:
-      "En tu inicio, “En la caseta” muestra el nombre y la foto del conserje de turno y de quienes trabajaron hoy. Si tuviste un problema otro día, pregunta a la administración.",
+      "En tu inicio, “En la caseta” muestra el primer nombre y la foto del conserje de turno y de quienes trabajaron hoy. Si tuviste un problema otro día, pregunta a la administración.",
     href: "/",
     linkText: "Ir al inicio",
   },
@@ -877,6 +880,15 @@ export const guideFaqs: GuideFaq[] = [
       "Tras 5 intentos queda bloqueado 15 minutos. Si lo olvidaste, pide a la administración que lo restablezca; mientras, toca “Seguir sin identificarme”.",
     href: "/turno",
     linkText: "Ir al turno",
+  },
+  {
+    id: "caseta-que-ven",
+    audiences: ["booth"],
+    topic: "Turno",
+    feature: "conciergeShift",
+    question: "¿Qué ven de mí los vecinos?",
+    answer:
+      "Si la administración lo enciende, ven tu primer nombre, tu foto y hasta qué hora estás de turno, durante tu turno y el resto del día en que lo empezaste. Nunca ven tu apellido, tu RUT ni tus turnos de otros días. La foto la sube la administración: pídele que la cambie o la quite.",
   },
   {
     id: "caseta-relevo",

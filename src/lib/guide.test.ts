@@ -74,6 +74,17 @@ describe("guideSectionsFor", () => {
     expect(optionNames({})).not.toContain("Dar un permiso por obra");
   });
 
+  it("explica cómo mostrar al conserje de turno aunque esté apagado: la administración lo lee para encenderlo", () => {
+    const options = guideSectionsFor("admin", undefined, everything, names).find(
+      ({ id }) => id === "admin-conserjes",
+    )?.options;
+    expect(options?.map(({ name }) => name)).toContain("Mostrar a los vecinos quién está de turno");
+    const booth = guideFaqsFor("booth", everything, names).map(({ id }) => id);
+    expect(booth).toContain("caseta-que-ven");
+    // * Los vecinos, solo cuando de verdad lo pueden ver.
+    expect(guideFaqsFor("residents", everything, names).map(({ id }) => id)).not.toContain("quien-esta-en-la-caseta");
+  });
+
   it("la caseta tiene una sola guía, sin importar el nivel", () => {
     const basic = guideSectionsFor("booth", "basic", everything, names);
     expect(guideSectionsFor("booth", "full", everything, names)).toEqual(basic);

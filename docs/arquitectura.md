@@ -29,7 +29,7 @@ Este archivo tiene lo que hay que saber siempre (qué es el repo, comandos, regl
 - [Libro de novedades](modulos/libro-de-novedades.md): lo que anota la caseta en cada turno, y los reclamos.
 - [Indicadores](modulos/indicadores.md): totales de 12 meses por área, favoritos, resumen para la asamblea y CSV.
 - [Notificaciones](modulos/notificaciones.md): la campana y los avisos por correo.
-- [Conserje de turno](modulos/conserje-de-turno.md): quién trabaja en la cuenta compartida de la caseta: PIN, relevos, reemplazos y huella.
+- [Conserje de turno](modulos/conserje-de-turno.md): quién trabaja en la cuenta compartida de la caseta: PIN, relevos, reemplazos, huella y "En la caseta", lo que ven los vecinos.
 - [Administración de personas](modulos/administracion.md): vecinos, bloqueo y equipo (las secciones de Administración están en Plataforma).
 - [Mi Perfil y guía de uso](modulos/perfil-y-ayuda.md): lo que cada persona cambia de sí misma y la ayuda según su perfil.
 
@@ -54,6 +54,7 @@ Este archivo tiene lo que hay que saber siempre (qué es el repo, comandos, regl
 - **Conserjería y reservas:** [modulos/estacionamientos.md](modulos/estacionamientos.md)
 - **Convenciones de código:** [calidad.md](calidad.md)
 - **Datos privados de la comunidad:** [modulos/comunidad.md](modulos/comunidad.md)
+- **En la caseta (quién atiende):** [modulos/conserje-de-turno.md](modulos/conserje-de-turno.md)
 - **Encomiendas:** [modulos/encomiendas.md](modulos/encomiendas.md)
 - **Equipo:** [modulos/administracion.md](modulos/administracion.md)
 - **Espacio en la nube:** [datos.md](datos.md)
@@ -106,7 +107,7 @@ Este archivo tiene lo que hay que saber siempre (qué es el repo, comandos, regl
 - **Una comunidad por repo:** cada comunidad tiene su propio repo, su base de Supabase y su proyecto de Vercel. Para otra comunidad se clona todo (ver "Llevar la app a otra comunidad" en Cómo crecer); el proyecto no contempla dos comunidades en el mismo repo ni en la misma base. Lo propio de la comunidad vive en `src/sites/<id>/` (`config.ts` + `demo.ts`), que elige `SITE_ID`; `community_id` en la base y la carpeta `src/sites/` se conservan: separan lo de la comunidad del resto y facilitan el clon. Nada específico de una comunidad en componentes, `lib/` ni `types/`.
 - **Por módulos:** cada módulo (estacionamientos, muro, visitas, encomiendas, comunidad, solicitudes, mascotas, avisos, libro de novedades e indicadores) se contrata en `config.modules` y, además, el comité o la administración lo encienden o apagan desde `/administracion`.
 - **Perfiles:** vecino (`resident`), comité (`committee`, super usuario), encargado de eventos (`events`: vecino que además publica en el muro y maneja sus etiquetas y el próximo evento), conserjería (`concierge`: ve la ocupación en `/estacionamientos/ocupacion`, libera o cancela reservas de cualquier vivienda y registra visitas en `/visitas`), administración (`admin`) y super administrador (`superadmin`, quien mantiene la app; tiene todos los permisos). Qué puede hacer cada uno vive solo en `lib/roles.ts`. Vecinos, comité y encargado de eventos siempre tienen vivienda; conserjería y administración no (`isStaff`), y el super administrador puede tenerla o no. Sin vivienda no se reserva: `getSession()` devuelve `unit: null` y la Server Action lo rechaza. **Dos vistas de estacionamientos:** el vecino reserva en `/estacionamientos` (normas, formulario y sus reservas; **nunca** ve quién reservó ni cuántas reservas tiene otra vivienda, para evitar conflictos: la disponibilidad se ve en el formulario, que solo recibe horarios ocupados); el personal (permiso `parking:view-all`) usa `/estacionamientos/ocupacion` ("Ocupación de estacionamientos": quién ocupa cada uno y reservas del día). La pestaña lleva a cada uno a la suya (`hrefs` de `buildNavigation`) y `/estacionamientos` redirige al personal sin vivienda; el super administrador con vivienda reserva y tiene un enlace a la ocupación.
-- **Estado actual:** login con código al correo y datos en Supabase (Postgres + Auth con lista de correos habilitados), con **modo demo** en memoria para desarrollo, tests y la demo publicada (ver Sesión). Las fotos del muro y de mantención se guardan en Storage (buckets privados `wall` y `maintenance`).
+- **Estado actual:** login con código al correo y datos en Supabase (Postgres + Auth con lista de correos habilitados), con **modo demo** en memoria para desarrollo, tests y la demo publicada (ver Sesión). Las fotos y los PDF se guardan en Storage, en un bucket privado por módulo (`wall`, `maintenance`, `pets`, `parcels`, `announcements`, `logbook` y `concierges`).
 
 ## Stack y comandos
 
