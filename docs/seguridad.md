@@ -51,7 +51,7 @@ Revisión completa el 2026-12-17, con sus hallazgos corregidos (`20270120000000_
 
 **Si el texto cambia de fondo**, se sube `PRIVACY_NOTICE_VERSION` (la fecha desde la que rige) y todos lo vuelven a ver (la versión 2026-12-20 agregó "Tu ingreso a la app", el último ingreso que ve el super administrador en Equipo, e "Indicadores", las viviendas que ingresan cada mes; la 2026-12-21, en "Personal de la caseta", las horas y los turnos de cada conserje, que solo ve la administración; la 2026-12-22, la casilla de lectura y "Certificados de residencia"; la 2026-12-23, las copias de seguridad: GitHub como proveedor y que un dato borrado sigue hasta 3 meses en ellas; la 2026-12-24, que el directorio muestra al comité con su cargo y su celular solo si lo elige; la 2026-12-29, que las copias de seguridad también llevan las fotos y los documentos; la 2026-12-30, los avisos a la casa de una mascota; la 2026-12-31, lo que un vecino avisa de una mascota suelta y que nadie ve su nombre).
 
-La versión 2027-01-02 agregó, en "Personal de la caseta", la foto de cada conserje y lo que ven los vecinos si se enciende "En la caseta".
+La versión 2027-01-02 agregó, en "Personal de la caseta", la foto de cada conserje y lo que ven los vecinos si se enciende "En la caseta". La 2027-01-03, el apellido del conserje que la administración presenta en un aviso con su ficha, los días y el turno que reemplaza, y los turnos que cubrió cada uno, que solo ve la administración.
 
 **Todo dato personal nuevo va en el aviso**, aunque no lleve el nombre (una vivienda por mes también lo es): su finalidad en `privacyPurposes`, con qué, para qué, quién y cuánto tiempo, y una versión nueva; la administración ve cuántos leyeron la vigente, con los conserjes aparte (`privacy_notice_summary()`).
 

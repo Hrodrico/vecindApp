@@ -11,7 +11,7 @@ import type { FeatureKey, ModuleKey } from "@/types/site";
  * ! La base legal no es el consentimiento: administrar el condominio y su seguridad. La casilla al entrar es una
  * ! declaración de haberlo leído y entendido, no una aceptación.
  */
-export const PRIVACY_NOTICE_VERSION = "2027-01-02";
+export const PRIVACY_NOTICE_VERSION = "2027-01-03";
 
 /** Casilla "Declaro haber leído y entendido…" que habilita "Entendido"; la Server Action la vuelve a exigir. */
 export const PRIVACY_ACKNOWLEDGE_FIELD = "acknowledged";
@@ -197,11 +197,12 @@ export const privacyPurposes: PrivacyPurpose[] = [
     feature: "conciergeShift",
     data: ["Nombre", "RUT", "Foto", "PIN (cifrado)", "Turnos"],
     purpose:
-      "Saber qué conserje registró cada visita o encomienda y contar las horas y los turnos de cada uno en el mes. Si la administración lo enciende, también que los vecinos sepan quién los atiende. La huella queda en el celular de cada conserje: la app nunca la recibe.",
-    who: "La administración y la conserjería. Las horas y los turnos de cada conserje, solo la administración. Los vecinos, si la administración lo enciende: el primer nombre y la foto de quien está de turno y de quienes trabajaron ese día, y hasta qué hora está. Nunca el apellido, el RUT ni los turnos de otros días.",
+      "Saber qué conserje registró cada visita o encomienda y ver qué turnos cubrió cada uno y cuántas horas hizo en el mes. Si la administración lo enciende, también que los vecinos sepan quién los atiende. La huella queda en el celular de cada conserje: la app nunca la recibe.",
+    who: "La administración y la conserjería. Las horas y los turnos de cada conserje, solo la administración. Los vecinos, si la administración lo enciende: el primer nombre y la foto de quien está de turno y de quienes trabajaron ese día, y hasta qué hora está. Si la administración presenta a un conserje en un aviso, los vecinos ven también su apellido, en una ficha con su foto y, si es un reemplazo, qué días y en qué turno. Nunca el RUT ni los turnos de otros días.",
     durations: [
       { retention: "audit", text: (months) => `Turnos: ${months}.` },
       { retention: "inactivePeople", text: (months) => `Conserjes dados de baja o rechazados: ${months}.` },
+      { retention: "announcements", text: (months) => `Avisos que presentan a un conserje: ${months}.` },
     ],
   },
   {

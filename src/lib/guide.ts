@@ -888,7 +888,7 @@ export const guideFaqs: GuideFaq[] = [
     feature: "conciergeShift",
     question: "¿Qué ven de mí los vecinos?",
     answer:
-      "Si la administración lo enciende, ven tu primer nombre, tu foto y hasta qué hora estás de turno, durante tu turno y el resto del día en que lo empezaste. Nunca ven tu apellido, tu RUT ni tus turnos de otros días. La foto la sube la administración: pídele que la cambie o la quite.",
+      "Si la administración lo enciende, ven tu primer nombre, tu foto y hasta qué hora estás de turno, durante tu turno y el resto del día en que lo empezaste. Si te presentan en un aviso, ven también tu apellido. Nunca ven tu RUT ni tus turnos de otros días. La foto la sube la administración: pídele que la cambie o la quite.",
   },
   {
     id: "caseta-relevo",
