@@ -40,7 +40,8 @@ export function IdScanner(props: IdScannerProps) {
         ref={dialogRef}
         aria-labelledby="id-scanner-title"
         onClose={onClose}
-        className="m-auto w-[min(100%-2rem,28rem)] rounded-3xl bg-background p-4 text-foreground backdrop:bg-foreground/60"
+        // * Como el visor de fotos: deslizar sobre la ventana no mueve la página de atrás.
+        className="m-auto w-[min(100%-2rem,28rem)] overscroll-contain rounded-3xl bg-background p-4 text-foreground backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-foreground/60"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id="id-scanner-title" className="font-semibold">

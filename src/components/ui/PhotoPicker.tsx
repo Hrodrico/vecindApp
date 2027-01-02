@@ -31,6 +31,7 @@ export function PhotoPicker({
   onPdf,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   // * Vistas previas locales; se liberan al cambiar la selección.
   const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
   useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
@@ -41,6 +42,8 @@ export function PhotoPicker({
     const pdf = all.find(isPdfFile);
     if (pdf) onPdf?.(pdf);
     if (files.length + chosen.length > max) onOverflow();
+    // * Al llegar al máximo el botón de agregar desaparece: el foco sigue en "Quitar" de la última foto.
+    moveFocusIfLost(() => listRef.current?.querySelector<HTMLElement>("li:last-child button"));
     onChange([...files, ...chosen].slice(0, max));
     event.target.value = "";
   }
@@ -48,7 +51,7 @@ export function PhotoPicker({
   return (
     <div className="space-y-2">
       {previews.length > 0 && (
-        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+        <ul ref={listRef} className="grid grid-cols-4 gap-2 sm:grid-cols-6">
           {previews.map((url, index) => (
             <li key={url} className="relative aspect-square overflow-hidden rounded-xl bg-surface">
               {/* * Vista previa local (blob:), no pasa por next/image: aún no existe en el servidor. */}
@@ -79,7 +82,8 @@ export function PhotoPicker({
             ref={inputRef}
             type="file"
             accept={onPdf ? "image/*,application/pdf" : "image/*"}
-            multiple
+            // * Con una sola foto, el celular deja elegir solo una: no se descartan otras sin avisar.
+            multiple={max > 1 || Boolean(onPdf)}
             onChange={pick}
             disabled={disabled}
             className="sr-only"

@@ -149,7 +149,12 @@ test("los vecinos ven en el inicio quién está en la caseta, solo con su primer
   await expect(card).toContainText("Reemplazo");
   await card.getByRole("button", { name: `Opciones de ${name}` }).click();
   await page.getByRole("button", { name: "Agregar foto" }).click();
-  await page.getByLabel("Elegir foto").setInputFiles("public/logos/santa-herminia-mark.png");
+  const picker = page.getByLabel("Elegir foto");
+  await expect(picker).not.toHaveAttribute("multiple");
+  await picker.focus();
+  await picker.setInputFiles("public/logos/santa-herminia-mark.png");
+  // * El botón de elegir desaparece con la foto: el foco no se pierde.
+  await expect(page.getByRole("button", { name: "Quitar la foto 1" })).toBeFocused();
   await page.getByRole("button", { name: "Guardar foto" }).click();
   await expect(notification(page, `Foto de ${name} guardada`)).toBeVisible();
   await expect(card.locator("img")).toBeVisible();
